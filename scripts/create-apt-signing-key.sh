@@ -8,6 +8,7 @@ GNUPG_HOME="$BASE_DIR/gnupg"
 PRIVATE_EXPORT="$BASE_DIR/apt-signing-private.asc"
 PUBLIC_DIR="$ROOT/build/apt"
 PUBLIC_KEY="$PUBLIC_DIR/brasil-linux-archive-keyring.gpg"
+PUBLIC_FINGERPRINT_FILE="$PUBLIC_DIR/brasil-linux-archive-keyring.fingerprint"
 
 for command in gpg install awk; do
     command -v "$command" >/dev/null || {
@@ -23,7 +24,7 @@ case "$BASE_DIR/" in
     ;;
 esac
 
-if [[ -e "$GNUPG_HOME" || -e "$PRIVATE_EXPORT" || -e "$PUBLIC_KEY" ]]; then
+if [[ -e "$GNUPG_HOME" || -e "$PRIVATE_EXPORT" || -e "$PUBLIC_KEY" || -e "$PUBLIC_FINGERPRINT_FILE" ]]; then
     echo "ERRO: já existe material de assinatura no caminho padrão; nada foi sobrescrito." >&2
     echo "Verifique manualmente antes de criar ou substituir uma chave." >&2
     exit 1
@@ -53,6 +54,8 @@ echo "Exportando somente a chave pública para dentro do repositório..."
 gpg --batch --homedir "$GNUPG_HOME" \
     --output "$PUBLIC_KEY" --export "$FINGERPRINT"
 chmod 0644 "$PUBLIC_KEY"
+printf '%s\n' "$FINGERPRINT" >"$PUBLIC_FINGERPRINT_FILE"
+chmod 0644 "$PUBLIC_FINGERPRINT_FILE"
 
 echo "Exportando a chave privada criptografada para um arquivo local protegido..."
 gpg --homedir "$GNUPG_HOME" \
@@ -63,7 +66,10 @@ PUBLIC_FINGERPRINT="$(
     gpg --batch --show-keys --with-colons "$PUBLIC_KEY" |
         awk -F: '$1 == "fpr" { print toupper($10); exit }'
 )"
-[[ "$PUBLIC_FINGERPRINT" == "$FINGERPRINT" && -s "$PRIVATE_EXPORT" ]] || {
+PINNED_FINGERPRINT="$(tr -d '[:space:]' <"$PUBLIC_FINGERPRINT_FILE")"
+[[ "$PUBLIC_FINGERPRINT" == "$FINGERPRINT" &&
+    "$PINNED_FINGERPRINT" == "$FINGERPRINT" &&
+    -s "$PRIVATE_EXPORT" ]] || {
     echo "ERRO: a exportação pública/privada não passou na verificação." >&2
     exit 1
 }
@@ -77,6 +83,9 @@ $FINGERPRINT
 
 Chaveiro público para versionar em uma branch/PR:
 $PUBLIC_KEY
+
+Fingerprint pública para versionar junto do chaveiro:
+$PUBLIC_FINGERPRINT_FILE
 
 Exportação privada criptografada (NÃO versionar, NÃO enviar por chat):
 $PRIVATE_EXPORT
