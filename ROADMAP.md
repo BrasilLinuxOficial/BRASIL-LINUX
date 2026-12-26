@@ -65,7 +65,8 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [x] Definir KDE Plasma como desktop do protótipo Debian.
 - [x] Criar manifesto de pacotes KDE, SDDM, Wayland e Xorg.
 - [x] Integrar o manifesto ao build automatizado.
-- [x] Construir a ISO única com KDE Plasma e Calamares integrados.
+- [x] Consolidar o KDE Plasma e o Calamares na única definição do build, sem variantes de ISO.
+- [ ] Gerar a primeira ISO pelo fluxo consolidado e validar o artefato, o boot e a instalação da versão atual.
 - [ ] Validar login e sessão Plasma Wayland em VM.
 - [ ] Avaliar X11 para compatibilidade.
 - [ ] Medir consumo e responsividade.
