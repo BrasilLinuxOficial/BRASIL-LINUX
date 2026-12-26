@@ -818,7 +818,7 @@ prebuilt_kernel_script = Path("scripts/sign-prebuilt-kernel.sh").read_text()
 for kernel_guard in (
     "https://prebuiltkernels.com/",
     "moniker",
-    "6\\\\.18\\\\.\\\\d+",
+    "6\\.18\\.\\d+",
     "linux_image_sha_256",
     "linux_headers_sha_256",
     "source_url",
@@ -871,7 +871,7 @@ for iso_bundle_guard in (
     "PREBUILT_HEADERS_PACKAGE_NAME",
     "config/packages.chroot/",
     "install ok installed",
-    "6\\\\.18\\\\.[0-9]+-pbk",
+    "6\\.18\\.[0-9]+-pbk",
     "linux-image-amd64",
     "prebuilt-kernel.txt",
 ):
