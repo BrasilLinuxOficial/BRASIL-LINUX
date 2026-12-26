@@ -65,17 +65,18 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [x] Definir KDE Plasma como desktop do protótipo Debian.
 - [x] Criar manifesto de pacotes KDE, SDDM, Wayland e Xorg.
 - [x] Integrar o manifesto ao build automatizado.
-- [ ] Construir e validar ISO com os pacotes KDE instalados.
+- [x] Consolidar o KDE Plasma e o Calamares na única definição do build, sem variantes de ISO.
+- [ ] Gerar a primeira ISO pelo fluxo consolidado e validar o artefato, o boot e a instalação da versão atual.
 - [ ] Validar login e sessão Plasma Wayland em VM.
 - [ ] Avaliar X11 para compatibilidade.
 - [ ] Medir consumo e responsividade.
-- [x] Criar perfil de build opt-in para protótipo Calamares com pacotes oficiais Debian Trixie, separado da ISO normal.
+- [x] Consolidar o Calamares como instalador único da ISO principal, usando os pacotes oficiais Debian Trixie e sem variantes paralelas de ISO.
 - [x] Normalizar as fontes APT finais do protótipo para um único `debian.sources` Deb822 assinado, mantendo os repositórios HTTPS oficiais e sem ativar backports automaticamente; incluir teste do helper.
-- [ ] Construir e testar o protótipo em QEMU: particionamento, instalação, primeiro boot, atualização e recuperação em disco virtual descartável.
+- [ ] Testar a instalação Calamares em QEMU: particionamento, instalação, primeiro boot, atualização e recuperação em disco virtual descartável.
 - [x] Registrar a build #216 do perfil Calamares e os três testes manuais reportados pelo usuário em 23/12/2026: geração do artefato, inicialização no computador real e instalação pelo Calamares; evidências e limites em `docs/INSTALLER-PROTOTYPE.md`.
 - [x] Melhorar os diagnósticos do smoke test QEMU: registrar resultado por modo e preservar captura VGA/OCR final, sem alterar parâmetros de boot de produção (PR #54).
 - [ ] Implementar marcador determinístico de prontidão do userspace aplicado somente no QEMU, sem persistir argumentos de diagnóstico na ISO ou no sistema instalado.
-- [ ] Investigar os resultados inconclusivos dos runs #216 (Calamares) e #217 (perfil padrão): comparar captura VGA, logs seriais e inicialização até userspace/login; validar ambos os perfis separadamente.
+- [ ] Repetir o ciclo completo de instalação e atualização na ISO única atual; resultados de gerações antigas não substituem a validação da versão atual.
 - [x] Registrar a confirmação manual do usuário de que o APT funciona normalmente no sistema instalado pelo Calamares (23/12/2026); ver `docs/INSTALLER-PROTOTYPE.md`.
 - [x] Registrar a confirmação manual do usuário de que data e hora estão sincronizadas automaticamente após a instalação (23/12/2026); ver `docs/INSTALLER-PROTOTYPE.md`.
 - [ ] Inspecionar as fontes APT instaladas para confirmar a presença de um único `debian.sources` Deb822, sem entradas duplicadas, e registrar a saída de `apt update`.

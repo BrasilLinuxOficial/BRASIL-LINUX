@@ -2,49 +2,12 @@
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-INSTALLER_PROFILE="${BLACKSTAR_INSTALLER_PROFILE:-none}"
-QEMU_DIAGNOSTIC="${BLACKSTAR_QEMU_DIAGNOSTIC:-false}"
+INSTALLER_PROFILE="calamares"
 ZABBLY_KERNEL_DIR="${BRASIL_ZABBLY_KERNEL_DIR:-$ROOT/kernel-artifacts}"
 LIVE_BOOT_APPEND="boot=live components"
-
-case "$QEMU_DIAGNOSTIC" in
-true | false) ;;
-*)
-    echo "Valor inválido para BLACKSTAR_QEMU_DIAGNOSTIC: $QEMU_DIAGNOSTIC (use true ou false)." >&2
-    exit 2
-    ;;
-esac
-
-case "$INSTALLER_PROFILE:$QEMU_DIAGNOSTIC" in
-none:false)
-    WORK="$ROOT/.build-base-work"
-    OUT="$ROOT/build-output"
-    ISO_NAME="brasil-linux-base-amd64-experimental.iso"
-    ;;
-calamares:false)
-    WORK="$ROOT/.build-calamares-work"
-    OUT="$ROOT/build-output-calamares"
-    ISO_NAME="brasil-linux-calamares-installer-prototype-amd64.iso"
-    ;;
-none:true)
-    WORK="$ROOT/.build-qemu-diagnostic-work"
-    OUT="$ROOT/build-output-qemu-diagnostic"
-    ISO_NAME="brasil-linux-qemu-diagnostic-amd64.iso"
-    ;;
-calamares:true)
-    WORK="$ROOT/.build-calamares-qemu-diagnostic-work"
-    OUT="$ROOT/build-output-calamares-qemu-diagnostic"
-    ISO_NAME="brasil-linux-calamares-qemu-diagnostic-amd64.iso"
-    ;;
-*)
-    echo "Perfil de instalador inválido: $INSTALLER_PROFILE (opções: none, calamares)." >&2
-    exit 2
-    ;;
-esac
-
-if [[ "$QEMU_DIAGNOSTIC" == "true" ]]; then
-    LIVE_BOOT_APPEND+=" console=ttyS0,115200 console=tty0"
-fi
+WORK="$ROOT/.build-calamares-work"
+OUT="$ROOT/build-output-calamares"
+ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"
 
 if [[ "$EUID" -ne 0 ]]; then
     echo "Execute como root: sudo bash scripts/build-base-iso.sh" >&2
@@ -67,7 +30,6 @@ exec > >(tee -a "$OUT/build-base.log") 2>&1
 cd "$WORK"
 
 echo "Perfil de instalador selecionado: $INSTALLER_PROFILE"
-echo "Build diagnóstico QEMU: $QEMU_DIAGNOSTIC"
 echo "Configurando live-build para Debian Trixie amd64..."
 lb config noauto --ignore-system-defaults \
     --mode debian \
@@ -88,12 +50,6 @@ lb config noauto --ignore-system-defaults \
     --iso-application "BRASIL Linux" \
     --iso-volume "BRASIL_LINUX" \
     --bootappend-live "$LIVE_BOOT_APPEND"
-
-if [[ "$QEMU_DIAGNOSTIC" == "true" ]]; then
-    bash "$ROOT/scripts/configure-qemu-diagnostic-bootloader.sh" \
-        "/usr/share/live/build/bootloaders/isolinux" \
-        "$WORK/config/bootloaders/isolinux" 50
-fi
 
 mkdir -p config/package-lists
 cp "$ROOT/build/packages/base-live.list.chroot" config/package-lists/blackstar-base.list.chroot
@@ -121,10 +77,8 @@ if [[ -z "$ZABBLY_KERNEL_PACKAGE_FILE" || -z "$ZABBLY_KERNEL_PACKAGE_NAME" ||
     exit 1
 fi
 
-if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
-    cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
-    install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
-fi
+cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
+install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
 install -m 0755 "$ROOT/scripts/blackstar-test.sh" config/includes.chroot/usr/local/bin/blackstar-test
 install -m 0644 "$ROOT/scripts/blackstar-nvidia-gpu-report.py" config/includes.chroot/usr/local/bin/blackstar-nvidia-gpu-report.py
 install -m 0755 "$ROOT/scripts/blackstar-hw-audit.sh" config/includes.chroot/usr/local/bin/blackstar-hw-audit
@@ -397,8 +351,8 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
 {
     printf 'build_utc='
     date -u +'%Y-%m-%dT%H:%M:%SZ'
-    printf 'installer_profile=%s\n' "$INSTALLER_PROFILE"
-    printf 'qemu_diagnostic=%s\n' "$QEMU_DIAGNOSTIC"
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
     printf 'architecture='
     dpkg --print-architecture
     printf 'debian_version=%s\n' "$DEBIAN_VERSION"

@@ -1,8 +1,14 @@
-# Protótipo do instalador gráfico BRASIL Linux
+# Calamares — integração e validação do BRASIL Linux
 
-## Estado
+## Estado atual — 26/12/2026
 
-Esta é uma avaliação experimental, não um instalador aprovado para uso geral. A ISO padrão continua sem instalador e continua usando o mesmo fluxo de boot. O perfil `calamares` só é ativado manualmente no workflow **Build base ISO (experimental)**.
+Calamares é agora o instalador único da ISO principal. Toda build automática ou manual gera a mesma ISO; foram removidos os seletores de perfil `none` e de ISO diagnóstica para evitar artefatos concorrentes. O smoke test recorrente permanece único: UEFI/QEMU.
+
+Esta decisão não certifica o instalador como estável ou aprovado para uso geral. O usuário confirmou a instalação de uma geração anterior (#216) e o boot físico da candidata #240, mas a instalação da geração atual, recuperação e cenários com Windows, criptografia e particionamento manual ainda precisam ser validados.
+
+## Estado na primeira implementação — 23/12/2026
+
+No primeiro protótipo, Calamares era opt-in e a ISO padrão não o incluía. Esse registro é histórico; o perfil opcional foi removido em 26/12/2026.
 
 ## Primeira geração e validação manual — 23/12/2026
 
@@ -45,23 +51,22 @@ Fontes oficiais consultadas:
 
 A versão dos pacotes não é fixada manualmente: o APT usa somente os repositórios Debian Trixie já configurados, com TLS e verificação de assinaturas ativos. A proveniência registra as versões exatas resolvidas em cada build.
 
-## Implementação isolada
+## Integração na única build
 
-- `BLACKSTAR_INSTALLER_PROFILE=none` permanece o padrão para builds automáticos e manuais.
-- `BLACKSTAR_INSTALLER_PROFILE=calamares` adiciona somente o manifesto opcional `build/packages/installer-calamares.list.chroot`.
-- O perfil usa `calamares`, `calamares-settings-debian` e `x11-xserver-utils`, sem repositórios de terceiros. O último pacote fornece o `xhost` invocado pelo helper oficial Debian; ele fica restrito ao perfil experimental e não é adicionado à ISO padrão.
+- O script `scripts/build-base-iso.sh` fixa Calamares como parte da ISO única; não há variável de ambiente para alternar o instalador.
+- O perfil usa `calamares`, `calamares-settings-debian` e `x11-xserver-utils`, sem repositórios de terceiros. O último pacote fornece o `xhost` invocado pelo helper oficial Debian e faz parte da ISO única.
 - A opção live-build `--debian-installer false` permanece inalterada; Calamares é uma aplicação da sessão live, não o Debian Installer.
-- O protótipo usa workspace, diretório de saída, nome de ISO e proveniência próprios. A ISO base não é sobrescrita.
+- A build usa um único workspace (`.build-calamares-work`), diretório de saída (`build-output-calamares`) e artefato (`brasil-linux-calamares-amd64-experimental`); não produz uma ISO sem instalador em paralelo.
 - O helper Debian `calamares-sources-final` é localmente desviado com `dpkg-divert` apenas no protótipo e substituído por uma implementação BRASIL que deixa uma única fonte Deb822 assinada, alinhada aos espelhos HTTPS oficiais já usados na mídia. Isso evita que o hook final crie uma segunda lista APT.
-- O atalho exibe o nome BRASIL, mas o conjunto de configurações, módulos e branding ainda é o fornecido pelo Debian. Não apresentar o protótipo como instalador final da distribuição.
+- O atalho exibe o nome BRASIL, mas o conjunto de configurações, módulos e branding ainda é o fornecido pelo Debian. A integração permanece experimental.
 
 A documentação do Calamares recomenda manter as configurações específicas de cada distribuição separadas do próprio programa. Por isso, esta primeira etapa não altera os arquivos de configuração fornecidos pelo Debian; primeiro precisamos testar o fluxo instalado e auditar todos os módulos. O branding BRASIL será uma etapa posterior, depois da validação funcional.
 
 ## Como gerar
 
-Depois que a PR for integrada à `main`, abra **Actions → Build base ISO (experimental) → Run workflow** e selecione `calamares` em **Perfil experimental do instalador**. O build automático por push continua selecionando `none`.
+Abra **Actions → Build BRASIL Linux ISO (experimental; Calamares principal) → Run workflow** na branch `main`. Não existe seletor de perfil: a ação constrói sempre a mesma ISO com Calamares. `reuse_iso_run_id` é apenas para retestar uma ISO existente sem recompilação.
 
-O artefato separado terá o nome `brasil-linux-calamares-installer-prototype-amd64`. Ele inclui ISO, SHA-256, manifesto, fontes APT, logs e proveniência. O build e o teste QEMU existente verificam a construção e a inicialização BIOS/UEFI/Secure Boot; ainda não executam uma instalação automática.
+O único artefato de ISO tem o nome `brasil-linux-calamares-amd64-experimental`. Ele inclui ISO, SHA-256, manifesto, fontes APT, logs e proveniência. O build e um único smoke test UEFI/QEMU verificam a construção e a inicialização da sessão live; não executam a instalação automaticamente.
 
 ## Segurança e critérios de aprovação
 
@@ -245,4 +250,4 @@ A checagem de formatação `shfmt` também inclui o helper POSIX em `build/insta
 - O teste `scripts/tests/test-calamares-helper-diversion.sh` constrói dois pacotes Debian sintéticos em uma raiz temporária e exercita o mesmo `dpkg-divert --local --add --rename` usado pelo build: a atualização do pacote substitui somente o helper desviado (`.debian`), preserva o helper BRASIL ativo e uma tentativa de remover o desvio enquanto o caminho original contém o override falha sem sobrescrevê-lo. O teste também demonstra a restauração segura quando o override é movido para backup.
 - Esse teste cobre a semântica de `dpkg-divert` no Debian Trixie, mas não instala nem atualiza o pacote real `calamares-settings-debian`, não executa seus scripts maintainer e não substitui uma instalação completa pelo Calamares em uma VM descartável.
 
-**Conclusão:** agora há cobertura automatizada tanto para as falhas do helper APT quanto para o comportamento essencial do desvio local no `dpkg-divert` do Debian Trixie. A cobertura continua sendo isolada/sintética: não comprova o ciclo de vida dos scripts do pacote Debian real nem uma instalação completa em VM descartável. O Calamares permanece experimental e não está habilitado na ISO padrão.
+**Conclusão:** agora há cobertura automatizada tanto para as falhas do helper APT quanto para o comportamento essencial do desvio local no `dpkg-divert` do Debian Trixie. A cobertura continua sendo isolada/sintética: não comprova o ciclo de vida dos scripts do pacote Debian real nem uma instalação completa em VM descartável. O Calamares permanece experimental, embora esteja presente na única ISO principal.
