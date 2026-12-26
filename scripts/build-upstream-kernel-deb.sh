@@ -28,7 +28,7 @@ for command_name in apt-get curl xz gpg openssl make nproc dpkg-deb fakeroot sbs
 done
 
 case "$ARTIFACT_DIR/" in
-    "$WORK_ROOT/"*) fail "O diretório de saída não pode ficar dentro do diretório temporário com a chave privada." ;;
+"$WORK_ROOT/"*) fail "O diretório de saída não pode ficar dentro do diretório temporário com a chave privada." ;;
 esac
 rm -rf "$WORK_ROOT" "$ARTIFACT_DIR"
 install -d -m 0700 "$WORK_ROOT" "$GNUPG_HOME"
@@ -149,14 +149,14 @@ for package_file in "$BUILD_PARENT"/*.deb; do
     package_architecture="$(dpkg-deb -f "$package_file" Architecture)"
     [[ "$package_architecture" == "$EXPECTED_ARCH" ]] || continue
     case "$package_name" in
-        "linux-image-$KERNEL_RELEASE")
-            [[ -z "$IMAGE_PACKAGE" ]] || fail "Mais de um pacote de imagem foi produzido."
-            IMAGE_PACKAGE="$package_file"
-            ;;
-        "linux-headers-$KERNEL_RELEASE")
-            [[ -z "$HEADERS_PACKAGE" ]] || fail "Mais de um pacote de headers foi produzido."
-            HEADERS_PACKAGE="$package_file"
-            ;;
+    "linux-image-$KERNEL_RELEASE")
+        [[ -z "$IMAGE_PACKAGE" ]] || fail "Mais de um pacote de imagem foi produzido."
+        IMAGE_PACKAGE="$package_file"
+        ;;
+    "linux-headers-$KERNEL_RELEASE")
+        [[ -z "$HEADERS_PACKAGE" ]] || fail "Mais de um pacote de headers foi produzido."
+        HEADERS_PACKAGE="$package_file"
+        ;;
     esac
 done
 [[ -s "$IMAGE_PACKAGE" ]] || fail "Pacote de imagem linux-image-$KERNEL_RELEASE não encontrado."
