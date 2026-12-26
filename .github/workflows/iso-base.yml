@@ -30,6 +30,7 @@ on:
       - "scripts/prepare-zabbly-kernel-iso-bundle.sh"
       - "scripts/tests/test-zabbly-iso-integration.sh"
       - "scripts/build-base-iso.sh"
+      - "scripts/build-brasil-packages.sh"
       - "scripts/configure-brasil-live-os-release.sh"
       - "scripts/configure-qemu-diagnostic-bootloader.sh"
       - "scripts/configure-qemu-diagnostic-readiness.sh"
