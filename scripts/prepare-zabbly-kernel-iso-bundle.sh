@@ -69,7 +69,7 @@ mapfile -t module_dirs < <(
 [[ "${#module_dirs[@]}" -eq 1 ]] || fail "Esperava um diretório de módulos; encontrei ${#module_dirs[@]}."
 
 KERNEL_RELEASE="$(basename "${module_dirs[0]}")"
-[[ "$KERNEL_RELEASE" =~ ^6\\.18([.-][0-9]+)*-zabbly\\+$ ]] ||
+[[ "$KERNEL_RELEASE" =~ ^6\.18([.-][0-9]+)*-zabbly\\+$ ]] ||
     fail "A ISO aceita somente o kernel Zabbly 6.18 LTS; release recebido: $KERNEL_RELEASE"
 KERNEL_IMAGE="$WORK_DIR/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$WORK_DIR/boot/config-$KERNEL_RELEASE"
