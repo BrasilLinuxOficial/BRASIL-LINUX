@@ -32,10 +32,14 @@ required = [
     "build/brasil-wallpaper/wallpaper/contents/images/2160x3840.svg",
     "docs/BRANDING.md",
     "scripts/tests/test-brasil-wallpaper-package.sh",
+    "scripts/build-brasil-packages.sh",
+    "scripts/tests/test-build-brasil-packages.sh",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
     "scripts/tests/test-brasil-release-package.sh",
+    "scripts/build-brasil-packages.sh",
+    "scripts/tests/test-build-brasil-packages.sh",
     "scripts/configure-brasil-live-os-release.sh",
     "ROADMAP.md",
     "docs/ARCHITECTURE.md",
@@ -473,22 +477,22 @@ if "blackstar-amd.list.chroot" not in build_script:
 release_metadata = Path("build/brasil-release/os-release").read_text()
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
-wallpaper_build = Path("scripts/build-base-iso.sh").read_text()
+package_builder = Path("scripts/build-brasil-packages.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
 if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
     raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
-if 'BRASIL_WALLPAPER_PACKAGE_NAME="brasil-wallpaper_1.0.0_all.deb"' not in wallpaper_build:
-    raise SystemExit("O pacote de papel de parede deve ser construído com versão e arquitetura determinísticas.")
+if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
+    raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
     "usr/share/desktop-base/brasil-theme/wallpaper/metadata.json",
     "usr/share/desktop-base/brasil-theme/wallpaper/contents/images",
 ):
-    if wallpaper_path not in wallpaper_build:
+    if wallpaper_path not in package_builder:
         raise SystemExit(f"Arquivo do tema BRASIL não integrado ao pacote: {wallpaper_path}")
-if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in wallpaper_build:
-    raise SystemExit("O build deve instalar todas as variantes de proporção e resolução do wallpaper.")
-if "test-brasil-wallpaper-package.sh" not in Path("scripts/validate.sh").read_text() or "--auto desktop-plasma5-wallpaper" not in wallpaper_test:
-    raise SystemExit("O ciclo de instalação, preferência manual e reversão do wallpaper deve ser testado.")
+if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in package_builder:
+    raise SystemExit("O construtor compartilhado deve instalar todas as variantes de proporção e resolução do wallpaper.")
+if "test-build-brasil-packages.sh" not in Path("scripts/validate.sh").read_text() or "--auto desktop-plasma5-wallpaper" not in wallpaper_test:
+    raise SystemExit("O construtor compartilhado e o ciclo de preferência manual/reversão do wallpaper devem ser testados.")
 for release_guard in (
     'NAME="BRASIL Linux"',
     'PRETTY_NAME="BRASIL Linux (based on Debian GNU/Linux 13 Trixie)"',
@@ -502,10 +506,12 @@ for release_guard in (
         raise SystemExit(f"Metadado de identidade BRASIL ausente: {release_guard}")
 if "VERSION_ID=" in release_metadata:
     raise SystemExit("Não invente uma versão BRASIL enquanto a política de versões não estiver definida.")
-if 'BRASIL_RELEASE_PACKAGE_NAME="brasil-release_1.0.0_all.deb"' not in build_script:
-    raise SystemExit("O pacote brasil-release precisa ser gerado com versão e arquitetura determinísticas.")
-if 'config/packages.chroot/$BRASIL_RELEASE_PACKAGE_NAME' not in build_script:
-    raise SystemExit("O pacote de identidade BRASIL precisa ser instalado pelo live-build.")
+if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
+    raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
+if 'cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
+    raise SystemExit("Os três pacotes compartilhados precisam ser entregues ao live-build.")
+if 'build_package "$RELEASE_ROOT" brasil-release' not in package_builder:
+    raise SystemExit("O construtor compartilhado deve gerar o pacote de identidade brasil-release.")
 if 'sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"' not in build_script:
     raise SystemExit("A identidade BRASIL precisa ser aplicada ao os-release específico da mídia live.")
 for diversion_guard in (
@@ -866,6 +872,7 @@ print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, AP
 PY
 
 bash scripts/tests/test-brasil-release-package.sh
+bash scripts/tests/test-build-brasil-packages.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
