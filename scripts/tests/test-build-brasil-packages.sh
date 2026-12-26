@@ -45,9 +45,10 @@ done
 )
 
 # The package contains only the pinned public keyring at the standard keyring path.
-KEYRING_PACKAGE="$OUTPUT"/brasil-linux-archive-keyring_*.deb
+KEYRING_PACKAGES=("$OUTPUT"/brasil-linux-archive-keyring_*.deb)
+[[ "${#KEYRING_PACKAGES[@]}" -eq 1 && -s "${KEYRING_PACKAGES[0]}" ]]
 KEYRING_ROOT="$TMP/keyring-root"
-dpkg-deb -x "$KEYRING_PACKAGE" "$KEYRING_ROOT"
+dpkg-deb -x "${KEYRING_PACKAGES[0]}" "$KEYRING_ROOT"
 INSTALLED_KEYRING="$KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 SOURCE_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
 EXPECTED_FINGERPRINT="$(tr -d '[:space:]' <"$ROOT/build/apt/brasil-linux-archive-keyring.fingerprint")"
