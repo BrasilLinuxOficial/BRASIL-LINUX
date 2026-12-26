@@ -248,12 +248,21 @@ its passphrase are not included.
 4. Confirm that the certificate is enrolled:
    sudo mokutil --test-key brasil-linux-kernel-mok.der
 
-5. Tell shim/kernel to trust MOK keys inside the kernel keyring:
+5. For out-of-tree/DKMS modules signed with a MOK, first review every
+   currently enrolled MOK certificate:
+   sudo mokutil --list-enrolled
+
+   Only if every listed key is trusted and approved, enable trust for all
+   enrolled MOK keys:
    sudo mokutil --trust-mok
 
-6. Reboot again so the kernel can read the MokListTrustedRT UEFI variable.
+   This setting trusts ALL enrolled MOK keys, not just the BRASIL Linux key.
+   The command requests an authorization password; reboot and follow any
+   MokManager confirmation if shown, then reboot again so the kernel can
+   read MokListTrustedRT. This step is optional for Zabbly's in-tree modules:
+   their signatures are verified using the public key built into the kernel.
 
-7. Confirm Secure Boot remains enabled:
+6. Confirm Secure Boot remains enabled:
    sudo mokutil --sb-state
 
 Install the signed package locally, for example:
