@@ -113,7 +113,6 @@ echo "Instalando kernel PBK 6.18 LTS e headers correspondentes na imagem princip
 install -m 0644 "$PREBUILT_KERNEL_DIR/$PREBUILT_IMAGE_PACKAGE_FILE" config/packages.chroot/
 install -m 0644 "$PREBUILT_KERNEL_DIR/$PREBUILT_HEADERS_PACKAGE_FILE" config/packages.chroot/
 
-
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {
     echo "ERRO: LB_SECURITY não está habilitado em config/chroot." >&2
