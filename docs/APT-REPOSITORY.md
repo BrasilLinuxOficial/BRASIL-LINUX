@@ -8,7 +8,7 @@ A chave GPG exclusiva de produção já foi criada. A chave privada criptografad
 
 Antes de habilitar atualizações APT nos sistemas, ainda é necessário:
 
-1. Incluir o pacote **brasil-linux-archive-keyring** na ISO e no conjunto de pacotes do repositório, sem habilitar a fonte BRASIL antecipadamente.
+1. Concluir e validar a ISO principal com o pacote **brasil-linux-archive-keyring** incluído, mantendo a fonte BRASIL desativada até a publicação.
 2. Preparar separadamente o pacote da fonte Deb822 para instalações existentes e novas.
 3. Habilitar GitHub Pages com a origem **GitHub Actions** em Settings → Pages.
 4. Integrar o workflow de publicação depois de validar a geração, assinatura, implantação e atualização real do repositório.
