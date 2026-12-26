@@ -103,6 +103,9 @@ if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 4 ]]; then
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
+echo "Incluindo o kernel Zabbly 6.18 LTS assinado como pacote instalado na build principal..."
+install -m 0644 "$ZABBLY_KERNEL_DIR/$ZABBLY_KERNEL_PACKAGE_FILE" config/packages.chroot/
+
 
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {
@@ -189,7 +192,7 @@ if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
 fi
 echo "Chave pública APT instalada e idêntica ao arquivo versionado; a fonte BRASIL ainda não será habilitada."
 
-echo "Conferindo o bundle Zabbly no snapshot final sem instalá-lo automaticamente..."
+echo "Conferindo o kernel Zabbly 6.18 LTS instalado no snapshot final..."
 if [[ ! -s "$LIVE_ZABBLY_PACKAGE" || ! -s "$LIVE_MOK_CERT" ||
     ! -s "$LIVE_ZABBLY_DOC_DIR/BUILD-MANIFEST.txt" ||
     ! -s "$LIVE_ZABBLY_DOC_DIR/MOK-ENROLLMENT.txt" ]]; then
@@ -205,8 +208,15 @@ if [[ "$LIVE_ZABBLY_PACKAGE_SHA256" != "$ZABBLY_KERNEL_PACKAGE_SHA256" ]]; then
     echo "ERRO: o pacote Zabbly incluído no snapshot diverge do artefato validado." >&2
     exit 1
 fi
-if [[ "$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$ZABBLY_KERNEL_PACKAGE_NAME" 2>/dev/null || true)" == "install ok installed" ]]; then
-    echo "ERRO: o kernel Zabbly não deve ser instalado automaticamente na ISO." >&2
+LIVE_ZABBLY_KERNEL_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$ZABBLY_KERNEL_PACKAGE_NAME" 2>/dev/null || true)"
+if [[ "$LIVE_ZABBLY_KERNEL_STATUS" != "install ok installed" ]] ||
+    [[ ! -s "$LIVE_ROOT/boot/vmlinuz-$ZABBLY_KERNEL_RELEASE" ]] ||
+    [[ ! -d "$LIVE_ROOT/lib/modules/$ZABBLY_KERNEL_RELEASE" ]]; then
+    echo "ERRO: o kernel Zabbly 6.18 LTS não foi instalado integralmente no sistema live/Calamares." >&2
+    exit 1
+fi
+if [[ ! "$ZABBLY_KERNEL_RELEASE" =~ ^6\\.18([.-][0-9]+)*-zabbly\\+$ ]]; then
+    echo "ERRO: a ISO não pode prosseguir com uma versão Zabbly diferente de 6.18 LTS." >&2
     exit 1
 fi
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
