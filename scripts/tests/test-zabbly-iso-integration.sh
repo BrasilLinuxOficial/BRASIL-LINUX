@@ -30,7 +30,7 @@ SH
 chmod 0755 "$TEMP_ROOT/bin/sbverify"
 export PATH="$TEMP_ROOT/bin:$PATH"
 
-KERNEL_RELEASE="7.3.9-zabbly+"
+KERNEL_RELEASE="6.18.4-zabbly+"
 cat >"$PACKAGE_ROOT/DEBIAN/control" <<EOF
 Package: linux-image-$KERNEL_RELEASE
 Version: 202612240226~amd64~debian13
