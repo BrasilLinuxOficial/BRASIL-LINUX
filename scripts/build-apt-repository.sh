@@ -182,36 +182,36 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
         }
 
         case "$package_name" in
-            linux-image-6.18.*-brasil)
-                [[ "$package_name" =~ ^linux-image-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
-                package_kernel_version="${BASH_REMATCH[1]}"
-                [[ "$package_architecture" == "amd64" ]] || exit 1
-                [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
-                KERNEL_VERSION="$package_kernel_version"
-                IMAGE_COUNT=$((IMAGE_COUNT + 1))
-                ;;
-            linux-headers-6.18.*-brasil)
-                [[ "$package_name" =~ ^linux-headers-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
-                package_kernel_version="${BASH_REMATCH[1]}"
-                [[ "$package_architecture" == "amd64" ]] || exit 1
-                [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
-                KERNEL_VERSION="$package_kernel_version"
-                HEADERS_COUNT=$((HEADERS_COUNT + 1))
-                ;;
-            linux-brasil-6.18)
-                [[ "$package_architecture" == "amd64" ]] || exit 1
-                [[ "$KERNEL_DEBIAN_VERSION" == "" || "$KERNEL_DEBIAN_VERSION" == "$package_version" ]] || exit 1
-                KERNEL_DEBIAN_VERSION="$package_version"
-                META_COUNT=$((META_COUNT + 1))
-                ;;
-            brasil-linux-kernel-mok)
-                [[ "$package_architecture" == "all" && "$package_version" == "1.0.0" ]] || exit 1
-                MOK_COUNT=$((MOK_COUNT + 1))
-                ;;
-            *)
-                echo "ERRO: pacote de kernel não autorizado: $package_name." >&2
-                exit 1
-                ;;
+        linux-image-6.18.*-brasil)
+            [[ "$package_name" =~ ^linux-image-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
+            package_kernel_version="${BASH_REMATCH[1]}"
+            [[ "$package_architecture" == "amd64" ]] || exit 1
+            [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
+            KERNEL_VERSION="$package_kernel_version"
+            IMAGE_COUNT=$((IMAGE_COUNT + 1))
+            ;;
+        linux-headers-6.18.*-brasil)
+            [[ "$package_name" =~ ^linux-headers-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
+            package_kernel_version="${BASH_REMATCH[1]}"
+            [[ "$package_architecture" == "amd64" ]] || exit 1
+            [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
+            KERNEL_VERSION="$package_kernel_version"
+            HEADERS_COUNT=$((HEADERS_COUNT + 1))
+            ;;
+        linux-brasil-6.18)
+            [[ "$package_architecture" == "amd64" ]] || exit 1
+            [[ "$KERNEL_DEBIAN_VERSION" == "" || "$KERNEL_DEBIAN_VERSION" == "$package_version" ]] || exit 1
+            KERNEL_DEBIAN_VERSION="$package_version"
+            META_COUNT=$((META_COUNT + 1))
+            ;;
+        brasil-linux-kernel-mok)
+            [[ "$package_architecture" == "all" && "$package_version" == "1.0.0" ]] || exit 1
+            MOK_COUNT=$((MOK_COUNT + 1))
+            ;;
+        *)
+            echo "ERRO: pacote de kernel não autorizado: $package_name." >&2
+            exit 1
+            ;;
         esac
     done
 
@@ -336,8 +336,8 @@ cat >"$OUTPUT_DIR/index.html" <<EOF
   e use o campo <code>Signed-By</code> na fonte Deb822.</p>
   <p>Fingerprint da chave de assinatura: <code>$SIGNING_FINGERPRINT</code></p>
   $(if [[ -n "$KERNEL_VERSION" ]]; then
-      printf '<p>Kernel upstream Linux 6.18 LTS: <code>%s</code>. Instale com <code>sudo apt install linux-brasil-6.18</code>.</p>\n' "$KERNEL_VERSION"
-  fi)
+    printf '<p>Kernel upstream Linux 6.18 LTS: <code>%s</code>. Instale com <code>sudo apt install linux-brasil-6.18</code>.</p>\n' "$KERNEL_VERSION"
+fi)
 </body>
 </html>
 EOF
