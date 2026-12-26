@@ -99,7 +99,7 @@ CHANGELOG_URL="$(jq -r '.change_log_url' "$WORK_ROOT/selected-kernel.json")"
 echo "== Baixando os dois pacotes Debian publicados pelo fornecedor =="
 curl --fail --location --retry 5 --retry-all-errors "$PBK_DOWNLOAD_BASE$IMAGE_FILENAME" -o "$WORK_ROOT/$IMAGE_FILENAME"
 curl --fail --location --retry 5 --retry-all-errors "$PBK_DOWNLOAD_BASE$HEADERS_FILENAME" -o "$WORK_ROOT/$HEADERS_FILENAME"
-printf '%s  %s\n' "$IMAGE_SHA256" "$WORK_ROOT/$IMAGE_FILENAME" "$HEADERS_SHA256" "$WORK_ROOT/$HEADERS_FILENAME" > "$WORK_ROOT/pbk-downloads.sha256"
+printf '%s  %s\n' "$IMAGE_SHA256" "$WORK_ROOT/$IMAGE_FILENAME" "$HEADERS_SHA256" "$WORK_ROOT/$HEADERS_FILENAME" >"$WORK_ROOT/pbk-downloads.sha256"
 sha256sum --check "$WORK_ROOT/pbk-downloads.sha256"
 
 IMAGE_PACKAGE_NAME="$(dpkg-deb -f "$WORK_ROOT/$IMAGE_FILENAME" Package)"
@@ -118,7 +118,7 @@ cp "$WORK_ROOT/$HEADERS_FILENAME" "$ARTIFACT_DIR/$HEADERS_FILENAME"
 echo "== Preparando e validando a chave MOK do BRASIL Linux =="
 install -m 0600 "$KERNEL_MOK_SIGNING_PEM_FILE" "$WORK_ROOT/kernel-signing.pem"
 awk '/-----BEGIN CERTIFICATE-----/ { p=1 } p { print } /-----END CERTIFICATE-----/ && p { exit }' \
-    "$WORK_ROOT/kernel-signing.pem" > "$WORK_ROOT/kernel-signing.crt"
+    "$WORK_ROOT/kernel-signing.pem" >"$WORK_ROOT/kernel-signing.crt"
 test -s "$WORK_ROOT/kernel-signing.crt" || fail "Certificado X.509 ausente no PEM combinado."
 
 openssl pkey -in "$WORK_ROOT/kernel-signing.pem" -passin env:KERNEL_MOK_PASSPHRASE -check -noout
@@ -187,7 +187,7 @@ echo "== Atualizando os checksums internos do pacote Debian =="
     find . -type f ! -path './DEBIAN/*' -print0 |
         LC_ALL=C sort -z |
         xargs -0 -r md5sum |
-        sed 's#  \./#  #' > DEBIAN/md5sums
+        sed 's#  \./#  #' >DEBIAN/md5sums
     md5sum --quiet --check DEBIAN/md5sums
 )
 
@@ -202,7 +202,7 @@ SIGNED_IMAGE_SHA256="$(sha256sum "$SIGNED_IMAGE_PACKAGE" | awk '{print $1}')"
 HEADERS_SHA256_VERIFIED="$(sha256sum "$ARTIFACT_DIR/$HEADERS_FILENAME" | awk '{print $1}')"
 MOK_SHA256="$(openssl x509 -in "$WORK_ROOT/kernel-signing.crt" -noout -fingerprint -sha256)"
 
-cat > "$ARTIFACT_DIR/BUILD-MANIFEST.txt" <<EOF
+cat >"$ARTIFACT_DIR/BUILD-MANIFEST.txt" <<EOF
 Provider: Pre Built Kernels
 Provider catalog: $PBK_HOME_URL
 Distribution target: Debian 12 and later (validated for Debian 13 Trixie)
@@ -230,7 +230,7 @@ APT installation: manual .deb download; automatic provider APT repositories are 
 The re-packaged image .deb is not signed by the provider. Verify SHA256SUMS before installation.
 EOF
 
-cat > "$ARTIFACT_DIR/MOK-ENROLLMENT.txt" <<'EOF'
+cat >"$ARTIFACT_DIR/MOK-ENROLLMENT.txt" <<'EOF'
 BRASIL Linux MOK enrollment for the Pre Built Kernels 6.18 LTS package
 
 The artifact contains the public certificate only. The private signing key and
@@ -259,7 +259,7 @@ EOF
 cp "$WORK_ROOT/selected-kernel.json" "$ARTIFACT_DIR/PBK-SOURCE-METADATA.json"
 (
     cd "$ARTIFACT_DIR"
-    sha256sum ./*.deb ./*.der ./*.pem ./*.txt ./*.json > SHA256SUMS
+    sha256sum ./*.deb ./*.der ./*.pem ./*.txt ./*.json >SHA256SUMS
 )
 
 echo "== Resultado final =="
