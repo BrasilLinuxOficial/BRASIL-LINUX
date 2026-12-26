@@ -3,7 +3,6 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="calamares"
-QEMU_DIAGNOSTIC="false"
 ZABBLY_KERNEL_DIR="${BRASIL_ZABBLY_KERNEL_DIR:-$ROOT/kernel-artifacts}"
 LIVE_BOOT_APPEND="boot=live components"
 WORK="$ROOT/.build-calamares-work"
@@ -31,7 +30,6 @@ exec > >(tee -a "$OUT/build-base.log") 2>&1
 cd "$WORK"
 
 echo "Perfil de instalador selecionado: $INSTALLER_PROFILE"
-echo "Build diagnóstico QEMU: $QEMU_DIAGNOSTIC"
 echo "Configurando live-build para Debian Trixie amd64..."
 lb config noauto --ignore-system-defaults \
     --mode debian \
