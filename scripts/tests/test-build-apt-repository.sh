@@ -94,7 +94,7 @@ APT_CONFIG="$TMP/apt.conf"
 write_apt_config "$APT_LISTS" "$APT_CONFIG"
 apt-get -c "$APT_CONFIG" update
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power; do
+for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring; do
     apt-cache -c "$APT_CONFIG" show "$package_name" |
         grep -Fqx "Package: $package_name"
 done
