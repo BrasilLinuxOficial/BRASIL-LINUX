@@ -30,7 +30,6 @@ done
 build_script="scripts/build-base-iso.sh"
 for build_guard in \
     'INSTALLER_PROFILE="calamares"' \
-    'QEMU_DIAGNOSTIC="false"' \
     'WORK="$ROOT/.build-calamares-work"' \
     'OUT="$ROOT/build-output-calamares"' \
     'ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"' \
@@ -40,7 +39,7 @@ for build_guard in \
     'qemu_diagnostic=false'; do
     grep -Fq "$build_guard" "$build_script" || fail "Build principal sem configuração obrigatória: $build_guard"
 done
-for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
+for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
     if grep -Fq "$removed_option" "$build_script"; then
         fail "O build ainda permite/contém variantes separadas: $removed_option"
     fi
