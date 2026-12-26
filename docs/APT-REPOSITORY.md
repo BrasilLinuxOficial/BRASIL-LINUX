@@ -91,6 +91,24 @@ Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
 
 Não usar **trusted=yes**, **allow-insecure**, **apt-key** nem adicionar a chave de terceiros ao conjunto global de chaves confiáveis. A diretiva **Signed-By** limita a confiança desse repositório à sua própria chave.
 
+## Criar a chave oficial
+
+Quando estiver pronto para provisionar a assinatura de produção, execute na própria máquina de administração:
+
+~~~bash
+bash scripts/create-apt-signing-key.sh
+~~~
+
+O script cria uma chave RSA de assinatura de 3072 bits, com validade de três anos, em um GNUPGHOME exclusivo fora do repositório. Ele exporta somente a chave pública para **build/apt/brasil-linux-archive-keyring.gpg** e a chave privada criptografada para um arquivo com permissão restrita dentro de **~/.local/share/brasil-linux-apt-signing/**. Escolha uma senha forte e não vazia no prompt do GnuPG.
+
+No GitHub, em Settings → Secrets and variables → Actions, cadastre:
+
+- Secret **APT_REPO_SIGNING_PRIVATE_KEY**: conteúdo do arquivo **apt-signing-private.asc**.
+- Secret **APT_REPO_SIGNING_PASSPHRASE**: senha escolhida no GnuPG.
+- Variable **APT_REPO_SIGNING_FINGERPRINT**: fingerprint pública exibida pelo script.
+
+Apenas **build/apt/brasil-linux-archive-keyring.gpg** é versionado. Não envie o arquivo privado nem a senha por chat, issue, PR ou commit. Depois de revisar e integrar o arquivo público, a próxima etapa será empacotar o chaveiro e a fonte Deb822 para a ISO e planejar a migração dos sistemas já instalados.
+
 ## Proteção das chaves
 
 - A chave de assinatura APT é distinta da MOK usada para assinar o kernel Zabbly.
