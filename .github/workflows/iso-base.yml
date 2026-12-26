@@ -8,11 +8,6 @@ on:
         required: false
         default: ""
         type: string
-      reuse_iso_run_id:
-        description: "Testar novamente uma ISO base já publicada sem reconstruí-la"
-        required: false
-        default: ""
-        type: string
   push:
     branches: [main]
     paths:
@@ -44,6 +39,7 @@ on:
       - "build/packages/base-live.list.chroot"
       - "build/packages/desktop.list.chroot"
       - "build/packages/amd.list.chroot"
+      - "build/packages/installer-calamares.list.chroot"
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
       - "scripts/tests/test-brasil-wallpaper-package.sh"
@@ -296,7 +292,7 @@ jobs:
           name: brasil-linux-calamares-amd64-experimental
           path: build-output-calamares
 
-      - name: Download previously built base ISO without rebuilding
+      - name: Download previously built Calamares ISO without rebuilding
         if: env.REUSE_ISO_RUN_ID != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -331,7 +327,7 @@ jobs:
             netcat-openbsd \
             tesseract-ocr
 
-      - name: Boot one UEFI smoke test; extend firmware matrix only for diagnostics
+      - name: Boot the single UEFI smoke test
         timeout-minutes: 25
         shell: bash
         run: |
@@ -466,7 +462,7 @@ jobs:
                   timeout 8s nc -U -w 3 "$monitor" >/dev/null 2>&1 || true
               fi
               if grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null; then
-                finish_confirmed_session "diagnostic serial marker"
+                finish_confirmed_session "Plasma session marker"
                 return $?
               fi
               if ! kill -0 "$pid" 2>/dev/null; then
@@ -477,7 +473,7 @@ jobs:
 
             # Recheck at the timeout boundary before classifying or stopping QEMU.
             if grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null; then
-              finish_confirmed_session "diagnostic serial marker at final check"
+              finish_confirmed_session "Plasma session marker at final check"
               return $?
             fi
 
