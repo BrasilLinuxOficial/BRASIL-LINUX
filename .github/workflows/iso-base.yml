@@ -26,6 +26,7 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - ".github/workflows/sign-zabbly-kernel.yml"
+      - "scripts/sign-zabbly-kernel.sh"
       - "scripts/prepare-zabbly-kernel-iso-bundle.sh"
       - "scripts/tests/test-zabbly-iso-integration.sh"
       - "scripts/build-base-iso.sh"
