@@ -1,0 +1,70 @@
+name: Download and sign Zabbly kernel for Secure Boot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasil-zabbly-signed-kernel-${github.ref}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 90
+    steps:
+      - name: Install container prerequisites for checkout
+        shell: sh
+        run: |
+          set -eu
+          apt-get update
+          apt-get install -y --no-install-recommends bash ca-certificates git
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check signing secrets and prepare private key file
+        shell: bash
+        env:
+          KERNEL_MOK_SIGNING_PEM: ${{ secrets.KERNEL_MOK_SIGNING_PEM }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$KERNEL_MOK_SIGNING_PEM" ]]; then
+            echo "::error::Configure o secret KERNEL_MOK_SIGNING_PEM antes de executar este workflow."
+            exit 1
+          fi
+          install -m 600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
+          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" > "$RUNNER_TEMP/kernel-signing.pem"
+          echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >> "$GITHUB_ENV"
+
+      - name: Download, verify and sign official Zabbly kernel package
+        shell: bash
+        env:
+          KERNEL_MOK_PASSPHRASE: ${{ secrets.KERNEL_MOK_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$KERNEL_MOK_PASSPHRASE" ]]; then
+            echo "::error::Configure o secret KERNEL_MOK_PASSPHRASE antes de executar este workflow."
+            exit 1
+          fi
+          bash scripts/sign-zabbly-kernel.sh
+
+      - name: Upload signed Zabbly kernel package and public MOK certificate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: brasil-linux-zabbly-kernel-signed-amd64
+          path: kernel-artifacts/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/kernel-signing.pem"
