@@ -10,7 +10,7 @@ PUBLIC_DIR="$ROOT/build/apt"
 PUBLIC_KEY="$PUBLIC_DIR/brasil-linux-archive-keyring.gpg"
 PUBLIC_FINGERPRINT_FILE="$PUBLIC_DIR/brasil-linux-archive-keyring.fingerprint"
 
-for command in gpg install awk; do
+for command in gpg install awk tr; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente: $command" >&2
         exit 1
