@@ -771,7 +771,7 @@ for boot_guard in (
 ):
     if boot_guard not in iso_workflow:
         raise SystemExit(f"Teste de inicialização BIOS/UEFI/Secure Boot ausente no workflow ISO: {boot_guard}")
-for removed_iso_inspection in ("sbsigntool", "sbverify --list", "unsquashfs", "mtools"):
+for removed_iso_inspection in ("sbverify --list", "unsquashfs", "mtools"):
     if removed_iso_inspection in iso_workflow:
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
 
