@@ -16,56 +16,58 @@ base_manifests=(
 )
 for manifest in "${base_manifests[@]}"; do
     if grep -Eq '^[[:space:]]*(calamares|calamares-settings-debian|x11-xserver-utils)[[:space:]]*$' "$manifest"; then
-        fail "Dependência do instalador vazou para a ISO padrão: $manifest"
+        fail "Dependência do instalador foi misturada ao manifesto base: $manifest"
     fi
 done
 
 installer_manifest="build/packages/installer-calamares.list.chroot"
 for package in calamares calamares-settings-debian x11-xserver-utils; do
     if ! grep -Eq "^[[:space:]]*${package}[[:space:]]*$" "$installer_manifest"; then
-        fail "Pacote obrigatório ausente do perfil Calamares: $package"
+        fail "Pacote obrigatório ausente da única ISO principal: $package"
     fi
 done
 
 build_script="scripts/build-base-iso.sh"
-grep -Fq 'INSTALLER_PROFILE="${BLACKSTAR_INSTALLER_PROFILE:-none}"' "$build_script" ||
-    fail "O perfil padrão do build não é none."
-grep -Fq 'WORK="$ROOT/.build-calamares-work"' "$build_script" ||
-    fail "O protótipo não tem workspace isolado."
-grep -Fq 'OUT="$ROOT/build-output-calamares"' "$build_script" ||
-    fail "O protótipo não tem diretório de saída isolado."
-grep -Fq 'WORK="$ROOT/.build-qemu-diagnostic-work"' "$build_script" ||
-    fail "A ISO diagnóstica QEMU não tem workspace exclusivo."
-grep -Fq 'OUT="$ROOT/build-output-qemu-diagnostic"' "$build_script" ||
-    fail "A ISO diagnóstica QEMU não tem diretório de saída exclusivo."
-grep -Fq 'WORK="$ROOT/.build-calamares-qemu-diagnostic-work"' "$build_script" ||
-    fail "A variante Calamares diagnóstica não tem workspace exclusivo."
-grep -Fq 'OUT="$ROOT/build-output-calamares-qemu-diagnostic"' "$build_script" ||
-    fail "A variante Calamares diagnóstica não tem diretório de saída exclusivo."
-grep -Fq -- '--debian-installer false' "$build_script" ||
-    fail "A opção Debian Installer foi alterada."
-grep -Fq 'installer_profile=%s' "$build_script" ||
-    fail "A proveniência não registra o perfil de instalador."
+for build_guard in \
+    'INSTALLER_PROFILE="calamares"' \
+    'QEMU_DIAGNOSTIC="false"' \
+    'WORK="$ROOT/.build-calamares-work"' \
+    'OUT="$ROOT/build-output-calamares"' \
+    'ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"' \
+    'cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot' \
+    'calamares-install-debian.desktop' \
+    'installer_profile=calamares' \
+    'qemu_diagnostic=false'; do
+    grep -Fq "$build_guard" "$build_script" || fail "Build principal sem configuração obrigatória: $build_guard"
+done
+for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
+    if grep -Fq "$removed_option" "$build_script"; then
+        fail "O build ainda permite/contém variantes separadas: $removed_option"
+    fi
+done
 
-set +e
-invalid_output="$(BLACKSTAR_INSTALLER_PROFILE=invalid bash "$build_script" 2>&1)"
-invalid_status=$?
-set -e
-if [[ "$invalid_status" -eq 0 ]]; then
-    fail "Um perfil desconhecido foi aceito pelo script de build."
-fi
-if ! grep -Fq 'Perfil de instalador inválido: invalid' <<<"$invalid_output"; then
-    fail "O script não rejeitou explicitamente um perfil inválido."
-fi
+workflow=".github/workflows/iso-base.yml"
+for workflow_guard in \
+    'name: brasil-linux-calamares-amd64-experimental' \
+    'path: build-output-calamares' \
+    'reuse_iso_run_id:' \
+    'installer_profile=calamares' \
+    'qemu_diagnostic=false' \
+    'boot_test uefi'; do
+    grep -Fq "$workflow_guard" "$workflow" || fail "Workflow principal incompleto: $workflow_guard"
+done
+for removed_input in 'installer_profile:' 'qemu_diagnostic:' 'BLACKSTAR_INSTALLER_PROFILE' 'BLACKSTAR_QEMU_DIAGNOSTIC' 'build-output-qemu-diagnostic' 'calamares-qemu-diagnostic-amd64' 'boot_test bios' 'boot_test uefi-secure'; do
+    if grep -Fq "$removed_input" "$workflow"; then
+        fail "Workflow ainda possui variante ou build paralela: $removed_input"
+    fi
+done
 
 launcher="build/includes.chroot/usr/share/applications/calamares-install-debian.desktop"
 for launcher_guard in \
     "Exec=calamares-install-debian" \
     "TryExec=calamares-install-debian" \
     "Icon=install-debian"; do
-    if ! grep -Fq "$launcher_guard" "$launcher"; then
-        fail "Integração gráfica do Calamares incompleta: $launcher_guard"
-    fi
+    grep -Fq "$launcher_guard" "$launcher" || fail "Integração gráfica do Calamares incompleta: $launcher_guard"
 done
 
-echo "Perfil Calamares isolado, opt-in e ausente da ISO padrão: aprovado."
+echo "Uma única build/ISO principal com Calamares e um smoke UEFI: aprovado estruturalmente."
