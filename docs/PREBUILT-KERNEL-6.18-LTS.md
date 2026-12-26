@@ -36,7 +36,9 @@ A única build de produção da ISO instala automaticamente:
 - os headers correspondentes;
 - o kernel Debian linux-image-amd64 como alternativa de recuperação.
 
-O kernel 6.18.x deve ser a opção principal na instalação final; o kernel Debian permanece disponível no GRUB para recuperação. O snapshot final é rejeitado se a imagem, os módulos, o initramfs ou os headers do PBK não estiverem instalados.
+O kernel 6.18.x deve ser a opção principal na instalação final; o kernel Debian permanece disponível no GRUB para recuperação.
+
+O pacote PBK é instalado no sistema final, mas a primeira inicialização com Secure Boot exige a inscrição da MOK do BRASIL Linux antes de iniciar esse kernel. Caso o firmware/GRUB não aceite o PBK antes da inscrição, inicialize temporariamente pelo kernel Debian (menu **Advanced options**), execute o comando de inscrição MOK abaixo, reinicie e confirme o certificado no MokManager. Depois selecione a entrada PBK no GRUB. Não desative Secure Boot para contornar a etapa. O snapshot final é rejeitado se a imagem, os módulos, o initramfs ou os headers do PBK não estiverem instalados.
 
 O pacote original, o pacote de headers e os documentos MOK também são preservados em /usr/share/brasil-linux/kernel-packages/ e /usr/share/doc/brasil-linux-prebuilt-kernel/. O certificado público fica em /usr/share/keyrings/brasil-linux-kernel-mok.der.
 
@@ -54,6 +56,7 @@ Reinicie, selecione **Enroll MOK** no MokManager, confirme o certificado e infor
 
 O comando mokutil --trust-mok não é necessário para os módulos internos quando suas assinaturas já são aceitas pela chave pública incorporada ao kernel. Não habilite confiança ampla em todas as chaves MOK sem revisar primeiro os certificados inscritos.
 
+Na mídia live, o kernel Debian amd64 continua sendo a primeira opção de inicialização, mantendo o boot da ISO compatível com Secure Boot sem depender da inscrição prévia da MOK PBK. O kernel PBK também estará disponível como entrada adicional no menu live.
 Mantenha o kernel Debian instalado até validar o novo kernel em hardware físico. A aprovação exige testar inicialização com Secure Boot, rede, áudio, vídeo, USB, Wi-Fi/Bluetooth quando disponíveis, suspensão/retomada, reinicialização, CPUFreq e carregamento de módulos.
 
 ## Atualizações
