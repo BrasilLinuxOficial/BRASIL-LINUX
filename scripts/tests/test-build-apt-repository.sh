@@ -41,16 +41,16 @@ make_dummy_kernel_package() {
     local package_root="$TMP/pkg-$name"
     mkdir -p "$package_root/DEBIAN" "$package_root/usr/share/doc/$name"
     {
-        printf 'Package: %s\\n' "$name"
-        printf 'Version: %s\\n' "$version"
-        printf 'Architecture: %s\\n' "$architecture"
-        printf 'Maintainer: BRASIL Linux Test <test@example.invalid>\\n'
-        printf 'Description: Test package for the upstream kernel APT repository\\n'
+        printf 'Package: %s\n' "$name"
+        printf 'Version: %s\n' "$version"
+        printf 'Architecture: %s\n' "$architecture"
+        printf 'Maintainer: BRASIL Linux Test <test@example.invalid>\n'
+        printf 'Description: Test package for the upstream kernel APT repository\n'
         if [[ -n "$depends" ]]; then
-            printf 'Depends: %s\\n' "$depends"
+            printf 'Depends: %s\n' "$depends"
         fi
     } >"$package_root/DEBIAN/control"
-    printf 'Test payload for %s\\n' "$name" >"$package_root/usr/share/doc/$name/README"
+    printf 'Test payload for %s\n' "$name" >"$package_root/usr/share/doc/$name/README"
     dpkg-deb --root-owner-group --build "$package_root" \
         "$KERNEL_PACKAGES/${name}_${version}_${architecture}.deb" >/dev/null
 }
