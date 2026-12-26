@@ -9,7 +9,7 @@ Uso:
   scripts/build-apt-repository.sh PACOTE_DIR SAIDA_DIR CHAVE_PUBLICA.gpg FINGERPRINT
 
 Pré-requisitos:
-  - PACOTE_DIR contém os três .deb e SHA256SUMS gerados por build-brasil-packages.sh.
+  - PACOTE_DIR contém os quatro .deb e SHA256SUMS gerados por build-brasil-packages.sh.
   - GNUPGHOME aponta para um diretório isolado com a chave privada de assinatura.
   - CHAVE_PUBLICA.gpg contém a chave pública correspondente.
   - FINGERPRINT é a impressão digital completa da chave principal.
@@ -105,10 +105,10 @@ fi
     sha256sum --check --strict SHA256SUMS
 )
 
-EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-t495-power)
+EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring)
 PACKAGE_FILES=("$PACKAGE_DIR"/*.deb)
 if [[ "${#PACKAGE_FILES[@]}" -ne "${#EXPECTED_PACKAGES[@]}" ]]; then
-    echo "ERRO: o repositório inicial deve conter exatamente três pacotes BRASIL." >&2
+    echo "ERRO: o repositório inicial deve conter exatamente quatro pacotes BRASIL." >&2
     exit 1
 fi
 

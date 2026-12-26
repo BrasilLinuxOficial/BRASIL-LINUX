@@ -15,6 +15,9 @@ from pathlib import Path
 required = [
     "README.md",
     "build/brasil-release/control",
+    "build/apt/brasil-linux-archive-keyring.gpg",
+    "build/apt/brasil-linux-archive-keyring.fingerprint",
+    "build/brasil-linux-archive-keyring/control",
     "build/brasil-wallpaper/control",
     "build/brasil-wallpaper/postinst",
     "build/brasil-wallpaper/postrm",
@@ -482,6 +485,10 @@ wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
 apt_repository_builder = Path("scripts/build-apt-repository.sh").read_text()
 apt_key_bootstrap = Path("scripts/create-apt-signing-key.sh").read_text()
+keyring_control = Path("build/brasil-linux-archive-keyring/control").read_text()
+keyring_fingerprint = Path("build/apt/brasil-linux-archive-keyring.fingerprint").read_text().strip()
+package_builder_test = Path("scripts/tests/test-build-brasil-packages.sh").read_text()
+apt_repository_test = Path("scripts/tests/test-build-apt-repository.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
 if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
     raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
@@ -513,7 +520,27 @@ if "VERSION_ID=" in release_metadata:
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
 if 'cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os três pacotes compartilhados precisam ser entregues ao live-build.")
+    raise SystemExit("Os quatro pacotes compartilhados precisam ser entregues ao live-build.")
+if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
+    raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
+if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
+    raise SystemExit("A ISO deve garantir que o chaveiro instalado corresponde ao arquivo público versionado.")
+if "brasil-linux.sources" in build_script or "github.io/BRASIL-LINUX" in build_script:
+    raise SystemExit("A fonte BRASIL APT não deve ser habilitada antes da publicação verificada.")
+if "Package: brasil-linux-archive-keyring" not in keyring_control:
+    raise SystemExit("O pacote Debian de chaveiro público APT está ausente.")
+if len(keyring_fingerprint) != 40 or any(c not in "0123456789ABCDEF" for c in keyring_fingerprint):
+    raise SystemExit("A fingerprint pública APT deve conter exatamente 40 caracteres hexadecimais maiúsculos.")
+if 'prepare_package brasil-linux-archive-keyring' not in package_builder or 'build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring' not in package_builder:
+    raise SystemExit("O construtor compartilhado deve empacotar o chaveiro público APT.")
+if 'EXPECTED_FINGERPRINT="$(tr -d \'[:space:]\' <"$FINGERPRINT_FILE")"' not in package_builder or 'gpg --batch --show-keys --with-colons "$PUBLIC_KEYRING"' not in package_builder:
+    raise SystemExit("O construtor deve verificar a fingerprint fixada antes de empacotar a chave.")
+if "brasil-linux-archive-keyring" not in apt_repository_builder:
+    raise SystemExit("O repositório APT deve publicar o pacote de chaveiro público.")
+if "brasil-linux-archive-keyring" not in package_builder_test or "brasil-linux-archive-keyring" not in apt_repository_test:
+    raise SystemExit("Os testes dos pacotes e do repositório devem incluir o chaveiro público.")
+if 'PUBLIC_FINGERPRINT_FILE="$PUBLIC_DIR/brasil-linux-archive-keyring.fingerprint"' not in apt_key_bootstrap:
+    raise SystemExit("A criação da chave deve produzir também o arquivo público de fingerprint.")
 if 'build_package "$RELEASE_ROOT" brasil-release' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar o pacote de identidade brasil-release.")
 if 'sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"' not in build_script:
