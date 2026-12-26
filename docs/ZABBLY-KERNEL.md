@@ -74,13 +74,15 @@ Faça esta etapa no computador que vai iniciar o kernel assinado:
 
        sudo mokutil --test-key brasil-linux-kernel-mok.der
 
-5. Habilite a confiança das chaves MOK no chaveiro do kernel:
+5. **Somente se você precisar carregar módulos externos/DKMS assinados com uma chave MOK**, revise primeiro todos os certificados atualmente inscritos:
 
-       sudo mokutil --trust-mok
+       sudo mokutil --list-enrolled
 
-6. Reinicie novamente para que o kernel leia a variável UEFI `MokListTrustedRT`.
+   O comando `sudo mokutil --trust-mok` ativa a confiança do kernel em **todos** os certificados MOK inscritos, não apenas no certificado BRASIL Linux. Use-o somente depois de reconhecer e aprovar todas as chaves listadas. O comando solicita uma senha de autorização; reinicie e siga a confirmação do MokManager se ela aparecer. Depois do procedimento, reinicie para que o kernel leia a variável UEFI `MokListTrustedRT`.
 
-O comando `--trust-mok` é disponibilizado pelo `mokutil` 0.7.2 do Debian Trixie. A inscrição e a confiança MOK são etapas distintas: importar o certificado não ativa automaticamente a confiança dele para a verificação de módulos.
+Os módulos internos do Zabbly não exigem essa opção: o kernel já contém a chave pública usada para assiná-los durante a compilação. A inscrição do certificado BRASIL continua necessária para o shim aceitar a imagem EFI assinada.
+
+O comando `--trust-mok` é disponibilizado pelo `mokutil` 0.7.2 do Debian Trixie. A inscrição MOK e a confiança das chaves MOK no kernel são operações diferentes.
 
 ## Instalação controlada no ThinkPad T495
 
