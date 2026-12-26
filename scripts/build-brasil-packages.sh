@@ -9,7 +9,7 @@ if [[ "$#" -gt 1 ]]; then
     exit 2
 fi
 
-for command in dpkg-deb install sha256sum awk; do
+for command in dpkg-deb install sha256sum awk gpg; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente: $command" >&2
         exit 1
@@ -129,16 +129,45 @@ install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-de
 install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
     "$T495_ROOT/usr/share/applications/blackstar-t495-power.desktop"
 
-# Remove only previous versions of these three packages; never touch other
+echo "Preparando o pacote de chave pública do repositório APT BRASIL Linux..."
+APT_KEYRING_ROOT="$(prepare_package brasil-linux-archive-keyring)"
+install -m 0644 "$ROOT/build/brasil-linux-archive-keyring/control" "$APT_KEYRING_ROOT/DEBIAN/control"
+mkdir -p "$APT_KEYRING_ROOT/usr/share/keyrings"
+PUBLIC_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
+FINGERPRINT_FILE="$ROOT/build/apt/brasil-linux-archive-keyring.fingerprint"
+[[ -s "$PUBLIC_KEYRING" && ! -L "$PUBLIC_KEYRING" ]] || {
+    echo "ERRO: chave pública APT ausente, vazia ou inválida." >&2
+    exit 1
+}
+[[ -s "$FINGERPRINT_FILE" && ! -L "$FINGERPRINT_FILE" ]] || {
+    echo "ERRO: fingerprint pública APT ausente, vazia ou inválida." >&2
+    exit 1
+}
+EXPECTED_FINGERPRINT="$(tr -d '[:space:]' <"$FINGERPRINT_FILE")"
+ACTUAL_FINGERPRINT="$(
+    gpg --batch --show-keys --with-colons "$PUBLIC_KEYRING" |
+        awk -F: '$1 == "fpr" { print toupper($10); exit }'
+)"
+[[ "$EXPECTED_FINGERPRINT" =~ ^[A-F0-9]{40}$ &&
+    "$ACTUAL_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]] || {
+    echo "ERRO: a chave pública APT não corresponde à fingerprint fixada no repositório." >&2
+    exit 1
+}
+install -m 0644 "$PUBLIC_KEYRING" \
+    "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+
+# Remove only previous versions of these four packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
-    "$OUTPUT_DIR"/brasil-t495-power_*.deb
+    "$OUTPUT_DIR"/brasil-t495-power_*.deb \
+    "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb
 
 PACKAGE_FILES=()
 PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
 PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
 PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
+PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
 
 (
     cd "$OUTPUT_DIR"
@@ -149,8 +178,8 @@ PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 3 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os três pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 4 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os quatro pacotes próprios do BRASIL Linux." >&2
     exit 1
 }
 
