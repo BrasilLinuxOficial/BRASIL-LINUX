@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="calamares"
-ZABBLY_KERNEL_DIR="${BRASIL_ZABBLY_KERNEL_DIR:-$ROOT/kernel-artifacts}"
+PREBUILT_KERNEL_DIR="${BRASIL_PREBUILT_KERNEL_DIR:-$ROOT/kernel-artifacts}"
 LIVE_BOOT_APPEND="boot=live components"
 WORK="$ROOT/.build-calamares-work"
 OUT="$ROOT/build-output-calamares"
@@ -58,22 +58,28 @@ cp "$ROOT/build/packages/amd.list.chroot" config/package-lists/blackstar-amd.lis
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
 
-echo "Validando e incluindo o pacote Zabbly assinado como instalação opcional..."
-ZABBLY_KERNEL_METADATA="$WORK/zabbly-kernel-metadata.txt"
-bash "$ROOT/scripts/prepare-zabbly-kernel-iso-bundle.sh" \
-    "$ZABBLY_KERNEL_DIR" \
+echo "Validando os pacotes PBK Longterm 6.18 LTS e preparando a instalação na build principal..."
+PREBUILT_KERNEL_METADATA="$WORK/prebuilt-kernel-metadata.txt"
+bash "$ROOT/scripts/prepare-prebuilt-kernel-iso-bundle.sh" \
+    "$PREBUILT_KERNEL_DIR" \
     "$WORK/config/includes.chroot" \
-    "$WORK/zabbly-kernel-verify" \
-    "$ZABBLY_KERNEL_METADATA"
-ZABBLY_KERNEL_PACKAGE_FILE="$(sed -n 's/^package_file=//p' "$ZABBLY_KERNEL_METADATA")"
-ZABBLY_KERNEL_PACKAGE_NAME="$(sed -n 's/^package_name=//p' "$ZABBLY_KERNEL_METADATA")"
-ZABBLY_KERNEL_PACKAGE_VERSION="$(sed -n 's/^package_version=//p' "$ZABBLY_KERNEL_METADATA")"
-ZABBLY_KERNEL_RELEASE="$(sed -n 's/^kernel_release=//p' "$ZABBLY_KERNEL_METADATA")"
-ZABBLY_KERNEL_PACKAGE_SHA256="$(sed -n 's/^package_sha256=//p' "$ZABBLY_KERNEL_METADATA")"
-if [[ -z "$ZABBLY_KERNEL_PACKAGE_FILE" || -z "$ZABBLY_KERNEL_PACKAGE_NAME" ||
-    -z "$ZABBLY_KERNEL_PACKAGE_VERSION" || -z "$ZABBLY_KERNEL_RELEASE" ||
-    -z "$ZABBLY_KERNEL_PACKAGE_SHA256" ]]; then
-    echo "ERRO: a proveniência do pacote Zabbly não foi gerada corretamente." >&2
+    "$WORK/prebuilt-kernel-verify" \
+    "$PREBUILT_KERNEL_METADATA"
+PREBUILT_IMAGE_PACKAGE_FILE="$(sed -n 's/^image_package_file=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_IMAGE_PACKAGE_NAME="$(sed -n 's/^image_package_name=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_IMAGE_PACKAGE_VERSION="$(sed -n 's/^image_package_version=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_HEADERS_PACKAGE_FILE="$(sed -n 's/^headers_package_file=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_HEADERS_PACKAGE_NAME="$(sed -n 's/^headers_package_name=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_KERNEL_VERSION="$(sed -n 's/^kernel_version=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_KERNEL_RELEASE="$(sed -n 's/^kernel_release=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_IMAGE_PACKAGE_SHA256="$(sed -n 's/^image_package_sha256=//p' "$PREBUILT_KERNEL_METADATA")"
+PREBUILT_HEADERS_PACKAGE_SHA256="$(sed -n 's/^headers_package_sha256=//p' "$PREBUILT_KERNEL_METADATA")"
+if [[ ! "$PREBUILT_KERNEL_VERSION" =~ ^6\.18\.[0-9]+$ ||
+    -z "$PREBUILT_IMAGE_PACKAGE_FILE" || -z "$PREBUILT_IMAGE_PACKAGE_NAME" ||
+    -z "$PREBUILT_IMAGE_PACKAGE_VERSION" || -z "$PREBUILT_HEADERS_PACKAGE_FILE" ||
+    -z "$PREBUILT_HEADERS_PACKAGE_NAME" || -z "$PREBUILT_KERNEL_RELEASE" ||
+    -z "$PREBUILT_IMAGE_PACKAGE_SHA256" || -z "$PREBUILT_HEADERS_PACKAGE_SHA256" ]]; then
+    echo "ERRO: a proveniência do pacote PBK 6.18 LTS não foi gerada corretamente." >&2
     exit 1
 fi
 
@@ -103,6 +109,10 @@ if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 4 ]]; then
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
+echo "Instalando kernel PBK 6.18 LTS e headers correspondentes na imagem principal..."
+install -m 0644 "$PREBUILT_KERNEL_DIR/$PREBUILT_IMAGE_PACKAGE_FILE" config/packages.chroot/
+install -m 0644 "$PREBUILT_KERNEL_DIR/$PREBUILT_HEADERS_PACKAGE_FILE" config/packages.chroot/
+
 
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {
@@ -171,10 +181,11 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
-LIVE_ZABBLY_BUNDLE_DIR="/usr/share/brasil-linux/kernel-packages"
-LIVE_ZABBLY_PACKAGE="$LIVE_ROOT$LIVE_ZABBLY_BUNDLE_DIR/$ZABBLY_KERNEL_PACKAGE_FILE"
+LIVE_PREBUILT_BUNDLE_DIR="/usr/share/brasil-linux/kernel-packages"
+LIVE_PREBUILT_IMAGE_PACKAGE="$LIVE_ROOT$LIVE_PREBUILT_BUNDLE_DIR/$PREBUILT_IMAGE_PACKAGE_FILE"
+LIVE_PREBUILT_HEADERS_PACKAGE="$LIVE_ROOT$LIVE_PREBUILT_BUNDLE_DIR/$PREBUILT_HEADERS_PACKAGE_FILE"
 LIVE_MOK_CERT="$LIVE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
-LIVE_ZABBLY_DOC_DIR="$LIVE_ROOT/usr/share/doc/brasil-linux-zabbly-kernel"
+LIVE_PREBUILT_DOC_DIR="$LIVE_ROOT/usr/share/doc/brasil-linux-prebuilt-kernel"
 
 echo "Conferindo o pacote de chave pública APT no snapshot final..."
 LIVE_APT_KEYRING_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
@@ -189,30 +200,42 @@ if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
 fi
 echo "Chave pública APT instalada e idêntica ao arquivo versionado; a fonte BRASIL ainda não será habilitada."
 
-echo "Conferindo o bundle Zabbly no snapshot final sem instalá-lo automaticamente..."
-if [[ ! -s "$LIVE_ZABBLY_PACKAGE" || ! -s "$LIVE_MOK_CERT" ||
-    ! -s "$LIVE_ZABBLY_DOC_DIR/BUILD-MANIFEST.txt" ||
-    ! -s "$LIVE_ZABBLY_DOC_DIR/MOK-ENROLLMENT.txt" ]]; then
-    echo "ERRO: pacote, certificado MOK ou instruções Zabbly ausentes do snapshot final." >&2
+echo "Conferindo a instalação do kernel PBK 6.18 LTS e dos headers no snapshot final..."
+if [[ ! -s "$LIVE_PREBUILT_IMAGE_PACKAGE" || ! -s "$LIVE_PREBUILT_HEADERS_PACKAGE" || ! -s "$LIVE_MOK_CERT" ||
+    ! -s "$LIVE_PREBUILT_DOC_DIR/BUILD-MANIFEST.txt" ||
+    ! -s "$LIVE_PREBUILT_DOC_DIR/MOK-ENROLLMENT.txt" ]]; then
+    echo "ERRO: pacote PBK, headers, certificado MOK ou instruções ausentes do snapshot final." >&2
     exit 1
 fi
 (
-    cd "$LIVE_ROOT$LIVE_ZABBLY_BUNDLE_DIR"
+    cd "$LIVE_ROOT$LIVE_PREBUILT_BUNDLE_DIR"
     sha256sum --check SHA256SUMS
 )
-LIVE_ZABBLY_PACKAGE_SHA256="$(sha256sum "$LIVE_ZABBLY_PACKAGE" | awk '{print $1}')"
-if [[ "$LIVE_ZABBLY_PACKAGE_SHA256" != "$ZABBLY_KERNEL_PACKAGE_SHA256" ]]; then
-    echo "ERRO: o pacote Zabbly incluído no snapshot diverge do artefato validado." >&2
+LIVE_PREBUILT_IMAGE_SHA256="$(sha256sum "$LIVE_PREBUILT_IMAGE_PACKAGE" | awk '{print $1}')"
+LIVE_PREBUILT_HEADERS_SHA256="$(sha256sum "$LIVE_PREBUILT_HEADERS_PACKAGE" | awk '{print $1}')"
+if [[ "$LIVE_PREBUILT_IMAGE_SHA256" != "$PREBUILT_IMAGE_PACKAGE_SHA256" ||
+    "$LIVE_PREBUILT_HEADERS_SHA256" != "$PREBUILT_HEADERS_PACKAGE_SHA256" ]]; then
+    echo "ERRO: os pacotes PBK incluídos no snapshot divergem dos artefatos validados." >&2
     exit 1
 fi
-if [[ "$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$ZABBLY_KERNEL_PACKAGE_NAME" 2>/dev/null || true)" == "install ok installed" ]]; then
-    echo "ERRO: o kernel Zabbly não deve ser instalado automaticamente na ISO." >&2
+LIVE_PREBUILT_IMAGE_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$PREBUILT_IMAGE_PACKAGE_NAME" 2>/dev/null || true)"
+LIVE_PREBUILT_HEADERS_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$PREBUILT_HEADERS_PACKAGE_NAME" 2>/dev/null || true)"
+if [[ "$LIVE_PREBUILT_IMAGE_STATUS" != "install ok installed" ||
+    "$LIVE_PREBUILT_HEADERS_STATUS" != "install ok installed" ||
+    ! -s "$LIVE_ROOT/boot/vmlinuz-$PREBUILT_KERNEL_RELEASE" ||
+    ! -s "$LIVE_ROOT/boot/initrd.img-$PREBUILT_KERNEL_RELEASE" ||
+    ! -d "$LIVE_ROOT/lib/modules/$PREBUILT_KERNEL_RELEASE" ]]; then
+    echo "ERRO: o kernel PBK 6.18 LTS, initramfs, módulos ou headers não foi instalado integralmente." >&2
+    exit 1
+fi
+if [[ ! "$PREBUILT_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-pbk$ ]]; then
+    echo "ERRO: a build principal exige release PBK 6.18.x; recebido: $PREBUILT_KERNEL_RELEASE" >&2
     exit 1
 fi
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
     ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como kernel padrão da mídia live." >&2
+    echo "ERRO: o kernel Debian amd64 não foi preservado como alternativa de recuperação." >&2
     exit 1
 fi
 
@@ -382,8 +405,8 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
 chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
 rm -rf "$OUT/provenance/apt-sources-chroot"
 cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
-cp "$ZABBLY_KERNEL_DIR/BUILD-MANIFEST.txt" "$OUT/provenance/zabbly-kernel.txt"
-test -s "$OUT/provenance/zabbly-kernel.txt"
+cp "$PREBUILT_KERNEL_DIR/BUILD-MANIFEST.txt" "$OUT/provenance/prebuilt-kernel.txt"
+test -s "$OUT/provenance/prebuilt-kernel.txt"
 test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
