@@ -66,11 +66,16 @@ chmod 0644 "$APT_SOURCE"
 echo "== Atualizando índices APT com autenticação obrigatória =="
 apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
 apt-cache policy linux-zabbly | tee "$WORK_ROOT/zabbly-package-policy.txt"
+apt-cache policy linux-image-zabbly | tee "$WORK_ROOT/zabbly-image-package-policy.txt"
 ZABBLY_CANDIDATE="$(apt-cache policy linux-zabbly | awk '/Candidate:/ { print $2; exit }')"
+ZABBLY_IMAGE_CANDIDATE="$(apt-cache policy linux-image-zabbly | awk '/Candidate:/ { print $2; exit }')"
 [[ -n "$ZABBLY_CANDIDATE" && "$ZABBLY_CANDIDATE" != "(none)" ]] || fail "Sem candidato linux-zabbly para Trixie amd64."
+[[ -n "$ZABBLY_IMAGE_CANDIDATE" && "$ZABBLY_IMAGE_CANDIDATE" != "(none)" ]] || fail "Sem candidato linux-image-zabbly para Trixie amd64."
 
-echo "== Baixando pacotes oficiais sem instalá-los =="
-apt-get --download-only install -y --no-install-recommends linux-zabbly
+echo "Metapacote Zabbly: $ZABBLY_CANDIDATE"
+echo "Metapacote da imagem mais recente: $ZABBLY_IMAGE_CANDIDATE"
+echo "== Baixando os metapacotes oficiais sem instalá-los =="
+apt-get --download-only install -y --no-install-recommends linux-zabbly linux-image-zabbly
 
 IMAGE_PACKAGE=""
 IMAGE_COUNT=0
@@ -192,6 +197,7 @@ done
 
 cp "$KERNEL_CONFIG" "$ARTIFACT_DIR/kernel-config-$KERNEL_RELEASE"
 cp "$WORK_ROOT/zabbly-package-policy.txt" "$ARTIFACT_DIR/"
+cp "$WORK_ROOT/zabbly-image-package-policy.txt" "$ARTIFACT_DIR/"
 SIGNED_PACKAGE_SHA256="$(sha256sum "$SIGNED_PACKAGE" | awk '{print $1}')"
 MOK_SHA256="$(openssl x509 -in "$WORK_ROOT/kernel-signing.crt" -noout -fingerprint -sha256)"
 
@@ -203,6 +209,7 @@ APT suite: $ZABBLY_SUITE
 APT repository signing-key fingerprint: $EXPECTED_ZABBLY_FINGERPRINT
 APT verification: apt-get update completed with signature validation enabled
 Zabbly metapackage candidate: $ZABBLY_CANDIDATE
+Zabbly latest image metapackage candidate: $ZABBLY_IMAGE_CANDIDATE
 Original image package: $ORIGINAL_PACKAGE_NAME
 Original package version: $ORIGINAL_PACKAGE_VERSION
 Original package SHA-256 (before modification): $ORIGINAL_PACKAGE_SHA256
