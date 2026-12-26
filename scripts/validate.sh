@@ -250,8 +250,10 @@ if 'ConditionKernelCommandLine=console=ttyS0,115200' in readiness_helper:
     raise SystemExit("Readiness QEMU não deve depender de parâmetros extras no boot padrão.")
 if 'WantedBy=graphical.target' in readiness_helper.split('[Service]', 1)[1].split('EOF', 1)[0]:
     raise SystemExit("O serviço que emite a readiness serial não deve bloquear graphical.target.")
-if 'QEMU_DIAGNOSTIC="${BLACKSTAR_QEMU_DIAGNOSTIC:-false}"' not in build_script:
-    raise SystemExit("O modo diagnóstico QEMU deve ser opt-in e desabilitado por padrão.")
+if 'INSTALLER_PROFILE="calamares"' not in build_script or 'QEMU_DIAGNOSTIC="false"' not in build_script:
+    raise SystemExit("O build único deve fixar Calamares e não habilitar variantes diagnósticas.")
+if "BLACKSTAR_INSTALLER_PROFILE" in build_script or "BLACKSTAR_QEMU_DIAGNOSTIC" in build_script:
+    raise SystemExit("O build único não deve aceitar seletores de variantes de ISO.")
 for time_sync_guard in (
     'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable systemd-timesyncd.service',
     'LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"',
@@ -268,17 +270,19 @@ for apt_installer_guard in (
     if apt_installer_guard not in build_script:
         raise SystemExit(f"Fontes APT do sistema instalado não são normalizadas pelo Calamares: {apt_installer_guard}")
 for installer_guard in (
-    'INSTALLER_PROFILE="${BLACKSTAR_INSTALLER_PROFILE:-none}"',
+    'INSTALLER_PROFILE="calamares"',
+    'QEMU_DIAGNOSTIC="false"',
     'WORK="$ROOT/.build-calamares-work"',
     'OUT="$ROOT/build-output-calamares"',
-    'brasil-linux-calamares-installer-prototype-amd64.iso',
+    'ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"',
     'installer-calamares.list.chroot',
     'calamares-install-debian.desktop',
     '--debian-installer false',
-    'installer_profile=%s',
+    'installer_profile=calamares',
+    'qemu_diagnostic=false',
 ):
     if installer_guard not in build_script:
-        raise SystemExit(f"Perfil de instalador isolado ou registro de proveniência ausente: {installer_guard}")
+        raise SystemExit(f"Build único Calamares ou proveniência incompleta: {installer_guard}")
 if 'install -m 0644 "$ROOT/scripts/blackstar-redact.py" config/includes.chroot/usr/local/bin/blackstar-redact.py' not in build_script:
     raise SystemExit("Redator de privacidade não está integrado ao filesystem da ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config/includes.chroot/usr/local/bin/blackstar-bug-report' not in build_script:
@@ -698,19 +702,27 @@ for unsafe in ('exec > >(tee "$REPORT")', 'touch "$REPORT"', 'REPORT="/tmp/'):
         raise SystemExit(f"Escrita insegura de relatório T495 detectada: {unsafe}")
 iso_workflow = Path(".github/workflows/iso-base.yml").read_text()
 for installer_workflow_guard in (
-    "installer_profile:",
-    "default: none",
-    "options:",
-    "- calamares",
-    "BLACKSTAR_INSTALLER_PROFILE",
-    "build-output-calamares",
-    "qemu_diagnostic:",
-    "type: boolean",
-    "BLACKSTAR_QEMU_DIAGNOSTIC",
-    "build-output-qemu-diagnostic",
+    "reuse_iso_run_id:",
+    "name: brasil-linux-calamares-amd64-experimental",
+    "path: build-output-calamares",
+    "installer_profile=calamares",
+    "qemu_diagnostic=false",
+    "boot_test uefi",
 ):
     if installer_workflow_guard not in iso_workflow:
-        raise SystemExit(f"Opção de build experimental do Calamares ausente: {installer_workflow_guard}")
+        raise SystemExit(f"Build único com Calamares ou teste UEFI ausente: {installer_workflow_guard}")
+for removed_iso_variant in (
+    "installer_profile:",
+    "qemu_diagnostic:",
+    "BLACKSTAR_INSTALLER_PROFILE",
+    "BLACKSTAR_QEMU_DIAGNOSTIC",
+    "build-output-qemu-diagnostic",
+    "calamares-qemu-diagnostic-amd64",
+    "boot_test bios",
+    "boot_test uefi-secure",
+):
+    if removed_iso_variant in iso_workflow:
+        raise SystemExit(f"Workflow ainda possui variante/build paralela: {removed_iso_variant}")
 if "pull_request:" in iso_workflow:
     raise SystemExit("Build privilegiado da ISO não pode executar em pull_request.")
 menu_detection = 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then'
@@ -718,8 +730,6 @@ menu_detection_index = iso_workflow.find(menu_detection)
 menu_key_index = iso_workflow.find("sendkey ret")
 if menu_detection_index < 0 or menu_key_index < menu_detection_index:
     raise SystemExit("Enter só pode ser enviado após confirmação OCR da entrada Live.")
-if 'if [[ "$BLACKSTAR_QEMU_DIAGNOSTIC" != "true" || "$mode" != "bios" ]]; then' not in iso_workflow:
-    raise SystemExit("A seleção por OCR deve cobrir UEFI e BIOS normal; BIOS diagnóstico mantém timeout ISOLINUX.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY" not in iso_workflow:
     raise SystemExit("Readiness QEMU diagnóstico precisa do marcador de sessão Plasma via serial.")
 if "visible" not in iso_workflow or "--minimum-visible-ratio 0.01" not in iso_workflow:
@@ -735,41 +745,37 @@ if vm_job_start < 0:
     raise SystemExit("QEMU validate-vm job is missing.")
 vm_job = iso_workflow[vm_job_start:]
 boot_policy_start = iso_workflow.find("          failures=0", vm_job_start)
-boot_matrix_start = iso_workflow.find('          if [[ "$BLACKSTAR_QEMU_DIAGNOSTIC" == "true" ]]; then', boot_policy_start)
 boot_policy_end = iso_workflow.find("      - name: Upload boot-test logs", boot_policy_start)
-if min(boot_policy_start, boot_matrix_start, boot_policy_end) < 0:
+if min(boot_policy_start, boot_policy_end) < 0:
     raise SystemExit("O bloco de política de boot QEMU está incompleto.")
-standard_boot = iso_workflow[boot_policy_start:boot_matrix_start]
-diagnostic_boot = iso_workflow[boot_matrix_start:boot_policy_end]
-if "boot_test uefi " not in standard_boot or "boot_test bios" in standard_boot or "boot_test uefi-secure" in standard_boot:
-    raise SystemExit("O smoke test recorrente deve executar somente um boot UEFI.")
-if "boot_test bios" not in diagnostic_boot or "boot_test uefi-secure" not in diagnostic_boot:
-    raise SystemExit("BIOS e Secure Boot devem permanecer apenas na matriz manual de diagnóstico.")
+single_boot = iso_workflow[boot_policy_start:boot_policy_end]
+if single_boot.count("boot_test uefi ") != 1 or "boot_test bios" in single_boot or "boot_test uefi-secure" in single_boot:
+    raise SystemExit("O workflow deve executar exatamente um único boot UEFI da ISO Calamares.")
 
 checkout_step = vm_job.find("      - name: Checkout QEMU validation source\n")
 preflight_step = vm_job.find("      - name: Verify QEMU screen checker is available\n")
 reuse_validation_step = vm_job.find("      - name: Validate optional existing ISO run selection\n")
 download_step = vm_job.find("      - name: Download ISO artifact from build job\n")
-reuse_download_step = vm_job.find("      - name: Download previously built base ISO without rebuilding\n")
+reuse_download_step = vm_job.find("      - name: Download previously built Calamares ISO without rebuilding\n")
 if min(checkout_step, preflight_step, reuse_validation_step, download_step, reuse_download_step) < 0 or not checkout_step < preflight_step < reuse_validation_step < download_step < reuse_download_step:
     raise SystemExit("QEMU validation must verify its checkout, validate the optional run ID, then download exactly one ISO artifact.")
-if "if: env.REUSE_BASE_ISO_RUN_ID == ''" not in vm_job[download_step:reuse_download_step]:
+if "if: env.REUSE_ISO_RUN_ID == ''" not in vm_job[download_step:reuse_download_step]:
     raise SystemExit("The normal same-run ISO download must be skipped when reusing an existing artifact.")
 reuse_download_block = vm_job[reuse_download_step:]
 for reuse_guard in (
-    "if: env.REUSE_BASE_ISO_RUN_ID != ''",
-    "name: brasil-linux-base-amd64-experimental",
+    "if: env.REUSE_ISO_RUN_ID != ''",
+    "name: brasil-linux-calamares-amd64-experimental",
     "repository: ${{ github.repository }}",
-    "run-id: ${{ env.REUSE_BASE_ISO_RUN_ID }}",
+    "run-id: ${{ env.REUSE_ISO_RUN_ID }}",
     "github-token: ${{ secrets.GITHUB_TOKEN }}",
 ):
     if reuse_guard not in reuse_download_block:
         raise SystemExit(f"Existing ISO artifact reuse is incomplete: {reuse_guard}")
-if "REUSE_BASE_ISO_RUN_ID:" not in vm_job or "actions: read" not in iso_workflow:
+if "REUSE_ISO_RUN_ID:" not in vm_job or "actions: read" not in iso_workflow:
     raise SystemExit("Existing ISO reuse requires a workflow input and read-only Actions permission.")
-if "reuse_base_iso_run_id:" not in iso_workflow or "github.event.inputs.reuse_base_iso_run_id" not in iso_workflow:
+if "reuse_iso_run_id:" not in iso_workflow or "github.event.inputs.reuse_iso_run_id" not in iso_workflow:
     raise SystemExit("Manual recheck input is not wired to the build/validation job conditions.")
-if "blackstar-base-iso-${{ github.ref }}-${{ github.event.inputs.reuse_base_iso_run_id || 'build' }}" not in iso_workflow:
+if "brasil-linux-iso-${{ github.ref }}-${{ github.event.inputs.reuse_iso_run_id || 'build' }}" not in iso_workflow:
     raise SystemExit("Artifact rechecks must not cancel a normal ISO build through the concurrency group.")
 checksum_step = vm_job.find("      - name: Verify reused ISO checksum and artifact provenance\n")
 if checksum_step < reuse_download_step:
@@ -778,12 +784,12 @@ checksum_end_step = vm_job.find("      - name: Install only QEMU boot-test depen
 if checksum_end_step < checksum_step:
     raise SystemExit("The ISO integrity check must precede QEMU dependency installation.")
 checksum_block = vm_job[checksum_step:checksum_end_step]
-if "if: env.REUSE_BASE_ISO_RUN_ID != ''" not in checksum_block:
+if "if: env.REUSE_ISO_RUN_ID != ''" not in checksum_block:
     raise SystemExit("ISO checksum/provenance verification must run only when reusing an existing artifact.")
 for integrity_guard in (
     "sha256sum --check SHA256SUMS",
-    'grep -Fxq "run_id=$REUSE_BASE_ISO_RUN_ID" provenance/source-revision.txt',
-    "grep -Fxq 'installer_profile=none' provenance/source-revision.txt",
+    'grep -Fxq "run_id=$REUSE_ISO_RUN_ID" provenance/source-revision.txt',
+    "grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt",
     "grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt",
 ):
     if integrity_guard not in checksum_block:
@@ -814,20 +820,14 @@ for qemu_screen_guard in (
 
 for boot_guard in (
     "boot_test uefi ",
-    'if [[ "$BLACKSTAR_QEMU_DIAGNOSTIC" == "true" ]]; then',
-    "boot_test bios",
-    "OVMF_CODE_4M.ms.fd",
-    "OVMF_VARS_4M.ms.fd",
-    "q35,smm=on,accel=tcg",
-    "driver=cfi.pflash01,property=secure,value=on",
-    "boot_test uefi-secure",
+    "-machine accel=tcg",
     "select_default_live_menu",
     "l?ive system",
     "PLASMA_SESSION_REACHED_SERIAL",
     "no Enter was sent",
 ):
     if boot_guard not in iso_workflow:
-        raise SystemExit(f"Teste de inicialização BIOS/UEFI/Secure Boot ausente no workflow ISO: {boot_guard}")
+        raise SystemExit(f"Smoke test UEFI único ausente no workflow ISO: {boot_guard}")
 for removed_iso_inspection in ("sbverify --list", "unsquashfs", "mtools"):
     if removed_iso_inspection in iso_workflow:
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
