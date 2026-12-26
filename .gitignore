@@ -14,3 +14,4 @@ build-output-calamares/
 .build-calamares-qemu-diagnostic-work/
 build-output-qemu-diagnostic/
 build-output-calamares-qemu-diagnostic/
+/kernel-artifacts/
