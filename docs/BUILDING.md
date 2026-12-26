@@ -44,6 +44,10 @@ A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO
 
 A geração dos `.deb` não os publica nem assina o repositório APT. A publicação será uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
 
+## Repositório APT
+
+A construção e as verificações do repositório APT são descritas em [APT-REPOSITORY.md](APT-REPOSITORY.md). A geração local dos índices e assinaturas já possui teste integrado em Debian Trixie, mas a publicação pública permanece desativada até que a chave GPG oficial e o chaveiro público sejam provisionados e o GitHub Pages seja habilitado.
+
 ## Reprodutibilidade
 
 Para cada execução, registrar:
