@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="${BLACKSTAR_INSTALLER_PROFILE:-none}"
 QEMU_DIAGNOSTIC="${BLACKSTAR_QEMU_DIAGNOSTIC:-false}"
+ZABBLY_KERNEL_DIR="${BRASIL_ZABBLY_KERNEL_DIR:-$ROOT/kernel-artifacts}"
 LIVE_BOOT_APPEND="boot=live components"
 
 case "$QEMU_DIAGNOSTIC" in
@@ -50,7 +51,7 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb; do
+for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb openssl sbverify; do
     command -v "$cmd" >/dev/null || {
         echo "Dependência ausente: $cmd" >&2
         exit 1
@@ -100,6 +101,26 @@ cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-des
 cp "$ROOT/build/packages/amd.list.chroot" config/package-lists/blackstar-amd.list.chroot
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
+
+echo "Validando e incluindo o pacote Zabbly assinado como instalação opcional..."
+ZABBLY_KERNEL_METADATA="$WORK/zabbly-kernel-metadata.txt"
+bash "$ROOT/scripts/prepare-zabbly-kernel-iso-bundle.sh" \
+    "$ZABBLY_KERNEL_DIR" \
+    "$WORK/config/includes.chroot" \
+    "$WORK/zabbly-kernel-verify" \
+    "$ZABBLY_KERNEL_METADATA"
+ZABBLY_KERNEL_PACKAGE_FILE="$(sed -n 's/^package_file=//p' "$ZABBLY_KERNEL_METADATA")"
+ZABBLY_KERNEL_PACKAGE_NAME="$(sed -n 's/^package_name=//p' "$ZABBLY_KERNEL_METADATA")"
+ZABBLY_KERNEL_PACKAGE_VERSION="$(sed -n 's/^package_version=//p' "$ZABBLY_KERNEL_METADATA")"
+ZABBLY_KERNEL_RELEASE="$(sed -n 's/^kernel_release=//p' "$ZABBLY_KERNEL_METADATA")"
+ZABBLY_KERNEL_PACKAGE_SHA256="$(sed -n 's/^package_sha256=//p' "$ZABBLY_KERNEL_METADATA")"
+if [[ -z "$ZABBLY_KERNEL_PACKAGE_FILE" || -z "$ZABBLY_KERNEL_PACKAGE_NAME" ||
+    -z "$ZABBLY_KERNEL_PACKAGE_VERSION" || -z "$ZABBLY_KERNEL_RELEASE" ||
+    -z "$ZABBLY_KERNEL_PACKAGE_SHA256" ]]; then
+    echo "ERRO: a proveniência do pacote Zabbly não foi gerada corretamente." >&2
+    exit 1
+fi
+
 if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
     cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
     install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
@@ -233,6 +254,37 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
+LIVE_ZABBLY_BUNDLE_DIR="/usr/share/brasil-linux/kernel-packages"
+LIVE_ZABBLY_PACKAGE="$LIVE_ROOT$LIVE_ZABBLY_BUNDLE_DIR/$ZABBLY_KERNEL_PACKAGE_FILE"
+LIVE_MOK_CERT="$LIVE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
+LIVE_ZABBLY_DOC_DIR="$LIVE_ROOT/usr/share/doc/brasil-linux-zabbly-kernel"
+
+echo "Conferindo o bundle Zabbly no snapshot final sem instalá-lo automaticamente..."
+if [[ ! -s "$LIVE_ZABBLY_PACKAGE" || ! -s "$LIVE_MOK_CERT" ||
+    ! -s "$LIVE_ZABBLY_DOC_DIR/BUILD-MANIFEST.txt" ||
+    ! -s "$LIVE_ZABBLY_DOC_DIR/MOK-ENROLLMENT.txt" ]]; then
+    echo "ERRO: pacote, certificado MOK ou instruções Zabbly ausentes do snapshot final." >&2
+    exit 1
+fi
+(
+    cd "$LIVE_ROOT$LIVE_ZABBLY_BUNDLE_DIR"
+    sha256sum --check SHA256SUMS
+)
+LIVE_ZABBLY_PACKAGE_SHA256="$(sha256sum "$LIVE_ZABBLY_PACKAGE" | awk '{print $1}')"
+if [[ "$LIVE_ZABBLY_PACKAGE_SHA256" != "$ZABBLY_KERNEL_PACKAGE_SHA256" ]]; then
+    echo "ERRO: o pacote Zabbly incluído no snapshot diverge do artefato validado." >&2
+    exit 1
+fi
+if [[ "$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$ZABBLY_KERNEL_PACKAGE_NAME" 2>/dev/null || true)" == "install ok installed" ]]; then
+    echo "ERRO: o kernel Zabbly não deve ser instalado automaticamente na ISO." >&2
+    exit 1
+fi
+DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
+if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
+    ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
+    echo "ERRO: o kernel Debian amd64 não foi preservado como kernel padrão da mídia live." >&2
+    exit 1
+fi
 
 echo "Aplicando a identidade BRASIL aos metadados da mídia live..."
 sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"
@@ -386,6 +438,10 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
     sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
     printf 'base-files_version='
     chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
+    printf 'zabbly_kernel_package=%s\n' "$ZABBLY_KERNEL_PACKAGE_NAME"
+    printf 'zabbly_kernel_version=%s\n' "$ZABBLY_KERNEL_PACKAGE_VERSION"
+    printf 'zabbly_kernel_release=%s\n' "$ZABBLY_KERNEL_RELEASE"
+    printf 'zabbly_kernel_sha256=%s\n' "$ZABBLY_KERNEL_PACKAGE_SHA256"
     printf 'live_build='
     lb --version | head -n 1
     printf 'debootstrap='
@@ -396,6 +452,8 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
 chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
 rm -rf "$OUT/provenance/apt-sources-chroot"
 cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
+cp "$ZABBLY_KERNEL_DIR/BUILD-MANIFEST.txt" "$OUT/provenance/zabbly-kernel.txt"
+test -s "$OUT/provenance/zabbly-kernel.txt"
 test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"

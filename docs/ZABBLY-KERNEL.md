@@ -6,7 +6,9 @@ O BRASIL Linux não compila mais um kernel vanilla por conta própria neste flux
 
 O código-fonte, a configuração de compilação, os módulos e os pacotes originais continuam sendo produzidos pelo Zabbly. O BRASIL Linux não altera o código-fonte nem recompila o kernel. A única alteração feita no pacote binário é acrescentar a assinatura Secure Boot à imagem EFI e regenerar `DEBIAN/md5sums`.
 
-O workflow não publica um repositório APT próprio e não habilita atualizações automáticas do kernel. Cada versão nova precisa passar pelo fluxo de assinatura antes de ser instalada.
+A build principal da ISO executa a assinatura como etapa obrigatória e incorpora o pacote assinado à mídia. O arquivo fica disponível em `/usr/share/brasil-linux/kernel-packages/`, acompanhado do certificado público em `/usr/share/keyrings/brasil-linux-kernel-mok.der` e das instruções em `/usr/share/doc/brasil-linux-zabbly-kernel/`.
+
+O kernel Zabbly é incluído como opção, mas **não é instalado nem selecionado automaticamente**. A sessão live e o instalador continuam usando o kernel Debian, preservando o caminho de inicialização conhecido. O pacote só deve ser instalado depois que o usuário inscrever a chave MOK e decidir testar o kernel no hardware. A ISO não configura o repositório Zabbly no APT e não habilita atualizações automáticas do kernel.
 
 ## Suporte MOK na configuração Zabbly
 
@@ -47,32 +49,36 @@ A chave privada é copiada para o runner em modo `0600`, validada, descriptograf
 
 Não envie a chave privada nem a senha para issues, commits ou conversas. O certificado `.der` e o `.pem` público são os únicos materiais de chave publicados.
 
-## Executar o workflow
+## Integração na build principal da ISO
 
-1. Abra **Actions → Download and sign Zabbly kernel for Secure Boot**.
-2. Selecione **Run workflow** na branch `main`.
-3. O job atualiza APT no Debian Trixie, verifica a chave do repositório Zabbly e baixa os metapacotes `linux-zabbly` e `linux-image-zabbly` sem instalá-los no runner; o segundo acompanha o candidato mais recente da imagem do kernel.
-4. O job seleciona o pacote de imagem amd64, valida sua configuração e as assinaturas dos módulos, assina a imagem EFI e reempacota o `.deb`.
-5. Baixe o artefato `brasil-linux-zabbly-kernel-signed-amd64`.
+Em cada build normal da ISO na branch `main`, o workflow `.github/workflows/iso-base.yml` executa uma etapa `prepare-signed-kernel` antes de começar o live-build. Ela:
 
-O artefato contém o `.deb` de imagem assinado, os headers correspondentes quando disponíveis, a configuração do kernel, o certificado público MOK, a proveniência e os checksums.
+1. atualiza o APT no Debian Trixie e valida o fingerprint da chave oficial do Zabbly;
+2. baixa o pacote oficial para amd64 e verifica a configuração do kernel e as assinaturas dos módulos;
+3. assina a imagem EFI com o certificado MOK do BRASIL Linux e valida a assinatura;
+4. transfere o pacote assinado e o certificado público para a etapa que constrói a ISO.
+
+A mídia inclui o pacote em `/usr/share/brasil-linux/kernel-packages/`, o certificado em `/usr/share/keyrings/brasil-linux-kernel-mok.der` e os documentos de instalação em `/usr/share/doc/brasil-linux-zabbly-kernel/`. O pacote não é instalado automaticamente e o APT do sistema continua apontando somente para o Debian. Isso evita que um kernel ainda não validado no T495 substitua o caminho de boot conhecido ou passe a receber atualizações sem assinatura.
+
+O workflow separado **Download and sign Zabbly kernel for Secure Boot** continua disponível para gerar o artefato isoladamente, sem construir a ISO.
 
 ## Inscrever o certificado MOK
 
 Faça esta etapa no computador que vai iniciar o kernel assinado:
 
-1. Extraia o artefato e verifique todos os arquivos:
+1. Verifique a cópia do pacote dentro da ISO ou do sistema instalado:
 
+       cd /usr/share/brasil-linux/kernel-packages
        sha256sum -c SHA256SUMS
 
-2. Solicite a inscrição do certificado público:
+2. Solicite a inscrição do certificado público já incluído na mídia:
 
-       sudo mokutil --import brasil-linux-kernel-mok.der
+       sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
 
 3. Reinicie. No MokManager, escolha **Enroll MOK**, confira o certificado, confirme a inscrição e informe a senha temporária criada para essa etapa.
-4. Inicie novamente o kernel Debian que já está instalado e confirme:
+4. Inicie novamente pelo kernel Debian e confirme:
 
-       sudo mokutil --test-key brasil-linux-kernel-mok.der
+       sudo mokutil --test-key /usr/share/keyrings/brasil-linux-kernel-mok.der
 
 5. **Somente se você precisar carregar módulos externos/DKMS assinados com uma chave MOK**, revise primeiro todos os certificados atualmente inscritos:
 
@@ -86,11 +92,12 @@ O comando `--trust-mok` é disponibilizado pelo `mokutil` 0.7.2 do Debian Trixie
 
 ## Instalação controlada no ThinkPad T495
 
-Só instale depois que o artefato tiver passado nas verificações acima e o certificado estiver inscrito e confiável. Exemplo:
+Só instale depois que o certificado estiver inscrito e o teste `mokutil --test-key` confirmar a inscrição. A partir do diretório do pacote incluído na mídia:
 
-    sudo apt install ./linux-image-<kernel-release>-brasil-signed.deb
+    cd /usr/share/brasil-linux/kernel-packages
+    sudo apt install ./linux-image-*-brasil-signed.deb
 
-Instale também o pacote `linux-headers` correspondente somente se precisar de módulos externos/DKMS. Mantenha o kernel Debian `6.12.122+deb13-amd64` e o metapacote Debian `linux-image-amd64` instalados.
+Instale também os headers correspondentes somente se precisar de módulos externos/DKMS; os headers permanecem disponíveis no artefato original quando publicados. Mantenha o kernel Debian `linux-image-amd64` instalado como fallback.
 
 Na primeira inicialização, escolha explicitamente o kernel Zabbly no GRUB. Se houver qualquer falha, volte ao kernel Debian em **Advanced options**. Não desative Secure Boot para contornar erro de assinatura.
 
@@ -104,10 +111,10 @@ Valide pelo menos:
 
 Um pacote baixado e assinado não comprova compatibilidade com o T495. A aprovação depende do teste físico.
 
-## Política de atualizações e integração futura
+## Política de atualizações e validação física
 
-Não instale diretamente o metapacote `linux-zabbly` do repositório em um sistema que precisa manter Secure Boot: ele pode trazer uma nova imagem EFI ainda não assinada pela chave MOK do BRASIL Linux.
+Não instale diretamente o metapacote `linux-zabbly` do repositório no sistema instalado: ele pode trazer uma nova imagem EFI ainda não assinada pela chave MOK do BRASIL Linux. A ISO distribui somente o pacote de imagem assinado, não instala metapacotes Zabbly e não adiciona a fonte APT externa.
 
-Para cada nova versão, execute novamente o workflow, valide e instale o novo artefato assinado. O BRASIL Linux só deve adicionar o repositório Zabbly ao APT do sistema instalado e à ISO depois de definir uma distribuição segura desses pacotes assinados, com prevenção de substituição automática por imagens não assinadas.
+Para cada nova versão, a próxima build principal da ISO executa novamente o fluxo de download, validação e assinatura. A atualização em sistemas já instalados continuará sendo uma ação controlada; não há atualização automática do kernel Zabbly.
 
-O kernel Debian permanece como fallback. A integração do kernel Zabbly à ISO live e ao Calamares será tratada em uma etapa separada, depois da validação no T495.
+O pacote foi integrado à mídia, mas isso não comprova compatibilidade com o ThinkPad T495. A primeira instalação e inicialização devem ser feitas manualmente depois da inscrição MOK, mantendo o kernel Debian como fallback. Só considere tornar o Zabbly padrão depois de validar inicialização, Secure Boot, drivers, CPUFreq, temperatura, rede, áudio, vídeo, USB, suspensão/retomada e reinicialização em hardware físico.

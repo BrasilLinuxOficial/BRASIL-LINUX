@@ -41,7 +41,7 @@ trap cleanup EXIT
 echo "== Instalando ferramentas =="
 apt-get update
 apt-get install -y --no-install-recommends \
-    ca-certificates curl gnupg kmod openssl sbsigntool xz-utils zstd
+    ca-certificates curl diffutils gnupg kmod openssl sbsigntool xz-utils zstd
 for command_name in apt-get apt-cache curl gpg openssl sbsign sbverify modinfo dpkg-deb sha256sum awk find sort stat; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Dependência ausente: $command_name"
 done
