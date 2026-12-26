@@ -391,10 +391,10 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
     sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
     printf 'base-files_version='
     chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
-    printf 'zabbly_kernel_package=%s\n' "$ZABBLY_KERNEL_PACKAGE_NAME"
-    printf 'zabbly_kernel_version=%s\n' "$ZABBLY_KERNEL_PACKAGE_VERSION"
-    printf 'zabbly_kernel_release=%s\n' "$ZABBLY_KERNEL_RELEASE"
-    printf 'zabbly_kernel_sha256=%s\n' "$ZABBLY_KERNEL_PACKAGE_SHA256"
+    printf 'prebuilt_kernel_package=%s\n' "$PREBUILT_IMAGE_PACKAGE_NAME"
+    printf 'prebuilt_kernel_version=%s\n' "$PREBUILT_KERNEL_VERSION"
+    printf 'prebuilt_kernel_release=%s\n' "$PREBUILT_KERNEL_RELEASE"
+    printf 'prebuilt_kernel_sha256=%s\n' "$PREBUILT_IMAGE_PACKAGE_SHA256"
     printf 'live_build='
     lb --version | head -n 1
     printf 'debootstrap='
