@@ -65,17 +65,23 @@ chmod 0644 "$APT_SOURCE"
 
 echo "== Atualizando índices APT com autenticação obrigatória =="
 apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
-apt-cache policy linux-zabbly | tee "$WORK_ROOT/zabbly-package-policy.txt"
-apt-cache policy linux-image-zabbly | tee "$WORK_ROOT/zabbly-image-package-policy.txt"
-ZABBLY_CANDIDATE="$(apt-cache policy linux-zabbly | awk '/Candidate:/ { print $2; exit }')"
-ZABBLY_IMAGE_CANDIDATE="$(apt-cache policy linux-image-zabbly | awk '/Candidate:/ { print $2; exit }')"
-[[ -n "$ZABBLY_CANDIDATE" && "$ZABBLY_CANDIDATE" != "(none)" ]] || fail "Sem candidato linux-zabbly para Trixie amd64."
-[[ -n "$ZABBLY_IMAGE_CANDIDATE" && "$ZABBLY_IMAGE_CANDIDATE" != "(none)" ]] || fail "Sem candidato linux-image-zabbly para Trixie amd64."
-
-echo "Metapacote Zabbly: $ZABBLY_CANDIDATE"
-echo "Metapacote da imagem mais recente: $ZABBLY_IMAGE_CANDIDATE"
-echo "== Baixando os metapacotes oficiais sem instalá-los =="
-apt-get --download-only install -y --no-install-recommends linux-zabbly linux-image-zabbly
+echo "== Selecionando exclusivamente o kernel Zabbly 6.18 LTS para Debian Trixie amd64 =="
+apt-cache pkgnames |
+    grep -E '^linux-image-6\\.18([.-][0-9]+)*-zabbly\\+$' |
+    LC_ALL=C sort -V > "$WORK_ROOT/zabbly-6.18-image-packages.txt"
+ZABBLY_IMAGE_PACKAGE_NAME="$(tail -n 1 "$WORK_ROOT/zabbly-6.18-image-packages.txt")"
+[[ -n "$ZABBLY_IMAGE_PACKAGE_NAME" ]] || fail "O repositório Zabbly não publicou pacote linux-image da série 6.18 LTS para Trixie amd64."
+apt-cache policy "$ZABBLY_IMAGE_PACKAGE_NAME" | tee "$WORK_ROOT/zabbly-image-package-policy.txt"
+ZABBLY_IMAGE_PACKAGE_CANDIDATE="$(apt-cache policy "$ZABBLY_IMAGE_PACKAGE_NAME" | awk '/Candidate:/ { print $2; exit }')"
+[[ -n "$ZABBLY_IMAGE_PACKAGE_CANDIDATE" && "$ZABBLY_IMAGE_PACKAGE_CANDIDATE" != "(none)" ]] ||
+    fail "O pacote selecionado da série 6.18 LTS não possui candidato APT autenticado."
+ZABBLY_CANDIDATE="6.18 LTS"
+ZABBLY_IMAGE_CANDIDATE="$ZABBLY_IMAGE_PACKAGE_CANDIDATE"
+echo "Série obrigatória: $ZABBLY_CANDIDATE"
+echo "Pacote selecionado: $ZABBLY_IMAGE_PACKAGE_NAME"
+echo "Versão Debian do pacote: $ZABBLY_IMAGE_CANDIDATE"
+echo "== Baixando somente a imagem Zabbly 6.18 LTS selecionada =="
+apt-get --download-only install -y --no-install-recommends "$ZABBLY_IMAGE_PACKAGE_NAME"
 
 IMAGE_PACKAGE=""
 IMAGE_COUNT=0
@@ -83,12 +89,12 @@ for package_file in /var/cache/apt/archives/*.deb; do
     [[ -f "$package_file" ]] || continue
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_arch="$(dpkg-deb -f "$package_file" Architecture)"
-    if [[ "$package_name" == linux-image-*-zabbly+ && "$package_arch" == "$EXPECTED_ARCH" ]]; then
+    if [[ "$package_name" == "$ZABBLY_IMAGE_PACKAGE_NAME" && "$package_arch" == "$EXPECTED_ARCH" ]]; then
         IMAGE_PACKAGE="$package_file"
         IMAGE_COUNT=$((IMAGE_COUNT + 1))
     fi
 done
-[[ "$IMAGE_COUNT" -eq 1 ]] || fail "Esperava um pacote de imagem Zabbly amd64; encontrei $IMAGE_COUNT."
+[[ "$IMAGE_COUNT" -eq 1 ]] || fail "Esperava exatamente o pacote de imagem $ZABBLY_IMAGE_PACKAGE_NAME amd64; encontrei $IMAGE_COUNT."
 
 ORIGINAL_PACKAGE_NAME="$(dpkg-deb -f "$IMAGE_PACKAGE" Package)"
 ORIGINAL_PACKAGE_VERSION="$(dpkg-deb -f "$IMAGE_PACKAGE" Version)"
@@ -128,6 +134,8 @@ dpkg-deb --raw-extract "$IMAGE_PACKAGE" "$IMAGE_STAGE"
 KERNEL_MODULE_DIR="$(find "$IMAGE_STAGE/lib/modules" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$KERNEL_MODULE_DIR" ]] || fail "Diretório de módulos do kernel não encontrado."
 KERNEL_RELEASE="$(basename "$KERNEL_MODULE_DIR")"
+[[ "$KERNEL_RELEASE" =~ ^6\\.18([.-][0-9]+)*-zabbly\\+$ ]] ||
+    fail "Kernel Zabbly inesperado: $KERNEL_RELEASE; a build exige exclusivamente 6.18 LTS."
 KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
 [[ -s "$KERNEL_IMAGE" ]] || fail "Imagem EFI ausente: $KERNEL_IMAGE"
@@ -224,7 +232,7 @@ In-tree module signature policy: CONFIG_MODULE_SIG_ALL=y
 In-tree modules verified: $module_count
 First in-tree module signer: $first_module_signer
 Matching header packages included: $header_count
-The original Zabbly image package was downloaded through APT after verification of the signed repository metadata.
+The original Zabbly 6.18 LTS image package was downloaded through APT after verification of the signed repository metadata.
 The local image package was modified only by adding the BRASIL Linux MOK signature to the EFI kernel image and refreshing DEBIAN/md5sums.
 The repackaged .deb is not signed by the Zabbly APT repository; verify SHA256SUMS before installation.
 The in-tree Zabbly module signatures were preserved and checked; they were not replaced by the BRASIL Linux MOK.
