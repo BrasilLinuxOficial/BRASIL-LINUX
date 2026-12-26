@@ -17,10 +17,10 @@ for command in gpg install awk; do
 done
 
 case "$BASE_DIR/" in
-    "$ROOT/"*)
-        echo "ERRO: o armazenamento da chave privada precisa ficar fora do repositório Git." >&2
-        exit 1
-        ;;
+"$ROOT/"*)
+    echo "ERRO: o armazenamento da chave privada precisa ficar fora do repositório Git." >&2
+    exit 1
+    ;;
 esac
 
 if [[ -e "$GNUPG_HOME" || -e "$PRIVATE_EXPORT" || -e "$PUBLIC_KEY" ]]; then
