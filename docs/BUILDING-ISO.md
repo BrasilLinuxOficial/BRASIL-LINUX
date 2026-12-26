@@ -2,9 +2,9 @@
 
 ## Escopo
 
-A avaliação opt-in do instalador gráfico está documentada em [INSTALLER-PROTOTYPE.md](INSTALLER-PROTOTYPE.md). O perfil Calamares é experimental e não altera a ISO padrão.
+A integração do instalador está documentada em [INSTALLER-PROTOTYPE.md](INSTALLER-PROTOTYPE.md). Calamares é o instalador único da ISO principal; não existe mais perfil de build separado sem instalador.
 
-A imagem live amd64 é baseada em Debian 13 Trixie e integra KDE Plasma pelo pacote oficial `task-kde-desktop`, com SDDM, Plasma Workspace/Desktop, KWin Wayland e Xorg. A imagem continua experimental e não inclui instalador gráfico.
+A ISO amd64 única é baseada em Debian 13 Trixie, integra KDE Plasma pelo pacote oficial `task-kde-desktop` e inclui `calamares` com `calamares-settings-debian`. O projeto e o instalador continuam experimentais; a inclusão de Calamares não representa certificação para uso geral.
 
 O projeto acompanha a série Debian Stable Trixie, sem fixar uma atualização pontual. Em 22 de dezembro de 2026, o Debian Project lista a versão 13.8, publicada em 21 de novembro de 2026, como atualização estável mais recente. Builds posteriores continuam usando as suites oficiais `trixie`, `trixie-updates` e `trixie-security`, recebendo as atualizações publicadas nos repositórios.
 
@@ -23,17 +23,17 @@ A linha é definida por `--bootappend-live` do live-build, que propaga os parâm
 ## Build pelo GitHub Actions
 
 1. Abra Actions.
-2. Selecione **Build base ISO (experimental)**.
+2. Selecione **Build BRASIL Linux ISO (experimental; Calamares principal)**.
 3. Clique em **Run workflow** na branch `main`.
-4. Escolha `none` em **Perfil experimental do instalador** para gerar a ISO normal (padrão). Escolha `calamares` somente para gerar a imagem separada de protótipo.
+4. Não há seletor de instalador: a build gera sempre a única ISO principal com Calamares.
 5. Aguarde o job de build e o teste de inicialização terminarem.
-6. Baixe o artefato correspondente. A opção `none` gera `brasil-linux-base-amd64-experimental`; a opção `calamares` gera `brasil-linux-calamares-installer-prototype-amd64`. Ambos contêm ISO, `SHA256SUMS`, logs, configuração live-build e proveniência.
+6. Baixe o único artefato `brasil-linux-calamares-amd64-experimental`. Ele contém a ISO, `SHA256SUMS`, logs, configuração live-build e proveniência.
 
-O gatilho automático por push na `main` sempre usa o perfil `none`. O protótipo Calamares nunca é incluído por acidente na ISO normal.
+O gatilho automático por push na `main` e o disparo manual executam a mesma build. Não há variantes `none`, BIOS/diagnóstico ou Secure Boot que gerem outras ISOs. O campo opcional `reuse_iso_run_id` apenas repete o smoke test de uma ISO já construída, sem recompilar.
 
-O CI mantém **um único smoke test funcional recorrente da ISO**: inicializar a mídia padrão em UEFI/QEMU e exigir o marcador `BLACKSTAR_QEMU_PLASMA_SESSION_READY`, emitido somente depois que o Plasma estiver ativo e registrado no D-Bus; também exige uma captura VGA não vazia. Um bootloader visível, uma tela capturada sem marcador ou um resultado inconclusivo nunca são aceitos como sucesso.
+O CI mantém **um único smoke test funcional recorrente da ISO**: inicializar a ISO principal com Calamares em UEFI/QEMU e exigir o marcador `BLACKSTAR_QEMU_PLASMA_SESSION_READY`, emitido somente depois que o Plasma estiver ativo e registrado no D-Bus; também exige uma captura VGA não vazia. Um bootloader visível, uma tela capturada sem marcador ou um resultado inconclusivo nunca são aceitos como sucesso.
 
-A instrumentação de prontidão é incorporada ao sistema live, mas só atua dentro de uma máquina virtual com `/dev/ttyS0`: usa `ConditionVirtualization=vm`, verifica `systemd-detect-virt --vm` e a presença do dispositivo serial. Em computadores físicos, o helper oculto encerra imediatamente sem coletar dados nem alterar a sessão. O boot padrão continua sem parâmetros serial/de depuração. BIOS e UEFI Secure Boot permanecem disponíveis como matriz adicional somente em execuções manuais de diagnóstico, quando alterações de bootloader/firmware justificarem o custo. QEMU confirma a sessão virtual, não compatibilidade com firmware ou periféricos do computador físico.
+A instrumentação de prontidão é incorporada ao sistema live, mas só atua dentro de uma máquina virtual com `/dev/ttyS0`: usa `ConditionVirtualization=vm`, verifica `systemd-detect-virt --vm` e a presença do dispositivo serial. Em computadores físicos, o helper oculto encerra imediatamente sem coletar dados nem alterar a sessão. O boot padrão continua sem parâmetros serial/de depuração. O CI executa somente esse boot UEFI recorrente; não gera uma segunda ISO de diagnóstico nem mantém uma matriz paralela BIOS/Secure Boot. QEMU confirma a sessão virtual, não compatibilidade com firmware ou periféricos do computador físico.
 
 Não são mais executados automaticamente testes de conteúdo SquashFS, lista de pacotes KDE/firmware, atalhos, estrutura El Torito, assinaturas EFI isoladas, rede, sessão gráfica ou dispositivos. Faça essas verificações no seu computador usando [TESTING.md](TESTING.md) e registre os resultados em [VALIDATION-MATRIX.md](VALIDATION-MATRIX.md).
 
@@ -44,7 +44,7 @@ O build gera `SHA256SUMS`, mas a conferência após baixar é manual.
 No Windows PowerShell, na pasta onde estão os dois arquivos:
 
 ```powershell
-(Get-FileHash .\brasil-linux-base-amd64-experimental.iso -Algorithm SHA256).Hash
+(Get-FileHash .\brasil-linux-calamares-amd64-experimental.iso -Algorithm SHA256).Hash
 Get-Content .\SHA256SUMS
 ```
 
@@ -62,7 +62,7 @@ Mensagens `Ign:` isoladas não identificam a causa. O diagnóstico deve consider
 
 ## Sincronização automática de data e hora
 
-A imagem inclui o pacote oficial Debian `systemd-timesyncd`, cliente NTP integrado ao systemd. O build habilita explicitamente `systemd-timesyncd.service` na raiz final do sistema antes de gerar a ISO, executando o `systemctl` incluído no próprio snapshot com `--root=/` em modo offline. Isso evita depender de `systemctl` no ambiente Debian mínimo usado apenas para compilar a imagem. O mesmo estado habilitado é copiado pelo fluxo de instalação do protótipo Calamares.
+A imagem inclui o pacote oficial Debian `systemd-timesyncd`, cliente NTP integrado ao systemd. O build habilita explicitamente `systemd-timesyncd.service` na raiz final do sistema antes de gerar a ISO, executando o `systemctl` incluído no próprio snapshot com `--root=/` em modo offline. Isso evita depender de `systemctl` no ambiente Debian mínimo usado apenas para compilar a imagem. O mesmo estado habilitado é copiado pelo fluxo de instalação Calamares.
 
 O fuso horário não é fixado na imagem: deve ser escolhido no instalador ou nas configurações do sistema, conforme a localização do usuário. A sincronização NTP corrige o relógio do sistema pela rede e não substitui a seleção do fuso.
 
