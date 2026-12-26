@@ -42,6 +42,8 @@ Intel Xeon E5-2640 v4, AMD Radeon RX 6600 8 GB e 16 GB DDR4. Esse hardware orien
 
 ## Estabilidade e releases
 - [Política de estabilidade, atualizações e releases](docs/STABILITY-POLICY.md)
+- [Kernel upstream Linux 6.18 LTS e atualizações pelo APT](docs/UPSTREAM-KERNEL.md)
+- [Repositório APT oficial e publicação](docs/APT-REPOSITORY.md)
 - [Plano de estabilização e prontidão para release](docs/RELEASE-STABILIZATION.md)
 
 ## Documentação
