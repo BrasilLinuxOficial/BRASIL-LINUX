@@ -100,7 +100,7 @@ for package_name in brasil-release brasil-wallpaper brasil-t495-power; do
 done
 
 # A changed index must fail APT's Release SHA256 verification.
-printf '\n# tampered index\n' >>"$DIST/main/binary-amd64/Packages"
+printf 'tamper' >>"$DIST/main/binary-amd64/Packages.gz"
 TAMPER_LISTS="$TMP/tampered-lists"
 mkdir -p "$TAMPER_LISTS/partial"
 TAMPER_CONFIG="$TMP/apt-tampered.conf"
