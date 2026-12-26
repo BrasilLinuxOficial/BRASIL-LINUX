@@ -50,17 +50,28 @@ done
     exit 1
 }
 
-OUTPUT_PARENT="$(dirname "$OUTPUT_DIR")"
-mkdir -p "$OUTPUT_PARENT"
-OUTPUT_PARENT="$(cd "$OUTPUT_PARENT" && pwd)"
-OUTPUT_DIR="$OUTPUT_PARENT/$(basename "$OUTPUT_DIR")"
+if [[ -e "$OUTPUT_DIR" ]]; then
+    [[ -d "$OUTPUT_DIR" && ! -L "$OUTPUT_DIR" ]] || {
+        echo "ERRO: a saída existente precisa ser um diretório real, não um link simbólico." >&2
+        exit 1
+    }
+    OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
+else
+    OUTPUT_PARENT="$(dirname "$OUTPUT_DIR")"
+    mkdir -p "$OUTPUT_PARENT"
+    OUTPUT_PARENT="$(cd "$OUTPUT_PARENT" && pwd)"
+    OUTPUT_DIR="$OUTPUT_PARENT/$(basename "$OUTPUT_DIR")"
+fi
 
 if [[ "$OUTPUT_DIR" == "/" || "$OUTPUT_DIR" == "$ROOT" || "$OUTPUT_DIR" == "$PACKAGE_DIR" ]]; then
     echo "ERRO: diretório de saída perigoso ou igual ao diretório de pacotes." >&2
     exit 1
 fi
 case "$PACKAGE_DIR/" in
-    "$OUTPUT_DIR/"*) echo "ERRO: a saída não pode conter o diretório de pacotes de origem." >&2; exit 1 ;;
+    "$OUTPUT_DIR/"*) echo "ERRO: a origem não pode estar dentro da saída do repositório." >&2; exit 1 ;;
+esac
+case "$OUTPUT_DIR/" in
+    "$PACKAGE_DIR/"*) echo "ERRO: a saída não pode estar dentro do diretório de pacotes." >&2; exit 1 ;;
 esac
 
 # Verify that the private signing key and the public keyring are the same key.
