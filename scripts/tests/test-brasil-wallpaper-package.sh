@@ -12,23 +12,15 @@ for command in dpkg-deb update-alternatives; do
     }
 done
 
+PACKAGE_OUTPUT="$TMP/packages"
+bash "$ROOT/scripts/build-brasil-packages.sh" "$PACKAGE_OUTPUT" >/dev/null
+PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-wallpaper_*.deb' -print -quit)"
+[[ -n "$PACKAGE" ]] || {
+    echo "Pacote brasil-wallpaper não foi produzido pelo construtor compartilhado." >&2
+    exit 1
+}
 PACKAGE_ROOT="$TMP/package"
-PACKAGE="$TMP/brasil-wallpaper_1.0.0_all.deb"
-mkdir -p "$PACKAGE_ROOT/DEBIAN" "$PACKAGE_ROOT/usr/share/doc/brasil-wallpaper" \
-    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images"
-
-install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$PACKAGE_ROOT/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postinst" "$PACKAGE_ROOT/DEBIAN/postinst"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postrm" "$PACKAGE_ROOT/DEBIAN/postrm"
-install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
-    "$PACKAGE_ROOT/usr/share/doc/brasil-wallpaper/copyright"
-install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
-    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json"
-for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do
-    install -m 0644 "$wallpaper_svg" "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images/$(basename "$wallpaper_svg")"
-done
-
-dpkg-deb --build --root-owner-group "$PACKAGE_ROOT" "$PACKAGE" >/dev/null
+dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
 
 [[ "$(dpkg-deb -f "$PACKAGE" Package)" == "brasil-wallpaper" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]

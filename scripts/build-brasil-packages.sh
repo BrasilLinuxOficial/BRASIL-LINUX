@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUTPUT_DIR="${1:-$ROOT/build-output-packages}"
+
+if [[ "$#" -gt 1 ]]; then
+    echo "Uso: $0 [diretorio-de-saida]" >&2
+    exit 2
+fi
+
+for command in dpkg-deb install sha256sum awk; do
+    command -v "$command" >/dev/null || {
+        echo "Dependência ausente: $command" >&2
+        exit 1
+    }
+done
+
+mkdir -p "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/brasil-package-build.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+control_field() {
+    local control_file="$1"
+    local field="$2"
+    awk -F ': ' -v wanted="$field" '$1 == wanted { print substr($0, length(wanted) + 3); exit }' "$control_file"
+}
+
+prepare_package() {
+    local name="$1"
+    local package_root="$WORK/$name"
+    mkdir -p "$package_root/DEBIAN"
+    printf '%s\n' "$package_root"
+}
+
+build_package() {
+    local package_root="$1"
+    local expected_name="$2"
+    local control_file="$package_root/DEBIAN/control"
+    local package_name version architecture package_file
+
+    [[ -s "$control_file" ]] || {
+        echo "ERRO: arquivo control ausente para $expected_name." >&2
+        exit 1
+    }
+
+    package_name="$(control_field "$control_file" Package)"
+    version="$(control_field "$control_file" Version)"
+    architecture="$(control_field "$control_file" Architecture)"
+
+    [[ "$package_name" == "$expected_name" ]] || {
+        echo "ERRO: pacote esperado $expected_name, encontrado $package_name." >&2
+        exit 1
+    }
+    [[ -n "$version" && "$version" =~ ^[A-Za-z0-9.+:~_-]+$ ]] || {
+        echo "ERRO: versão Debian ausente ou inválida para $package_name." >&2
+        exit 1
+    }
+    [[ "$architecture" == "all" ]] || {
+        echo "ERRO: $package_name deveria ser Architecture: all, encontrado $architecture." >&2
+        exit 1
+    }
+
+    package_file="$OUTPUT_DIR/${package_name}_${version}_${architecture}.deb"
+    dpkg-deb --build --root-owner-group "$package_root" "$package_file" >/dev/null
+
+    [[ "$(dpkg-deb -f "$package_file" Package)" == "$expected_name" ]] || {
+        echo "ERRO: metadados internos inválidos no pacote $package_file." >&2
+        exit 1
+    }
+    [[ "$(dpkg-deb -f "$package_file" Version)" == "$version" ]] || {
+        echo "ERRO: versão interna divergente no pacote $package_file." >&2
+        exit 1
+    }
+    [[ "$(dpkg-deb -f "$package_file" Architecture)" == "$architecture" ]] || {
+        echo "ERRO: arquitetura interna divergente no pacote $package_file." >&2
+        exit 1
+    }
+
+    printf '%s\n' "$package_file"
+}
+
+echo "Preparando o pacote de identidade da distribuição BRASIL..."
+RELEASE_ROOT="$(prepare_package brasil-release)"
+install -m 0644 "$ROOT/build/brasil-release/control" "$RELEASE_ROOT/DEBIAN/control"
+install -m 0755 "$ROOT/build/brasil-release/preinst" "$RELEASE_ROOT/DEBIAN/preinst"
+install -m 0755 "$ROOT/build/brasil-release/postrm" "$RELEASE_ROOT/DEBIAN/postrm"
+mkdir -p "$RELEASE_ROOT/usr/lib"
+install -m 0644 "$ROOT/build/brasil-release/os-release" "$RELEASE_ROOT/usr/lib/os-release"
+
+echo "Preparando o pacote de papel de parede BRASIL Linux..."
+WALLPAPER_ROOT="$(prepare_package brasil-wallpaper)"
+install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$WALLPAPER_ROOT/DEBIAN/control"
+install -m 0755 "$ROOT/build/brasil-wallpaper/postinst" "$WALLPAPER_ROOT/DEBIAN/postinst"
+install -m 0755 "$ROOT/build/brasil-wallpaper/postrm" "$WALLPAPER_ROOT/DEBIAN/postrm"
+mkdir -p \
+    "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper" \
+    "$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images"
+install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
+    "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
+install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
+    "$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json"
+wallpaper_count=0
+for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do
+    [[ -f "$wallpaper_svg" ]] || continue
+    install -m 0644 "$wallpaper_svg" \
+        "$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images/$(basename "$wallpaper_svg")"
+    wallpaper_count=$((wallpaper_count + 1))
+done
+[[ "$wallpaper_count" -gt 0 ]] || {
+    echo "ERRO: nenhuma variante SVG do wallpaper BRASIL foi encontrada." >&2
+    exit 1
+}
+
+echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
+T495_ROOT="$(prepare_package brasil-t495-power)"
+install -m 0644 "$ROOT/build/brasil-t495-power/control" "$T495_ROOT/DEBIAN/control"
+install -m 0755 "$ROOT/build/brasil-t495-power/postinst" "$T495_ROOT/DEBIAN/postinst"
+install -m 0755 "$ROOT/build/brasil-t495-power/prerm" "$T495_ROOT/DEBIAN/prerm"
+install -m 0755 "$ROOT/build/brasil-t495-power/postrm" "$T495_ROOT/DEBIAN/postrm"
+mkdir -p \
+    "$T495_ROOT/usr/libexec" \
+    "$T495_ROOT/usr/lib/systemd/system" \
+    "$T495_ROOT/usr/share/applications"
+install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$T495_ROOT/usr/libexec/brasil-t495-power"
+install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
+    "$T495_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
+install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
+    "$T495_ROOT/usr/share/applications/blackstar-t495-power.desktop"
+
+# Remove only previous versions of these three packages; never touch other
+# artifacts that may share an output directory.
+rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
+    "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
+    "$OUTPUT_DIR"/brasil-t495-power_*.deb
+
+PACKAGE_FILES=()
+PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
+PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
+PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
+
+(
+    cd "$OUTPUT_DIR"
+    basenames=()
+    for package_file in "${PACKAGE_FILES[@]}"; do
+        basenames+=("$(basename "$package_file")")
+    done
+    sha256sum "${basenames[@]}" >SHA256SUMS
+)
+
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 3 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os três pacotes próprios do BRASIL Linux." >&2
+    exit 1
+}
+
+echo "Pacotes BRASIL Linux construídos e verificados:"
+printf ' - %s\n' "${PACKAGE_FILES[@]}"
+echo "SHA256SUMS: $OUTPUT_DIR/SHA256SUMS"

@@ -12,14 +12,13 @@ for command in dpkg dpkg-deb dpkg-divert; do
     }
 done
 
-PACKAGE="$TMP/brasil-release_1.0.0_all.deb"
-PACKAGE_ROOT="$TMP/package"
-mkdir -p "$PACKAGE_ROOT/DEBIAN" "$PACKAGE_ROOT/usr/lib"
-install -m 0644 "$ROOT/build/brasil-release/control" "$PACKAGE_ROOT/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-release/preinst" "$PACKAGE_ROOT/DEBIAN/preinst"
-install -m 0755 "$ROOT/build/brasil-release/postrm" "$PACKAGE_ROOT/DEBIAN/postrm"
-install -m 0644 "$ROOT/build/brasil-release/os-release" "$PACKAGE_ROOT/usr/lib/os-release"
-dpkg-deb --build --root-owner-group "$PACKAGE_ROOT" "$PACKAGE" >/dev/null
+PACKAGE_OUTPUT="$TMP/packages"
+bash "$ROOT/scripts/build-brasil-packages.sh" "$PACKAGE_OUTPUT" >/dev/null
+PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.deb' -print -quit)"
+[[ -n "$PACKAGE" ]] || {
+    echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
+    exit 1
+}
 
 TEST_ROOT="$TMP/root"
 mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg"

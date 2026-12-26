@@ -29,6 +29,21 @@ sudo bash scripts/build-base-iso.sh
 
 O script cria `build-output/` no repositório para a imagem normal. As variantes Calamares e diagnóstica usam diretórios separados. `make clean` remove os workspaces e diretórios de saída gerados. Não execute em diretório com dados importantes sem revisar o script e seus comandos de limpeza.
 
+## Pacotes Debian próprios
+
+A ISO e o futuro repositório APT devem consumir os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os três pacotes próprios e gera `SHA256SUMS` para conferir os artefatos.
+
+Para gerar os pacotes fora da construção da ISO:
+
+```bash
+bash scripts/build-brasil-packages.sh build-output-packages
+(cd build-output-packages && sha256sum --check SHA256SUMS)
+```
+
+A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO chama esse mesmo script e copia somente os três arquivos `.deb` para `config/packages.chroot`; os testes de instalação e remoção também usam os pacotes produzidos por essa receita. Não mantenha um segundo empacotador para publicação APT.
+
+A geração dos `.deb` não os publica nem assina o repositório APT. A publicação será uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
+
 ## Reprodutibilidade
 
 Para cada execução, registrar:

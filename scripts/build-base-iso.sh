@@ -135,58 +135,20 @@ install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/u
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
 
-echo "Preparando o pacote de identidade da distribuição BRASIL..."
-BRASIL_RELEASE_PACKAGE_DIR="$WORK/brasil-release-package"
-BRASIL_RELEASE_PACKAGE_NAME="brasil-release_1.0.0_all.deb"
-mkdir -p "$BRASIL_RELEASE_PACKAGE_DIR/DEBIAN" "$BRASIL_RELEASE_PACKAGE_DIR/usr/lib" config/packages.chroot
-install -m 0644 "$ROOT/build/brasil-release/control" "$BRASIL_RELEASE_PACKAGE_DIR/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-release/preinst" "$BRASIL_RELEASE_PACKAGE_DIR/DEBIAN/preinst"
-install -m 0755 "$ROOT/build/brasil-release/postrm" "$BRASIL_RELEASE_PACKAGE_DIR/DEBIAN/postrm"
-install -m 0644 "$ROOT/build/brasil-release/os-release" "$BRASIL_RELEASE_PACKAGE_DIR/usr/lib/os-release"
-dpkg-deb --build --root-owner-group "$BRASIL_RELEASE_PACKAGE_DIR" "config/packages.chroot/$BRASIL_RELEASE_PACKAGE_NAME" >/dev/null
-
-echo "Preparando o pacote de papel de parede BRASIL Linux..."
-BRASIL_WALLPAPER_PACKAGE_DIR="$WORK/brasil-wallpaper-package"
-BRASIL_WALLPAPER_PACKAGE_NAME="brasil-wallpaper_1.0.0_all.deb"
-mkdir -p "$BRASIL_WALLPAPER_PACKAGE_DIR/DEBIAN" \
-    "$BRASIL_WALLPAPER_PACKAGE_DIR/usr/share/doc/brasil-wallpaper" \
-    "$BRASIL_WALLPAPER_PACKAGE_DIR/usr/share/desktop-base/brasil-theme/wallpaper/contents/images"
-install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$BRASIL_WALLPAPER_PACKAGE_DIR/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postinst" "$BRASIL_WALLPAPER_PACKAGE_DIR/DEBIAN/postinst"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postrm" "$BRASIL_WALLPAPER_PACKAGE_DIR/DEBIAN/postrm"
-install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
-    "$BRASIL_WALLPAPER_PACKAGE_DIR/usr/share/doc/brasil-wallpaper/copyright"
-install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
-    "$BRASIL_WALLPAPER_PACKAGE_DIR/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json"
-for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do
-    [[ -f "$wallpaper_svg" ]] || {
-        echo "ERRO: nenhuma variante SVG do wallpaper BRASIL foi encontrada." >&2
-        exit 1
-    }
-    install -m 0644 "$wallpaper_svg" \
-        "$BRASIL_WALLPAPER_PACKAGE_DIR/usr/share/desktop-base/brasil-theme/wallpaper/contents/images/$(basename "$wallpaper_svg")"
-done
-dpkg-deb --build --root-owner-group "$BRASIL_WALLPAPER_PACKAGE_DIR" \
-    "config/packages.chroot/$BRASIL_WALLPAPER_PACKAGE_NAME" >/dev/null
-
-echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
-BRASIL_T495_POWER_PACKAGE_DIR="$WORK/brasil-t495-power-package"
-BRASIL_T495_POWER_PACKAGE_NAME="brasil-t495-power_1.0.0_all.deb"
-mkdir -p "$BRASIL_T495_POWER_PACKAGE_DIR/DEBIAN" \
-    "$BRASIL_T495_POWER_PACKAGE_DIR/usr/libexec" \
-    "$BRASIL_T495_POWER_PACKAGE_DIR/usr/lib/systemd/system" \
-    "$BRASIL_T495_POWER_PACKAGE_DIR/usr/share/applications"
-install -m 0644 "$ROOT/build/brasil-t495-power/control" "$BRASIL_T495_POWER_PACKAGE_DIR/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-t495-power/postinst" "$BRASIL_T495_POWER_PACKAGE_DIR/DEBIAN/postinst"
-install -m 0755 "$ROOT/build/brasil-t495-power/prerm" "$BRASIL_T495_POWER_PACKAGE_DIR/DEBIAN/prerm"
-install -m 0755 "$ROOT/build/brasil-t495-power/postrm" "$BRASIL_T495_POWER_PACKAGE_DIR/DEBIAN/postrm"
-install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$BRASIL_T495_POWER_PACKAGE_DIR/usr/libexec/brasil-t495-power"
-install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
-    "$BRASIL_T495_POWER_PACKAGE_DIR/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
-install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
-    "$BRASIL_T495_POWER_PACKAGE_DIR/usr/share/applications/blackstar-t495-power.desktop"
-dpkg-deb --build --root-owner-group "$BRASIL_T495_POWER_PACKAGE_DIR" \
-    "config/packages.chroot/$BRASIL_T495_POWER_PACKAGE_NAME" >/dev/null
+echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
+mkdir -p config/packages.chroot
+BRASIL_PACKAGE_OUTPUT="$WORK/brasil-packages"
+bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
+(
+    cd "$BRASIL_PACKAGE_OUTPUT"
+    sha256sum --check SHA256SUMS
+)
+BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 3 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente três pacotes BRASIL." >&2
+    exit 1
+fi
+cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
 
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {

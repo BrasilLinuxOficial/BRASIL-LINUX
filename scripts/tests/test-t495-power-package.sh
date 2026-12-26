@@ -12,25 +12,15 @@ for command in dpkg-deb grep; do
     }
 done
 
+PACKAGE_OUTPUT="$TMP/packages"
+bash "$ROOT/scripts/build-brasil-packages.sh" "$PACKAGE_OUTPUT" >/dev/null
+PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-t495-power_*.deb' -print -quit)"
+[[ -n "$PACKAGE" ]] || {
+    echo "Pacote brasil-t495-power não foi produzido pelo construtor compartilhado." >&2
+    exit 1
+}
 PACKAGE_ROOT="$TMP/package"
-PACKAGE="$TMP/brasil-t495-power_1.0.0_all.deb"
-mkdir -p \
-    "$PACKAGE_ROOT/DEBIAN" \
-    "$PACKAGE_ROOT/usr/libexec" \
-    "$PACKAGE_ROOT/usr/lib/systemd/system" \
-    "$PACKAGE_ROOT/usr/share/applications"
-
-install -m 0644 "$ROOT/build/brasil-t495-power/control" "$PACKAGE_ROOT/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-t495-power/postinst" "$PACKAGE_ROOT/DEBIAN/postinst"
-install -m 0755 "$ROOT/build/brasil-t495-power/prerm" "$PACKAGE_ROOT/DEBIAN/prerm"
-install -m 0755 "$ROOT/build/brasil-t495-power/postrm" "$PACKAGE_ROOT/DEBIAN/postrm"
-install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$PACKAGE_ROOT/usr/libexec/brasil-t495-power"
-install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
-    "$PACKAGE_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
-install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
-    "$PACKAGE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
-
-dpkg-deb --build --root-owner-group "$PACKAGE_ROOT" "$PACKAGE" >/dev/null
+dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
 
 [[ "$(dpkg-deb -f "$PACKAGE" Package)" == "brasil-t495-power" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]
