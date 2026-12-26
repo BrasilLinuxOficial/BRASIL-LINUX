@@ -51,8 +51,10 @@ MOK_DER="$ARTIFACT_DIR/brasil-linux-kernel-mok.der"
 MOK_PEM="$ARTIFACT_DIR/brasil-linux-kernel-mok.pem"
 [[ -s "$MOK_DER" && -s "$MOK_PEM" ]] || fail "Certificado público MOK DER/PEM ausente."
 openssl x509 -in "$MOK_PEM" -checkend 0 -noout || fail "Certificado MOK expirado ou inválido."
-openssl x509 -inform DER -in "$MOK_DER" -noout || fail "Certificado MOK DER inválido."
-openssl x509 -in "$MOK_PEM" -outform DER | cmp -s - "$MOK_DER" ||
+MOK_PEM_FINGERPRINT="$(openssl x509 -in "$MOK_PEM" -noout -fingerprint -sha256)"
+MOK_DER_FINGERPRINT="$(openssl x509 -inform DER -in "$MOK_DER" -noout -fingerprint -sha256)" ||
+    fail "Certificado MOK DER inválido."
+[[ "$MOK_PEM_FINGERPRINT" == "$MOK_DER_FINGERPRINT" ]] ||
     fail "Os certificados MOK PEM e DER não correspondem."
 
 rm -rf "$WORK_DIR"
@@ -89,13 +91,16 @@ sbverify --list "$KERNEL_IMAGE"
 BUNDLE_DIR="$INCLUDES_ROOT/usr/share/brasil-linux/kernel-packages"
 DOC_DIR="$INCLUDES_ROOT/usr/share/doc/brasil-linux-zabbly-kernel"
 install -D -m 0644 "$KERNEL_PACKAGE" "$BUNDLE_DIR/$PACKAGE_FILE"
+install -D -m 0644 "$MOK_DER" "$BUNDLE_DIR/brasil-linux-kernel-mok.der"
 install -D -m 0644 "$MOK_DER" "$INCLUDES_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
 install -D -m 0644 "$MOK_PEM" "$INCLUDES_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.pem"
 install -D -m 0644 "$ARTIFACT_DIR/BUILD-MANIFEST.txt" "$DOC_DIR/BUILD-MANIFEST.txt"
-install -D -m 0644 "$ARTIFACT_DIR/MOK-ENROLLMENT.txt" "$DOC_DIR/MOK-ENROLLMENT.txt"
+sed 's|brasil-linux-kernel-mok.der|/usr/share/keyrings/brasil-linux-kernel-mok.der|g' \
+    "$ARTIFACT_DIR/MOK-ENROLLMENT.txt" >"$DOC_DIR/MOK-ENROLLMENT.txt"
+chmod 0644 "$DOC_DIR/MOK-ENROLLMENT.txt"
 (
     cd "$BUNDLE_DIR"
-    sha256sum "$PACKAGE_FILE" >SHA256SUMS
+    sha256sum "$PACKAGE_FILE" brasil-linux-kernel-mok.der >SHA256SUMS
 )
 
 mkdir -p "$(dirname "$METADATA_FILE")"
