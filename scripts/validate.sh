@@ -43,6 +43,7 @@ required = [
     "scripts/tests/test-upstream-kernel-policy.sh",
     "scripts/create-apt-signing-key.sh",
     "docs/APT-REPOSITORY.md",
+    "docs/UPSTREAM-KERNEL.md",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
@@ -111,6 +112,7 @@ required = [
     "docs/INSTALLER-PROTOTYPE.md",
     ".github/workflows/validate.yml",
     ".github/workflows/iso-base.yml",
+    ".github/workflows/publish-upstream-kernel-apt.yml",
 ]
 missing = [path for path in required if not Path(path).is_file()]
 if missing:
