@@ -1,0 +1,10 @@
+Package: brasil-linux-archive-keyring
+Version: 1.0.0
+Architecture: all
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: admin
+Priority: optional
+Description: Public keyring for the BRASIL Linux APT archive
+ Installs the dedicated public OpenPGP key used to verify signed BRASIL Linux
+ APT repository metadata. This package does not add an APT source or enable
+ the repository.
