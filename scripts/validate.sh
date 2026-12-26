@@ -814,70 +814,74 @@ for removed_iso_inspection in ("sbverify --list", "unsquashfs", "mtools"):
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
 
 
-zabbly_script = Path("scripts/sign-zabbly-kernel.sh").read_text()
-for zabbly_guard in (
-    "4EFC590696CB15B87C73A3AD82CC8797C838DCFD",
-    "KERNEL_MOK_SIGNING_PEM_FILE",
-    "KERNEL_MOK_PASSPHRASE",
-    "apt-get --download-only install",
+prebuilt_kernel_script = Path("scripts/sign-prebuilt-kernel.sh").read_text()
+for kernel_guard in (
+    "https://prebuiltkernels.com/",
+    "moniker",
+    "6\\\\.18\\\\.\\\\d+",
+    "linux_image_sha_256",
+    "linux_headers_sha_256",
+    "source_url",
+    "sha256sum --check",
     "CONFIG_EFI_STUB=y",
     "CONFIG_MODULE_SIG_ALL=y",
-    "CONFIG_INTEGRITY_MACHINE_KEYRING=y",
     "CONFIG_LOAD_UEFI_KEYS=y",
     "sbsign",
     "sbverify --cert",
     "DEBIAN/md5sums",
     "SHA256SUMS",
 ):
-    if zabbly_guard not in zabbly_script:
-        raise SystemExit(f"Fluxo de assinatura Zabbly/Secure Boot incompleto: {zabbly_guard}")
-zabbly_iso_helper = Path("scripts/prepare-zabbly-kernel-iso-bundle.sh").read_text()
+    if kernel_guard not in prebuilt_kernel_script:
+        raise SystemExit(f"Download/validação/assinatura do kernel PBK 6.18 incompleta: {kernel_guard}")
+prebuilt_iso_helper = Path("scripts/prepare-prebuilt-kernel-iso-bundle.sh").read_text()
 for bundle_guard in (
     "sha256sum --check SHA256SUMS",
-    "linux-image-*-brasil-signed.deb",
-    '[[ "$PACKAGE_NAME" == linux-image-*-zabbly+ ]]',
-    '[[ "$PACKAGE_ARCH" == "amd64" ]]',
-    "openssl x509 -inform DER",
-    "sbverify --cert",
-    "CONFIG_EFI_STUB=y",
+    "linux-image-6.18.*-pbk-brasil-signed.deb",
+    "linux-headers-6.18.*-pbk_*_amd64.deb",
     "CONFIG_MODULE_SIG_ALL=y",
+    "sbverify --cert",
     "/usr/share/brasil-linux/kernel-packages",
     "/usr/share/keyrings/brasil-linux-kernel-mok.der",
-    "MOK-ENROLLMENT.txt",
+    "/usr/share/doc/brasil-linux-prebuilt-kernel",
 ):
-    if bundle_guard not in zabbly_iso_helper:
-        raise SystemExit(f"Validação/incorporação do pacote Zabbly na ISO incompleta: {bundle_guard}")
+    if bundle_guard not in prebuilt_iso_helper:
+        raise SystemExit(f"Validação/incorporação do pacote PBK na ISO incompleta: {bundle_guard}")
 iso_build_workflow = Path(".github/workflows/iso-base.yml").read_text()
 for iso_kernel_guard in (
     "prepare-signed-kernel:",
     "needs: prepare-signed-kernel",
     "KERNEL_MOK_SIGNING_PEM",
     "KERNEL_MOK_PASSPHRASE",
-    "brasil-linux-zabbly-kernel-signed-amd64",
+    "brasil-linux-prebuilt-kernel-6.18-lts-amd64",
     "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
-    "BRASIL_ZABBLY_KERNEL_DIR=/work/kernel-artifacts",
+    "BRASIL_PREBUILT_KERNEL_DIR=/work/kernel-artifacts",
     'mount --bind "$GITHUB_WORKSPACE/kernel-artifacts" "$CHROOT/work/kernel-artifacts"',
-    "sbsigntool",
+    "scripts/sign-prebuilt-kernel.sh",
 ):
     if iso_kernel_guard not in iso_build_workflow:
-        raise SystemExit(f"Preparação do kernel assinado ausente na build principal da ISO: {iso_kernel_guard}")
+        raise SystemExit(f"Preparação do kernel PBK assinado ausente na build Calamares: {iso_kernel_guard}")
 if "pull_request:" in iso_build_workflow:
     raise SystemExit("Secrets MOK não devem ser expostos a builds disparados por pull_request.")
 iso_build_script = Path("scripts/build-base-iso.sh").read_text()
 for iso_bundle_guard in (
-    "prepare-zabbly-kernel-iso-bundle.sh",
-    "LIVE_ZABBLY_PACKAGE",
-    "LIVE_MOK_CERT",
+    "prepare-prebuilt-kernel-iso-bundle.sh",
+    "LIVE_PREBUILT_IMAGE_PACKAGE",
+    "LIVE_PREBUILT_HEADERS_PACKAGE",
+    "PREBUILT_IMAGE_PACKAGE_NAME",
+    "PREBUILT_HEADERS_PACKAGE_NAME",
+    "config/packages.chroot/",
+    "install ok installed",
+    "6\\\\.18\\\\.[0-9]+-pbk",
     "linux-image-amd64",
-    "zabbly-kernel.txt",
+    "prebuilt-kernel.txt",
 ):
     if iso_bundle_guard not in iso_build_script:
-        raise SystemExit(f"Pacote Zabbly ou kernel Debian fallback ausente na build da ISO: {iso_bundle_guard}")
-if "pkgs.zabbly.com" in iso_build_script:
-    raise SystemExit("O repositório externo Zabbly não deve ser instalado nas fontes APT da mídia.")
+        raise SystemExit(f"Kernel PBK 6.18 ou fallback Debian ausente na build da ISO: {iso_bundle_guard}")
+if "pkgs.zabbly.com" in iso_build_script or "ZABBLY" in iso_build_script:
+    raise SystemExit("A build principal ainda referencia o kernel Zabbly descontinuado.")
 
-zabbly_workflow = Path(".github/workflows/sign-zabbly-kernel.yml").read_text()
-for zabbly_workflow_guard in (
+prebuilt_workflow = Path(".github/workflows/sign-prebuilt-kernel.yml").read_text()
+for workflow_guard in (
     "workflow_dispatch:",
     "if: github.ref == 'refs/heads/main'",
     "contents: read",
@@ -887,12 +891,22 @@ for zabbly_workflow_guard in (
     "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     "persist-credentials: false",
     "kernel-artifacts/",
+    "python3",
     "if: always()",
 ):
-    if zabbly_workflow_guard not in zabbly_workflow:
-        raise SystemExit(f"Workflow de assinatura Zabbly incompleto: {zabbly_workflow_guard}")
-if "pull_request:" in zabbly_workflow:
+    if workflow_guard not in prebuilt_workflow:
+        raise SystemExit(f"Workflow de assinatura PBK 6.18 incompleto: {workflow_guard}")
+if "pull_request:" in prebuilt_workflow:
     raise SystemExit("Secrets de assinatura não podem estar disponíveis a workflows disparados por pull_request.")
+for obsolete_path in (
+    ".github/workflows/sign-zabbly-kernel.yml",
+    "scripts/sign-zabbly-kernel.sh",
+    "scripts/prepare-zabbly-kernel-iso-bundle.sh",
+    "scripts/tests/test-zabbly-iso-integration.sh",
+    "docs/ZABBLY-KERNEL.md",
+):
+    if Path(obsolete_path).exists():
+        raise SystemExit(f"Referência legada Zabbly ainda presente: {obsolete_path}")
 if Path(".github/workflows/build-vanilla-kernel.yml").exists():
     raise SystemExit("O workflow vanilla removido ainda está presente.")
 if Path("scripts/build-vanilla-kernel.sh").exists():
@@ -923,7 +937,7 @@ python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
-bash scripts/tests/test-zabbly-iso-integration.sh
+bash scripts/tests/test-prebuilt-kernel-iso-integration.sh
 python3 scripts/tests/test-qemu-screen-check.py
 bash scripts/blackstar-apply-profile.sh universal
 bash scripts/blackstar-apply-profile.sh performance
