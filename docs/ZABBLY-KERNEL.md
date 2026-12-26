@@ -51,7 +51,7 @@ Não envie a chave privada nem a senha para issues, commits ou conversas. O cert
 
 1. Abra **Actions → Download and sign Zabbly kernel for Secure Boot**.
 2. Selecione **Run workflow** na branch `main`.
-3. O job atualiza APT no Debian Trixie, verifica a chave do repositório Zabbly e baixa o candidato atual do metapacote `linux-zabbly` sem instalá-lo no runner.
+3. O job atualiza APT no Debian Trixie, verifica a chave do repositório Zabbly e baixa os metapacotes `linux-zabbly` e `linux-image-zabbly` sem instalá-los no runner; o segundo acompanha o candidato mais recente da imagem do kernel.
 4. O job seleciona o pacote de imagem amd64, valida sua configuração e as assinaturas dos módulos, assina a imagem EFI e reempacota o `.deb`.
 5. Baixe o artefato `brasil-linux-zabbly-kernel-signed-amd64`.
 
