@@ -35,7 +35,7 @@ trap cleanup EXIT
 echo "== Instalando ferramentas para validar e assinar pacotes =="
 apt-get update
 apt-get install -y --no-install-recommends \
-    ca-certificates curl jq kmod openssl sbsigntool xz-utils zstd
+    ca-certificates curl jq python3 kmod openssl sbsigntool xz-utils zstd
 for command_name in curl jq openssl sbsign sbverify modinfo dpkg-deb sha256sum awk find sort stat; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Dependência ausente: $command_name"
 done
