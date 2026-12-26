@@ -211,18 +211,19 @@ fi
 LIVE_ZABBLY_KERNEL_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$ZABBLY_KERNEL_PACKAGE_NAME" 2>/dev/null || true)"
 if [[ "$LIVE_ZABBLY_KERNEL_STATUS" != "install ok installed" ]] ||
     [[ ! -s "$LIVE_ROOT/boot/vmlinuz-$ZABBLY_KERNEL_RELEASE" ]] ||
-    [[ ! -d "$LIVE_ROOT/lib/modules/$ZABBLY_KERNEL_RELEASE" ]]; then
+    [[ ! -d "$LIVE_ROOT/lib/modules/$ZABBLY_KERNEL_RELEASE" ]] ||
+    [[ ! -s "$LIVE_ROOT/boot/initrd.img-$ZABBLY_KERNEL_RELEASE" ]]; then
     echo "ERRO: o kernel Zabbly 6.18 LTS não foi instalado integralmente no sistema live/Calamares." >&2
     exit 1
 fi
-if [[ ! "$ZABBLY_KERNEL_RELEASE" =~ ^6\\.18([.-][0-9]+)*-zabbly\\+$ ]]; then
+if [[ ! "$ZABBLY_KERNEL_RELEASE" =~ ^6\.18([.-][0-9]+)*-zabbly\\+$ ]]; then
     echo "ERRO: a ISO não pode prosseguir com uma versão Zabbly diferente de 6.18 LTS." >&2
     exit 1
 fi
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
     ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como kernel padrão da mídia live." >&2
+    echo "ERRO: o kernel Debian amd64 não foi preservado como alternativa de recuperação." >&2
     exit 1
 fi
 
