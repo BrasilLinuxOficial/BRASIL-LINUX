@@ -67,7 +67,7 @@ echo "== Atualizando índices APT com autenticação obrigatória =="
 apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=30 -o APT::Update::Error-Mode=any update
 echo "== Selecionando exclusivamente o kernel Zabbly 6.18 LTS para Debian Trixie amd64 =="
 apt-cache pkgnames |
-    grep -E '^linux-image-6\\.18([.-][0-9]+)*-zabbly\\+$' |
+    grep -E '^linux-image-6\.18([.-][0-9]+)*-zabbly\\+$' |
     LC_ALL=C sort -V > "$WORK_ROOT/zabbly-6.18-image-packages.txt"
 ZABBLY_IMAGE_PACKAGE_NAME="$(tail -n 1 "$WORK_ROOT/zabbly-6.18-image-packages.txt")"
 [[ -n "$ZABBLY_IMAGE_PACKAGE_NAME" ]] || fail "O repositório Zabbly não publicou pacote linux-image da série 6.18 LTS para Trixie amd64."
@@ -134,7 +134,7 @@ dpkg-deb --raw-extract "$IMAGE_PACKAGE" "$IMAGE_STAGE"
 KERNEL_MODULE_DIR="$(find "$IMAGE_STAGE/lib/modules" -mindepth 1 -maxdepth 1 -type d -print -quit)"
 [[ -n "$KERNEL_MODULE_DIR" ]] || fail "Diretório de módulos do kernel não encontrado."
 KERNEL_RELEASE="$(basename "$KERNEL_MODULE_DIR")"
-[[ "$KERNEL_RELEASE" =~ ^6\\.18([.-][0-9]+)*-zabbly\\+$ ]] ||
+[[ "$KERNEL_RELEASE" =~ ^6\.18([.-][0-9]+)*-zabbly\\+$ ]] ||
     fail "Kernel Zabbly inesperado: $KERNEL_RELEASE; a build exige exclusivamente 6.18 LTS."
 KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
