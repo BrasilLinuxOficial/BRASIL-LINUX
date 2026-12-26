@@ -35,6 +35,7 @@ lb config noauto --ignore-system-defaults \
     --mode debian \
     --distribution trixie \
     --architectures amd64 \
+    --linux-flavours amd64 \
     --binary-images iso-hybrid \
     --debian-installer false \
     --archive-areas "main contrib non-free non-free-firmware" \
