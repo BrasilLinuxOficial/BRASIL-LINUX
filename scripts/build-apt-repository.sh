@@ -68,10 +68,16 @@ if [[ "$OUTPUT_DIR" == "/" || "$OUTPUT_DIR" == "$ROOT" || "$OUTPUT_DIR" == "$PAC
     exit 1
 fi
 case "$PACKAGE_DIR/" in
-    "$OUTPUT_DIR/"*) echo "ERRO: a origem não pode estar dentro da saída do repositório." >&2; exit 1 ;;
+"$OUTPUT_DIR/"*)
+    echo "ERRO: a origem não pode estar dentro da saída do repositório." >&2
+    exit 1
+    ;;
 esac
 case "$OUTPUT_DIR/" in
-    "$PACKAGE_DIR/"*) echo "ERRO: a saída não pode estar dentro do diretório de pacotes." >&2; exit 1 ;;
+"$PACKAGE_DIR/"*)
+    echo "ERRO: a saída não pode estar dentro do diretório de pacotes." >&2
+    exit 1
+    ;;
 esac
 
 # Verify that the private signing key and the public keyring are the same key.
