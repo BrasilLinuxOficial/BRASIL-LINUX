@@ -4,14 +4,14 @@
 
 A geração local do repositório está implementada em **scripts/build-apt-repository.sh** e é testada com uma chave GPG temporária. **Isso ainda não significa que o repositório público esteja publicado ou habilitado nos sistemas instalados.**
 
-Antes de publicar, ainda é necessário:
+A chave GPG exclusiva de produção já foi criada. A chave privada criptografada e sua senha estão cadastradas nos Secrets do GitHub Actions; somente a chave pública e sua fingerprint são versionadas.
 
-1. Criar uma chave GPG exclusiva para assinar os metadados do APT.
-2. Manter a chave privada somente nos segredos do GitHub Actions.
-3. Adicionar ao código apenas o chaveiro público **brasil-linux-archive-keyring.gpg**, depois de verificar sua fingerprint.
-4. Preparar o pacote de chaveiro/fonte para a ISO e para as instalações existentes.
-5. Habilitar GitHub Pages com a origem **GitHub Actions** em Settings → Pages.
-6. Integrar o workflow de publicação depois de validar a chave, a fonte e o processo de atualização.
+Antes de habilitar atualizações APT nos sistemas, ainda é necessário:
+
+1. Incluir o pacote **brasil-linux-archive-keyring** na ISO e no conjunto de pacotes do repositório, sem habilitar a fonte BRASIL antecipadamente.
+2. Preparar separadamente o pacote da fonte Deb822 para instalações existentes e novas.
+3. Habilitar GitHub Pages com a origem **GitHub Actions** em Settings → Pages.
+4. Integrar o workflow de publicação depois de validar a geração, assinatura, implantação e atualização real do repositório.
 
 A URL planejada é:
 
@@ -39,7 +39,8 @@ pool/
 └── main/
     ├── brasil-release_*.deb
     ├── brasil-wallpaper_*.deb
-    └── brasil-t495-power_*.deb
+    ├── brasil-t495-power_*.deb
+    └── brasil-linux-archive-keyring_*.deb
 brasil-linux-archive-keyring.gpg
 index.html
 ~~~
@@ -48,7 +49,7 @@ O arquivo **InRelease** contém a assinatura clara do arquivo **Release**; **Rel
 
 ## Gerar e verificar localmente
 
-A receita de pacotes compartilhada produz os mesmos três arquivos usados pela ISO:
+A receita compartilhada produz quatro pacotes Debian. Além dos pacotes de identidade, wallpaper e integração de energia, ela gera **brasil-linux-archive-keyring**, que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote não cria uma fonte APT nem ativa o repositório.
 
 ~~~bash
 bash scripts/build-brasil-packages.sh build-output-packages
@@ -67,7 +68,7 @@ GNUPGHOME=/caminho/para/gpg-home \
 
 O construtor:
 
-- aceita somente os três pacotes BRASIL esperados, um por nome, com arquitetura **all**;
+- aceita somente os quatro pacotes BRASIL esperados, um por nome, com arquitetura **all**;
 - verifica o **SHA256SUMS** emitido pelo construtor compartilhado;
 - exige que a fingerprint completa corresponda à chave privada disponível no GNUPGHOME e à chave pública exportada;
 - gera Packages, Packages.gz, Release, InRelease e Release.gpg;
@@ -99,7 +100,7 @@ Quando estiver pronto para provisionar a assinatura de produção, execute na pr
 bash scripts/create-apt-signing-key.sh
 ~~~
 
-O script cria uma chave RSA de assinatura de 3072 bits, com validade de três anos, em um GNUPGHOME exclusivo fora do repositório. Ele exporta somente a chave pública para **build/apt/brasil-linux-archive-keyring.gpg** e a chave privada criptografada para um arquivo com permissão restrita dentro de **~/.local/share/brasil-linux-apt-signing/**. Escolha uma senha forte e não vazia no prompt do GnuPG.
+O script cria uma chave RSA de assinatura de 3072 bits, com validade de três anos, em um GNUPGHOME exclusivo fora do repositório. Ele exporta somente a chave pública para **build/apt/brasil-linux-archive-keyring.gpg**, grava sua fingerprint em **build/apt/brasil-linux-archive-keyring.fingerprint** e exporta a chave privada criptografada para um arquivo com permissão restrita dentro de **~/.local/share/brasil-linux-apt-signing/**. Escolha uma senha forte e não vazia no prompt do GnuPG.
 
 No GitHub, em Settings → Secrets and variables → Actions, cadastre:
 
@@ -107,7 +108,7 @@ No GitHub, em Settings → Secrets and variables → Actions, cadastre:
 - Secret **APT_REPO_SIGNING_PASSPHRASE**: senha escolhida no GnuPG.
 - Variable **APT_REPO_SIGNING_FINGERPRINT**: fingerprint pública exibida pelo script.
 
-Apenas **build/apt/brasil-linux-archive-keyring.gpg** é versionado. Não envie o arquivo privado nem a senha por chat, issue, PR ou commit. Depois de revisar e integrar o arquivo público, a próxima etapa será empacotar o chaveiro e a fonte Deb822 para a ISO e planejar a migração dos sistemas já instalados.
+Somente **build/apt/brasil-linux-archive-keyring.gpg** e **build/apt/brasil-linux-archive-keyring.fingerprint** são versionados; a exportação privada, a senha e o GNUPGHOME continuam fora do Git. Não envie o arquivo privado nem a senha por chat, issue, PR ou commit. O pacote **brasil-linux-archive-keyring** instala a chave na ISO e no repositório, mas não habilita a fonte. A fonte Deb822 será distribuída separadamente, somente depois que o site do repositório estiver publicado e validado.
 
 ## Proteção das chaves
 
