@@ -30,8 +30,6 @@ on:
       - "scripts/prepare-zabbly-kernel-iso-bundle.sh"
       - "scripts/tests/test-zabbly-iso-integration.sh"
       - "scripts/build-base-iso.sh"
-      - "scripts/qemu-screen-check.py"
-      - "scripts/tests/test-qemu-screen-check.py"
       - "scripts/build-brasil-packages.sh"
       - "scripts/tests/test-build-brasil-packages.sh"
       - "scripts/tests/test-build-apt-repository.sh"
