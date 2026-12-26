@@ -47,7 +47,7 @@ gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" "$DIST/InRelease"
 gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" \
     "$DIST/Release.gpg" "$DIST/Release"
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power; do
+for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring; do
     grep -Fqx "Package: $package_name" "$DIST/main/binary-amd64/Packages"
 done
 for field in \
