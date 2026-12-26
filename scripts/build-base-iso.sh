@@ -216,7 +216,7 @@ if [[ "$LIVE_ZABBLY_KERNEL_STATUS" != "install ok installed" ]] ||
     echo "ERRO: o kernel Zabbly 6.18 LTS não foi instalado integralmente no sistema live/Calamares." >&2
     exit 1
 fi
-if [[ ! "$ZABBLY_KERNEL_RELEASE" =~ ^6\.18([.-][0-9]+)*-zabbly\\+$ ]]; then
+if [[ ! "$ZABBLY_KERNEL_RELEASE" =~ ^6\.18([.-][0-9]+)*-zabbly\+$ ]]; then
     echo "ERRO: a ISO não pode prosseguir com uma versão Zabbly diferente de 6.18 LTS." >&2
     exit 1
 fi
