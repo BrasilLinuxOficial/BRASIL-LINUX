@@ -100,7 +100,6 @@ required = [
     "scripts/tests/test-calamares-helper-diversion.sh",
     "build/installer/calamares-sources-final",
     "scripts/tests/test-system-defaults.sh",
-    "scripts/configure-qemu-diagnostic-bootloader.sh",
     "scripts/configure-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-firmware-manifest.sh",
@@ -201,8 +200,6 @@ for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
 if "console=ttyS0,115200" in build_script or "console=tty0" in build_script:
     raise SystemExit("A ISO principal não deve carregar consoles de diagnóstico no boot padrão.")
-if "configure-qemu-diagnostic-bootloader.sh" in build_script:
-    raise SystemExit("A ISO única não deve gerar uma variante de bootloader para diagnóstico.")
 readiness_install = 'bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"'
 if build_script.count(readiness_install) != 1:
     raise SystemExit("O marcador de prontidão Plasma deve ser incorporado a toda ISO, uma única vez.")
@@ -233,8 +230,10 @@ if 'ConditionKernelCommandLine=console=ttyS0,115200' in readiness_helper:
     raise SystemExit("Readiness QEMU não deve depender de parâmetros extras no boot padrão.")
 if 'WantedBy=graphical.target' in readiness_helper.split('[Service]', 1)[1].split('EOF', 1)[0]:
     raise SystemExit("O serviço que emite a readiness serial não deve bloquear graphical.target.")
-if 'INSTALLER_PROFILE="calamares"' not in build_script or 'QEMU_DIAGNOSTIC="false"' not in build_script:
-    raise SystemExit("O build único deve fixar Calamares e não habilitar variantes diagnósticas.")
+if 'INSTALLER_PROFILE="calamares"' not in build_script:
+    raise SystemExit("O build único deve fixar Calamares como instalador.")
+if "QEMU_DIAGNOSTIC" in build_script:
+    raise SystemExit("O build único não deve conter seleção de modo de diagnóstico QEMU.")
 if "BLACKSTAR_INSTALLER_PROFILE" in build_script or "BLACKSTAR_QEMU_DIAGNOSTIC" in build_script:
     raise SystemExit("O build único não deve aceitar seletores de variantes de ISO.")
 for time_sync_guard in (
@@ -254,7 +253,6 @@ for apt_installer_guard in (
         raise SystemExit(f"Fontes APT do sistema instalado não são normalizadas pelo Calamares: {apt_installer_guard}")
 for installer_guard in (
     'INSTALLER_PROFILE="calamares"',
-    'QEMU_DIAGNOSTIC="false"',
     'WORK="$ROOT/.build-calamares-work"',
     'OUT="$ROOT/build-output-calamares"',
     'ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"',
