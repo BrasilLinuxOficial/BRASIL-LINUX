@@ -199,27 +199,10 @@ if 'LIVE_BOOT_APPEND="boot=live components"' not in build_script:
 for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
     if debug_parameter in build_script:
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
-diagnostic_console_block = (
-    'if [[ "$QEMU_DIAGNOSTIC" == "true" ]]; then\n'
-    '    LIVE_BOOT_APPEND+=" console=ttyS0,115200 console=tty0"\n'
-    'fi'
-)
-if diagnostic_console_block not in build_script:
-    raise SystemExit("As consoles VGA/serial devem ser acrescentadas somente dentro do modo QEMU diagnóstico.")
-diagnostic_helper = 'bash "$ROOT/scripts/configure-qemu-diagnostic-bootloader.sh"'
-helper_index = build_script.find(diagnostic_helper)
-diagnostic_gate_index = build_script.find(
-    'if [[ "$QEMU_DIAGNOSTIC" == "true" ]]; then',
-    build_script.find('--bootappend-live "$LIVE_BOOT_APPEND"'),
-)
-diagnostic_gate_end = build_script.find("\nfi", diagnostic_gate_index)
-if (
-    helper_index < 0
-    or diagnostic_gate_index < 0
-    or diagnostic_gate_end < 0
-    or not diagnostic_gate_index < helper_index < diagnostic_gate_end
-):
-    raise SystemExit("O timeout ISOLINUX deve ser aplicado após lb config e somente dentro do modo QEMU diagnóstico.")
+if "console=ttyS0,115200" in build_script or "console=tty0" in build_script:
+    raise SystemExit("A ISO principal não deve carregar consoles de diagnóstico no boot padrão.")
+if "configure-qemu-diagnostic-bootloader.sh" in build_script:
+    raise SystemExit("A ISO única não deve gerar uma variante de bootloader para diagnóstico.")
 readiness_install = 'bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"'
 if build_script.count(readiness_install) != 1:
     raise SystemExit("O marcador de prontidão Plasma deve ser incorporado a toda ISO, uma única vez.")
