@@ -77,6 +77,7 @@ bash "$ROOT/scripts/prepare-zabbly-kernel-iso-bundle.sh" \
 
 BUNDLE_DIR="$INCLUDES_ROOT/usr/share/brasil-linux/kernel-packages"
 [[ -s "$BUNDLE_DIR/$(basename "$KERNEL_PACKAGE")" ]]
+[[ -s "$BUNDLE_DIR/brasil-linux-kernel-mok.der" ]]
 [[ -s "$INCLUDES_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der" ]]
 [[ -s "$INCLUDES_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.pem" ]]
 [[ -s "$INCLUDES_ROOT/usr/share/doc/brasil-linux-zabbly-kernel/BUILD-MANIFEST.txt" ]]
@@ -85,6 +86,7 @@ BUNDLE_DIR="$INCLUDES_ROOT/usr/share/brasil-linux/kernel-packages"
     cd "$BUNDLE_DIR"
     sha256sum --check SHA256SUMS
 )
+grep -Fq '/usr/share/keyrings/brasil-linux-kernel-mok.der' "$INCLUDES_ROOT/usr/share/doc/brasil-linux-zabbly-kernel/MOK-ENROLLMENT.txt"
 grep -Fxq "package_name=linux-image-$KERNEL_RELEASE" "$METADATA_FILE"
 grep -Fxq "kernel_release=$KERNEL_RELEASE" "$METADATA_FILE"
 
