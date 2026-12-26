@@ -38,8 +38,6 @@ required = [
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
     "scripts/tests/test-brasil-release-package.sh",
-    "scripts/build-brasil-packages.sh",
-    "scripts/tests/test-build-brasil-packages.sh",
     "scripts/configure-brasil-live-os-release.sh",
     "ROADMAP.md",
     "docs/ARCHITECTURE.md",
