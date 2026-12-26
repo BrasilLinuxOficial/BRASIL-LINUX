@@ -111,13 +111,13 @@ jobs:
           : "${APT_REPO_SIGNING_FINGERPRINT:?Variable APT_REPO_SIGNING_FINGERPRINT ausente}"
 
           install -m 0600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
-          printf '%s\\n' "$KERNEL_MOK_SIGNING_PEM" >"$RUNNER_TEMP/kernel-signing.pem"
+          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" >"$RUNNER_TEMP/kernel-signing.pem"
           unset KERNEL_MOK_SIGNING_PEM
           echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >>"$GITHUB_ENV"
 
           install -d -m 0700 "$RUNNER_TEMP/apt-signing-gnupg"
           install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-private.asc"
-          printf '%s\\n' "$APT_REPO_SIGNING_PRIVATE_KEY" >"$RUNNER_TEMP/apt-signing-private.asc"
+          printf '%s\n' "$APT_REPO_SIGNING_PRIVATE_KEY" >"$RUNNER_TEMP/apt-signing-private.asc"
           unset APT_REPO_SIGNING_PRIVATE_KEY
           install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-passphrase"
           printf '%s' "$APT_REPO_SIGNING_PASSPHRASE" >"$RUNNER_TEMP/apt-signing-passphrase"
