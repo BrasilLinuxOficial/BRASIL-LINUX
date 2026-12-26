@@ -9,7 +9,7 @@ if [[ "$#" -gt 1 ]]; then
     exit 2
 fi
 
-for command in dpkg-deb install sha256sum awk gpg; do
+for command in dpkg-deb install sha256sum awk gpg tr; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente: $command" >&2
         exit 1
