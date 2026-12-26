@@ -36,9 +36,8 @@ required = [
     "scripts/tests/test-build-brasil-packages.sh",
     "scripts/build-apt-repository.sh",
     "scripts/tests/test-build-apt-repository.sh",
+    "scripts/create-apt-signing-key.sh",
     "docs/APT-REPOSITORY.md",
-    "scripts/build-apt-repository.sh",
-    "scripts/tests/test-build-apt-repository.sh",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
@@ -482,6 +481,7 @@ release_metadata = Path("build/brasil-release/os-release").read_text()
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
 apt_repository_builder = Path("scripts/build-apt-repository.sh").read_text()
+apt_key_bootstrap = Path("scripts/create-apt-signing-key.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
 if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
     raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
@@ -635,6 +635,14 @@ for apt_repo_guard in (
 ):
     if apt_repo_guard not in apt_repository_builder:
         raise SystemExit(f"Construtor do repositório APT incompleto: {apt_repo_guard}")
+for key_guard in (
+    "rsa3072 sign 3y",
+    'BASE_DIR="${HOME:?HOME não definido}/.local/share/brasil-linux-apt-signing"',
+    'chmod 0600 "$PRIVATE_EXPORT"',
+    'chmod 0644 "$PUBLIC_KEY"',
+):
+    if key_guard not in apt_key_bootstrap:
+        raise SystemExit(f"Inicialização segura da chave APT incompleta: {key_guard}")
 for t495_package_guard in (
     '"$ROOT/build/brasil-t495-power/control"',
     '"$ROOT/build/brasil-t495-power/postinst"',
@@ -889,7 +897,6 @@ PY
 
 bash scripts/tests/test-brasil-release-package.sh
 bash scripts/tests/test-build-brasil-packages.sh
-bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh
