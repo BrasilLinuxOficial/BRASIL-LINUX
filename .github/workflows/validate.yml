@@ -22,7 +22,7 @@ jobs:
       - name: Install format-checking tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends shfmt
+          sudo apt-get install -y --no-install-recommends apt-utils gnupg gpgv shfmt
       - name: Check shell formatting
         run: |
           find scripts -type f -name "*.sh" -print0 | xargs -0 shfmt -d -i 4
@@ -40,12 +40,14 @@ jobs:
         shell: sh
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends bash ca-certificates coreutils dash debian-archive-keyring dpkg findutils git grep mawk
+          apt-get install -y --no-install-recommends apt-utils bash ca-certificates coreutils dash debian-archive-keyring dpkg findutils git gnupg gpgv grep mawk
           test -s /usr/share/keyrings/debian-archive-keyring.pgp
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Test signed BRASIL APT repository generation on Debian Trixie
+        run: bash scripts/tests/test-build-apt-repository.sh
       - name: Test Calamares APT helper on Debian Trixie
         run: bash scripts/tests/test-installer-apt-sources.sh
       - name: Test local Calamares helper diversion on Debian Trixie
