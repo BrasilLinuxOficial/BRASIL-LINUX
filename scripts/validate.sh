@@ -869,6 +869,7 @@ for iso_bundle_guard in (
     "LIVE_PREBUILT_HEADERS_PACKAGE",
     "PREBUILT_IMAGE_PACKAGE_NAME",
     "PREBUILT_HEADERS_PACKAGE_NAME",
+    "--linux-flavours amd64",
     "config/packages.chroot/",
     "install ok installed",
     "6\\.18\\.[0-9]+-pbk",
