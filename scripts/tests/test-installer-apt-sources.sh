@@ -28,6 +28,14 @@ new_target() {
     local target="$TEST_ROOT/$1/calamares-root"
     mkdir -p "$target/proc" "$target/usr/share/keyrings" "$target/etc/apt/sources.list.d"
     printf 'test-keyring\n' >"$target/usr/share/keyrings/debian-archive-keyring.pgp"
+    printf 'test-brasil-keyring\n' >"$target/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+    cat >"$target/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
     printf 'deb http://deb.debian.org/debian trixie main\n' >"$target/etc/apt/sources.list"
     printf 'deb http://deb.debian.org/debian trixie main\n' >"$target/etc/apt/sources.list.d/old-debian.list"
     cat >"$target/etc/apt/sources.list.d/inherited-debian.sources" <<'EOF'
@@ -57,6 +65,8 @@ assert_original_sources_preserved() {
         fail "A fonte .list original foi removida após uma falha."
     [[ -s "$target/etc/apt/sources.list.d/inherited-debian.sources" ]] ||
         fail "A fonte Deb822 original foi removida após uma falha."
+    [[ -s "$target/etc/apt/sources.list.d/brasil-linux.sources" ]] ||
+        fail "A fonte oficial BRASIL foi removida após uma falha."
     [[ ! -e "$target/etc/apt/sources.list.d/debian.sources" ]] ||
         fail "Uma fonte final incompleta foi deixada após uma falha."
     local temporary_source
@@ -79,10 +89,14 @@ SOURCES_DIR="$APT_DIR/sources.list.d"
 
 shopt -s nullglob
 active_sources=("$SOURCES_DIR"/*.list "$SOURCES_DIR"/*.sources)
-[[ "${#active_sources[@]}" -eq 1 ]] ||
-    fail "Esperava uma fonte APT ativa, encontrei ${#active_sources[@]}."
-[[ "${active_sources[0]}" == "$SOURCES_DIR/debian.sources" ]] ||
-    fail "A fonte ativa não é debian.sources."
+[[ "${#active_sources[@]}" -eq 2 ]] ||
+    fail "Esperava as fontes Debian e BRASIL ativas, encontrei ${#active_sources[@]}."
+[[ -s "$SOURCES_DIR/brasil-linux.sources" ]] ||
+    fail "A fonte BRASIL não foi preservada durante a instalação."
+[[ "$(grep -Fxc "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg" "$SOURCES_DIR/brasil-linux.sources")" -eq 1 ]] ||
+    fail "A fonte BRASIL não mantém a chave de confiança exclusiva."
+[[ -s "$TARGET/usr/share/keyrings/brasil-linux-archive-keyring.gpg" ]] ||
+    fail "O chaveiro APT BRASIL não foi preservado."
 
 for expected in \
     "Types: deb deb-src" \
@@ -155,4 +169,4 @@ fi
 assert_original_sources_preserved "$TARGET"
 rm -f "$FAKE_BIN/mv"
 
-echo "Testes APT Deb822: sucesso, pré-condições, gravação e substituição aprovados."
+echo "Testes APT Deb822: fontes Debian/BRASIL preservadas, pré-condições, gravação e substituição aprovadas."
