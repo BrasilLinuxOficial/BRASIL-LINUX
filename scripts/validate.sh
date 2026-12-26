@@ -286,8 +286,8 @@ for qemu_readiness_guard in (
     "finish_confirmed_session() {",
     'local final_screenshot="$LOGDIR/qemu-${mode}.final-screen.ppm"',
     "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA",
-    'finish_confirmed_session "diagnostic serial marker"',
-    'finish_confirmed_session "diagnostic serial marker at final check"',
+    'finish_confirmed_session "Plasma session marker"',
+    'finish_confirmed_session "Plasma session marker at final check"',
 ):
     if qemu_readiness_guard not in workflow:
         raise SystemExit(f"QEMU boot readiness guard missing: {qemu_readiness_guard}")
