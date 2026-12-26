@@ -353,8 +353,8 @@ echo "Registrando proveniência e inventário exato de pacotes do snapshot live.
 {
     printf 'build_utc='
     date -u +'%Y-%m-%dT%H:%M:%SZ'
-    printf 'installer_profile=%s\n' "$INSTALLER_PROFILE"
-    printf 'qemu_diagnostic=%s\n' "$QEMU_DIAGNOSTIC"
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
     printf 'architecture='
     dpkg --print-architecture
     printf 'debian_version=%s\n' "$DEBIAN_VERSION"
