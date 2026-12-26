@@ -14,7 +14,10 @@ ARTIFACT_DIR="${GITHUB_WORKSPACE:-$PWD}/kernel-artifacts"
 APT_KEYRING="/etc/apt/keyrings/zabbly.asc"
 APT_SOURCE="/etc/apt/sources.list.d/zabbly-kernel-stable.sources"
 
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 require_config() {
     grep -Fqx "$1" "$KERNEL_CONFIG" || fail "Configuração obrigatória ausente no kernel Zabbly: $1"
 }
