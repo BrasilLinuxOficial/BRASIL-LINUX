@@ -23,10 +23,13 @@ fail() {
 [[ "$EUID" -eq 0 ]] || fail "Execute em um runner Debian Trixie com privilégios de root."
 [[ -r "$KERNEL_MOK_SIGNING_PEM_FILE" ]] || fail "Arquivo da chave MOK não está legível."
 
-for command_name in apt-get curl xz gpg openssl make nproc dpkg-deb fakeroot sbsign sbverify modinfo sha256sum awk find sort install tar; do
+for command_name in apt-get curl xz gpg openssl make nproc dpkg-deb fakeroot sbsign sbverify modinfo sha256sum awk find sort install tar stat; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Dependência ausente: $command_name"
 done
 
+case "$ARTIFACT_DIR/" in
+    "$WORK_ROOT/"*) fail "O diretório de saída não pode ficar dentro do diretório temporário com a chave privada." ;;
+esac
 rm -rf "$WORK_ROOT" "$ARTIFACT_DIR"
 install -d -m 0700 "$WORK_ROOT" "$GNUPG_HOME"
 install -d -m 0755 "$ARTIFACT_DIR"
