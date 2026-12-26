@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${1:-}"
+OUTPUT_DIR="${2:-$ROOT/build-output-upstream-kernel}"
+EXPECTED_KERNEL_SIGNER_FINGERPRINT="647F28654894E3BD457199BE38DBBDC86092693E"
+EXPECTED_ARCH="amd64"
+KERNEL_MOK_SIGNING_PEM_FILE="${KERNEL_MOK_SIGNING_PEM_FILE:?KERNEL_MOK_SIGNING_PEM_FILE não definido}"
+KERNEL_MOK_PASSPHRASE="${KERNEL_MOK_PASSPHRASE:?KERNEL_MOK_PASSPHRASE não definido}"
+WORK_ROOT="${KERNEL_BUILD_WORK_ROOT:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/brasil-upstream-kernel}"
+SOURCE_DIR="$WORK_ROOT/linux-$VERSION"
+GNUPG_HOME="$WORK_ROOT/gnupg"
+ARTIFACT_DIR="$OUTPUT_DIR"
+
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
+
+[[ "$VERSION" =~ ^6\.18\.[0-9]+$ ]] || fail "Somente versões estáveis 6.18.x são aceitas."
+[[ "$EUID" -eq 0 ]] || fail "Execute em um runner Debian Trixie com privilégios de root."
+[[ -r "$KERNEL_MOK_SIGNING_PEM_FILE" ]] || fail "Arquivo da chave MOK não está legível."
+
+for command_name in apt-get curl xz gpg openssl make nproc dpkg-deb fakeroot sbsign sbverify modinfo sha256sum awk find sort install tar; do
+    command -v "$command_name" >/dev/null 2>&1 || fail "Dependência ausente: $command_name"
+done
+
+rm -rf "$WORK_ROOT" "$ARTIFACT_DIR"
+install -d -m 0700 "$WORK_ROOT" "$GNUPG_HOME"
+install -d -m 0755 "$ARTIFACT_DIR"
+
+cleanup() {
+    rm -f "$WORK_ROOT/mok-private.pem" "$WORK_ROOT/mok-certificate.pem" \
+        "$WORK_ROOT/mok-public-private.pem" "$WORK_ROOT/mok-public-certificate.pem" \
+        "$WORK_ROOT/apt-key-passphrase"
+    rm -rf "$GNUPG_HOME"
+    unset KERNEL_MOK_PASSPHRASE
+}
+trap cleanup EXIT
+
+echo "== Obtendo a chave pública fixa do mantenedor upstream =="
+gpg --batch --homedir "$GNUPG_HOME" --keyserver hkps://keyserver.ubuntu.com \
+    --recv-keys "$EXPECTED_KERNEL_SIGNER_FINGERPRINT"
+ACTUAL_KERNEL_SIGNER_FINGERPRINT="$(
+    gpg --batch --homedir "$GNUPG_HOME" --with-colons --fingerprint "$EXPECTED_KERNEL_SIGNER_FINGERPRINT" |
+        awk -F: '$1 == "fpr" { print toupper($10); exit }'
+)"
+[[ "$ACTUAL_KERNEL_SIGNER_FINGERPRINT" == "$EXPECTED_KERNEL_SIGNER_FINGERPRINT" ]] ||
+    fail "A chave OpenPGP obtida não corresponde à fingerprint oficial de Greg Kroah-Hartman."
+
+echo "== Baixando a versão upstream Linux $VERSION =="
+KERNEL_BASE_URL="https://cdn.kernel.org/pub/linux/kernel/v6.x"
+ARCHIVE="$WORK_ROOT/linux-$VERSION.tar.xz"
+SIGNATURE="$WORK_ROOT/linux-$VERSION.tar.sign"
+curl --fail --location --retry 5 --retry-all-errors "$KERNEL_BASE_URL/linux-$VERSION.tar.xz" -o "$ARCHIVE"
+curl --fail --location --retry 5 --retry-all-errors "$KERNEL_BASE_URL/linux-$VERSION.tar.sign" -o "$SIGNATURE"
+
+echo "== Verificando a assinatura PGP do tarball oficial =="
+VERIFY_STATUS="$(
+    xz -cd "$ARCHIVE" |
+        gpg --batch --homedir "$GNUPG_HOME" --status-fd 1 --verify "$SIGNATURE" - 2>&1
+)" || {
+    printf '%s\n' "$VERIFY_STATUS" >&2
+    fail "A assinatura OpenPGP do tarball Linux $VERSION é inválida."
+}
+printf '%s\n' "$VERIFY_STATUS"
+grep -Fq "[GNUPG:] VALIDSIG " <<<"$VERIFY_STATUS" ||
+    fail "O GnuPG não confirmou uma assinatura válida do tarball upstream."
+
+echo "== Extraindo o código-fonte original, sem aplicar patches =="
+install -d -m 0755 "$SOURCE_DIR"
+tar -xJf "$ARCHIVE" --strip-components=1 -C "$SOURCE_DIR"
+[[ -s "$SOURCE_DIR/Makefile" && -s "$SOURCE_DIR/MAINTAINERS" ]] ||
+    fail "A árvore extraída não tem a estrutura esperada do kernel Linux."
+
+echo "== Validando e preparando a chave MOK de assinatura =="
+install -m 0600 "$KERNEL_MOK_SIGNING_PEM_FILE" "$WORK_ROOT/mok-combined.pem"
+awk '/-----BEGIN CERTIFICATE-----/ { p=1 } p { print } /-----END CERTIFICATE-----/ && p { exit }' \
+    "$WORK_ROOT/mok-combined.pem" >"$WORK_ROOT/mok-certificate.pem"
+[[ -s "$WORK_ROOT/mok-certificate.pem" ]] || fail "Certificado público MOK ausente no PEM combinado."
+
+openssl pkey -in "$WORK_ROOT/mok-combined.pem" \
+    -passin env:KERNEL_MOK_PASSPHRASE -check -noout
+openssl pkey -in "$WORK_ROOT/mok-combined.pem" \
+    -passin env:KERNEL_MOK_PASSPHRASE -out "$WORK_ROOT/mok-private.pem"
+openssl pkey -in "$WORK_ROOT/mok-private.pem" -pubout -out "$WORK_ROOT/mok-public-private.pem"
+openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -pubkey -noout -out "$WORK_ROOT/mok-public-certificate.pem"
+cmp -s "$WORK_ROOT/mok-public-private.pem" "$WORK_ROOT/mok-public-certificate.pem" ||
+    fail "A chave privada não corresponde ao certificado MOK."
+openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -checkend 0 -noout ||
+    fail "O certificado MOK expirou ou não é válido."
+openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -noout -ext keyUsage |
+    grep -qi "Digital Signature" || fail "O certificado MOK não permite assinatura digital."
+openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -noout -ext extendedKeyUsage |
+    grep -qi "Code Signing" || fail "O certificado MOK não permite assinatura de código."
+chmod 0600 "$WORK_ROOT/mok-private.pem"
+
+echo "== Configurando o kernel vanilla x86_64 =="
+cd "$SOURCE_DIR"
+make ARCH=x86_64 x86_64_defconfig
+install -m 0600 "$WORK_ROOT/mok-private.pem" "$SOURCE_DIR/certs/signing_key.pem"
+cat "$WORK_ROOT/mok-certificate.pem" >>"$SOURCE_DIR/certs/signing_key.pem"
+scripts/config --set-str CONFIG_LOCALVERSION "-brasil"
+scripts/config --disable CONFIG_LOCALVERSION_AUTO
+scripts/config --enable CONFIG_EFI
+scripts/config --enable CONFIG_EFI_STUB
+scripts/config --enable CONFIG_MODULES
+scripts/config --enable CONFIG_MODULE_SIG
+scripts/config --enable CONFIG_MODULE_SIG_ALL
+scripts/config --set-str CONFIG_MODULE_SIG_HASH "sha512"
+scripts/config --set-str CONFIG_MODULE_SIG_KEY "certs/signing_key.pem"
+scripts/config --disable CONFIG_DEBUG_INFO
+scripts/config --disable CONFIG_DEBUG_INFO_BTF
+make ARCH=x86_64 olddefconfig
+
+KERNEL_RELEASE="$(make -s ARCH=x86_64 kernelrelease)"
+EXPECTED_KERNEL_RELEASE="$VERSION-brasil"
+[[ "$KERNEL_RELEASE" == "$EXPECTED_KERNEL_RELEASE" ]] ||
+    fail "Kernel release inesperada: $KERNEL_RELEASE (esperada $EXPECTED_KERNEL_RELEASE)"
+
+for required_config in CONFIG_EFI=y CONFIG_EFI_STUB=y CONFIG_MODULES=y CONFIG_MODULE_SIG=y CONFIG_MODULE_SIG_ALL=y; do
+    grep -Fqx "$required_config" .config || fail "Configuração obrigatória ausente: $required_config"
+done
+grep -Fqx 'CONFIG_MODULE_SIG_HASH="sha512"' .config ||
+    fail "O hash SHA-512 para assinatura de módulos não está habilitado."
+grep -Fqx 'CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"' .config ||
+    fail "A chave MOK não está configurada para assinar os módulos."
+
+echo "Kernel release: $KERNEL_RELEASE"
+echo "Configuração: x86_64_defconfig upstream com opções de assinatura e Secure Boot."
+echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
+
+echo "== Compilando e empacotando para Debian amd64 =="
+BUILD_PARENT="$(dirname "$SOURCE_DIR")"
+DEBIAN_PACKAGE_VERSION="$VERSION-1"
+make -j"$(nproc)" ARCH=x86_64 KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
+    KDEB_COMPRESS=xz bindeb-pkg
+
+IMAGE_PACKAGE=""
+HEADERS_PACKAGE=""
+for package_file in "$BUILD_PARENT"/*.deb; do
+    [[ -f "$package_file" ]] || continue
+    package_name="$(dpkg-deb -f "$package_file" Package)"
+    package_architecture="$(dpkg-deb -f "$package_file" Architecture)"
+    [[ "$package_architecture" == "$EXPECTED_ARCH" ]] || continue
+    case "$package_name" in
+        "linux-image-$KERNEL_RELEASE")
+            [[ -z "$IMAGE_PACKAGE" ]] || fail "Mais de um pacote de imagem foi produzido."
+            IMAGE_PACKAGE="$package_file"
+            ;;
+        "linux-headers-$KERNEL_RELEASE")
+            [[ -z "$HEADERS_PACKAGE" ]] || fail "Mais de um pacote de headers foi produzido."
+            HEADERS_PACKAGE="$package_file"
+            ;;
+    esac
+done
+[[ -s "$IMAGE_PACKAGE" ]] || fail "Pacote de imagem linux-image-$KERNEL_RELEASE não encontrado."
+[[ -s "$HEADERS_PACKAGE" ]] || fail "Pacote linux-headers-$KERNEL_RELEASE não encontrado."
+
+for package_file in "$IMAGE_PACKAGE" "$HEADERS_PACKAGE"; do
+    [[ "$(dpkg-deb -f "$package_file" Version)" == "$DEBIAN_PACKAGE_VERSION" ]] ||
+        fail "Versão Debian inesperada em $(basename "$package_file")."
+done
+
+echo "== Verificando assinaturas de todos os módulos incluídos =="
+IMAGE_STAGE="$WORK_ROOT/image-package"
+install -d -m 0755 "$IMAGE_STAGE"
+dpkg-deb --raw-extract "$IMAGE_PACKAGE" "$IMAGE_STAGE"
+MODULE_DIR="$IMAGE_STAGE/lib/modules/$KERNEL_RELEASE"
+KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
+KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
+[[ -d "$MODULE_DIR" ]] || fail "Diretório de módulos ausente no pacote de imagem."
+[[ -s "$KERNEL_IMAGE" && -s "$KERNEL_CONFIG" ]] || fail "Imagem EFI ou configuração do kernel ausente."
+module_count=0
+while IFS= read -r -d '' module_file; do
+    signer="$(modinfo -F signer "$module_file" 2>/dev/null || true)"
+    hash_algorithm="$(modinfo -F sig_hashalgo "$module_file" 2>/dev/null || true)"
+    [[ -n "$signer" && "$hash_algorithm" == "sha512" ]] ||
+        fail "Módulo sem assinatura SHA-512 válida nos metadados: $module_file"
+    module_count=$((module_count + 1))
+done < <(find "$MODULE_DIR" -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \) -print0)
+[[ "$module_count" -gt 0 ]] || fail "Nenhum módulo de kernel foi encontrado."
+
+echo "Módulos assinados: $module_count"
+
+echo "== Assinando a imagem EFI do kernel com o mesmo certificado MOK =="
+sbsign --key "$WORK_ROOT/mok-private.pem" --cert "$WORK_ROOT/mok-certificate.pem" \
+    --output "$WORK_ROOT/vmlinuz.signed" "$KERNEL_IMAGE"
+install -m "$(stat -c '%a' "$KERNEL_IMAGE")" "$WORK_ROOT/vmlinuz.signed" "$KERNEL_IMAGE"
+sbverify --cert "$WORK_ROOT/mok-certificate.pem" "$KERNEL_IMAGE"
+sbverify --list "$KERNEL_IMAGE"
+
+echo "== Atualizando checksums internos e recriando o pacote de imagem =="
+(
+    cd "$IMAGE_STAGE"
+    find . -type f ! -path './DEBIAN/*' -print0 |
+        LC_ALL=C sort -z |
+        xargs -0 -r md5sum |
+        sed 's#  \./#  #' >DEBIAN/md5sums
+    md5sum --quiet --check DEBIAN/md5sums
+)
+FINAL_IMAGE_PACKAGE="$ARTIFACT_DIR/linux-image-$KERNEL_RELEASE"_"$DEBIAN_PACKAGE_VERSION"_"$EXPECTED_ARCH".deb
+dpkg-deb --root-owner-group -Zxz -z6 --build "$IMAGE_STAGE" "$FINAL_IMAGE_PACKAGE" >/dev/null
+FINAL_HEADERS_PACKAGE="$ARTIFACT_DIR/linux-headers-$KERNEL_RELEASE"_"$DEBIAN_PACKAGE_VERSION"_"$EXPECTED_ARCH".deb
+install -m 0644 "$HEADERS_PACKAGE" "$FINAL_HEADERS_PACKAGE"
+
+echo "== Empacotando certificado MOK e metapacote de atualização =="
+MOK_PACKAGE_ROOT="$WORK_ROOT/mok-package"
+install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyrings" \
+    "$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok"
+cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
+Package: brasil-linux-kernel-mok
+Version: 1.0.0
+Architecture: all
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: admin
+Priority: optional
+Description: Public MOK certificate for BRASIL Linux upstream kernel
+ Installs the public certificate required to enroll the BRASIL Linux
+ kernel signing key through UEFI MokManager. It does not enroll the key.
+EOF
+openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER \
+    -out "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
+install -m 0644 "$WORK_ROOT/mok-certificate.pem" \
+    "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.pem"
+cat >"$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok/README" <<'EOF'
+BRASIL Linux kernel Secure Boot certificate
+
+The certificate is not enrolled automatically. After installing the package,
+run:
+
+  sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
+
+Restart and confirm Enroll MOK in MokManager. Keep the Debian kernel installed
+as a fallback. The private signing key is never included in this package.
+EOF
+MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_1.0.0_all.deb"
+dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
+
+META_ROOT="$WORK_ROOT/meta-package"
+install -d -m 0755 "$META_ROOT/DEBIAN"
+cat >"$META_ROOT/DEBIAN/control" <<EOF
+Package: linux-brasil-6.18
+Version: $DEBIAN_PACKAGE_VERSION
+Architecture: amd64
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: kernel
+Priority: optional
+Depends: linux-image-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), linux-headers-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), brasil-linux-kernel-mok (= 1.0.0)
+Description: BRASIL Linux upstream Linux 6.18 LTS kernel and headers
+ Installs the unmodified upstream Linux 6.18 LTS kernel packaged for Debian,
+ with the matching headers and the public BRASIL Linux Secure Boot certificate.
+EOF
+META_PACKAGE="$ARTIFACT_DIR/linux-brasil-6.18"_"$DEBIAN_PACKAGE_VERSION"_"$EXPECTED_ARCH".deb
+dpkg-deb --root-owner-group --build "$META_ROOT" "$META_PACKAGE" >/dev/null
+
+for package_file in "$ARTIFACT_DIR"/*.deb; do
+    dpkg-deb --info "$package_file" >/dev/null
+done
+(
+    cd "$ARTIFACT_DIR"
+    sha256sum ./*.deb >SHA256SUMS
+)
+
+cat >"$ARTIFACT_DIR/BUILD-MANIFEST.txt" <<EOF
+Source: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$VERSION.tar.xz
+Source signature: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$VERSION.tar.sign
+Kernel.org release-signing key fingerprint: $EXPECTED_KERNEL_SIGNER_FINGERPRINT
+Kernel version: $VERSION
+Kernel release: $KERNEL_RELEASE
+Kernel source changes: none; no patches are applied
+Kernel configuration: upstream x86_64_defconfig plus LOCALVERSION and Secure Boot/module-signing options
+Architecture: $EXPECTED_ARCH
+Debian package version: $DEBIAN_PACKAGE_VERSION
+Image package: $(basename "$FINAL_IMAGE_PACKAGE")
+Headers package: $(basename "$FINAL_HEADERS_PACKAGE")
+Meta package: $(basename "$META_PACKAGE")
+MOK certificate package: $(basename "$MOK_PACKAGE")
+MOK certificate SHA-256: $(openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER | sha256sum | awk '{print $1}')
+Modules signed with the BRASIL Linux MOK key: $module_count
+EFI image signed with sbsign and verified with sbverify: yes
+EOF
+
+echo "Pacotes upstream BRASIL Linux construídos e verificados:"
+printf ' - %s\n' "$ARTIFACT_DIR"/*.deb
+echo "Kernel release: $KERNEL_RELEASE"
+echo "Módulos assinados: $module_count"
+echo "Manifesto: $ARTIFACT_DIR/BUILD-MANIFEST.txt"
+echo "SHA256SUMS: $ARTIFACT_DIR/SHA256SUMS"
