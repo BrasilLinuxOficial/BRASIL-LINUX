@@ -614,8 +614,8 @@ for firstboot_guard in (
 ):
     if firstboot_guard not in t495_power:
         raise SystemExit(f"Aplicação única do padrão Radeon T495 ausente: {firstboot_guard}")
-if 'BRASIL_T495_POWER_PACKAGE_NAME="brasil-t495-power_1.0.0_all.deb"' not in build_script:
-    raise SystemExit("Pacote Debian de energia AMDGPU do T495 não é construído.")
+if 'build_package "$T495_ROOT" brasil-t495-power' not in package_builder:
+    raise SystemExit("O construtor compartilhado não gera o pacote Debian de energia AMDGPU do T495.")
 for t495_package_guard in (
     '"$ROOT/build/brasil-t495-power/control"',
     '"$ROOT/build/brasil-t495-power/postinst"',
@@ -624,9 +624,8 @@ for t495_package_guard in (
     '"$ROOT/scripts/blackstar-t495-power.py"',
     '"$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service"',
     '"$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop"',
-    '"config/packages.chroot/$BRASIL_T495_POWER_PACKAGE_NAME"',
 ):
-    if t495_package_guard not in build_script:
+    if t495_package_guard not in package_builder:
         raise SystemExit(f"Pacote T495 não inclui componente obrigatório: {t495_package_guard}")
 
 for required_guard in (
