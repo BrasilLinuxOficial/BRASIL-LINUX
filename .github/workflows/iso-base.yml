@@ -91,7 +91,7 @@ jobs:
             exit 1
           fi
           install -m 600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
-          printf '%s\\n' "$KERNEL_MOK_SIGNING_PEM" > "$RUNNER_TEMP/kernel-signing.pem"
+          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" > "$RUNNER_TEMP/kernel-signing.pem"
           echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >> "$GITHUB_ENV"
 
       - name: Download, verify and sign the official Zabbly kernel
@@ -249,6 +249,7 @@ jobs:
               syslinux-utils \
               syslinux-common \
               isolinux \
+              openssl \
               sbsigntool
             echo "Toolchain Debian Trixie:"
             lb --version
