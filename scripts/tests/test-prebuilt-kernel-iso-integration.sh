@@ -94,7 +94,7 @@ cat >"$ARTIFACT_DIR/PBK-SOURCE-METADATA.json" <<'EOF'
 EOF
 (
     cd "$ARTIFACT_DIR"
-    sha256sum ./*.deb ./*.der ./*.pem ./*.txt ./*.json > SHA256SUMS
+    sha256sum ./*.deb ./*.der ./*.pem ./*.txt ./*.json >SHA256SUMS
 )
 
 bash "$ROOT/scripts/prepare-prebuilt-kernel-iso-bundle.sh" \
