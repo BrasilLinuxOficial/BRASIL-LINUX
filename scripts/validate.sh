@@ -42,10 +42,10 @@ required = [
     "docs/POWER-MANAGEMENT.md",
     "docs/BUILDING.md",
     "docs/SECURITY.md",
-    "docs/VANILLA-KERNEL-BUILD.md",
-    "scripts/build-vanilla-kernel.sh",
+    "docs/ZABBLY-KERNEL.md",
+    "scripts/sign-zabbly-kernel.sh",
     "scripts/create-kernel-mok-key.sh",
-    ".github/workflows/build-vanilla-kernel.yml",
+    ".github/workflows/sign-zabbly-kernel.yml",
     "docs/CHECKLISTS.md",
     "docs/HARDWARE-OPTIMIZATION.md",
     "docs/NVIDIA-GRAPHICS-DRIVERS.md",
@@ -772,6 +772,48 @@ for boot_guard in (
 for removed_iso_inspection in ("sbsigntool", "sbverify --list", "unsquashfs", "mtools"):
     if removed_iso_inspection in iso_workflow:
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
+
+
+zabbly_script = Path("scripts/sign-zabbly-kernel.sh").read_text()
+for zabbly_guard in (
+    "4EFC590696CB15B87C73A3AD82CC8797C838DCFD",
+    "KERNEL_MOK_SIGNING_PEM_FILE",
+    "KERNEL_MOK_PASSPHRASE",
+    "apt-get --download-only install",
+    "CONFIG_EFI_STUB=y",
+    "CONFIG_MODULE_SIG_ALL=y",
+    "CONFIG_INTEGRITY_MACHINE_KEYRING=y",
+    "CONFIG_LOAD_UEFI_KEYS=y",
+    "sbsign",
+    "sbverify --cert",
+    "DEBIAN/md5sums",
+    "SHA256SUMS",
+):
+    if zabbly_guard not in zabbly_script:
+        raise SystemExit(f"Fluxo de assinatura Zabbly/Secure Boot incompleto: {zabbly_guard}")
+zabbly_workflow = Path(".github/workflows/sign-zabbly-kernel.yml").read_text()
+for zabbly_workflow_guard in (
+    "workflow_dispatch:",
+    "if: github.ref == 'refs/heads/main'",
+    "contents: read",
+    "KERNEL_MOK_SIGNING_PEM",
+    "KERNEL_MOK_PASSPHRASE",
+    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "persist-credentials: false",
+    "kernel-artifacts/",
+    "if: always()",
+):
+    if zabbly_workflow_guard not in zabbly_workflow:
+        raise SystemExit(f"Workflow de assinatura Zabbly incompleto: {zabbly_workflow_guard}")
+if "pull_request:" in zabbly_workflow:
+    raise SystemExit("Secrets de assinatura não podem estar disponíveis a workflows disparados por pull_request.")
+if Path(".github/workflows/build-vanilla-kernel.yml").exists():
+    raise SystemExit("O workflow vanilla removido ainda está presente.")
+if Path("scripts/build-vanilla-kernel.sh").exists():
+    raise SystemExit("O script de compilação vanilla removido ainda está presente.")
+if Path("docs/VANILLA-KERNEL-BUILD.md").exists():
+    raise SystemExit("A documentação do compilador vanilla removida ainda está presente.")
 
 print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, APT estrito, Actions fixadas, firmware multi-vendor, KDE, auditorias e relator de bugs aprovados.")
 PY
