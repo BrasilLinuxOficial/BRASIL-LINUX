@@ -36,6 +36,9 @@ required = [
     "scripts/tests/test-build-brasil-packages.sh",
     "scripts/build-apt-repository.sh",
     "scripts/tests/test-build-apt-repository.sh",
+    "docs/APT-REPOSITORY.md",
+    "scripts/build-apt-repository.sh",
+    "scripts/tests/test-build-apt-repository.sh",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
@@ -886,6 +889,7 @@ PY
 
 bash scripts/tests/test-brasil-release-package.sh
 bash scripts/tests/test-build-brasil-packages.sh
+bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh
