@@ -2,12 +2,12 @@
 
 Distribuição Linux comunitária em desenvolvimento, com foco em desempenho mensurável, segurança, compatibilidade e manutenção sustentável.
 
-> **Estado:** protótipo experimental. Ainda não é uma ISO de produção.
+> **Estado:** ISO experimental com uma única build principal, sempre incluindo Calamares. Ainda não é uma ISO de produção.
 > **Base:** Debian 13 (Trixie), amd64. A atualização Stable mais recente é Debian 13.8 (21/11/2026); o build acompanha as suites Trixie para continuar recebendo correções, sem fixar o número da atualização pontual. A ISO #24 foi instalada e considerada funcional pelo usuário em seu computador; novas compilações ainda precisam repetir a validação.
 
 ## Objetivos
 - Construir uma ISO live x86-64 baseada inicialmente em Debian 13.
-- Manter uma única base e oferecer perfis Universal e Performance.
+- Manter uma única base, uma única ISO com Calamares e perfis Universal e Performance.
 - Integrar KDE Plasma com SDDM, Wayland e X11.
 - Automatizar builds, testes e publicação pelo GitHub Actions.
 - Documentar otimizações com baseline, resultados e procedimento de reversão.
@@ -24,6 +24,7 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 - [ ] Revalidar a sessão gráfica e os periféricos em cada nova ISO candidata; a validação física da #24 não transfere automaticamente para builds futuras.
 - [x] Instalação experimental pelo Calamares concluída no ThinkPad T495 com a ISO #216, com primeiro boot do sistema instalado e funcionamento básico de APT e sincronização de horário informados pelo usuário; recuperação e ampla compatibilidade do instalador continuam pendentes.
 - [x] Execução #240 gerou uma candidata Calamares no commit `53806b86`; SHA-256 `7445ccfcc9dfe921d21a2137da7068afa0cd30eb485b4e25b8c96418d48aec70`. O usuário confirmou que essa candidata iniciou normalmente no ThinkPad T495 e no computador Machinist. A conferência local do hash, o modo de firmware e a instalação desta geração ainda não foram confirmados.
+- [x] Decisão de produto em 26/12/2026: Calamares passa a estar sempre presente na única build principal; removidos os seletores que geravam ISOs alternativas sem instalador ou com diagnóstico.
 - [ ] Drivers, suspensão/retomada e jogos validados de forma abrangente em hardware físico.
 - [ ] Primeira release estável, após cumprir os portões da [política de estabilidade](docs/STABILITY-POLICY.md).
 
