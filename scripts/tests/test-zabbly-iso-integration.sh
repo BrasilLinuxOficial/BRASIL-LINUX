@@ -65,7 +65,12 @@ openssl x509 -in "$ARTIFACT_DIR/brasil-linux-kernel-mok.pem" -outform DER \
 rm -f "$ARTIFACT_DIR/test-private.key"
 
 printf 'synthetic Zabbly build manifest\n' >"$ARTIFACT_DIR/BUILD-MANIFEST.txt"
-printf 'synthetic MOK enrollment instructions\n' >"$ARTIFACT_DIR/MOK-ENROLLMENT.txt"
+cat >"$ARTIFACT_DIR/MOK-ENROLLMENT.txt" <<'EOF'
+BRASIL Linux MOK enrollment and Zabbly kernel
+
+sudo mokutil --import brasil-linux-kernel-mok.der
+sudo mokutil --test-key brasil-linux-kernel-mok.der
+EOF
 cp "$PACKAGE_ROOT/boot/config-$KERNEL_RELEASE" "$ARTIFACT_DIR/kernel-config-$KERNEL_RELEASE"
 (
     cd "$ARTIFACT_DIR"
