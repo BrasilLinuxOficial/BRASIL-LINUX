@@ -820,7 +820,7 @@ for zabbly_guard in (
     "KERNEL_MOK_SIGNING_PEM_FILE",
     "KERNEL_MOK_PASSPHRASE",
     "apt-get --download-only install",
-    "linux-image-6\\\\.18",
+    "linux-image-6\\.18",
     "6.18 LTS",
     "CONFIG_EFI_STUB=y",
     "CONFIG_MODULE_SIG_ALL=y",
@@ -846,7 +846,7 @@ for bundle_guard in (
     "/usr/share/brasil-linux/kernel-packages",
     "/usr/share/keyrings/brasil-linux-kernel-mok.der",
     "MOK-ENROLLMENT.txt",
-    "6\\\\.18",
+    "6\\.18",
 ):
     if bundle_guard not in zabbly_iso_helper:
         raise SystemExit(f"Validação/incorporação do pacote Zabbly na ISO incompleta: {bundle_guard}")
@@ -873,7 +873,7 @@ for iso_bundle_guard in (
     "LIVE_MOK_CERT",
     "config/packages.chroot/",
     "install ok installed",
-    "6\\\\.18",
+    "6\\.18",
     "linux-image-amd64",
     "zabbly-kernel.txt",
 ):
