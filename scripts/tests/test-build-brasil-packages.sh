@@ -37,7 +37,7 @@ for package_name in "${packages[@]}"; do
 done
 
 [[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 3 ]]
-[[ "$(wc -l < "$OUTPUT/SHA256SUMS")" -eq 3 ]]
+[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 3 ]]
 (
     cd "$OUTPUT"
     sha256sum --check SHA256SUMS
