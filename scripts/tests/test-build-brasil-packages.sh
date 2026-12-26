@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb sha256sum find; do
+for command in dpkg-deb sha256sum find gpg; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para o teste do construtor compartilhado: $command" >&2
         exit 1
@@ -19,6 +19,7 @@ packages=(
     brasil-release
     brasil-wallpaper
     brasil-t495-power
+    brasil-linux-archive-keyring
 )
 for package_name in "${packages[@]}"; do
     matches=("$OUTPUT/${package_name}_"*.deb)
@@ -36,12 +37,28 @@ for package_name in "${packages[@]}"; do
     [[ "$(dpkg-deb -f "$package_file" Architecture)" == "all" ]]
 done
 
-[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 3 ]]
-[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 3 ]]
+[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 4 ]]
+[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 4 ]]
 (
     cd "$OUTPUT"
     sha256sum --check SHA256SUMS
 )
+
+# The package contains only the pinned public keyring at the standard keyring path.
+KEYRING_PACKAGE="$OUTPUT"/brasil-linux-archive-keyring_*.deb
+KEYRING_ROOT="$TMP/keyring-root"
+dpkg-deb -x "$KEYRING_PACKAGE" "$KEYRING_ROOT"
+INSTALLED_KEYRING="$KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+SOURCE_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
+EXPECTED_FINGERPRINT="$(tr -d '[:space:]' <"$ROOT/build/apt/brasil-linux-archive-keyring.fingerprint")"
+ACTUAL_FINGERPRINT="$(
+    gpg --batch --show-keys --with-colons "$INSTALLED_KEYRING" |
+        awk -F: '$1 == "fpr" { print toupper($10); exit }'
+)"
+[[ -s "$INSTALLED_KEYRING" ]]
+[[ "$(stat -c '%a' "$INSTALLED_KEYRING")" == "644" ]]
+cmp -s "$SOURCE_KEYRING" "$INSTALLED_KEYRING"
+[[ "$ACTUAL_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]]
 
 # A sidecar checksum must detect any package modification before publication.
 CORRUPT="$TMP/corrupt"
@@ -52,4 +69,4 @@ if (cd "$CORRUPT" && sha256sum --check SHA256SUMS >/dev/null 2>&1); then
     exit 1
 fi
 
-echo "Construtor compartilhado: três pacotes, metadados Debian e checksums aprovados."
+echo "Construtor compartilhado: quatro pacotes, chaveiro público, metadados Debian e checksums aprovados."
