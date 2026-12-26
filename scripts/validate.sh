@@ -53,6 +53,7 @@ required = [
     "docs/SECURITY.md",
     "docs/PREBUILT-KERNEL-6.18-LTS.md",
     "scripts/sign-prebuilt-kernel.sh",
+    "kmod",
     "scripts/prepare-prebuilt-kernel-iso-bundle.sh",
     "scripts/tests/test-prebuilt-kernel-iso-integration.sh",
     "scripts/create-kernel-mok-key.sh",
