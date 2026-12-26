@@ -34,6 +34,8 @@ required = [
     "scripts/tests/test-brasil-wallpaper-package.sh",
     "scripts/build-brasil-packages.sh",
     "scripts/tests/test-build-brasil-packages.sh",
+    "scripts/build-apt-repository.sh",
+    "scripts/tests/test-build-apt-repository.sh",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
@@ -476,6 +478,7 @@ release_metadata = Path("build/brasil-release/os-release").read_text()
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
+apt_repository_builder = Path("scripts/build-apt-repository.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
 if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
     raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
@@ -616,6 +619,19 @@ for firstboot_guard in (
         raise SystemExit(f"Aplicação única do padrão Radeon T495 ausente: {firstboot_guard}")
 if 'build_package "$T495_ROOT" brasil-t495-power' not in package_builder:
     raise SystemExit("O construtor compartilhado não gera o pacote Debian de energia AMDGPU do T495.")
+for apt_repo_guard in (
+    "apt-ftparchive packages pool/main",
+    'apt-ftparchive -c "$RELEASE_CONFIG" release dists/trixie',
+    "--clearsign --output",
+    "--detach-sign --output",
+    "gpgv --keyring",
+    "SHA256SUMS",
+    'Architectures "amd64";',
+    'Components "main";',
+    'Signed-By',
+):
+    if apt_repo_guard not in apt_repository_builder:
+        raise SystemExit(f"Construtor do repositório APT incompleto: {apt_repo_guard}")
 for t495_package_guard in (
     '"$ROOT/build/brasil-t495-power/control"',
     '"$ROOT/build/brasil-t495-power/postinst"',
@@ -870,6 +886,7 @@ PY
 
 bash scripts/tests/test-brasil-release-package.sh
 bash scripts/tests/test-build-brasil-packages.sh
+bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
