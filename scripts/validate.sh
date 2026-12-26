@@ -44,6 +44,8 @@ required = [
     "docs/SECURITY.md",
     "docs/ZABBLY-KERNEL.md",
     "scripts/sign-zabbly-kernel.sh",
+    "scripts/prepare-zabbly-kernel-iso-bundle.sh",
+    "scripts/tests/test-zabbly-iso-integration.sh",
     "scripts/create-kernel-mok-key.sh",
     ".github/workflows/sign-zabbly-kernel.yml",
     "docs/CHECKLISTS.md",
@@ -791,6 +793,51 @@ for zabbly_guard in (
 ):
     if zabbly_guard not in zabbly_script:
         raise SystemExit(f"Fluxo de assinatura Zabbly/Secure Boot incompleto: {zabbly_guard}")
+zabbly_iso_helper = Path("scripts/prepare-zabbly-kernel-iso-bundle.sh").read_text()
+for bundle_guard in (
+    "sha256sum --check SHA256SUMS",
+    "linux-image-*-brasil-signed.deb",
+    '[[ "$PACKAGE_NAME" == linux-image-*-zabbly+ ]]',
+    '[[ "$PACKAGE_ARCH" == "amd64" ]]',
+    "openssl x509 -inform DER",
+    "sbverify --cert",
+    "CONFIG_EFI_STUB=y",
+    "CONFIG_MODULE_SIG_ALL=y",
+    "/usr/share/brasil-linux/kernel-packages",
+    "/usr/share/keyrings/brasil-linux-kernel-mok.der",
+    "MOK-ENROLLMENT.txt",
+):
+    if bundle_guard not in zabbly_iso_helper:
+        raise SystemExit(f"Validação/incorporação do pacote Zabbly na ISO incompleta: {bundle_guard}")
+iso_build_workflow = Path(".github/workflows/iso-base.yml").read_text()
+for iso_kernel_guard in (
+    "prepare-signed-kernel:",
+    "needs: prepare-signed-kernel",
+    "KERNEL_MOK_SIGNING_PEM",
+    "KERNEL_MOK_PASSPHRASE",
+    "brasil-linux-zabbly-kernel-signed-amd64",
+    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+    "BRASIL_ZABBLY_KERNEL_DIR=/work/kernel-artifacts",
+    'mount --bind "$GITHUB_WORKSPACE/kernel-artifacts" "$CHROOT/work/kernel-artifacts"',
+    "sbsigntool",
+):
+    if iso_kernel_guard not in iso_build_workflow:
+        raise SystemExit(f"Preparação do kernel assinado ausente na build principal da ISO: {iso_kernel_guard}")
+if "pull_request:" in iso_build_workflow:
+    raise SystemExit("Secrets MOK não devem ser expostos a builds disparados por pull_request.")
+iso_build_script = Path("scripts/build-base-iso.sh").read_text()
+for iso_bundle_guard in (
+    "prepare-zabbly-kernel-iso-bundle.sh",
+    "LIVE_ZABBLY_PACKAGE",
+    "LIVE_MOK_CERT",
+    "linux-image-amd64",
+    "zabbly-kernel.txt",
+):
+    if iso_bundle_guard not in iso_build_script:
+        raise SystemExit(f"Pacote Zabbly ou kernel Debian fallback ausente na build da ISO: {iso_bundle_guard}")
+if "pkgs.zabbly.com" in iso_build_script:
+    raise SystemExit("O repositório externo Zabbly não deve ser instalado nas fontes APT da mídia.")
+
 zabbly_workflow = Path(".github/workflows/sign-zabbly-kernel.yml").read_text()
 for zabbly_workflow_guard in (
     "workflow_dispatch:",
@@ -836,6 +883,7 @@ python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
+bash scripts/tests/test-zabbly-iso-integration.sh
 python3 scripts/tests/test-qemu-screen-check.py
 bash scripts/blackstar-apply-profile.sh universal
 bash scripts/blackstar-apply-profile.sh performance
