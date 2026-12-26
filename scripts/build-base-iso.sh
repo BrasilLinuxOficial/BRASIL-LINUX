@@ -144,8 +144,8 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 3 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente três pacotes BRASIL." >&2
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 4 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente quatro pacotes BRASIL." >&2
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
@@ -211,6 +211,7 @@ LIVE_ROOT="$WORK/chroot/chroot"
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
+LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 LIVE_VENDOR_OS_RELEASE="$LIVE_ROOT/usr/lib/os-release"
 LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
@@ -220,6 +221,19 @@ LIVE_ZABBLY_BUNDLE_DIR="/usr/share/brasil-linux/kernel-packages"
 LIVE_ZABBLY_PACKAGE="$LIVE_ROOT$LIVE_ZABBLY_BUNDLE_DIR/$ZABBLY_KERNEL_PACKAGE_FILE"
 LIVE_MOK_CERT="$LIVE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
 LIVE_ZABBLY_DOC_DIR="$LIVE_ROOT/usr/share/doc/brasil-linux-zabbly-kernel"
+
+echo "Conferindo o pacote de chave pública APT no snapshot final..."
+LIVE_APT_KEYRING_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
+if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
+    ! -s "$LIVE_BRASIL_APT_KEYRING" ||
+    ! -f "$LIVE_BRASIL_APT_KEYRING" ||
+    -L "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING" ||
+    [[ "$(stat -c '%a' "$LIVE_BRASIL_APT_KEYRING")" != "644" ]]; then
+    echo "ERRO: o pacote de chave pública APT não foi instalado corretamente no snapshot live." >&2
+    exit 1
+fi
+echo "Chave pública APT instalada e idêntica ao arquivo versionado; a fonte BRASIL ainda não será habilitada."
 
 echo "Conferindo o bundle Zabbly no snapshot final sem instalá-lo automaticamente..."
 if [[ ! -s "$LIVE_ZABBLY_PACKAGE" || ! -s "$LIVE_MOK_CERT" ||
