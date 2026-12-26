@@ -27,6 +27,18 @@ if [ ! -s "$KEYRING" ]; then
     exit 1
 fi
 
+# The BRASIL repository is intentionally retained across Calamares installation.
+# Its own Signed-By keyring keeps trust scoped to this repository.
+BRASIL_SOURCE="$CHROOT/etc/apt/sources.list.d/brasil-linux.sources"
+BRASIL_KEYRING="$CHROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+if [ -e "$BRASIL_SOURCE" ]; then
+    if [ ! -s "$BRASIL_KEYRING" ] ||
+        ! grep -Fqx "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg" "$BRASIL_SOURCE"; then
+        echo "ERRO: fonte BRASIL Linux presente sem chaveiro próprio ou Signed-By válido." >&2
+        exit 1
+    fi
+fi
+
 SOURCES_DIR="$CHROOT/etc/apt/sources.list.d"
 mkdir -p "$SOURCES_DIR"
 
@@ -57,6 +69,7 @@ trap - EXIT HUP INT TERM
 rm -f "$CHROOT/etc/apt/sources.list"
 find "$SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \
     \( -name '*.list' -o -name '*.sources' \) \
-    ! -name 'debian.sources' -delete
+    ! -name 'debian.sources' \
+    ! -name 'brasil-linux.sources' -delete
 
-echo "Fontes APT do sistema instalado normalizadas para Debian Trixie (Deb822/HTTPS)."
+echo "Fontes APT do sistema instalado normalizadas para Debian Trixie; fonte BRASIL assinada preservada quando presente."
