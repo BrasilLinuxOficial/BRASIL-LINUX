@@ -222,8 +222,8 @@ for apt_source_script in (build_script, installer_apt_helper):
         raise SystemExit("As fontes APT devem usar o caminho canônico debian-archive-keyring.pgp.")
     if "debian-archive-keyring.gpg" in apt_source_script:
         raise SystemExit("O caminho de compatibilidade debian-archive-keyring.gpg não deve ser usado.")
-if 'LIVE_BOOT_APPEND="boot=live components"' not in build_script:
-    raise SystemExit("O perfil de produção deve manter somente boot=live components.")
+if 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2"' not in build_script:
+    raise SystemExit("O perfil de produção deve manter boot live com locale PT-BR e teclado ABNT2, sem parâmetros de diagnóstico.")
 for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
     if debug_parameter in build_script:
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
