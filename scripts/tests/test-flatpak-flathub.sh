@@ -3,15 +3,15 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 MANIFEST="$ROOT/build/packages/desktop.list.chroot"
+CONFIGURE="$ROOT/scripts/configure-flathub-remote.sh"
 BUILD_SCRIPT="$ROOT/scripts/build-base-iso.sh"
-FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
-FLATHUB_REMOTE_URL="https://dl.flathub.org/repo/"
 
-required=(
-    flatpak
-    plasma-discover-backend-flatpak
-)
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 
+required=(flatpak plasma-discover-backend-flatpak)
 packages=()
 while IFS= read -r line; do
     [[ -n "$line" ]] || continue
@@ -27,60 +27,59 @@ for package in "${required[@]}"; do
             break
         fi
     done
-    if [[ "$found" != true ]]; then
-        echo "Flatpak package missing from the KDE desktop manifest: $package" >&2
-        exit 1
-    fi
+    [[ "$found" == true ]] || fail "Pacote ausente do manifesto do Plasma: $package"
 done
 
 duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
-if [[ -n "$duplicates" ]]; then
-    echo "Duplicate packages in the desktop manifest:" >&2
-    printf '%s\n' "$duplicates" >&2
-    exit 1
-fi
+[[ -z "$duplicates" ]] || fail "Pacotes duplicados no manifesto: $duplicates"
 
-grep -Fqx "FLATHUB_REPO_FILE_URL=\"$FLATHUB_REPO_FILE_URL\"" "$BUILD_SCRIPT" || {
-    echo "A URL oficial do arquivo .flatpakrepo do Flathub mudou ou está ausente." >&2
-    exit 1
-}
-grep -Fq 'chroot "$BUILD_ROOT" /usr/bin/flatpak remote-add --system --if-not-exists flathub "$FLATHUB_REPO_FILE_URL"' "$BUILD_SCRIPT" || {
-    echo "O build não adiciona Flathub como remoto de sistema com verificação GPG padrão." >&2
-    exit 1
-}
-grep -Fq 'chroot "$BUILD_ROOT" /usr/bin/flatpak remotes --system --columns=name,url' "$BUILD_SCRIPT" || {
-    echo "O build não valida o remoto Flathub na raiz instalada." >&2
-    exit 1
-}
-grep -Fq 'chroot "$LIVE_ROOT" /usr/bin/flatpak remotes --system --columns=name,url' "$BUILD_SCRIPT" || {
-    echo "O snapshot final da ISO não valida a preservação do remoto Flathub." >&2
-    exit 1
-}
-grep -Fq 'plasma-discover-backend-flatpak' "$BUILD_SCRIPT" || {
-    echo "O backend Flatpak do KDE Discover não é validado no build." >&2
-    exit 1
-}
+for guard in \
+    'FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
+    'REMOTE_RELATIVE="/etc/flatpak/remotes.d/flathub.flatpakrepo"' \
+    'Title' \
+    'Url' \
+    'GPGKey' \
+    'parsed.scheme != "https"' \
+    'base64.b64decode(encoded_key, validate=True)' \
+    "--proto '=https'" \
+    "--proto-redir '=https'"; do
+    grep -Fq -- "$guard" "$CONFIGURE" || fail "Configuração segura do Flathub incompleta: $guard"
+done
+
+for insecure in "--no-gpg-verify" "--no-gpg-verify-summary" "--no-check-certificate" "--insecure"; do
+    if grep -Fq -- "$insecure" "$CONFIGURE"; then
+        fail "Verificação de segurança do Flatpak foi desativada: $insecure"
+    fi
+done
+
+grep -Fq 'bash "$ROOT/scripts/configure-flathub-remote.sh" "$BUILD_ROOT"' "$BUILD_SCRIPT" ||
+    fail "A build principal não instala o Flathub na raiz usada pelo live-build."
+grep -Fq 'BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
+    fail "O arquivo oficial do Flathub não é validado na raiz do build."
+grep -Fq 'LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
+    fail "O snapshot final da ISO não confere o arquivo Flathub."
+grep -Fq 'cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"' "$BUILD_SCRIPT" ||
+    fail "O snapshot final não confere a preservação exata do arquivo Flathub."
+if grep -Eq 'flatpak[[:space:]]+(remote-add|remotes)' "$BUILD_SCRIPT" "$CONFIGURE"; then
+    fail "O build não deve inicializar nem consultar o repositório OSTree dentro do chroot."
+fi
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     if [[ $EUID -ne 0 ]] || ! command -v apt-get >/dev/null 2>&1; then
-        echo "APT simulation must run as root inside Debian Trixie CI." >&2
-        exit 1
+        fail "A simulação APT deve rodar como root dentro do Debian Trixie."
     fi
 
     shopt -s nullglob
     sources=(/etc/apt/sources.list.d/*.sources)
-    if (("${#sources[@]}" == 0)); then
-        echo "Debian Deb822 APT source configuration was not found." >&2
-        exit 1
-    fi
+    (("${#sources[@]}" > 0)) || fail "Fontes APT Deb822 do Debian não encontradas."
     for source in "${sources[@]}"; do
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
     apt-get update
     apt-get install --simulate --no-install-recommends "${required[@]}"
 elif [[ $# -gt 0 ]]; then
-    echo "Usage: $0 [--apt-simulate]" >&2
+    echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
 fi
 
-echo "Flatpak, KDE Discover Flatpak backend and official Flathub system remote are configured."
+echo "Flatpak, backend do KDE Discover e remoto estático oficial do Flathub aprovados."
