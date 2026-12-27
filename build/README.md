@@ -5,4 +5,4 @@ Os arquivos em packages/ são listas para live-build. A disponibilidade dos paco
 A imagem mantém o KDE Discover existente e adiciona suporte Flatpak pelo backend oficial `plasma-discover-backend-flatpak`. O Flathub é configurado como remoto de sistema a partir do `.flatpakrepo` oficial, sem desabilitar a verificação GPG.
 
 
-A ISO usa português do Brasil como idioma padrão (`pt_BR.UTF-8`) e ABNT2 como layout genérico. Em ThinkPads com teclado físico ABNT2, a variante XKB específica `br(thinkpad)` pode ser escolhida no Calamares ou nas Configurações do Sistema; ela não é imposta globalmente para não alterar o comportamento de teclados comuns.
+A ISO usa português do Brasil como idioma padrão (`pt_BR.UTF-8`) e ABNT2 como layout genérico (`XKBMODEL=pc105`, `XKBLAYOUT=br`, `XKBVARIANT=abnt2`). Em ThinkPads com teclado físico ABNT2, a variante XKB específica `br(thinkpad)` (`XKBVARIANT=thinkpad`) pode ser escolhida no Calamares ou nas Configurações do Sistema; ela não é imposta globalmente para não alterar o comportamento de teclados comuns.
