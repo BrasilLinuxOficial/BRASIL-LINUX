@@ -28,13 +28,14 @@ dpkg-deb -f "$PACKAGE" Depends | grep -Fq "desktop-base"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "python3"
 
-python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \
-    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \
-    "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/metadata.json" \
+python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \\
+    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \\
+    "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/metadata.json" \\
     "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/contents/images" <<'PY'
+import hashlib
 import json
+import struct
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 light_plugin = json.loads(Path(sys.argv[1]).read_text())["KPlugin"]
@@ -47,47 +48,61 @@ for plugin in (light_plugin, dark_plugin):
     if plugin.get("License") != "LicenseRef-BRASIL-Linux-Artwork":
         raise SystemExit("Licença do wallpaper ausente ou inesperada.")
 
-expected_sizes = {
-    "1920x1080": (1920, 1080),
-    "2560x1440": (2560, 1440),
-    "3840x2160": (3840, 2160),
-    "7680x4320": (7680, 4320),
-    "3840x2400": (3840, 2400),
-    "3840x2560": (3840, 2560),
-    "3840x2880": (3840, 2880),
-    "5120x2160": (5120, 2160),
-    "7680x2160": (7680, 2160),
-    "2160x3840": (2160, 3840),
-}
-required_ids = {
-    "brasil-linux-mark", "penguin-mascot", "penguin-body", "penguin-belly",
-    "penguin-flipper-left", "penguin-flipper-right", "penguin-eye-left",
-    "penguin-eye-right", "penguin-beak", "penguin-foot-left", "penguin-foot-right",
-}
-for theme_name, images, dark in (
-    ("claro", Path(sys.argv[2]), False),
-    ("escuro", Path(sys.argv[4]), True),
-):
-    for stem, size in expected_sizes.items():
-        path = images / f"{stem}.svg"
-        if not path.is_file():
-            raise SystemExit(f"Variante {theme_name} ausente: {path.name}")
-        text = path.read_text()
-        root = ET.fromstring(text)
-        if root.attrib.get("viewBox") != f"0 0 {size[0]} {size[1]}":
-            raise SystemExit(f"ViewBox incompatível em {theme_name}/{path.name}")
-        if root.attrib.get("width") != str(size[0]) or root.attrib.get("height") != str(size[1]):
-            raise SystemExit(f"Dimensão incompatível em {theme_name}/{path.name}")
-        if "BRASIL Linux" not in text or "SISTEMA OPERACIONAL LIVRE" not in text:
-            raise SystemExit(f"Identidade visual ausente em {theme_name}/{path.name}")
-        ids = {node.attrib.get("id") for node in root.iter()}
-        if not required_ids.issubset(ids):
-            raise SystemExit(f"Mascote pinguim incompleto em {theme_name}/{path.name}")
-        if dark and 'stop-color="#071421"' not in text:
-            raise SystemExit(f"Paleta escura ausente em {path.name}")
-        if not dark and 'stop-color="#f5f7f0"' not in text:
-            raise SystemExit(f"Paleta clara ausente em {path.name}")
+def jpeg_dimensions(path: Path) -> tuple[int, int]:
+    sof_markers = {
+        0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+        0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+    }
+    with path.open("rb") as stream:
+        if stream.read(2) != bytes((0xFF, 0xD8)):
+            raise SystemExit(f"Arquivo não é JPEG: {path.name}")
+        while True:
+            byte = stream.read(1)
+            if not byte:
+                break
+            if byte[0] != 0xFF:
+                continue
+            marker_data = stream.read(1)
+            while marker_data == bytes((0xFF,)):
+                marker_data = stream.read(1)
+            if not marker_data:
+                break
+            marker = marker_data[0]
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7 or marker == 0x01:
+                continue
+            length_data = stream.read(2)
+            if len(length_data) != 2:
+                break
+            segment_length = struct.unpack(">H", length_data)[0]
+            if segment_length < 2:
+                break
+            if marker in sof_markers:
+                segment = stream.read(segment_length - 2)
+                if len(segment) < 5:
+                    break
+                height, width = struct.unpack(">HH", segment[1:5])
+                return width, height
+            if marker == 0xDA:
+                break
+            stream.seek(segment_length - 2, 1)
+    raise SystemExit(f"Não foi possível validar as dimensões JPEG: {path.name}")
+
+light_images = Path(sys.argv[2])
+dark_images = Path(sys.argv[4])
+for theme_name, images in (("claro", light_images), ("escuro", dark_images)):
+    files = sorted(path.name for path in images.iterdir() if path.is_file())
+    if files != ["3840x2160.jpg"]:
+        raise SystemExit(f"O tema {theme_name} deve conter somente o wallpaper fotográfico 4K: {files}")
+    image = images / "3840x2160.jpg"
+    if jpeg_dimensions(image) != (3840, 2160):
+        raise SystemExit(f"Wallpaper {theme_name} não tem resolução 3840x2160.")
+    if image.is_symlink() or image.stat().st_size < 100_000:
+        raise SystemExit(f"Wallpaper {theme_name} está vazio, pequeno demais ou é link simbólico.")
+
+if hashlib.sha256((light_images / "3840x2160.jpg").read_bytes()).digest() == hashlib.sha256((dark_images / "3840x2160.jpg").read_bytes()).digest():
+    raise SystemExit("Os temas claro e escuro precisam usar imagens distintas.")
 PY
+
 TEST_ROOT="$TMP/root"
 DEBIAN_WALLPAPER="$TEST_ROOT/usr/share/desktop-base/ceratopsian-theme/wallpaper"
 BRASIL_WALLPAPER="$TEST_ROOT/usr/share/desktop-base/brasil-theme/wallpaper"
@@ -141,7 +156,7 @@ custom = work / "custom.svg"
 for directory in (config, colors, light, dark):
     directory.mkdir(parents=True, exist_ok=True)
 for directory in (light, dark):
-    (directory / "1920x1080.svg").write_text("<svg/>")
+    (directory / "3840x2160.jpg").write_text("<svg/>")
 custom.write_text("<svg/>")
 
 (colors / "BreezeDark.colors").write_text(
@@ -179,20 +194,20 @@ def run():
     )
     return json.loads(result.stdout)
 
-set_settings("BreezeDark", light / "1920x1080.svg")
+set_settings("BreezeDark", light / "3840x2160.jpg")
 result = run()
-expected_dark = (dark / "1920x1080.svg").as_uri()
+expected_dark = (dark / "3840x2160.jpg").as_uri()
 if result["dark_scheme"] is not True:
     raise SystemExit("O esquema de cores escuro não foi detectado.")
-if result["changes"].get((light / "1920x1080.svg").as_uri()) != expected_dark:
+if result["changes"].get((light / "3840x2160.jpg").as_uri()) != expected_dark:
     raise SystemExit("O wallpaper BRASIL não foi alterado de claro para escuro.")
 
-set_settings("BreezeLight", dark / "1920x1080.svg")
+set_settings("BreezeLight", dark / "3840x2160.jpg")
 result = run()
-expected_light = (light / "1920x1080.svg").as_uri()
+expected_light = (light / "3840x2160.jpg").as_uri()
 if result["dark_scheme"] is not False:
     raise SystemExit("O esquema de cores claro não foi detectado.")
-if result["changes"].get((dark / "1920x1080.svg").as_uri()) != expected_light:
+if result["changes"].get((dark / "3840x2160.jpg").as_uri()) != expected_light:
     raise SystemExit("O wallpaper BRASIL não foi alterado de escuro para claro.")
 
 set_settings("BreezeDark", custom)
