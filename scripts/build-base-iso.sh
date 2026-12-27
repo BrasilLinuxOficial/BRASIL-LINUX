@@ -203,6 +203,26 @@ if [[ "$BUILD_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
     exit 1
 fi
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+
+# live-build can configure the upstream image before initramfs-tools has
+# installed its kernel hook. Create/update this exact kernel's initramfs now,
+# after all package configuration hooks are available.
+BUILD_KERNEL_INITRAMFS="$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE"
+if [[ ! -x "$BUILD_ROOT/usr/sbin/update-initramfs" ]]; then
+    echo "ERRO: initramfs-tools não disponibilizou update-initramfs no chroot." >&2
+    exit 1
+fi
+if [[ -s "$BUILD_KERNEL_INITRAMFS" ]]; then
+    echo "Atualizando initramfs do kernel BRASIL $BUILD_KERNEL_RELEASE..."
+    chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -u -k "$BUILD_KERNEL_RELEASE"
+else
+    echo "Criando initramfs do kernel BRASIL $BUILD_KERNEL_RELEASE..."
+    chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -c -k "$BUILD_KERNEL_RELEASE"
+fi
+[[ -s "$BUILD_KERNEL_INITRAMFS" ]] || {
+    echo "ERRO: update-initramfs não criou uma imagem válida para $BUILD_KERNEL_RELEASE." >&2
+    exit 1
+}
 if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ||
     ! -s "$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
