@@ -877,7 +877,8 @@ for kernel_apt_guard in (
     "--linux-packages linux-brasil",
     "--linux-flavours 6.18",
     "config/archives/brasil-linux.list.chroot",
-    "config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    'install -D -m 0644 "$BRASIL_APT_KEYRING"',
+    'bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg',
     "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
     "linux-brasil-6.18",
     "BUILD_BRASIL_KERNEL_META_STATUS=",
@@ -891,6 +892,12 @@ for kernel_apt_guard in (
         raise SystemExit(f"The live-build selected BRASIL 6.18 kernel integration is incomplete: {kernel_apt_guard}")
 if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_text():
     raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
+keyring_install_position = iso_build_script.find('install -D -m 0644 "$BRASIL_APT_KEYRING"')
+first_live_chroot_apt_position = iso_build_script.find("\nlb chroot")
+if keyring_install_position < 0 or first_live_chroot_apt_position < 0 or keyring_install_position > first_live_chroot_apt_position:
+    raise SystemExit("The signed BRASIL APT keyring must be installed in bootstrap and cache roots before live-build's first chroot APT update.")
+if 'config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg' in iso_build_script:
+    raise SystemExit("The BRASIL APT keyring must not rely on late includes.chroot_before_packages staging.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
     raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
