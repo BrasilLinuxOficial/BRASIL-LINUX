@@ -34,6 +34,7 @@ Types: deb
 URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
+Architectures: amd64
 Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
 EOF
     printf 'deb http://deb.debian.org/debian trixie main\n' >"$target/etc/apt/sources.list"
