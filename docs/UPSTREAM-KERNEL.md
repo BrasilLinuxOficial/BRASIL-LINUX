@@ -37,8 +37,7 @@ O script importa a chave, confere a fingerprint completa, exige assinatura váli
 
 ## Configuração e assinatura
 
-A configuração parte de `x86_64_defconfig`. Para que o pacote tenha identidade estável e possa ser usado com Secure Boot, o processo ajusta apenas:
-- sufixo local `-brasil` para identificar a compilação;
+A configuração parte de `x86_64_defconfig`. Para que o pacote tenha identidade estável e possa ser usado com Secure Boot, o processo passa `LOCALVERSION=-brasil` diretamente ao Kbuild para identificar a compilação (sem depender de `CONFIG_LOCALVERSION`);
 - opções EFI stub e assinatura de módulos;
 - hash SHA-512 e certificado MOK usado durante a assinatura dos módulos.
 

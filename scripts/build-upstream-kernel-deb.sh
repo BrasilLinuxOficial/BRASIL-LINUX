@@ -106,7 +106,7 @@ cd "$SOURCE_DIR"
 make ARCH=x86_64 x86_64_defconfig
 install -m 0600 "$WORK_ROOT/mok-private.pem" "$SOURCE_DIR/certs/signing_key.pem"
 cat "$WORK_ROOT/mok-certificate.pem" >>"$SOURCE_DIR/certs/signing_key.pem"
-scripts/config --set-str CONFIG_LOCALVERSION "-brasil"
+scripts/config --set-str CONFIG_LOCALVERSION ""
 scripts/config --disable CONFIG_LOCALVERSION_AUTO
 scripts/config --enable CONFIG_EFI
 scripts/config --enable CONFIG_EFI_STUB
@@ -119,7 +119,7 @@ scripts/config --disable CONFIG_DEBUG_INFO
 scripts/config --disable CONFIG_DEBUG_INFO_BTF
 make ARCH=x86_64 olddefconfig
 
-KERNEL_RELEASE="$(make -s ARCH=x86_64 kernelrelease)"
+KERNEL_RELEASE="$(make -s ARCH=x86_64 LOCALVERSION=-brasil kernelrelease)"
 EXPECTED_KERNEL_RELEASE="$VERSION-brasil"
 [[ "$KERNEL_RELEASE" == "$EXPECTED_KERNEL_RELEASE" ]] ||
     fail "Kernel release inesperada: $KERNEL_RELEASE (esperada $EXPECTED_KERNEL_RELEASE)"
@@ -139,7 +139,7 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
 DEBIAN_PACKAGE_VERSION="$VERSION-1"
-make -j"$(nproc)" ARCH=x86_64 KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
+make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
 
 IMAGE_PACKAGE=""
