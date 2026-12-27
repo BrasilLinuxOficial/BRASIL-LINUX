@@ -30,12 +30,20 @@ grep -Eq '^pt_BR\.UTF-8[[:space:]]+UTF-8$' "$SUPPORTED" || {
     echo "ERRO: pt_BR.UTF-8 não está disponível em /usr/share/i18n/SUPPORTED." >&2
     exit 1
 }
-grep -Eq '^[[:space:]]*abnt2[[:space:]]' "$XKB_RULES" || {
-    echo "ERRO: o modelo de teclado ABNT2 não está disponível no XKB." >&2
+grep -Eq '^[[:space:]]*pc105[[:space:]]' "$XKB_RULES" || {
+    echo "ERRO: o modelo XKB pc105 não está disponível." >&2
     exit 1
 }
 grep -Eq '^[[:space:]]*br[[:space:]]' "$XKB_RULES" || {
     echo "ERRO: o layout brasileiro não está disponível no XKB." >&2
+    exit 1
+}
+grep -Fq 'xkb_symbols "abnt2"' "$XKB_BR_SYMBOLS" || {
+    echo "ERRO: a variante brasileira ABNT2 não está disponível no XKB." >&2
+    exit 1
+}
+grep -Fq 'lv3:alt_switch' "$XKB_RULES" || {
+    echo "ERRO: a opção de terceiro nível lv3:alt_switch não está disponível no XKB." >&2
     exit 1
 }
 grep -Fq 'xkb_symbols "thinkpad"' "$XKB_BR_SYMBOLS" || {
@@ -63,10 +71,10 @@ EOF
 chmod 0644 "$ROOTFS/etc/default/locale"
 
 cat >"$ROOTFS/etc/default/keyboard" <<'EOF'
-XKBMODEL="abnt2"
+XKBMODEL="pc105"
 XKBLAYOUT="br"
-XKBVARIANT=""
-XKBOPTIONS=""
+XKBVARIANT="abnt2"
+XKBOPTIONS="lv3:alt_switch"
 BACKSPACE="guess"
 EOF
 chmod 0644 "$ROOTFS/etc/default/keyboard"
@@ -85,12 +93,14 @@ LANG_VALUE="$(sed -n 's/^LANG=//p' "$ROOTFS/etc/default/locale")"
 MODEL_VALUE="$(sed -n 's/^XKBMODEL=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
 LAYOUT_VALUE="$(sed -n 's/^XKBLAYOUT=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
 VARIANT_VALUE="$(sed -n 's/^XKBVARIANT=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
+OPTIONS_VALUE="$(sed -n 's/^XKBOPTIONS=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
 if [[ "$LANG_VALUE" != "pt_BR.UTF-8" ||
-    "$MODEL_VALUE" != "abnt2" ||
+    "$MODEL_VALUE" != "pc105" ||
     "$LAYOUT_VALUE" != "br" ||
-    -n "$VARIANT_VALUE" ]]; then
+    "$VARIANT_VALUE" != "abnt2" ||
+    "$OPTIONS_VALUE" != "lv3:alt_switch" ]]; then
     echo "ERRO: locale/teclado PT-BR foi gravado com valores inesperados." >&2
     exit 1
 fi
 
-echo "Padrões PT-BR configurados: LANG=pt_BR.UTF-8, teclado ABNT2 (br)."
+echo "Padrões PT-BR configurados: LANG=pt_BR.UTF-8, XKB pc105/br(abnt2), lv3:alt_switch."
