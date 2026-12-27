@@ -3,14 +3,6 @@ name: Publish upstream Linux 6.18 LTS APT repository
 on:
   schedule:
     - cron: "17 4 * * *"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/publish-upstream-kernel-apt.yml"
-      - "scripts/build-upstream-kernel-deb.sh"
-      - "scripts/build-apt-repository.sh"
-      - "scripts/build-brasil-packages.sh"
-      - "build/apt/**"
 
 permissions:
   contents: read
