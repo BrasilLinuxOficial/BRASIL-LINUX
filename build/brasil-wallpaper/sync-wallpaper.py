@@ -126,8 +126,8 @@ def wallpaper_switch_map(home: Path) -> tuple[bool | None, dict[str, str]]:
     config = read_ini(PLASMA_CONFIG)
     targets: dict[str, str] = {}
     for section in config.sections():
-        suffix = "[Wallpaper][org.kde.image][General]"
-        if not section.startswith("[Containments][") or not section.endswith(suffix):
+        suffix = "][Wallpaper][org.kde.image][General"
+        if not section.startswith("Containments][") or not section.endswith(suffix):
             continue
 
         containment = section[: -len(suffix)]
