@@ -205,10 +205,10 @@ fi
 echo "Adicionando o Flathub oficial como remoto Flatpak de sistema..."
 chroot "$BUILD_ROOT" /usr/bin/flatpak remote-add --system --if-not-exists flathub "$FLATHUB_REPO_FILE_URL"
 BUILD_FLATHUB_REMOTES="$(chroot "$BUILD_ROOT" /usr/bin/flatpak remotes --system --columns=name,url)"
-if ! printf '%s\\n' "$BUILD_FLATHUB_REMOTES" |
+if ! printf '%s\n' "$BUILD_FLATHUB_REMOTES" |
     awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
     echo "ERRO: o remoto Flathub de sistema não foi configurado com a URL oficial." >&2
-    printf '%s\\n' "$BUILD_FLATHUB_REMOTES" >&2
+    printf '%s\n' "$BUILD_FLATHUB_REMOTES" >&2
     exit 1
 fi
 echo "Flathub oficial configurado em escopo de sistema; a verificação GPG do Flatpak permanece habilitada."
@@ -338,10 +338,10 @@ LIVE_DISCOVER_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='$
 LIVE_FLATHUB_REMOTES="$(chroot "$LIVE_ROOT" /usr/bin/flatpak remotes --system --columns=name,url)"
 if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
     "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]] ||
-    ! printf '%s\\n' "$LIVE_FLATHUB_REMOTES" |
+    ! printf '%s\n' "$LIVE_FLATHUB_REMOTES" |
         awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
     echo "ERRO: Flatpak, o backend Discover ou o remoto Flathub não foi preservado no snapshot final." >&2
-    printf '%s\\n' "$LIVE_FLATHUB_REMOTES" >&2
+    printf '%s\n' "$LIVE_FLATHUB_REMOTES" >&2
     exit 1
 fi
 echo "O snapshot da ISO contém Flatpak, o backend do Discover e o remoto Flathub system-wide."
