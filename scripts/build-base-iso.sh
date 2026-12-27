@@ -207,6 +207,24 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
+echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
+LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
+LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+LIVE_BRASIL_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
+if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
+    "$LIVE_BRASIL_MOK_STATUS" != "install ok installed" ||
+    -z "$LIVE_BRASIL_KERNEL_IMAGE" || ! -s "$LIVE_BRASIL_KERNEL_IMAGE" ]]; then
+    echo "ERRO: o snapshot live não contém o kernel 6.18 e o pacote MOK instalados." >&2
+    exit 1
+fi
+LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+if [[ ! -d "$LIVE_ROOT/lib/modules/$LIVE_BRASIL_KERNEL_RELEASE" ||
+    ! -s "$LIVE_ROOT/boot/initrd.img-$LIVE_BRASIL_KERNEL_RELEASE" ]]; then
+    echo "ERRO: módulos ou initramfs do kernel 6.18 ausentes no snapshot live." >&2
+    exit 1
+fi
+echo "Snapshot live inclui kernel $LIVE_BRASIL_KERNEL_RELEASE, módulos, initramfs e certificado MOK."
+
 echo "Conferindo o pacote de chave pública APT no snapshot final..."
 LIVE_APT_KEYRING_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
 if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
