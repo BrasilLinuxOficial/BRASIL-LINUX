@@ -2,15 +2,15 @@
 
 ## Wallpapers claros e escuros do KDE Plasma
 
-O pacote único `brasil-wallpaper` fornece duas opções coordenadas para o KDE
-Plasma: **BRASIL Linux** (clara, padrão) e **BRASIL Linux — Escuro**. Ambas
-usam SVGs vetoriais por resolução e proporção, mantendo o desenho nítido sem
-esticar o logotipo nem depender de recorte genérico.
+O pacote único `brasil-wallpaper` fornece duas opções fotográficas
+coordenadas para o KDE Plasma: **BRASIL Linux** (clara, padrão) e
+**BRASIL Linux — Escuro**. Ambas usam imagens JPEG 4K de 3840 × 2160, com o
+mesmo enquadramento e o mesmo mascote; muda apenas a iluminação diurna/noturna.
 
-O mascote foi redesenhado como um pinguim frontal, simétrico e de anatomia
-simples: corpo único, barriga branca contínua, olhos alinhados, bico central,
-duas nadadeiras laterais e dois pés visíveis. O novo desenho elimina as formas
-assimétricas e sobrepostas da arte anterior.
+O mascote pinguim aparece em uma praia tropical, usando um cachecol verde,
+amarelo e azul com a bandeira do Brasil. As duas imagens foram preparadas como
+arquivos independentes para que a troca acompanhe o esquema de cores sem
+alterar a composição do wallpaper.
 
 A opção clara continua registrada pela alternativa Debian
 `desktop-plasma5-wallpaper`. A versão escura é instalada separadamente em
@@ -22,19 +22,11 @@ o wallpaper passa de claro para escuro e volta automaticamente conforme o
 esquema de cores. Imagens escolhidas pelo usuário fora das pastas BRASIL não
 são modificadas.
 
-Resoluções incluídas em cada tema:
-- 16:9: 1920 × 1080, 2560 × 1440, 3840 × 2160 e 7680 × 4320;
-- 16:10: 3840 × 2400;
-- 3:2: 3840 × 2560;
-- 4:3: 3840 × 2880;
-- ultrawide 21:9: 5120 × 2160;
-- super ultrawide 32:9: 7680 × 2160;
-- retrato 9:16: 2160 × 3840.
-
-Cada variante mantém o emblema e as inscrições centralizados, com fundo
-vetorial adaptado à proporção. Novas resoluções podem ser acrescentadas
-seguindo o padrão de nome `<largura>x<altura>.svg` em
-`contents/images/`.
+Cada tema instala uma imagem JPEG 3840 × 2160 em
+`contents/images/3840x2160.jpg`. O Plasma adapta a imagem à resolução e à
+proporção do monitor usando a configuração de enquadramento do papel de parede.
+A origem 4K evita manter cópias redundantes em várias resoluções e preserva
+detalhes em monitores Full HD, QHD e 4K.
 
 A integração usa o mecanismo do Debian Trixie, não uma configuração paralela
 do Plasma:
