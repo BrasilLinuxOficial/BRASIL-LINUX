@@ -8,7 +8,7 @@ fi
 
 ROOTFS="$(realpath -- "$1")"
 
-for package in locales console-setup keyboard-configuration; do
+for package in locales console-setup keyboard-configuration xkb-data; do
     status="$(chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     if [[ "$status" != "install ok installed" ]]; then
         echo "ERRO: pacote necessário à localização PT-BR ausente: $package" >&2
@@ -84,9 +84,11 @@ fi
 LANG_VALUE="$(sed -n 's/^LANG=//p' "$ROOTFS/etc/default/locale")"
 MODEL_VALUE="$(sed -n 's/^XKBMODEL=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
 LAYOUT_VALUE="$(sed -n 's/^XKBLAYOUT=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
+VARIANT_VALUE="$(sed -n 's/^XKBVARIANT=//p' "$ROOTFS/etc/default/keyboard" | tr -d '"')"
 if [[ "$LANG_VALUE" != "pt_BR.UTF-8" ||
     "$MODEL_VALUE" != "abnt2" ||
-    "$LAYOUT_VALUE" != "br" ]]; then
+    "$LAYOUT_VALUE" != "br" ||
+    -n "$VARIANT_VALUE" ]]; then
     echo "ERRO: locale/teclado PT-BR foi gravado com valores inesperados." >&2
     exit 1
 fi
