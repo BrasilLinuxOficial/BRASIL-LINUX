@@ -41,7 +41,13 @@ mkdir -p "$SOURCES_DIR"
 
 TMP_BRASIL_SOURCE="$(mktemp "$SOURCES_DIR/.brasil-linux.sources.XXXXXX")"
 TMP_DEBIAN_SOURCE=""
-trap 'rm -f "$TMP_BRASIL_SOURCE" "$TMP_DEBIAN_SOURCE"' EXIT
+cleanup() {
+    rm -f "$TMP_BRASIL_SOURCE"
+    if [ -n "$TMP_DEBIAN_SOURCE" ]; then
+        rm -f "$TMP_DEBIAN_SOURCE"
+    fi
+}
+trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 cat >"$TMP_BRASIL_SOURCE" <<'EOF'
 Types: deb
@@ -54,7 +60,8 @@ EOF
 chmod 0644 "$TMP_BRASIL_SOURCE"
 
 if [ -e "$BRASIL_SOURCE" ]; then
-    if ! cmp -s "$TMP_BRASIL_SOURCE" "$BRASIL_SOURCE"; then
+    if [ ! -f "$BRASIL_SOURCE" ] || [ -L "$BRASIL_SOURCE" ] ||
+        ! cmp -s "$TMP_BRASIL_SOURCE" "$BRASIL_SOURCE"; then
         echo "ERRO: a fonte BRASIL Linux já existe, mas diverge da configuração assinada esperada." >&2
         exit 1
     fi
