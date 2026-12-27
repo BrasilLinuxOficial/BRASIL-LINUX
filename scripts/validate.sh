@@ -110,7 +110,10 @@ required = [
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
     "scripts/configure-flathub-remote.sh",
+    "scripts/configure-ptbr-defaults.sh",
+    "scripts/tests/test-ptbr-localization.sh",
     "docs/FLATPAK-FLATHUB.md",
+    "docs/LOCALIZATION-PT-BR.md",
     "scripts/tests/test-nvidia-driver-policy.sh",
     "scripts/tests/test-nvidia-gpu-report.py",
     "docs/INSTALLER-PROTOTYPE.md",
@@ -130,7 +133,7 @@ def packages(path):
     }
 
 desktop = packages("build/packages/desktop.list.chroot")
-expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak"}
+expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop", "task-brazilian-portuguese-kde-desktop"}
 missing_desktop = expected_desktop - desktop
 if missing_desktop:
     raise SystemExit("Pacotes KDE ausentes: " + ", ".join(sorted(missing_desktop)))
@@ -142,6 +145,7 @@ if "systemd-timesyncd" not in base:
     raise SystemExit("Cliente NTP oficial systemd-timesyncd ausente do manifesto base.")
 expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
+    "locales", "console-setup", "keyboard-configuration",
     "zram-tools", "power-profiles-daemon", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
@@ -965,6 +969,7 @@ bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
+bash scripts/tests/test-ptbr-localization.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
