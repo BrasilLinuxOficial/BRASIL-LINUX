@@ -109,6 +109,8 @@ required = [
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
+    "scripts/configure-flathub-remote.sh",
+    "docs/FLATPAK-FLATHUB.md",
     "scripts/tests/test-nvidia-driver-policy.sh",
     "scripts/tests/test-nvidia-gpu-report.py",
     "docs/INSTALLER-PROTOTYPE.md",
