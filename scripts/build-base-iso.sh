@@ -184,6 +184,17 @@ if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
+CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
+if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
+    echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
+    exit 1
+fi
+if grep -Eq '(^|[^[:alnum:]_.+-])linux-brasil-6\.18([^[:alnum:]_.+-]|$)' "$CALAMARES_PACKAGES_CONFIG"; then
+    echo "ERRO: a lista de remoção do Calamares inclui o metapacote do kernel BRASIL 6.18." >&2
+    exit 1
+fi
+echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após copiar o filesystem live."
+
 APT_KERNEL_POLICY="$(chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18)"
 if ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' <<<"$APT_KERNEL_POLICY"; then
     echo "ERRO: o APT do live-build não selecionou o metapacote a partir do repositório BRASIL assinado." >&2
@@ -243,7 +254,7 @@ echo "Chave pública APT instalada e idêntica ao arquivo versionado."
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
     ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como kernel padrão da mídia live." >&2
+    echo "ERRO: o kernel Debian amd64 não foi preservado como fallback da mídia live." >&2
     exit 1
 fi
 
