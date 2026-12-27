@@ -5,13 +5,17 @@
 O único fluxo de construção tratado como referência para a ISO-base experimental é `.github/workflows/iso-base.yml`, que executa `scripts/build-base-iso.sh`. O fluxo legado foi removido para evitar builds concorrentes com opções diferentes. Use somente o workflow `.github/workflows/iso-base.yml`.
 
 O script-base usa Debian 13 Trixie (Stable), solicita o repositório oficial
-de segurança e exige a verificação APT. Depois de `lb chroot`, ativa
-temporariamente a fonte APT BRASIL com `Signed-By`, valida os índices e
-instala `linux-brasil-6.18` no filesystem de construção antes de
-`lb binary_chroot`. A etapa final grava os arquivos Deb822 Debian e BRASIL
-no snapshot live. **Não considerar a imagem apta para distribuição** até
-`trixie-security`, `brasil-linux.sources` e a instalação do kernel 6.18
-serem confirmados nos logs e na proveniência.
+de segurança e exige a verificação APT. Depois de `lb bootstrap` e antes de
+`lb chroot`, instala o chaveiro público BRASIL conferido pela fingerprint
+versionada tanto no chroot quanto no cache de bootstrap, porque o primeiro
+`apt-get update` interno do live-build ocorre antes da etapa de inclusão de
+arquivos do sistema. A fonte BRASIL usa `Signed-By`; nenhuma opção de
+repositório inseguro ou confiança global é utilizada. O live-build então
+instala `linux-brasil-6.18` como kernel selecionado, mantendo
+`linux-image-amd64` como fallback. O helper final do Calamares cria ou
+preserva a fonte assinada no sistema instalado. **Não considerar a imagem
+apta para distribuição** até a build, o teste UEFI com o kernel 6.18 e a
+verificação dos arquivos de proveniência serem aprovados.
 
 ## Build automatizada
 
