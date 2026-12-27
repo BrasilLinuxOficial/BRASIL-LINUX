@@ -114,6 +114,91 @@ CURRENT="$(alt --query desktop-plasma5-wallpaper | sed -n 's/^Value: //p')"
 [[ -s "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/metadata.json" ]]
 [[ -d "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/contents/images" ]]
 [[ ! -L "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark" ]]
+
+SYNC_SCRIPT="$PACKAGE_ROOT/usr/libexec/brasil-wallpaper-sync"
+AUTOSTART_FILE="$PACKAGE_ROOT/etc/xdg/autostart/brasil-wallpaper-sync.desktop"
+[[ -x "$SYNC_SCRIPT" ]]
+[[ -s "$AUTOSTART_FILE" ]]
+grep -Fqx 'Exec=/usr/libexec/brasil-wallpaper-sync' "$AUTOSTART_FILE"
+grep -Fqx 'OnlyShowIn=KDE;' "$AUTOSTART_FILE"
+
+python3 - "$SYNC_SCRIPT" "$TMP" <<'PY'
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+script = Path(sys.argv[1])
+work = Path(sys.argv[2]) / "wallpaper-sync-test"
+home = work / "home"
+config = home / ".config"
+colors = home / ".local" / "share" / "color-schemes"
+light = work / "light" / "contents" / "images"
+dark = work / "dark" / "contents" / "images"
+custom = work / "custom.svg"
+for directory in (config, colors, light, dark):
+    directory.mkdir(parents=True, exist_ok=True)
+for directory in (light, dark):
+    (directory / "1920x1080.svg").write_text("<svg/>")
+custom.write_text("<svg/>")
+
+(colors / "BreezeDark.colors").write_text(
+    "[Colors:Window]\nBackgroundNormal=30,35,40\n"
+)
+(colors / "BreezeLight.colors").write_text(
+    "[Colors:Window]\nBackgroundNormal=245,245,245\n"
+)
+env = os.environ.copy()
+env.update({
+    "HOME": str(home),
+    "XDG_DATA_HOME": str(home / ".local" / "share"),
+    "XDG_DATA_DIRS": str(work / "system-data"),
+    "BRASIL_WALLPAPER_LIGHT_DIR": str(light),
+    "BRASIL_WALLPAPER_DARK_DIR": str(dark),
+})
+
+def set_settings(scheme, image):
+    (config / "kdeglobals").write_text(
+        f"[General]\nColorScheme={scheme}\n"
+    )
+    (config / "plasma-org.kde.plasma.desktop-appletsrc").write_text(
+        "[Containments][1]\nwallpaperplugin=org.kde.image\n"
+        "[Containments][1][Wallpaper][org.kde.image][General]\n"
+        f"Image={image.as_uri()}\n"
+    )
+
+def run():
+    result = subprocess.run(
+        [sys.executable, str(script), "--once", "--dry-run"],
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
+
+set_settings("BreezeDark", light / "1920x1080.svg")
+result = run()
+expected_dark = (dark / "1920x1080.svg").as_uri()
+if result["dark_scheme"] is not True:
+    raise SystemExit("O esquema de cores escuro não foi detectado.")
+if result["changes"].get((light / "1920x1080.svg").as_uri()) != expected_dark:
+    raise SystemExit("O wallpaper BRASIL não foi alterado de claro para escuro.")
+
+set_settings("BreezeLight", dark / "1920x1080.svg")
+result = run()
+expected_light = (light / "1920x1080.svg").as_uri()
+if result["dark_scheme"] is not False:
+    raise SystemExit("O esquema de cores claro não foi detectado.")
+if result["changes"].get((dark / "1920x1080.svg").as_uri()) != expected_light:
+    raise SystemExit("O wallpaper BRASIL não foi alterado de escuro para claro.")
+
+set_settings("BreezeDark", custom)
+result = run()
+if result["changes"]:
+    raise SystemExit("O sincronizador alteraria um wallpaper personalizado.")
+PY
 # The light default remains managed only through Debian's existing alternative.
 [[ ! -e "$TEST_ROOT/usr/share/wallpapers/BRASIL" ]]
 [[ ! -L "$TEST_ROOT/usr/share/wallpapers/BRASIL" ]]
