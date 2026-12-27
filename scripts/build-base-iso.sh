@@ -209,7 +209,7 @@ if [[ "$BUILD_PLASMA_WELCOME_STATUS" != "install ok installed" ||
     ! -s "$BUILD_PLASMA_WELCOME_INTRO" || -L "$BUILD_PLASMA_WELCOME_INTRO" ||
     ! -s "$BUILD_PLASMA_WELCOME_TRANSLATION" ]]; then
     echo "ERRO: o KDE Welcome Center, seu módulo de primeiro login ou a apresentação BRASIL não foi instalado." >&2
-    printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$BUILD_PLASMA_WELCOME_STATUS" "$BUILD_PLASMA_WELCOME_BIN" "$BUILD_PLASMA_WELCOME_PLUGIN" "$BUILD_PLASMA_WELCOME_INTRO" >&2
+    printf 'package=%s\nbinary=%s\nplugin=%s\nintro=%s\n' "$BUILD_PLASMA_WELCOME_STATUS" "$BUILD_PLASMA_WELCOME_BIN" "$BUILD_PLASMA_WELCOME_PLUGIN" "$BUILD_PLASMA_WELCOME_INTRO" >&2
     exit 1
 fi
 BUILD_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$BUILD_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
@@ -382,13 +382,13 @@ if [[ "$LIVE_PLASMA_WELCOME_STATUS" != "install ok installed" ||
     ! -s "$LIVE_PLASMA_WELCOME_INTRO" || -L "$LIVE_PLASMA_WELCOME_INTRO" ||
     ! -s "$LIVE_PLASMA_WELCOME_TRANSLATION" ]]; then
     echo "ERRO: o Welcome Center, o módulo KDED ou a apresentação BRASIL não foi preservado no snapshot final." >&2
-    printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$LIVE_PLASMA_WELCOME_STATUS" "$LIVE_PLASMA_WELCOME_BIN" "$LIVE_PLASMA_WELCOME_PLUGIN" "$LIVE_PLASMA_WELCOME_INTRO" >&2
+    printf 'package=%s\nbinary=%s\nplugin=%s\nintro=%s\n' "$LIVE_PLASMA_WELCOME_STATUS" "$LIVE_PLASMA_WELCOME_BIN" "$LIVE_PLASMA_WELCOME_PLUGIN" "$LIVE_PLASMA_WELCOME_INTRO" >&2
     exit 1
 fi
 LIVE_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$LIVE_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
 if [[ "$LIVE_PLASMA_WELCOME_INTRO_SHA256" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" ]]; then
     echo "ERRO: a apresentação BRASIL do Welcome Center no snapshot difere do arquivo validado antes de lb binary_chroot." >&2
-    printf 'build=%s\\nsnapshot=%s\\n' "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" "$LIVE_PLASMA_WELCOME_INTRO_SHA256" >&2
+    printf 'build=%s\nsnapshot=%s\n' "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" "$LIVE_PLASMA_WELCOME_INTRO_SHA256" >&2
     exit 1
 fi
 echo "Welcome Center, módulo KDED, tradução pt_BR e apresentação BRASIL preservados no snapshot final."
