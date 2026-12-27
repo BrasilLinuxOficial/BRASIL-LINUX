@@ -30,7 +30,6 @@ jobs:
       - name: Find latest active 6.18 longterm release
         id: resolve
         shell: bash
-        env:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
