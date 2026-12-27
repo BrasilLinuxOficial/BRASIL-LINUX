@@ -70,8 +70,6 @@ if [[ ! "$EXPECTED_BRASIL_APT_FINGERPRINT" =~ ^[A-F0-9]{40}$ ||
     echo "ERRO: chave pública APT BRASIL não corresponde à fingerprint versionada." >&2
     exit 1
 fi
-install -D -m 0644 "$BRASIL_APT_KEYRING" \
-    config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg
 mkdir -p config/archives
 cat >config/archives/brasil-linux.list.chroot <<'EOF'
 deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/ trixie main
@@ -136,7 +134,7 @@ if [[ ! -s "$CA_BUNDLE" ]]; then
     exit 1
 fi
 
-echo "Preparando o bundle CA antes do primeiro APT interno do live-build..."
+echo "Preparando certificados antes do primeiro APT interno do live-build..."
 for bootstrap_root in "$WORK/chroot" "$WORK/cache/bootstrap"; do
     if [[ -d "$bootstrap_root" ]]; then
         install -D -m 0644 "$CA_BUNDLE" "$bootstrap_root/etc/ssl/certs/ca-certificates.crt"
@@ -145,7 +143,34 @@ for bootstrap_root in "$WORK/chroot" "$WORK/cache/bootstrap"; do
             exit 1
         }
         echo "Bundle CA instalado e conferido em $bootstrap_root."
+
+        install -D -m 0644 "$BRASIL_APT_KEYRING" \
+            "$bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+        cmp -s "$BRASIL_APT_KEYRING" \
+            "$bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg" || {
+            echo "ERRO: o chaveiro APT BRASIL não foi copiado corretamente para $bootstrap_root." >&2
+            exit 1
+        }
+        [[ "$(stat -c '%a' "$bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg")" == "644" ]] || {
+            echo "ERRO: permissões incorretas no chaveiro APT BRASIL em $bootstrap_root." >&2
+            exit 1
+        }
+        echo "Chave pública APT BRASIL instalada antes de qualquer atualização APT em $bootstrap_root."
     fi
+done
+
+for bootstrap_root in "$WORK/chroot" "$WORK/cache/bootstrap"; do
+    if [[ ! -d "$bootstrap_root" ]]; then
+        continue
+    fi
+    [[ -s "$bootstrap_root/etc/ssl/certs/ca-certificates.crt" ]] || {
+        echo "ERRO: bundle CA ausente em $bootstrap_root." >&2
+        exit 1
+    }
+    [[ -s "$bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg" ]] || {
+        echo "ERRO: chaveiro APT BRASIL ausente em $bootstrap_root antes do primeiro APT." >&2
+        exit 1
+    }
 done
 
 if [[ ! -s "$WORK/chroot/etc/ssl/certs/ca-certificates.crt" ]]; then
