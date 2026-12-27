@@ -204,7 +204,7 @@ if [[ "$BUILD_FLATPAK_STATUS" != "install ok installed" ||
 fi
 
 echo "Pré-configurando o remoto estático oficial do Flathub..."
-BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"
+BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 bash "$ROOT/scripts/configure-flathub-remote.sh" "$BUILD_ROOT"
 if [[ ! -s "$BUILD_FLATHUB_REPO_FILE" || -L "$BUILD_FLATHUB_REPO_FILE" ]]; then
     echo "ERRO: o arquivo de configuração system-wide do Flathub não foi instalado." >&2
@@ -363,15 +363,26 @@ echo "O snapshot final contém pt_BR.UTF-8 e XKB pc105/br(abnt2); br(thinkpad) p
 echo "Conferindo Flatpak, backend KDE Discover e Flathub no snapshot final da ISO..."
 LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
 LIVE_DISCOVER_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
-LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"
+LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
-    "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ||
-    ! -s "$LIVE_FLATHUB_REPO_FILE" || -L "$LIVE_FLATHUB_REPO_FILE" ]] ||
-    ! cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"; then
-    echo "ERRO: Flatpak, o backend Discover ou a configuração oficial do Flathub não foi preservada no snapshot final." >&2
+    "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: pacotes Flatpak/Discover ausentes no snapshot final." >&2
+    printf 'flatpak=%s\\nplasma-discover-backend-flatpak=%s\\n' "$LIVE_FLATPAK_STATUS" "$LIVE_DISCOVER_FLATPAK_STATUS" >&2
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W flatpak plasma-discover-backend-flatpak 2>&1 || true
     exit 1
 fi
-echo "O snapshot da ISO contém Flatpak, o backend Discover e o .flatpakrepo oficial do Flathub system-wide."
+if [[ ! -s "$LIVE_FLATHUB_REPO_FILE" || -L "$LIVE_FLATHUB_REPO_FILE" ]]; then
+    echo "ERRO: descriptor oficial do Flathub ausente, vazio ou symlink no snapshot final: $LIVE_FLATHUB_REPO_FILE" >&2
+    ls -ld "$LIVE_ROOT/usr/share/flatpak" "$LIVE_ROOT/usr/share/flatpak/remotes.d" 2>&1 || true
+    find "$LIVE_ROOT/usr/share/flatpak" -maxdepth 3 -type f -name '*.flatpakrepo' -print 2>&1 || true
+    exit 1
+fi
+if ! cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"; then
+    echo "ERRO: o descriptor Flathub do snapshot não corresponde ao arquivo validado no rootfs de build." >&2
+    sha256sum "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE" >&2
+    exit 1
+fi
+echo "Snapshot final contém Flatpak, backend KDE Discover e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 idêntico ao arquivo validado no build."
 echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
 LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
 LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
