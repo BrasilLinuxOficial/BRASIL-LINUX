@@ -48,7 +48,7 @@ for plugin in (light_plugin, dark_plugin):
 
 def jpeg_dimensions(path):
     data = path.read_bytes()
-    if not data.startswith(b"\\xff\\xd8"):
+    if not data.startswith(b"\xff\xd8"):
         raise SystemExit(f"Arquivo não é JPEG válido: {path}")
     sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
     offset = 2
@@ -141,7 +141,7 @@ custom = work / "custom.svg"
 for directory in (config, colors, light, dark):
     directory.mkdir(parents=True, exist_ok=True)
 for directory in (light, dark):
-    (directory / "1920x1080.jpg").write_bytes(b"\\xff\\xd8test\\xff\\xd9")
+    (directory / "1920x1080.jpg").write_bytes(b"\xff\xd8test\xff\xd9")
 custom.write_text("<svg/>")
 
 (colors / "BreezeDark.colors").write_text(
