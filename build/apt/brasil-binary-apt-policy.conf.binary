@@ -1,0 +1,8 @@
+APT::Update::Post-Invoke-Success {
+    "echo BRASIL_BINARY_APT_POLICY_BEGIN";
+    "dpkg-query -W brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1";
+    "apt-cache policy brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1";
+    "echo BRASIL_BINARY_APT_POLICY_END";
+};
+
+Debug::pkgPolicy "true";
