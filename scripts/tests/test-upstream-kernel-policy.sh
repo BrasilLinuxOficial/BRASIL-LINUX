@@ -90,6 +90,20 @@ if grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI/' \"\$BUILD_KERNEL_APT_POLICY\"" "
 fi
 grep -Fq 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$ISO_BUILDER"
 
+APT_BINARY_POLICY_DIAGNOSTICS="$ROOT/build/apt/brasil-binary-apt-policy.conf.binary"
+[[ -s "$APT_BINARY_POLICY_DIAGNOSTICS" ]] || {
+    echo "Diagnóstico da política APT na fase binary ausente." >&2
+    exit 1
+}
+grep -Fq 'APT::Update::Post-Invoke-Success' "$APT_BINARY_POLICY_DIAGNOSTICS"
+grep -Fq 'apt-cache policy brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper' "$APT_BINARY_POLICY_DIAGNOSTICS"
+grep -Fq 'Debug::pkgPolicy "true"' "$APT_BINARY_POLICY_DIAGNOSTICS"
+grep -Fq 'config/archives/brasil-apt-policy.conf.binary' "$ISO_BUILDER"
+if grep -Eiq 'trusted=yes|allow-insecure|allow-downgrades|allow-unauthenticated' "$APT_BINARY_POLICY_DIAGNOSTICS"; then
+    echo "O diagnóstico APT não pode relaxar autenticação nem permitir downgrades." >&2
+    exit 1
+fi
+
 if grep -Fq 'chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18' "$ISO_BUILDER"; then
     echo "A origem APT não pode ser verificada depois da limpeza das fontes pelo live-build." >&2
     exit 1
