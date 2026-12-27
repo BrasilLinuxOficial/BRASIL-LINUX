@@ -394,7 +394,7 @@ fi
 LIVE_FLATHUB_REPO_SHA256="$(sha256sum "$LIVE_FLATHUB_REPO_FILE" | awk '{print $1}')"
 if [[ "$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256" ]]; then
     echo "ERRO: SHA-256 do descriptor Flathub no snapshot difere do arquivo validado antes de lb binary_chroot." >&2
-    printf 'build=%s\\nsnapshot=%s\\n' "$BUILD_FLATHUB_REPO_SHA256" "$LIVE_FLATHUB_REPO_SHA256" >&2
+    printf 'build=%s\nsnapshot=%s\n' "$BUILD_FLATHUB_REPO_SHA256" "$LIVE_FLATHUB_REPO_SHA256" >&2
     exit 1
 fi
 echo "Snapshot final contém Flatpak, backend KDE Discover e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
