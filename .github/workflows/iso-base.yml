@@ -70,7 +70,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             debootstrap \
             debian-archive-keyring \
-            python3
+            python3 \
+            curl
 
       - name: Diagnose host network and bootstrap Debian Trixie
         shell: bash
@@ -94,6 +95,7 @@ jobs:
           echo "=== Host DNS resolution ==="
           getent ahostsv4 deb.debian.org || true
           getent ahostsv4 cloudfront.debian.net || true
+          getent ahostsv4 dl.flathub.org || true
           echo "=== Host TLS / CA diagnostics ==="
           date -u
           printf 'Host CA bundle: '
@@ -102,6 +104,9 @@ jobs:
           echo "=== Host HTTPS response and certificate chain ==="
           curl -4vfsS --connect-timeout 15 --max-time 30 --range 0-0 -o /dev/null \
             https://cloudfront.debian.net/debian-security/dists/trixie-security/InRelease 2>&1 || true
+          echo "=== Host Flathub descriptor connectivity ==="
+          curl -4vfsS --connect-timeout 15 --max-time 30 -o /dev/null \
+            https://dl.flathub.org/repo/flathub.flatpakrepo 2>&1 || true
           timeout 20 openssl s_client -connect cloudfront.debian.net:443 \
             -servername cloudfront.debian.net -verify_return_error -showcerts </dev/null 2>&1 | \
             sed -n '1,100p' || true
