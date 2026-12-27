@@ -67,7 +67,7 @@ if not public_key:
 PY
 
 install -m 0644 "$TEMP_FILE" "$REMOTE_FILE"
-remote_list="$(chroot "$TARGET_ROOT" /usr/bin/flatpak remotes --system --columns=name,url)"
+remote_list="$(chroot "$TARGET_ROOT" /usr/bin/flatpak remotes --system --show-details)"
 if ! grep -Eq '(^|[[:space:]])flathub([[:space:]]|$)' <<<"$remote_list" ||
     ! grep -Fq 'https://dl.flathub.org/repo/' <<<"$remote_list"; then
     echo "ERRO: o Flathub não apareceu como repositório Flatpak system-wide." >&2
