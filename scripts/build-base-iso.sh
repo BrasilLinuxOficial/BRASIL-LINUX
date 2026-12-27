@@ -339,7 +339,7 @@ LIVE_FLATHUB_REMOTES="$(chroot "$LIVE_ROOT" /usr/bin/flatpak remotes --system --
 if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
     "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]] ||
     ! printf '%s\n' "$LIVE_FLATHUB_REMOTES" |
-        awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
+    awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
     echo "ERRO: Flatpak, o backend Discover ou o remoto Flathub não foi preservado no snapshot final." >&2
     printf '%s\n' "$LIVE_FLATHUB_REMOTES" >&2
     exit 1
