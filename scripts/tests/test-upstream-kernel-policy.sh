@@ -52,7 +52,6 @@ if grep -Eq '^  pull_request:|^  push:' "$WORKFLOW"; then
     exit 1
 fi
 
-
 ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
 ISO_WORKFLOW="$ROOT/.github/workflows/iso-base.yml"
 README="$ROOT/README.md"
