@@ -27,27 +27,43 @@ if [ ! -s "$KEYRING" ]; then
     exit 1
 fi
 
-# The BRASIL repository is intentionally retained across Calamares installation.
-# Its own Signed-By keyring keeps trust scoped to this repository.
+# Install the BRASIL source on the Calamares target even if the installer did not
+# copy the live-session source file. Its Signed-By key keeps trust scoped here.
 BRASIL_SOURCE="$CHROOT/etc/apt/sources.list.d/brasil-linux.sources"
 BRASIL_KEYRING="$CHROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
-if [ -e "$BRASIL_SOURCE" ]; then
-    if [ ! -s "$BRASIL_KEYRING" ] ||
-        ! grep -Fqx "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg" "$BRASIL_SOURCE"; then
-        echo "ERRO: fonte BRASIL Linux presente sem chaveiro próprio ou Signed-By válido." >&2
-        exit 1
-    fi
+if [ ! -s "$BRASIL_KEYRING" ]; then
+    echo "ERRO: chaveiro APT público do BRASIL Linux ausente no sistema instalado." >&2
+    exit 1
 fi
 
 SOURCES_DIR="$CHROOT/etc/apt/sources.list.d"
 mkdir -p "$SOURCES_DIR"
 
-# Prepare and validate the replacement before touching existing APT sources.
-TMP_SOURCE="$(mktemp "$SOURCES_DIR/.debian.sources.XXXXXX")"
-trap 'rm -f "$TMP_SOURCE"' EXIT
+TMP_BRASIL_SOURCE="$(mktemp "$SOURCES_DIR/.brasil-linux.sources.XXXXXX")"
+trap 'rm -f "$TMP_BRASIL_SOURCE" "$TMP_DEBIAN_SOURCE"' EXIT
 trap 'exit 1' HUP INT TERM
+cat >"$TMP_BRASIL_SOURCE" <<'EOF'
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$TMP_BRASIL_SOURCE"
 
-cat >"$TMP_SOURCE" <<'EOF'
+if [ -e "$BRASIL_SOURCE" ]; then
+    if ! cmp -s "$TMP_BRASIL_SOURCE" "$BRASIL_SOURCE"; then
+        echo "ERRO: a fonte BRASIL Linux já existe, mas diverge da configuração assinada esperada." >&2
+        exit 1
+    fi
+else
+    mv -f "$TMP_BRASIL_SOURCE" "$BRASIL_SOURCE"
+fi
+
+# Prepare and validate the Debian replacement before touching existing sources.
+TMP_DEBIAN_SOURCE="$(mktemp "$SOURCES_DIR/.debian.sources.XXXXXX")"
+cat >"$TMP_DEBIAN_SOURCE" <<'EOF'
 Types: deb deb-src
 URIs: https://deb.debian.org/debian/
 Suites: trixie trixie-updates
@@ -60,10 +76,10 @@ Suites: trixie-security
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
-chmod 0644 "$TMP_SOURCE"
+chmod 0644 "$TMP_DEBIAN_SOURCE"
 
 # Atomic replacement: a failed preparation never removes the working sources.
-mv -f "$TMP_SOURCE" "$SOURCES_DIR/debian.sources"
+mv -f "$TMP_DEBIAN_SOURCE" "$SOURCES_DIR/debian.sources"
 trap - EXIT HUP INT TERM
 
 rm -f "$CHROOT/etc/apt/sources.list"
