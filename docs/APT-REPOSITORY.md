@@ -112,7 +112,7 @@ Somente **build/apt/brasil-linux-archive-keyring.gpg** e **build/apt/brasil-linu
 
 ## Proteção das chaves
 
-- A chave de assinatura APT é distinta da MOK usada para assinar o kernel Zabbly.
+- A chave de assinatura APT é distinta da chave MOK usada para assinar o kernel upstream Linux 6.18.
 - Nunca armazenar a chave privada, passphrase, exportação secreta ou arquivos do GNUPGHOME no Git.
 - Usar segredos do GitHub Actions para o material privado e uma variável protegida para a fingerprint esperada.
 - Distribuir somente o chaveiro público; validar sua fingerprint antes de incluí-lo na ISO.
