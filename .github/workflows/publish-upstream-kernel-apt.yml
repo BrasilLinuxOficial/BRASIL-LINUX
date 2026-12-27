@@ -87,7 +87,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             apt-utils bc bison build-essential ca-certificates cpio curl \
             debian-archive-keyring dirmngr dpkg-dev dwarves fakeroot file \
-            flex gpg gpgv gzip jq kmod lz4 make openssl perl python3 \
+            flex gpg gpg-agent gpgv gzip jq kmod lz4 make openssl perl python3 \
             rsync sbsigntool tar xz-utils zstd libcap-dev libdw-dev \
             libelf-dev liblz4-dev libncurses-dev libssl-dev libzstd-dev \
             zlib1g-dev
