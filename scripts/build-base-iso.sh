@@ -76,6 +76,9 @@ deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] 
 EOF
 chmod 0644 config/archives/brasil-linux.list.chroot
 
+mkdir -p config/hooks/normal
+install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
+
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
 
 cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
@@ -240,15 +243,17 @@ if grep -Eq '(^|[^[:alnum:]_.+-])linux-brasil-6\.18([^[:alnum:]_.+-]|$)' "$CALAM
 fi
 echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após copiar o filesystem live."
 
-APT_KERNEL_POLICY="$(chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18)"
-if ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' <<<"$APT_KERNEL_POLICY"; then
-    echo "ERRO: o APT do live-build não selecionou o metapacote a partir do repositório BRASIL assinado." >&2
-    printf '%s\n' "$APT_KERNEL_POLICY" >&2
+BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
+if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
+    ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$BUILD_KERNEL_APT_POLICY"; then
+    echo "ERRO: o hook não confirmou a origem APT assinada do kernel BRASIL antes da limpeza das fontes." >&2
+    cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
     exit 1
 fi
+echo "Origem do kernel BRASIL confirmada no hook antes da limpeza APT:"
+cat "$BUILD_KERNEL_APT_POLICY"
 echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
 echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
-echo "Fonte APT BRASIL validada com Signed-By durante a seleção do kernel."
 
 lb installer
 
