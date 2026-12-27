@@ -134,7 +134,7 @@ A publicação deve ocorrer somente na branch padrão e depois de validar as ass
 
 O workflow `.github/workflows/publish-upstream-kernel-apt.yml` prepara um canal adicional de pacotes para Debian 13 Trixie amd64. Ele não altera a ISO, não adiciona a fonte APT automaticamente e não substitui o kernel Debian. A publicação só ficará ativa depois de o GitHub Pages ser habilitado e o primeiro workflow concluir com sucesso.
 
-A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. Ao integrar os arquivos à `main`, o push da alteração também inicia a primeira publicação automaticamente. Não é necessário acionar o workflow manualmente.
+A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. O workflow executa apenas na branch padrão `main`, pelo agendamento do GitHub Actions. Não é necessário acionar o workflow manualmente.
 
 ### Origem e integridade do código
 
@@ -160,7 +160,7 @@ Depois que esta proposta for integrada, habilite uma única vez no repositório:
 1. Abra **Settings → Pages**.
 2. Em **Build and deployment**, escolha **GitHub Actions** como Source.
 
-Depois dessa ativação inicial, a primeira publicação será disparada automaticamente pela integração na `main`. As publicações seguintes ocorrerão automaticamente quando uma nova revisão 6.18.x for detectada na verificação diária. Não será necessário abrir Actions nem clicar em **Run workflow**.
+Depois dessa ativação inicial, o workflow fará a primeira publicação no próximo ciclo diário. As publicações seguintes ocorrerão automaticamente quando uma nova revisão 6.18.x for detectada. Não será necessário abrir Actions nem clicar em **Run workflow**.
 
 O site planejado é `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow não publica em execuções de pull request. A publicação exige assinatura GPG válida dos índices APT e validação dos pacotes antes do deploy.
 
