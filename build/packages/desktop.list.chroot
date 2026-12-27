@@ -1,5 +1,9 @@
 # KDE Plasma desktop for the experimental live image
 task-kde-desktop
+# Debian-maintained Brazilian Portuguese language tasks.
+task-brazilian-portuguese
+task-brazilian-portuguese-desktop
+task-brazilian-portuguese-kde-desktop
 sddm
 plasma-workspace
 plasma-desktop
