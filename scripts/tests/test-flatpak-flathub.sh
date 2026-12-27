@@ -72,7 +72,7 @@ grep -Fq 'LIVE_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" ||
     fail "O SHA-256 do descriptor Flathub não é calculado no snapshot final."
 grep -Fq '"$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256"' "$BUILD_SCRIPT" ||
     fail "O snapshot final não compara o descriptor com o SHA-256 previamente validado."
-snapshot_line="$(grep -nF 'lb binary_chroot' "$BUILD_SCRIPT" | cut -d: -f1)"
+snapshot_line="$(grep -nFx 'lb binary_chroot' "$BUILD_SCRIPT" | cut -d: -f1)"
 digest_line="$(grep -nF 'BUILD_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" | cut -d: -f1)"
 [[ -n "$snapshot_line" && -n "$digest_line" && "$digest_line" -lt "$snapshot_line" ]] ||
     fail "O SHA-256 do descriptor deve ser salvo antes de lb binary_chroot mover o rootfs."
