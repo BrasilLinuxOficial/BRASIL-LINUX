@@ -9,7 +9,7 @@ fi
 ROOTFS="$(realpath -- "$1")"
 
 for package in locales console-setup keyboard-configuration; do
-    status="$(chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='\${Status}' "$package" 2>/dev/null || true)"
+    status="$(chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     if [[ "$status" != "install ok installed" ]]; then
         echo "ERRO: pacote necessário à localização PT-BR ausente: $package" >&2
         exit 1
@@ -18,7 +18,8 @@ done
 
 SUPPORTED="$ROOTFS/usr/share/i18n/SUPPORTED"
 XKB_RULES="$ROOTFS/usr/share/X11/xkb/rules/base.lst"
-for file in "$SUPPORTED" "$XKB_RULES"; do
+XKB_BR_SYMBOLS="$ROOTFS/usr/share/X11/xkb/symbols/br"
+for file in "$SUPPORTED" "$XKB_RULES" "$XKB_BR_SYMBOLS"; do
     if [[ ! -s "$file" ]]; then
         echo "ERRO: arquivo de dados de locale/teclado ausente: $file" >&2
         exit 1
@@ -35,6 +36,10 @@ grep -Eq '^[[:space:]]*abnt2[[:space:]]' "$XKB_RULES" || {
 }
 grep -Eq '^[[:space:]]*br[[:space:]]' "$XKB_RULES" || {
     echo "ERRO: o layout brasileiro não está disponível no XKB." >&2
+    exit 1
+}
+grep -Fq 'xkb_symbols "thinkpad"' "$XKB_BR_SYMBOLS" || {
+    echo "ERRO: a variante br(thinkpad) não está disponível no XKB." >&2
     exit 1
 }
 
