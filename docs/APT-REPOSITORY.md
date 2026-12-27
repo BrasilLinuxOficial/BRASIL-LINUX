@@ -6,7 +6,11 @@ A geração local do repositório está implementada em **scripts/build-apt-repo
 
 A chave GPG exclusiva de produção já foi criada. A chave privada criptografada e sua senha ficam nos Secrets do GitHub Actions; somente a chave pública e sua fingerprint são versionadas.
 
-A fonte Deb822 do BRASIL ainda não é ativada automaticamente em sistemas instalados. A ISO inclui o chaveiro público, mas a ativação da fonte precisa ocorrer somente após validar o pacote e o fluxo real de atualização por APT.
+A ISO principal instala o chaveiro público e ativa automaticamente a fonte
+Deb822 do BRASIL com `Signed-By`. Durante a build, o APT valida os metadados
+assinados e instala `linux-brasil-6.18`. O helper final do Calamares cria a
+fonte no sistema de destino quando ela ainda não foi copiada da sessão live,
+ou a preserva quando já existe.
 
 A URL pública é:
 
@@ -44,7 +48,8 @@ O arquivo **InRelease** contém a assinatura clara do arquivo **Release**; **Rel
 
 ## Gerar e verificar localmente
 
-A receita compartilhada produz quatro pacotes Debian. Além dos pacotes de identidade, wallpaper e integração de energia, ela gera **brasil-linux-archive-keyring**, que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote não cria uma fonte APT nem ativa o repositório.
+A receita compartilhada produz quatro pacotes Debian. Além dos pacotes de identidade, wallpaper e integração de energia, ela gera **brasil-linux-archive-keyring**, que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote do chaveiro instala somente a chave pública; a ISO e o helper do
+Calamares são responsáveis por configurar a fonte Deb822 assinada.
 
 ~~~bash
 bash scripts/build-brasil-packages.sh build-output-packages
@@ -127,7 +132,11 @@ A publicação ocorre somente na branch padrão, após validar os pacotes e as a
 
 ## Canal APT do kernel upstream Linux 6.18 LTS
 
-O workflow `.github/workflows/publish-upstream-kernel-apt.yml` prepara um canal adicional de pacotes para Debian 13 Trixie amd64. Ele não altera a ISO, não adiciona a fonte APT automaticamente e não substitui o kernel Debian. A publicação só ficará ativa depois de o GitHub Pages ser habilitado e o primeiro workflow concluir com sucesso.
+O workflow `.github/workflows/publish-upstream-kernel-apt.yml` publica
+automaticamente os pacotes para Debian 13 Trixie amd64. A ISO principal
+configura essa fonte com `Signed-By`, instala o metapacote
+`linux-brasil-6.18` e mantém o kernel Debian como recuperação. O repositório
+é publicado no GitHub Pages após validação das assinaturas e dos pacotes.
 
 A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` quando a configuração chega à `main` e depois diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. O workflow executa apenas na branch padrão `main`, sem acionamento manual.
 
@@ -159,9 +168,9 @@ Depois dessa ativação inicial, o workflow fará a primeira publicação no pr�
 
 O site planejado é `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow não publica em execuções de pull request. A publicação exige assinatura GPG válida dos índices APT e validação dos pacotes antes do deploy.
 
-### Fonte Deb822 após a primeira publicação
+### Fonte Deb822 instalada pela ISO principal
 
-Somente depois de verificar que o site contém `dists/trixie/InRelease`, configure no Debian:
+A fonte criada pela ISO e preservada pelo Calamares usa este conteúdo:
 
 ```text
 Types: deb
@@ -174,7 +183,8 @@ Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
 
 O chaveiro público precisa estar instalado em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. Não use `trusted=yes`, `allow-insecure` ou `apt-key`.
 
-Depois de ativar a fonte, o pacote pode ser instalado com:
+Em uma instalação manual do Debian, depois de instalar o chaveiro público,
+o pacote pode ser instalado com:
 
 ```bash
 sudo apt update
@@ -203,5 +213,5 @@ Após reiniciar, confirme a inscrição em MokManager. Não automatize nem silen
 
 - O repositório APT público está implantado em GitHub Pages e os índices `InRelease` e `Release.gpg` são verificados antes de cada publicação.
 - Os testes automatizados criam um repositório local assinado, executam `apt-get update` e confirmam a rejeição de índices adulterados; isso valida o mecanismo APT, não comprova um boot físico do kernel.
-- A ISO principal mantém o chaveiro público BRASIL, mas a fonte Deb822 ainda não é ativada automaticamente nos sistemas instalados.
+- A ISO principal ativa a fonte Deb822 com `Signed-By`; o helper Calamares cria ou preserva essa fonte no sistema de destino.
 - As mudanças nos pacotes BRASIL, inclusive wallpaper, identidade e integração T495, acionam uma republicação do repositório sem depender de uma nova versão do kernel.
