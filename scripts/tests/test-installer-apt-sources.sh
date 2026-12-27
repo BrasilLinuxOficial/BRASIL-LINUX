@@ -31,7 +31,7 @@ new_target() {
     printf 'test-brasil-keyring\n' >"$target/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
     cat >"$target/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
 Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
 Architectures: amd64
@@ -123,7 +123,7 @@ BRASIL_SOURCE="$TARGET/etc/apt/sources.list.d/brasil-linux.sources"
     fail "O helper não criou a fonte APT BRASIL no sistema instalado."
 for expected in \
     "Types: deb" \
-    "URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/" \
+    "URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/" \
     "Suites: trixie" \
     "Components: main" \
     "Architectures: amd64" \
