@@ -46,6 +46,8 @@ lb config noauto --ignore-system-defaults \
     --mirror-binary-security "https://cloudfront.debian.net/debian-security/" \
     --checksums sha256 \
     --firmware-chroot true \
+    --linux-packages linux-brasil \
+    --linux-flavours 6.18 \
     --iso-application "BRASIL Linux" \
     --iso-volume "BRASIL_LINUX" \
     --bootappend-live "$LIVE_BOOT_APPEND"
@@ -54,6 +56,27 @@ mkdir -p config/package-lists
 cp "$ROOT/build/packages/base-live.list.chroot" config/package-lists/blackstar-base.list.chroot
 cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-desktop.list.chroot
 cp "$ROOT/build/packages/amd.list.chroot" config/package-lists/blackstar-amd.list.chroot
+
+echo "Configurando o repositório APT assinado para o kernel live-build..."
+BRASIL_APT_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
+BRASIL_APT_FINGERPRINT_FILE="$ROOT/build/apt/brasil-linux-archive-keyring.fingerprint"
+EXPECTED_BRASIL_APT_FINGERPRINT="$(tr -d '[:space:]' <"$BRASIL_APT_FINGERPRINT_FILE")"
+ACTUAL_BRASIL_APT_FINGERPRINT="$(
+    gpg --batch --show-keys --with-colons "$BRASIL_APT_KEYRING" |
+        awk -F: '$1 == "fpr" { print toupper($10); exit }'
+)"
+if [[ ! "$EXPECTED_BRASIL_APT_FINGERPRINT" =~ ^[A-F0-9]{40}$ ||
+    "$ACTUAL_BRASIL_APT_FINGERPRINT" != "$EXPECTED_BRASIL_APT_FINGERPRINT" ]]; then
+    echo "ERRO: chave pública APT BRASIL não corresponde à fingerprint versionada." >&2
+    exit 1
+fi
+install -D -m 0644 "$BRASIL_APT_KEYRING" \
+    config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg
+mkdir -p config/archives
+cat >config/archives/brasil-linux.list.chroot <<'EOF'
+deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/ trixie main
+EOF
+chmod 0644 config/archives/brasil-linux.list.chroot
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
 
@@ -138,59 +161,38 @@ echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
 
 BUILD_ROOT="$WORK/chroot"
-BUILD_BRASIL_KEYRING="$BUILD_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
-BUILD_BRASIL_SOURCE="$BUILD_ROOT/etc/apt/sources.list.d/brasil-linux.sources"
-BUILD_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
-if [[ "$BUILD_KEYRING_STATUS" != "install ok installed" ||
-    ! -s "$BUILD_BRASIL_KEYRING" ]]; then
-    echo "ERRO: o chaveiro BRASIL não foi instalado no chroot antes da instalação do kernel." >&2
-    exit 1
-fi
-
-echo "Ativando temporariamente o repositório APT BRASIL assinado no chroot de construção..."
-mkdir -p "$(dirname "$BUILD_BRASIL_SOURCE")"
-cat >"$BUILD_BRASIL_SOURCE" <<'EOF'
-Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
-Suites: trixie
-Components: main
-Architectures: amd64
-Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
-EOF
-chmod 0644 "$BUILD_BRASIL_SOURCE"
-
-echo "Atualizando índices Debian e BRASIL com verificação de assinaturas..."
-chroot "$BUILD_ROOT" /usr/bin/apt-get \
-    -o Acquire::https::CAInfo=/etc/ssl/certs/ca-certificates.crt \
-    -o Acquire::Retries=5 \
-    -o Acquire::https::Timeout=30 \
-    -o APT::Update::Error-Mode=any \
-    update
-
-echo "Instalando o kernel upstream Linux 6.18 LTS e o certificado MOK pela fonte APT oficial..."
-DEBIAN_FRONTEND=noninteractive chroot "$BUILD_ROOT" /usr/bin/apt-get \
-    -o Acquire::https::CAInfo=/etc/ssl/certs/ca-certificates.crt \
-    -o APT::Install-Recommends=false \
-    -y install linux-brasil-6.18
-
-BUILD_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
-BUILD_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+BUILD_BRASIL_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
+BUILD_BRASIL_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+BUILD_BRASIL_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
+BUILD_DEBIAN_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 BUILD_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
-if [[ "$BUILD_KERNEL_META_STATUS" != "install ok installed" ||
-    "$BUILD_MOK_STATUS" != "install ok installed" ||
-    -z "$BUILD_KERNEL_IMAGE" || ! -s "$BUILD_KERNEL_IMAGE" ]]; then
-    echo "ERRO: o kernel 6.18 LTS ou o certificado MOK não foi instalado no chroot live." >&2
+BUILD_DEBIAN_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit)"
+if [[ "$BUILD_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
+    "$BUILD_BRASIL_MOK_STATUS" != "install ok installed" ||
+    "$BUILD_BRASIL_KEYRING_STATUS" != "install ok installed" ||
+    "$BUILD_DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
+    -z "$BUILD_KERNEL_IMAGE" || ! -s "$BUILD_KERNEL_IMAGE" ||
+    -z "$BUILD_DEBIAN_KERNEL_IMAGE" || ! -s "$BUILD_DEBIAN_KERNEL_IMAGE" ]]; then
+    echo "ERRO: live-build não instalou o kernel BRASIL 6.18 e o fallback Debian." >&2
     chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-*' 'brasil-linux-kernel-mok' 2>/dev/null || true
     exit 1
 fi
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
-    ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ]]; then
-    echo "ERRO: imagem ou módulos do kernel upstream não correspondem à release esperada." >&2
+    ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ||
+    ! -s "$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
+    echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
-echo "Kernel live instalado: $BUILD_KERNEL_RELEASE"
-echo "Kernel Debian mantido como fallback: linux-image-amd64"
+APT_KERNEL_POLICY="$(chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18)"
+if ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' <<<"$APT_KERNEL_POLICY"; then
+    echo "ERRO: o APT do live-build não selecionou o metapacote a partir do repositório BRASIL assinado." >&2
+    printf '%s\n' "$APT_KERNEL_POLICY" >&2
+    exit 1
+fi
+echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
+echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
+echo "Fonte APT BRASIL validada com Signed-By durante a seleção do kernel."
 
 lb installer
 
@@ -325,7 +327,7 @@ if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
 fi
 mkdir -p "$LIVE_APT_SOURCES_DIR"
 rm -f "$LIVE_ROOT_APT/sources.list"
-find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) -delete
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
 cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
 Types: deb deb-src
 URIs: https://deb.debian.org/debian/
