@@ -129,16 +129,16 @@ SOF_MARKERS = {
 
 def jpeg_dimensions(path: Path) -> tuple[int, int]:
     with path.open("rb") as stream:
-        if stream.read(2) != b"\\xff\\xd8":
+        if stream.read(2) != b"\xff\xd8":
             raise SystemExit(f"Arquivo não é JPEG: {path.name}")
         while True:
             byte = stream.read(1)
             if not byte:
                 break
-            if byte != b"\\xff":
+            if byte != b"\xff":
                 continue
             marker_byte = stream.read(1)
-            while marker_byte == b"\\xff":
+            while marker_byte == b"\xff":
                 marker_byte = stream.read(1)
             if not marker_byte:
                 break
@@ -185,7 +185,7 @@ metadata = {
         "Authors": [{"Name": "BRASIL Linux Project"}],
     }
 }
-Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n")
+Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
 PY
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
