@@ -81,7 +81,7 @@ sudo apt update
 sudo apt upgrade
 ```
 
-O workflow consulta `https://www.kernel.org/releases.json` quando a configuração do canal chega à `main` e depois diariamente. Ele identifica a release 6.18 longterm ativa e compila/publica automaticamente quando a versão muda. Não existe etapa de acionamento manual.
+O workflow consulta `https://www.kernel.org/releases.json` quando a configuração chega à `main` e depois diariamente. Ele identifica a release 6.18 longterm ativa. Uma revisão upstream nova aciona a compilação automaticamente; além disso, qualquer push que altera o construtor APT, o chaveiro ou os pacotes BRASIL republica o repositório mesmo quando a versão do kernel permanece igual. A execução diária não recompila se a versão upstream não mudou. Não existe etapa de acionamento manual.
 
 ## Secure Boot e fallback
 
@@ -113,6 +113,6 @@ A assinatura upstream e a geração do pacote não certificam compatibilidade de
 
 ## Estado de implementação
 
-Esta implementação prepara o canal de pacotes e publicação APT numa branch/PR. O repositório GitHub Pages precisa ser habilitado uma única vez em **Settings → Pages → Build and deployment → Source → GitHub Actions**. Depois dessa ativação, o push da configuração à `main` dispara a primeira publicação automaticamente; o workflow continua verificando diariamente novas revisões upstream e publicando-as sem intervenção. Após a primeira publicação, o site público deve conter `dists/trixie/InRelease`, assinado, antes de configurar a fonte Deb822 no sistema.
+O GitHub Pages já está habilitado com a origem **GitHub Actions**, e o repositório assinado está publicado em `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow verifica diariamente novas revisões 6.18.y e também republica o conjunto de pacotes BRASIL quando um push altera seus arquivos de origem.
 
-A fonte APT e o pacote de kernel não são adicionados automaticamente à ISO nesta etapa. A integração à única ISO Calamares deve ocorrer depois que o canal, a assinatura, a instalação por APT e o boot físico forem validados.
+A fonte APT do BRASIL e o kernel upstream não são ativados automaticamente na ISO nesta etapa. A ISO mantém o kernel Debian como padrão; a adoção do 6.18 depende de instalar pelo APT, inscrever o MOK no firmware e validar boot físico com Secure Boot.

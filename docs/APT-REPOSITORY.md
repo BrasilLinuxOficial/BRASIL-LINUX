@@ -2,18 +2,13 @@
 
 ## Estado
 
-A geração local do repositório está implementada em **scripts/build-apt-repository.sh** e é testada com uma chave GPG temporária. **Isso ainda não significa que o repositório público esteja publicado ou habilitado nos sistemas instalados.**
+A geração local do repositório está implementada em **scripts/build-apt-repository.sh** e é validada com uma chave GPG temporária. O repositório público está **ativo no GitHub Pages**, com metadados Debian Trixie amd64 assinados e implantação pelo ambiente **github-pages**.
 
-A chave GPG exclusiva de produção já foi criada. A chave privada criptografada e sua senha estão cadastradas nos Secrets do GitHub Actions; somente a chave pública e sua fingerprint são versionadas.
+A chave GPG exclusiva de produção já foi criada. A chave privada criptografada e sua senha ficam nos Secrets do GitHub Actions; somente a chave pública e sua fingerprint são versionadas.
 
-Antes de habilitar atualizações APT nos sistemas, ainda é necessário:
+A fonte Deb822 do BRASIL ainda não é ativada automaticamente em sistemas instalados. A ISO inclui o chaveiro público, mas a ativação da fonte precisa ocorrer somente após validar o pacote e o fluxo real de atualização por APT.
 
-1. Concluir e validar a ISO principal com o pacote **brasil-linux-archive-keyring** incluído, mantendo a fonte BRASIL desativada até a publicação.
-2. Preparar separadamente o pacote da fonte Deb822 para instalações existentes e novas.
-3. Habilitar GitHub Pages com a origem **GitHub Actions** em Settings → Pages.
-4. Integrar o workflow de publicação depois de validar a geração, assinatura, implantação e atualização real do repositório.
-
-A URL planejada é:
+A URL pública é:
 
 ~~~text
 https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
@@ -126,9 +121,9 @@ O repositório inicial publica uma versão atual por pacote. Builds antigos fica
 
 ## Publicação no GitHub Pages
 
-O GitHub Pages ainda precisa ser habilitado manualmente em Settings → Pages → Build and deployment → Source → GitHub Actions. O futuro workflow deverá separar geração e implantação, usar o ambiente **github-pages** e conceder somente **pages: write** e **id-token: write** ao job de implantação. A implantação precisa depender do job que gerou e verificou o repositório.
+O GitHub Pages está habilitado com **GitHub Actions** como origem. O workflow separa geração e implantação, usa o ambiente **github-pages** e concede somente **pages: write** e **id-token: write** ao job de implantação.
 
-A publicação deve ocorrer somente na branch padrão e depois de validar as assinaturas e o conjunto completo de arquivos. Não executar implantação automática em workflows de pull request.
+A publicação ocorre somente na branch padrão, após validar os pacotes e as assinaturas GPG dos índices. Não há publicação em workflows de pull request. Um push que altera o builder, o chaveiro ou qualquer pacote BRASIL republica o repositório mesmo quando a versão do kernel não muda. A execução diária só publica quando kernel.org anuncia uma revisão 6.18.y mais nova.
 
 ## Canal APT do kernel upstream Linux 6.18 LTS
 
@@ -206,7 +201,7 @@ Após reiniciar, confirme a inscrição em MokManager. Não automatize nem silen
 
 ### Estado desta proposta
 
-- A geração de pacotes, a extensão do construtor APT e o workflow de publicação estão nesta branch/PR.
-- O teste automatizado do construtor cria pacotes de teste e executa `apt-get update` num repositório local assinado; isso testa o mecanismo APT, não comprova ainda um boot físico do kernel.
-- O canal público ainda não foi publicado; a fonte Deb822 não deve ser adicionada à ISO nem aos sistemas instalados antes do primeiro deploy e da validação do pacote real.
-- A integração à única ISO Calamares, incluindo instalação da chave pública e ativação segura da fonte APT, é uma etapa posterior ao teste do canal.
+- O repositório APT público está implantado em GitHub Pages e os índices `InRelease` e `Release.gpg` são verificados antes de cada publicação.
+- Os testes automatizados criam um repositório local assinado, executam `apt-get update` e confirmam a rejeição de índices adulterados; isso valida o mecanismo APT, não comprova um boot físico do kernel.
+- A ISO principal mantém o chaveiro público BRASIL, mas a fonte Deb822 ainda não é ativada automaticamente nos sistemas instalados.
+- As mudanças nos pacotes BRASIL, inclusive wallpaper, identidade e integração T495, acionam uma republicação do repositório sem depender de uma nova versão do kernel.

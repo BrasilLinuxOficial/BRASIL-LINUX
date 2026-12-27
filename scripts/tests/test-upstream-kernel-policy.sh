@@ -56,6 +56,10 @@ if grep -Eq '^  pull_request:' "$WORKFLOW"; then
 fi
 grep -Fq '  push:' "$WORKFLOW"
 grep -Fq '    branches: [main]' "$WORKFLOW"
+grep -Fq '    - "build/brasil-wallpaper/**"' "$WORKFLOW"
+grep -Fq '    - "build/brasil-release/**"' "$WORKFLOW"
+grep -Fq '    - "build/brasil-t495-power/**"' "$WORKFLOW"
+grep -Fq 'GITHUB_EVENT_NAME' "$WORKFLOW"
 grep -Fq '    - cron: "17 4 * * *"' "$WORKFLOW"
 if grep -Eq 'workflow_dispatch|FORCE_BUILD' "$WORKFLOW"; then
     echo "A publicação não deve exigir acionamento manual." >&2
