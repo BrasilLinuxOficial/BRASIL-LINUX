@@ -218,6 +218,7 @@ cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
 Version: 1.0.0
 Architecture: all
+Depends: mokutil
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
 Priority: optional
