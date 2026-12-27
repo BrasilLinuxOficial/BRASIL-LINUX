@@ -102,7 +102,7 @@ Referências oficiais:
 
 ## Idioma e teclado padrão — português do Brasil
 
-A única ISO principal usa `pt_BR.UTF-8` como idioma padrão e ABNT2 brasileiro como layout de teclado genérico. Os manifestos incluem os pacotes Debian `locales`, `console-setup` e `keyboard-configuration), bem como as tarefas oficiais `task-brazilian-portuguese`, `task-brazilian-portuguese-desktop` e `task-brazilian-portuguese-kde-desktop`. O CI simula a resolução dessas tarefas em Debian Trixie.
+A única ISO principal usa `pt_BR.UTF-8` como idioma padrão e ABNT2 brasileiro como layout de teclado genérico. Os manifestos incluem os pacotes Debian `locales`, `console-setup` e `keyboard-configuration`, bem como as tarefas oficiais `task-brazilian-portuguese`, `task-brazilian-portuguese-desktop` e `task-brazilian-portuguese-kde-desktop`. O CI simula a resolução dessas tarefas em Debian Trixie.
 
 Antes da instalação, `scripts/configure-ptbr-defaults.sh` gera `pt_BR.UTF-8` e `en_US.UTF-8`, grava `LANG=pt_BR.UTF-8` em `/etc/default/locale` e define `XKBMODEL=abnt2`, `XKBLAYOUT=br` em `/etc/default/keyboard`. O build verifica o locale gerado e o arquivo de teclado no snapshot final.
 
