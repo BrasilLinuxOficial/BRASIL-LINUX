@@ -331,20 +331,30 @@ LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
-LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/default/locale" 2>/dev/null | tail -n 1)"
+LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/locale.conf" 2>/dev/null | tail -n 1)"
+LIVE_DEFAULT_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/default/locale" 2>/dev/null | tail -n 1)"
+if [[ -L "$LIVE_ROOT/etc/default/locale" ]] &&
+    [[ "$(readlink -- "$LIVE_ROOT/etc/default/locale")" != "../locale.conf" ]]; then
+    echo "ERRO: o link de compatibilidade /etc/default/locale aponta para um destino inesperado." >&2
+    exit 1
+fi
 LIVE_KEYBOARD_MODEL="$(sed -n 's/^XKBMODEL=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_LAYOUT="$(sed -n 's/^XKBLAYOUT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_VARIANT="$(sed -n 's/^XKBVARIANT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_OPTIONS="$(sed -n 's/^XKBOPTIONS=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_GENERATED_LOCALES="$(chroot "$LIVE_ROOT" /usr/bin/locale -a)"
-if [[ "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
+if [[ ! -s "$LIVE_ROOT/etc/locale.conf" ||
+    -L "$LIVE_ROOT/etc/locale.conf" ||
+    ! -s "$LIVE_ROOT/etc/default/locale" ||
+    "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
+    "$LIVE_DEFAULT_PTBR_LANG" != "$LIVE_PTBR_LANG" ||
     "$LIVE_KEYBOARD_MODEL" != "pc105" ||
     "$LIVE_KEYBOARD_LAYOUT" != "br" ||
     "$LIVE_KEYBOARD_VARIANT" != "abnt2" ||
     -n "$LIVE_KEYBOARD_OPTIONS" ]] ||
     ! grep -Eiq '^pt_BR\.utf8$' <<<"$LIVE_GENERATED_LOCALES"; then
     echo "ERRO: locale PT-BR ou teclado ABNT2 genérico não foi preservado no snapshot final." >&2
-    printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s OPTIONS=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" "$LIVE_KEYBOARD_OPTIONS" >&2
+    printf 'LANG=%s LEGACY_LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s OPTIONS=%s\n' "$LIVE_PTBR_LANG" "$LIVE_DEFAULT_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" "$LIVE_KEYBOARD_OPTIONS" >&2
     printf '%s\n' "$LIVE_GENERATED_LOCALES" >&2
     exit 1
 fi

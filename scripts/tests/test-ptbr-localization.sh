@@ -32,6 +32,12 @@ grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-mo
     fail "Parâmetros live de locale e teclado PT-BR ausentes."
 grep -Fq 'bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"' "$BUILD_SCRIPT" ||
     fail "A configuração PT-BR não é aplicada antes do snapshot Calamares."
+grep -Fq 'LOCALE_CONF="$ROOTFS/etc/locale.conf"' "$CONFIGURE" ||
+    fail "A configuração canônica Debian Trixie /etc/locale.conf não é usada."
+grep -Fq 'LEGACY_TARGET="$(readlink -- "$LEGACY_LOCALE_FILE")"' "$CONFIGURE" ||
+    fail "O link de compatibilidade Debian /etc/default/locale não é validado."
+grep -Fq '"../locale.conf"' "$CONFIGURE" ||
+    fail "O helper não restringe o link legado ao destino interno esperado."
 
 for guard in \
     'pt_BR.UTF-8 UTF-8' \
