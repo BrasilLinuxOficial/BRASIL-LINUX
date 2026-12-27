@@ -13,7 +13,7 @@ grep -Fxq "systemd-timesyncd" build/packages/base-live.list.chroot ||
     fail "systemd-timesyncd ausente do manifesto base."
 
 BUILD_SCRIPT="scripts/build-base-iso.sh"
-grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2"' "$BUILD_SCRIPT" ||
+grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"' "$BUILD_SCRIPT" ||
     fail "Linha de boot padrão deve manter somente os parâmetros funcionais de live, idioma e teclado."
 
 for removed_debug_option in \
