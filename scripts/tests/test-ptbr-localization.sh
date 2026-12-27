@@ -28,7 +28,7 @@ for package in "${required_desktop[@]}"; do
         fail "Tarefa Debian PT-BR ausente do manifesto KDE: $package"
 done
 
-grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2"' "$BUILD_SCRIPT" ||
+grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"' "$BUILD_SCRIPT" ||
     fail "Parâmetros live de locale e teclado PT-BR ausentes."
 grep -Fq 'bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"' "$BUILD_SCRIPT" ||
     fail "A configuração PT-BR não é aplicada antes do snapshot Calamares."
@@ -36,8 +36,10 @@ grep -Fq 'bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"' "$BUILD
 for guard in \
     'pt_BR.UTF-8 UTF-8' \
     'LANG=pt_BR.UTF-8' \
-    'XKBMODEL="abnt2"' \
+    'XKBMODEL="pc105"' \
     'XKBLAYOUT="br"' \
+    'XKBVARIANT="abnt2"' \
+    'XKBOPTIONS=""' \
     'XKBVARIANT=""' \
     '/usr/sbin/locale-gen' \
     '/usr/bin/locale -a' \
