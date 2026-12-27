@@ -37,7 +37,7 @@ for guard in \
     'FLATHUB_REPO_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
     'REMOTE_RELATIVE="/etc/flatpak/remotes.d/flathub.flatpakrepo"' \
     'GPGKey' \
-    'flatpak remotes --system --columns=name,url' \
+    'flatpak remotes --system --show-details' \
     "--proto '=https'" \
     "--proto-redir '=https'"; do
     grep -Fq -- "$guard" "$CONFIGURE" || fail "Configuração system-wide do Flathub incompleta: $guard"
