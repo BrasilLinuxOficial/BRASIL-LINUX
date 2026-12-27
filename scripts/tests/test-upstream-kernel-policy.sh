@@ -52,4 +52,37 @@ if grep -Eq '^  pull_request:|^  push:' "$WORKFLOW"; then
     exit 1
 fi
 
+
+ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
+ISO_WORKFLOW="$ROOT/.github/workflows/iso-base.yml"
+README="$ROOT/README.md"
+SECURITY_DOC="$ROOT/docs/SECURITY.md"
+APT_DOC="$ROOT/docs/APT-REPOSITORY.md"
+for path in "$ISO_BUILDER" "$ISO_WORKFLOW" "$README" "$SECURITY_DOC" "$APT_DOC"; do
+    [[ -s "$path" ]] || {
+        echo "Arquivo necessário à política de kernel ausente: $path" >&2
+        exit 1
+    }
+    if grep -Eiq 'zabbly|BRASIL_ZABBLY_KERNEL_DIR|kernel-artifacts' "$path"; then
+        echo "Referência residual ao kernel Zabbly encontrada em $path." >&2
+        exit 1
+    fi
+done
+
+for obsolete in \
+    "$ROOT/.github/workflows/sign-zabbly-kernel.yml" \
+    "$ROOT/docs/ZABBLY-KERNEL.md" \
+    "$ROOT/scripts/sign-zabbly-kernel.sh" \
+    "$ROOT/scripts/prepare-zabbly-kernel-iso-bundle.sh" \
+    "$ROOT/scripts/tests/test-zabbly-iso-integration.sh"; do
+    [[ ! -e "$obsolete" ]] || {
+        echo "Arquivo obsoleto do fluxo Zabbly ainda existe: $obsolete" >&2
+        exit 1
+    }
+done
+
+grep -Fq 'DEBIAN_KERNEL_META_STATUS=' "$ISO_BUILDER"
+grep -Fq 'linux-image-amd64' "$ISO_BUILDER"
+grep -Fq 'docs/UPSTREAM-KERNEL.md' "$README"
+
 echo "Política upstream 6.18: fonte kernel.org, assinatura PGP fixada, ausência de patches, assinatura Secure Boot e publicação APT conferidas."
