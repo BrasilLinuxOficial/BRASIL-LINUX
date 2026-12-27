@@ -51,7 +51,7 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 cat >"$TMP_BRASIL_SOURCE" <<'EOF'
 Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
 Architectures: amd64
