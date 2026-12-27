@@ -96,6 +96,10 @@ done
 
 grep -Fq 'DEBIAN_KERNEL_META_STATUS=' "$ISO_BUILDER"
 grep -Fq 'linux-image-amd64' "$ISO_BUILDER"
+grep -Fq 'BUILD_KERNEL_INITRAMFS="$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE"' "$ISO_BUILDER"
+grep -Fq 'chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -c -k "$BUILD_KERNEL_RELEASE"' "$ISO_BUILDER"
+grep -Fq 'chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -u -k "$BUILD_KERNEL_RELEASE"' "$ISO_BUILDER"
+grep -Fq 'BUILD_KERNEL_INITRAMFS' "$ISO_BUILDER"
 grep -Fq 'docs/UPSTREAM-KERNEL.md' "$README"
 
 echo "Política upstream 6.18: fonte kernel.org, assinatura PGP fixada, ausência de patches, assinatura Secure Boot e publicação APT conferidas."
