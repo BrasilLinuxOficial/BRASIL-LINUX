@@ -2,14 +2,15 @@ name: Publish upstream Linux 6.18 LTS APT repository
 
 on:
   schedule:
-    - cron: "17 4 * * 2"
-  workflow_dispatch:
-    inputs:
-      force_build:
-        description: Rebuild and publish the latest upstream 6.18 LTS even if unchanged
-        required: false
-        default: false
-        type: boolean
+    - cron: "17 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-upstream-kernel-apt.yml"
+      - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/build-apt-repository.sh"
+      - "scripts/build-brasil-packages.sh"
+      - "build/apt/**"
 
 permissions:
   contents: read
@@ -30,7 +31,6 @@ jobs:
         id: resolve
         shell: bash
         env:
-          FORCE_BUILD: ${{ github.event.inputs.force_build || 'false' }}
         run: |
           set -Eeuo pipefail
           sudo apt-get update
@@ -57,7 +57,7 @@ jobs:
 
           EXPECTED_VERSION="${VERSION}-1"
           SHOULD_PUBLISH=false
-          if [[ "$FORCE_BUILD" == "true" || "$CURRENT_VERSION" != "$EXPECTED_VERSION" ]]; then
+          if [[ "$CURRENT_VERSION" != "$EXPECTED_VERSION" ]]; then
             SHOULD_PUBLISH=true
           fi
 
