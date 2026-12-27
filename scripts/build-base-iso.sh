@@ -316,6 +316,20 @@ echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_I
 
 lb installer
 
+# binary_chroot moves the original build root to chroot/chroot. Save the
+# validated vendor descriptor digest before that move so the final snapshot
+# can be checked without depending on the old path still existing.
+if [[ ! -s "$BUILD_FLATHUB_REPO_FILE" || -L "$BUILD_FLATHUB_REPO_FILE" ]]; then
+    echo "ERRO: descriptor Flathub validado no rootfs de build ausente antes do snapshot." >&2
+    exit 1
+fi
+BUILD_FLATHUB_REPO_SHA256="$(sha256sum "$BUILD_FLATHUB_REPO_FILE" | awk '{print $1}')"
+if [[ ! "$BUILD_FLATHUB_REPO_SHA256" =~ ^[a-f0-9]{64}$ ]]; then
+    echo "ERRO: não foi possível calcular um SHA-256 válido para o descriptor Flathub do build." >&2
+    exit 1
+fi
+echo "SHA-256 do descriptor Flathub antes do snapshot: $BUILD_FLATHUB_REPO_SHA256"
+
 echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
@@ -377,12 +391,13 @@ if [[ ! -s "$LIVE_FLATHUB_REPO_FILE" || -L "$LIVE_FLATHUB_REPO_FILE" ]]; then
     find "$LIVE_ROOT/usr/share/flatpak" -maxdepth 3 -type f -name '*.flatpakrepo' -print 2>&1 || true
     exit 1
 fi
-if ! cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"; then
-    echo "ERRO: o descriptor Flathub do snapshot não corresponde ao arquivo validado no rootfs de build." >&2
-    sha256sum "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE" >&2
+LIVE_FLATHUB_REPO_SHA256="$(sha256sum "$LIVE_FLATHUB_REPO_FILE" | awk '{print $1}')"
+if [[ "$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256" ]]; then
+    echo "ERRO: SHA-256 do descriptor Flathub no snapshot difere do arquivo validado antes de lb binary_chroot." >&2
+    printf 'build=%s\nsnapshot=%s\n' "$BUILD_FLATHUB_REPO_SHA256" "$LIVE_FLATHUB_REPO_SHA256" >&2
     exit 1
 fi
-echo "Snapshot final contém Flatpak, backend KDE Discover e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 idêntico ao arquivo validado no build."
+echo "Snapshot final contém Flatpak, backend KDE Discover e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
 echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
 LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
 LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"

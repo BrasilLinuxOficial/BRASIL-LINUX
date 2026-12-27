@@ -66,8 +66,16 @@ grep -Fq 'BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/usr/share/flatpak/remotes.d/flath
     fail "O arquivo oficial do Flathub não é validado na raiz do build."
 grep -Fq 'LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
     fail "O snapshot final da ISO não confere o arquivo Flathub."
-grep -Fq 'cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"' "$BUILD_SCRIPT" ||
-    fail "O snapshot final não confere a preservação exata do arquivo Flathub."
+grep -Fq 'BUILD_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" ||
+    fail "O SHA-256 do descriptor Flathub não é calculado antes do snapshot."
+grep -Fq 'LIVE_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" ||
+    fail "O SHA-256 do descriptor Flathub não é calculado no snapshot final."
+grep -Fq '"$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256"' "$BUILD_SCRIPT" ||
+    fail "O snapshot final não compara o descriptor com o SHA-256 previamente validado."
+snapshot_line="$(grep -nFx 'lb binary_chroot' "$BUILD_SCRIPT" | cut -d: -f1)"
+digest_line="$(grep -nF 'BUILD_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" | cut -d: -f1)"
+[[ -n "$snapshot_line" && -n "$digest_line" && "$digest_line" -lt "$snapshot_line" ]] ||
+    fail "O SHA-256 do descriptor deve ser salvo antes de lb binary_chroot mover o rootfs."
 if grep -Eq 'flatpak[[:space:]]+(remote-add|remotes)' "$BUILD_SCRIPT" "$CONFIGURE"; then
     fail "O build não deve inicializar nem consultar o repositório OSTree dentro do chroot."
 fi
