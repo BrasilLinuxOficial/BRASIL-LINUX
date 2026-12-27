@@ -75,6 +75,7 @@ cat >config/archives/brasil-linux.list.chroot <<'EOF'
 deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://brasillinuxoficial.github.io/BRASIL-LINUX/ trixie main
 EOF
 chmod 0644 config/archives/brasil-linux.list.chroot
+install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/archives/brasil-apt-policy.conf.binary
 
 mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"

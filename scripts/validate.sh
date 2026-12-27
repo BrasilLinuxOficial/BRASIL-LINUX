@@ -17,6 +17,7 @@ required = [
     "build/brasil-release/control",
     "build/apt/brasil-linux-archive-keyring.gpg",
     "build/apt/brasil-linux-archive-keyring.fingerprint",
+    "build/apt/brasil-binary-apt-policy.conf.binary",
     "build/brasil-linux-archive-keyring/control",
     "build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot",
     "build/brasil-wallpaper/control",
