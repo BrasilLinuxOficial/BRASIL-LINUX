@@ -147,6 +147,15 @@ expected_amd = {"firmware-amd-graphics", "mesa-vulkan-drivers", "libgl1-mesa-dri
 if expected_amd - amd:
     raise SystemExit("Manifesto AMD incompleto: " + ", ".join(sorted(expected_amd - amd)))
 
+iso_workflow = Path(".github/workflows/iso-base.yml").read_text()
+apt_package_block_marker = 'apt-get install -y --no-install-recommends \\\n              live-build'
+if apt_package_block_marker not in iso_workflow:
+    raise SystemExit("Comando de instalação do live-build não encontrado no workflow da ISO.")
+apt_package_block = iso_workflow.split(apt_package_block_marker, 1)[1].split('echo "Toolchain Debian Trixie:"', 1)[0]
+apt_package_lines = [line for line in apt_package_block.splitlines() if line.strip()]
+if not apt_package_lines or apt_package_lines[-1].rstrip().endswith("\\\\"):
+    raise SystemExit("O último pacote do bootstrap APT não pode continuar o comando até o próximo echo.")
+
 installer = packages("build/packages/installer-calamares.list.chroot")
 expected_installer = {"calamares", "calamares-settings-debian", "x11-xserver-utils"}
 if expected_installer - installer:
