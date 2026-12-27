@@ -102,7 +102,11 @@ Referências oficiais:
 
 ## Conteúdo e ferramentas da sessão live
 
-A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários básicos, firmware AMD, Mesa/RADV e KDE Plasma com SDDM, Wayland e Xorg.
+A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários básicos, o metapacote Debian Live `live-task-non-free-firmware-pc` para firmwares comuns de PCs, firmwares adicionais selecionados para rede/GPU/áudio, microcodes Intel/AMD, Mesa/RADV e KDE Plasma com SDDM, Wayland e Xorg. O componente APT `non-free-firmware` permanece habilitado na sessão live e nas fontes Deb822 do sistema instalado pelo Calamares. Assim, todo o catálogo Debian desse componente fica disponível para instalar outros firmwares conforme o hardware; a ISO não tenta pré-instalar todos os pacotes especializados de servidores e dispositivos incomuns.
+
+## Flatpak e Flathub
+
+A ISO instala `flatpak` e o backend `plasma-discover-backend-flatpak` no **KDE Discover já existente**. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO. Não é instalado um segundo centro de aplicativos.
 
 A ISO inclui `blackstar-test`, `blackstar-hw-audit` e `blackstar-mr9a-audit`, além do atalho **BRASIL — Teste de hardware** no menu de aplicativos. Esses recursos devem ser executados e avaliados no computador físico; não são validados automaticamente pelo workflow. Os relatórios são auxiliares e devem ser revisados antes de compartilhar.
 
