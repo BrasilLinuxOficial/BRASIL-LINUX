@@ -1,11 +1,12 @@
 Package: brasil-wallpaper
-Version: 1.2.0
+Version: 1.3.0
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: kde
 Priority: optional
 Depends: desktop-base, plasma-workspace, python3
 Description: Light and dark KDE Plasma wallpapers for BRASIL Linux
- Includes matching light/dark Plasma wallpapers and automatically follows
- the active Plasma color scheme. Only BRASIL wallpapers are switched;
- user-selected wallpapers and manual alternatives are preserved.
+ Includes matching 4K light/dark photographic Plasma wallpapers and
+ automatically follows the active Plasma color scheme. Only BRASIL
+ wallpapers are switched; user-selected wallpapers and manual alternatives
+ are preserved.
