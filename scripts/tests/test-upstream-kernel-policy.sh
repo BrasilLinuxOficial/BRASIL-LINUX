@@ -73,11 +73,23 @@ KERNEL_APT_ORIGIN_HOOK="$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.h
     exit 1
 }
 grep -Fq 'apt-cache policy linux-brasil-6.18' "$KERNEL_APT_ORIGIN_HOOK"
-grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
 grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
+
+# apt-cache policy imprime a URI base sem a barra final. As fontes APT
+# configuradas no build continuam usando a barra final, como antes.
+APT_POLICY_REPO_URI='https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX'
+grep -Fq "grep -Fq '$APT_POLICY_REPO_URI'" "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI' \"\$BUILD_KERNEL_APT_POLICY\"" "$ISO_BUILDER"
+if grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI/' \"\$BUILD_KERNEL_APT_POLICY\"" "$ISO_BUILDER"; then
+    echo "A verificação da saída apt-cache policy não pode exigir barra final." >&2
+    exit 1
+fi
+grep -Fq 'URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$ISO_BUILDER"
+
 if grep -Fq 'chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18' "$ISO_BUILDER"; then
     echo "A origem APT não pode ser verificada depois da limpeza das fontes pelo live-build." >&2
     exit 1

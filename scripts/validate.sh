@@ -896,7 +896,7 @@ for kernel_apt_guard in (
 kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
 for kernel_origin_guard in (
     "apt-cache policy linux-brasil-6.18",
-    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/",
+    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX",
     'POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"',
 ):
     if kernel_origin_guard not in kernel_apt_origin_hook:

@@ -245,7 +245,7 @@ echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após co
 
 BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
 if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
-    ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$BUILD_KERNEL_APT_POLICY"; then
+    ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX' "$BUILD_KERNEL_APT_POLICY"; then
     echo "ERRO: o hook não confirmou a origem APT assinada do kernel BRASIL antes da limpeza das fontes." >&2
     cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
     exit 1
