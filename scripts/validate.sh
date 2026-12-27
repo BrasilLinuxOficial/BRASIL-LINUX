@@ -477,12 +477,23 @@ for deb822_guard in (
 if not (
     build_script.index("lb chroot\n")
     < build_script.index("lb installer\n")
+    < build_script.index("lb config noauto --ignore-system-defaults --linux-flavours brasil")
     < build_script.index("lb binary_chroot")
     < build_script.index('LIVE_ROOT="$WORK/chroot/chroot"')
     < build_script.index("Configurando as fontes APT Deb822 diretamente no snapshot final")
     < build_script.index("lb binary\n")
 ):
-    raise SystemExit("As fontes Deb822 devem ser aplicadas ao snapshot final após lb binary_chroot, sem duplicar fontes no chroot temporário.")
+    raise SystemExit("O flavor do GRUB deve ser ajustado para 'brasil' após instalar o pacote 6.18 e antes da etapa binária.")
+for grub_guard in (
+    'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
+    'menuentry "Live system (brasil)"',
+    'GRUB_DEFAULT_ENTRY="$(sed -n',
+    'linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE',
+    'initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE',
+    "vmlinuz-*6.18",
+):
+    if grub_guard not in build_script:
+        raise SystemExit(f"Verificação da entrada GRUB padrão do kernel BRASIL ausente: {grub_guard}")
 if "https://security.debian.org/debian-security/" in build_script or "https://deb.debian.org/debian-security/" in build_script:
     raise SystemExit("O mirror de segurança deve usar o endpoint CloudFront definido.")
 for insecure in (
