@@ -12,3 +12,6 @@ xdg-utils
 fwupd
 fwupd-amd64-signed
 plasma-discover-backend-fwupd
+# Flatpak application support in the existing KDE Discover software center
+flatpak
+plasma-discover-backend-flatpak
