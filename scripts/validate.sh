@@ -148,6 +148,9 @@ if expected_amd - amd:
     raise SystemExit("Manifesto AMD incompleto: " + ", ".join(sorted(expected_amd - amd)))
 
 iso_workflow = Path(".github/workflows/iso-base.yml").read_text()
+host_tools_block = iso_workflow.split("- name: Install host chroot tooling", 1)[1].split("- name:", 1)[0]
+if "python3" not in host_tools_block:
+    raise SystemExit("O host da ISO precisa de python3 para gerar os pacotes claros/escuros do BRASIL.")
 apt_install_start = "apt-get install -y --no-install-recommends " + chr(92)
 apt_package_block_marker = apt_install_start + "\n              live-build"
 if apt_package_block_marker not in iso_workflow:
