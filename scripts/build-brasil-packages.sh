@@ -107,41 +107,76 @@ install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
 install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
     "$LIGHT_WALLPAPER_DEST/metadata.json"
-wallpaper_count=0
-for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do
-    [[ -f "$wallpaper_svg" ]] || continue
-    install -m 0644 "$wallpaper_svg" \
-        "$LIGHT_WALLPAPER_DEST/contents/images/$(basename "$wallpaper_svg")"
-    wallpaper_count=$((wallpaper_count + 1))
+LIGHT_WALLPAPER_ASSET="$ROOT/build/brasil-wallpaper/assets/brasil-linux-claro-4k.jpg"
+DARK_WALLPAPER_ASSET="$ROOT/build/brasil-wallpaper/assets/brasil-linux-noturno-4k.jpg"
+for wallpaper_asset in "$LIGHT_WALLPAPER_ASSET" "$DARK_WALLPAPER_ASSET"; do
+    [[ -s "$wallpaper_asset" && -f "$wallpaper_asset" && ! -L "$wallpaper_asset" ]] || {
+        echo "ERRO: arquivo JPEG 4K do wallpaper ausente, vazio ou inválido: $wallpaper_asset" >&2
+        exit 1
+    }
 done
-[[ "$wallpaper_count" -eq 10 ]] || {
-    echo "ERRO: o tema claro deve conter exatamente dez resoluções SVG." >&2
-    exit 1
-}
 
-# Build a matching dark-theme wallpaper from the same reviewed vector artwork.
-python3 - "$LIGHT_WALLPAPER_DEST" "$DARK_WALLPAPER_DEST" <<'PY'
-import json
-import re
+# Validate the original artwork as 3840x2160 JPEG before packaging it.
+python3 - "$LIGHT_WALLPAPER_ASSET" "$DARK_WALLPAPER_ASSET" <<'PY'
+import struct
 import sys
 from pathlib import Path
 
-source = Path(sys.argv[1])
-destination = Path(sys.argv[2])
-images = destination / "contents" / "images"
-images.mkdir(parents=True, exist_ok=True)
-
-dark_gradients = {
-    "paper": """<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#071421"/><stop offset=".52" stop-color="#0b1b2c"/><stop offset="1" stop-color="#12263c"/>
-    </linearGradient>""",
-    "glow": """<radialGradient id="glow" cx="50%" cy="46%" r="60%">
-      <stop offset="0" stop-color="#1b4566" stop-opacity=".78"/><stop offset=".72" stop-color="#14334e" stop-opacity=".55"/><stop offset="1" stop-color="#142941" stop-opacity="0"/>
-    </radialGradient>""",
-    "sky": """<linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#46b9e9" stop-opacity=".22"/><stop offset="1" stop-color="#a8d8f0" stop-opacity=".05"/>
-    </linearGradient>""",
+SOF_MARKERS = {
+    0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+    0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
 }
+
+def jpeg_dimensions(path: Path) -> tuple[int, int]:
+    with path.open("rb") as stream:
+        if stream.read(2) != b"\\xff\\xd8":
+            raise SystemExit(f"Arquivo não é JPEG: {path.name}")
+        while True:
+            byte = stream.read(1)
+            if not byte:
+                break
+            if byte != b"\\xff":
+                continue
+            marker_byte = stream.read(1)
+            while marker_byte == b"\\xff":
+                marker_byte = stream.read(1)
+            if not marker_byte:
+                break
+            marker = marker_byte[0]
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7 or marker == 0x01:
+                continue
+            length_data = stream.read(2)
+            if len(length_data) != 2:
+                break
+            segment_length = struct.unpack(">H", length_data)[0]
+            if segment_length < 2:
+                break
+            if marker in SOF_MARKERS:
+                segment = stream.read(segment_length - 2)
+                if len(segment) < 5:
+                    break
+                height, width = struct.unpack(">HH", segment[1:5])
+                return width, height
+            if marker == 0xDA:
+                break
+            stream.seek(segment_length - 2, 1)
+    raise SystemExit(f"Não foi possível validar as dimensões JPEG: {path.name}")
+
+for filename in sys.argv[1:]:
+    path = Path(filename)
+    if jpeg_dimensions(path) != (3840, 2160):
+        raise SystemExit(f"Wallpaper deve ter resolução 3840x2160: {path.name}")
+PY
+
+# Use the supplied 4K photographs as the only default image in each theme.
+# Plasma scales this source image to the current display resolution.
+install -m 0644 "$LIGHT_WALLPAPER_ASSET" "$LIGHT_WALLPAPER_DEST/contents/images/3840x2160.jpg"
+install -m 0644 "$DARK_WALLPAPER_ASSET" "$DARK_WALLPAPER_DEST/contents/images/3840x2160.jpg"
+python3 - "$DARK_WALLPAPER_DEST/metadata.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
 metadata = {
     "KPlugin": {
         "Name": "BRASIL Linux — Escuro",
@@ -150,32 +185,7 @@ metadata = {
         "Authors": [{"Name": "BRASIL Linux Project"}],
     }
 }
-(destination / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
-
-source_files = sorted((source / "contents" / "images").glob("*.svg"))
-if len(source_files) != 10:
-    raise SystemExit(f"Esperadas dez variantes claras, encontradas {len(source_files)}.")
-
-for svg_path in source_files:
-    text = svg_path.read_text()
-    for gradient_id, replacement in dark_gradients.items():
-        pattern = rf'<(?:linear|radial)Gradient id="{gradient_id}"[\s\S]*?</(?:linear|radial)Gradient>'
-        text, count = re.subn(pattern, replacement, text, count=1)
-        if count != 1:
-            raise SystemExit(f"Gradiente {gradient_id} ausente em {svg_path.name}.")
-    text = re.sub(r"<title>[\s\S]*?</title>", "<title>BRASIL Linux — tema escuro</title>", text, count=1)
-    text = re.sub(r"<desc>[\s\S]*?</desc>", "<desc>Versão para tema escuro com fundo azul-noite e detalhes verde e dourado.</desc>", text, count=1)
-    text = text.replace('fill="#98b8c9" opacity=".22"', 'fill="#24415b" opacity=".42"')
-    text = text.replace('fill="#09245f" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="164"',
-                        'fill="#e7f0fb" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="164"')
-    text = text.replace('fill="#111" font-family="DejaVu Sans, Noto Sans, sans-serif"',
-                        'fill="#e3edf8" font-family="DejaVu Sans, Noto Sans, sans-serif"')
-    text = text.replace('fill="#252525" font-family="DejaVu Sans, Noto Sans, sans-serif"',
-                        'fill="#b2c4d8" font-family="DejaVu Sans, Noto Sans, sans-serif"')
-    (images / svg_path.name).write_text(text)
-
-if len(list(images.glob("*.svg"))) != len(source_files):
-    raise SystemExit("A geração do tema escuro não preservou todas as resoluções.")
+Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n")
 PY
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
