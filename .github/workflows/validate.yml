@@ -40,7 +40,7 @@ jobs:
         shell: sh
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends apt-utils bash ca-certificates coreutils dash debian-archive-keyring dpkg findutils git gnupg gpgv grep mawk
+          apt-get install -y --no-install-recommends apt-utils bash ca-certificates coreutils dash debian-archive-keyring dpkg findutils git gnupg gpgv grep mawk python3
           test -s /usr/share/keyrings/debian-archive-keyring.pgp
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

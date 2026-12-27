@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb update-alternatives; do
+for command in dpkg-deb update-alternatives python3; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para testar o papel de parede BRASIL: $command" >&2
         exit 1
