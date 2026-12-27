@@ -310,6 +310,7 @@ jobs:
               if ! grep -Eq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6\.18\.[0-9]+-brasil' "$serial_log"; then
                 echo "${mode}: Plasma started with a kernel other than the BRASIL Linux 6.18 LTS kernel." >&2
                 grep -F 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null || true
+                capture_final_screen || true
                 record_outcome "$mode" "WRONG_LIVE_KERNEL_BOOTED"
                 kill "$pid" 2>/dev/null || true
                 wait "$pid" 2>/dev/null || true
