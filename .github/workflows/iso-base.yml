@@ -441,8 +441,10 @@ jobs:
                         timeout 8s nc -U -w 3 "$selected_monitor" >/dev/null 2>&1 || true
                       if [[ -s "$post_screenshot" ]]; then
                         timeout 10s tesseract "$post_screenshot" stdout 2>/dev/null >"$post_ocr" || true
-                        if ! grep -Eqi 'enter: boot|cmd-line' "$post_ocr"; then
-                          echo "${selected_mode}: UEFI menu advanced after selecting the BRASIL Linux 6.18 entry."
+                        if ! python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr" &&
+                          grep -Eqi 'Debian GNU/Linux|amd64' "$post_ocr"; then
+                          echo "${selected_mode}: UEFI boot-menu entries disappeared after selecting BRASIL Linux 6.18."
+                          echo "${selected_mode}: Waiting for strict Plasma readiness marker and VGA confirmation."
                           return 0
                         fi
                       fi
