@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb sha256sum find gpg tr stat cmp; do
+for command in dpkg-deb sha256sum find gpg tr stat cmp python3; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para o teste do construtor compartilhado: $command" >&2
         exit 1

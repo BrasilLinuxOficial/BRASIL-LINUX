@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb update-alternatives; do
+for command in dpkg-deb update-alternatives python3; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para testar o papel de parede BRASIL: $command" >&2
         exit 1
@@ -28,20 +28,24 @@ dpkg-deb -f "$PACKAGE" Depends | grep -Fq "desktop-base"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
 
 python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \
-    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" <<'PY'
+    "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \
+    "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/metadata.json" \
+    "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/contents/images" <<'PY'
 import json
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-metadata = json.loads(Path(sys.argv[1]).read_text())
-plugin = metadata["KPlugin"]
-if plugin.get("Name") != "BRASIL Linux" or plugin.get("Id") != "BrasilLinux":
-    raise SystemExit("Metadados do wallpaper Plasma inválidos.")
-if plugin.get("License") != "LicenseRef-BRASIL-Linux-Artwork":
-    raise SystemExit("Licença do wallpaper ausente ou inesperada.")
+light_plugin = json.loads(Path(sys.argv[1]).read_text())["KPlugin"]
+dark_plugin = json.loads(Path(sys.argv[3]).read_text())["KPlugin"]
+if light_plugin.get("Name") != "BRASIL Linux" or light_plugin.get("Id") != "BrasilLinux":
+    raise SystemExit("Metadados do wallpaper claro inválidos.")
+if dark_plugin.get("Name") != "BRASIL Linux — Escuro" or dark_plugin.get("Id") != "BrasilLinuxDark":
+    raise SystemExit("Metadados do wallpaper escuro inválidos.")
+for plugin in (light_plugin, dark_plugin):
+    if plugin.get("License") != "LicenseRef-BRASIL-Linux-Artwork":
+        raise SystemExit("Licença do wallpaper ausente ou inesperada.")
 
-images = Path(sys.argv[2])
 expected_sizes = {
     "1920x1080": (1920, 1080),
     "2560x1440": (2560, 1440),
@@ -54,25 +58,35 @@ expected_sizes = {
     "7680x2160": (7680, 2160),
     "2160x3840": (2160, 3840),
 }
-for stem, size in expected_sizes.items():
-    svg_path = images / f"{stem}.svg"
-    if not svg_path.is_file():
-        raise SystemExit(f"Variante de wallpaper ausente: {svg_path.name}")
-    svg_text = svg_path.read_text()
-    root = ET.fromstring(svg_text)
-    expected_viewbox = f"0 0 {size[0]} {size[1]}"
-    if root.attrib.get("viewBox") != expected_viewbox:
-        raise SystemExit(f"ViewBox incompatível em {svg_path.name}")
-    if root.attrib.get("width") != str(size[0]) or root.attrib.get("height") != str(size[1]):
-        raise SystemExit(f"Dimensão incompatível em {svg_path.name}")
-    if "BRASIL Linux" not in svg_text or "SISTEMA OPERACIONAL LIVRE" not in svg_text:
-        raise SystemExit(f"Identidade visual ausente em {svg_path.name}")
-    if not any(node.attrib.get("id") == "brasil-linux-mark" for node in root.iter()):
-        raise SystemExit(f"Emblema vetorial ausente em {svg_path.name}")
-    if not any(node.tag.endswith("path") and "C" in node.attrib.get("d", "") for node in root.iter()):
-        raise SystemExit(f"Desenho vetorial do pinguim ausente em {svg_path.name}")
+required_ids = {
+    "brasil-linux-mark", "penguin-mascot", "penguin-body", "penguin-belly",
+    "penguin-flipper-left", "penguin-flipper-right", "penguin-eye-left",
+    "penguin-eye-right", "penguin-beak", "penguin-foot-left", "penguin-foot-right",
+}
+for theme_name, images, dark in (
+    ("claro", Path(sys.argv[2]), False),
+    ("escuro", Path(sys.argv[4]), True),
+):
+    for stem, size in expected_sizes.items():
+        path = images / f"{stem}.svg"
+        if not path.is_file():
+            raise SystemExit(f"Variante {theme_name} ausente: {path.name}")
+        text = path.read_text()
+        root = ET.fromstring(text)
+        if root.attrib.get("viewBox") != f"0 0 {size[0]} {size[1]}":
+            raise SystemExit(f"ViewBox incompatível em {theme_name}/{path.name}")
+        if root.attrib.get("width") != str(size[0]) or root.attrib.get("height") != str(size[1]):
+            raise SystemExit(f"Dimensão incompatível em {theme_name}/{path.name}")
+        if "BRASIL Linux" not in text or "SISTEMA OPERACIONAL LIVRE" not in text:
+            raise SystemExit(f"Identidade visual ausente em {theme_name}/{path.name}")
+        ids = {node.attrib.get("id") for node in root.iter()}
+        if not required_ids.issubset(ids):
+            raise SystemExit(f"Mascote pinguim incompleto em {theme_name}/{path.name}")
+        if dark and 'stop-color="#071421"' not in text:
+            raise SystemExit(f"Paleta escura ausente em {path.name}")
+        if not dark and 'stop-color="#f5f7f0"' not in text:
+            raise SystemExit(f"Paleta clara ausente em {path.name}")
 PY
-
 TEST_ROOT="$TMP/root"
 DEBIAN_WALLPAPER="$TEST_ROOT/usr/share/desktop-base/ceratopsian-theme/wallpaper"
 BRASIL_WALLPAPER="$TEST_ROOT/usr/share/desktop-base/brasil-theme/wallpaper"
@@ -96,7 +110,11 @@ DPKG_ROOT="$TEST_ROOT" sh "$ROOT/build/brasil-wallpaper/postinst" configure
 CURRENT="$(alt --query desktop-plasma5-wallpaper | sed -n 's/^Value: //p')"
 [[ "$CURRENT" == "$BRASIL_WALLPAPER" ]]
 
-# No second wallpaper symlink is created, avoiding duplicate Plasma 6 entries.
+# The dark wallpaper is installed as a separately selectable Plasma package directory.
+[[ -s "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/metadata.json" ]]
+[[ -d "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark/contents/images" ]]
+[[ ! -L "$PACKAGE_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark" ]]
+# The light default remains managed only through Debian's existing alternative.
 [[ ! -e "$TEST_ROOT/usr/share/wallpapers/BRASIL" ]]
 [[ ! -L "$TEST_ROOT/usr/share/wallpapers/BRASIL" ]]
 
