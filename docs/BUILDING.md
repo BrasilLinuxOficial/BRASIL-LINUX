@@ -38,7 +38,7 @@ O script cria `build-output/` no repositório para a imagem normal. As variantes
 
 ## Pacotes Debian próprios
 
-A ISO e o futuro repositório APT devem consumir os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os quatro pacotes próprios — identidade, wallpaper, energia T495 e chaveiro APT — e gera `SHA256SUMS` para conferir os artefatos.
+A ISO e o repositório APT consomem os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os quatro pacotes próprios — identidade, wallpaper, energia T495 e chaveiro APT — e gera `SHA256SUMS` para conferir os artefatos.
 
 Para gerar os pacotes fora da construção da ISO:
 
@@ -54,7 +54,7 @@ pacotes produzidos por essa receita. O pacote de wallpaper também instala o
 sincronizador de variantes clara/escura com o esquema de cores do Plasma. Não
 mantenha um segundo empacotador para publicação APT.
 
-A geração dos `.deb` não os publica nem assina o repositório APT. A publicação será uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
+A geração dos `.deb` não publica nem assina o repositório APT. O workflow de publicação é uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
 
 ## Repositório APT
 
