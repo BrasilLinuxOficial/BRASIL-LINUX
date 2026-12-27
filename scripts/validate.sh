@@ -904,7 +904,7 @@ for kernel_origin_guard in (
 if "trusted=yes" in kernel_apt_origin_hook or "allow-insecure" in kernel_apt_origin_hook:
     raise SystemExit("A verificação APT do kernel não pode ignorar assinaturas.")
 hook_copy_position = iso_build_script.find('install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"')
-first_live_chroot_position = iso_build_script.find("\\nlb chroot")
+first_live_chroot_position = iso_build_script.find("lb chroot")
 if hook_copy_position < 0 or first_live_chroot_position < 0 or hook_copy_position > first_live_chroot_position:
     raise SystemExit("O hook de origem APT deve ser instalado antes da fase chroot do live-build.")
 
