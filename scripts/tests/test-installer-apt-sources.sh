@@ -113,7 +113,33 @@ if grep -Fq "trixie-backports" "$SOURCES_DIR/debian.sources"; then
     fail "Backports não devem ser habilitados automaticamente."
 fi
 
-# Chaveiro ausente: falhar sem modificar as fontes existentes.
+# Se o instalador não copiar a fonte da sessão live, o helper a cria no destino.
+TARGET="$(new_target missing-brasil-source)"
+rm -f "$TARGET/etc/apt/sources.list.d/brasil-linux.sources"
+run_helper "$TARGET"
+BRASIL_SOURCE="$TARGET/etc/apt/sources.list.d/brasil-linux.sources"
+[[ -s "$BRASIL_SOURCE" ]] ||
+    fail "O helper não criou a fonte APT BRASIL no sistema instalado."
+for expected in \
+    "Types: deb" \
+    "URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/" \
+    "Suites: trixie" \
+    "Components: main" \
+    "Architectures: amd64" \
+    "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg"; do
+    grep -Fqx "$expected" "$BRASIL_SOURCE" ||
+        fail "Fonte BRASIL incompleta no sistema instalado: $expected"
+done
+
+# Chaveiro BRASIL ausente: falhar sem modificar as fontes existentes.
+TARGET="$(new_target missing-brasil-keyring)"
+rm -f "$TARGET/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+if run_helper "$TARGET" >/dev/null 2>&1; then
+    fail "O helper aceitou um chaveiro BRASIL ausente."
+fi
+assert_original_sources_preserved "$TARGET"
+
+# Chaveiro Debian ausente: falhar sem modificar as fontes existentes.
 TARGET="$(new_target missing-keyring)"
 rm -f "$TARGET/usr/share/keyrings/debian-archive-keyring.pgp"
 if run_helper "$TARGET" >/dev/null 2>&1; then
