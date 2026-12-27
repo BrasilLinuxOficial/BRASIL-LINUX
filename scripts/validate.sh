@@ -876,7 +876,7 @@ for boot_guard in (
     'tee "$menu_key_input_log"',
     "timeout 15s nc -U -w 3",
     "LIVE_MENU_SELECTION_FAILED",
-    "enter: boot|cmd-line",
+    "--menu-visible",
     "PLASMA_SESSION_REACHED_SERIAL",
     "no Enter was sent",
 ):
