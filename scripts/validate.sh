@@ -540,8 +540,15 @@ if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
     raise SystemExit("A ISO deve garantir que o chaveiro instalado corresponde ao arquivo público versionado.")
-if "brasil-linux.sources" in build_script or "github.io/BRASIL-LINUX" in build_script:
-    raise SystemExit("A fonte BRASIL APT não deve ser habilitada antes da publicação verificada.")
+for live_build_apt_guard in (
+    "config/archives/brasil-linux.list.chroot",
+    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/",
+):
+    if live_build_apt_guard not in build_script:
+        raise SystemExit(f"A fonte BRASIL APT assinada precisa estar disponível para o live-build: {live_build_apt_guard}")
+if "trusted=yes" in build_script or "allow-insecure" in build_script or "apt-key" in build_script:
+    raise SystemExit("A fonte BRASIL APT não pode usar confiança global ou repositório inseguro.")
 if "Package: brasil-linux-archive-keyring" not in keyring_control:
     raise SystemExit("O pacote Debian de chaveiro público APT está ausente.")
 if len(keyring_fingerprint) != 40 or any(c not in "0123456789ABCDEF" for c in keyring_fingerprint):
