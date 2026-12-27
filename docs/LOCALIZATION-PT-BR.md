@@ -1,0 +1,62 @@
+# Localização padrão — português do Brasil
+
+A única ISO principal do BRASIL Linux é configurada em português do Brasil
+(`pt_BR.UTF-8`) e com teclado brasileiro ABNT2 como padrão genérico.
+
+O manifesto inclui os pacotes Debian `locales`, `console-setup` e
+`keyboard-configuration`, além das tarefas oficiais
+`task-brazilian-portuguese`, `task-brazilian-portuguese-desktop` e
+`task-brazilian-portuguese-kde-desktop`. O workflow de validação simula a
+resolução APT desse conjunto no Debian Trixie.
+
+O live-build passa `locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2`
+em `--bootappend-live`, conforme o manual do Debian Live. Antes do snapshot
+que o Calamares instala, `scripts/configure-ptbr-defaults.sh` gera
+`pt_BR.UTF-8` e `en_US.UTF-8` com `locale-gen`, grava
+`LANG=pt_BR.UTF-8` em `/etc/default/locale` e define em
+`/etc/default/keyboard` o modelo `abnt2` e o layout `br`. O build verifica
+a disponibilidade das definições XKB e do locale compilado.
+
+## ThinkPad T495 e outros ThinkPads
+
+O XKB mantido pelo Debian disponibiliza a variante `br(thinkpad)`,
+identificada como "Portuguese (Brazil, IBM/Lenovo ThinkPad)". Ela inclui
+`br(abnt2)` e acrescenta um mapeamento específico para a tecla Ctrl direita,
+onde ficam as funções barra, interrogação e grau em teclados ThinkPad ABNT2.
+
+Para configurar manualmente um ThinkPad com teclado brasileiro ABNT2:
+
+```ini
+XKBMODEL="abnt2"
+XKBLAYOUT="br"
+XKBVARIANT="thinkpad"
+XKBOPTIONS=""
+```
+
+No Calamares, escolha a variante "Português (Brasil, IBM/Lenovo ThinkPad)" na
+página do teclado. Depois de instalado, também é possível escolhê-la em
+Configurações do Sistema → Teclado → Layouts. O modelo físico e as legendas
+do teclado devem corresponder ao padrão brasileiro; um T495 com teclado ANSI
+ou de outro país deve usar o layout correspondente ao teclado real.
+
+A ISO não força `br(thinkpad)` globalmente, pois isso mudaria a posição da
+barra/interrogação para teclados ABNT2 externos e outros computadores. O
+padrão genérico continua sendo `br(abnt2)`; a variante ThinkPad fica
+disponível para seleção quando o hardware exigir.
+
+A localização cobre os componentes Debian/KDE com traduções pt_BR publicadas.
+Aplicativos de terceiros, páginas web e conteúdo sem tradução disponível
+podem continuar aparecendo em outro idioma.
+
+## Referências oficiais
+
+- Debian Live Manual — parâmetros de locale e teclado:
+  https://live-team.pages.debian.net/live-manual/html/live-manual.en.html
+- Debian Trixie — tarefa de idioma do KDE brasileiro:
+  https://packages.debian.org/trixie/task-brazilian-portuguese-kde-desktop
+- Debian Trixie — tarefa de idioma geral para desktop:
+  https://packages.debian.org/trixie/task-brazilian-portuguese-desktop
+- Debian Trixie — variante XKB br(thinkpad):
+  https://manpages.debian.org/trixie/xkb-data/xkeyboard-config.7.en.html
+- Debian Trixie — /etc/default/keyboard:
+  https://manpages.debian.org/trixie/keyboard-configuration/keyboard.5.en.html

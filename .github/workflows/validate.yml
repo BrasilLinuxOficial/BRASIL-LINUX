@@ -58,3 +58,5 @@ jobs:
         run: bash scripts/tests/test-discover-fwupd.sh --apt-simulate
       - name: Verify Flatpak and KDE Discover backend resolve from Debian Trixie
         run: bash scripts/tests/test-flatpak-flathub.sh --apt-simulate
+      - name: Verify Brazilian Portuguese localization resolves from Debian Trixie
+        run: bash scripts/tests/test-ptbr-localization.sh --apt-simulate

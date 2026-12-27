@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="calamares"
-LIVE_BOOT_APPEND="boot=live components"
+LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2"
 WORK="$ROOT/.build-calamares-work"
 OUT="$ROOT/build-output-calamares"
 ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"
@@ -191,6 +191,9 @@ lb chroot
 
 BUILD_ROOT="$WORK/chroot"
 
+echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
+bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
+
 echo "Verificando o Flatpak e o backend oficial do KDE Discover..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
 BUILD_DISCOVER_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
@@ -326,6 +329,24 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
+
+echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
+LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/default/locale" 2>/dev/null | tail -n 1)"
+LIVE_KEYBOARD_MODEL="$(sed -n 's/^XKBMODEL=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
+LIVE_KEYBOARD_LAYOUT="$(sed -n 's/^XKBLAYOUT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
+LIVE_KEYBOARD_VARIANT="$(sed -n 's/^XKBVARIANT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
+LIVE_GENERATED_LOCALES="$(chroot "$LIVE_ROOT" /usr/bin/locale -a)"
+if [[ "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
+    "$LIVE_KEYBOARD_MODEL" != "abnt2" ||
+    "$LIVE_KEYBOARD_LAYOUT" != "br" ||
+    -n "$LIVE_KEYBOARD_VARIANT" ]] ||
+    ! grep -Eiq '^pt_BR\.utf8$' <<<"$LIVE_GENERATED_LOCALES"; then
+    echo "ERRO: locale PT-BR ou teclado ABNT2 genérico não foi preservado no snapshot final." >&2
+    printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" >&2
+    printf '%s\n' "$LIVE_GENERATED_LOCALES" >&2
+    exit 1
+fi
+echo "O snapshot final contém pt_BR.UTF-8 e ABNT2/br genérico; a variante ThinkPad permanece selecionável."
 
 echo "Conferindo Flatpak, backend KDE Discover e Flathub no snapshot final da ISO..."
 LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"

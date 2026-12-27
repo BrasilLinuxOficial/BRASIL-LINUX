@@ -13,6 +13,11 @@ nano
 less
 bash-completion
 python3-minimal
+# Brazilian Portuguese locale and system keyboard support.
+locales
+console-setup
+keyboard-configuration
+xkb-data
 # Debian-maintained selection of common PC firmware for live systems.
 live-task-non-free-firmware-pc
 # Debian redistributable firmware for common x86 hardware families
