@@ -496,6 +496,18 @@ for wallpaper_path in (
         raise SystemExit(f"Arquivo do tema BRASIL não integrado ao pacote: {wallpaper_path}")
 if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in package_builder:
     raise SystemExit("O construtor compartilhado deve instalar todas as variantes de proporção e resolução do wallpaper.")
+for dark_wallpaper_guard in (
+    'DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"',
+    'python3 - "$LIGHT_WALLPAPER_DEST" "$DARK_WALLPAPER_DEST"',
+    'Name": "BRASIL Linux — Escuro"',
+    'Id": "BrasilLinuxDark"',
+):
+    if dark_wallpaper_guard not in package_builder:
+        raise SystemExit(f"Variante escura do wallpaper não está integrada: {dark_wallpaper_guard}")
+if "penguin-mascot" not in Path("build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg").read_text():
+    raise SystemExit("O mascote redesenhado não está no wallpaper vetorial principal.")
+if "BRASIL-Linux-Dark" not in wallpaper_test or "BrasilLinuxDark" not in wallpaper_test:
+    raise SystemExit("A versão escura precisa ser validada pelo teste de pacote.");
 if "test-build-brasil-packages.sh" not in Path("scripts/validate.sh").read_text() or "--auto desktop-plasma5-wallpaper" not in wallpaper_test:
     raise SystemExit("O construtor compartilhado e o ciclo de preferência manual/reversão do wallpaper devem ser testados.")
 for release_guard in (

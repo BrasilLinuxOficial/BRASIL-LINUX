@@ -1,13 +1,25 @@
 # Identidade visual do BRASIL Linux
 
-## Papel de parede padrão do KDE Plasma
+## Wallpapers claros e escuros do KDE Plasma
 
-O pacote `brasil-wallpaper` fornece variantes SVG identificadas pela resolução
-e proporção, seguindo o formato de pacote de imagem do KDE Plasma. O seletor
-do Plasma pode escolher a variante mais adequada à resolução de cada tela,
-sem esticar o logotipo nem depender de recorte genérico.
+O pacote único `brasil-wallpaper` fornece duas opções coordenadas para o KDE
+Plasma: **BRASIL Linux** (clara, padrão) e **BRASIL Linux — Escuro**. Ambas
+usam SVGs vetoriais por resolução e proporção, mantendo o desenho nítido sem
+esticar o logotipo nem depender de recorte genérico.
 
-Variantes incluídas:
+O mascote foi redesenhado como um pinguim frontal, simétrico e de anatomia
+simples: corpo único, barriga branca contínua, olhos alinhados, bico central,
+duas nadadeiras laterais e dois pés visíveis. O novo desenho elimina as formas
+assimétricas e sobrepostas da arte anterior.
+
+A opção clara continua registrada pela alternativa Debian
+`desktop-plasma5-wallpaper`. A versão escura é instalada separadamente em
+`/usr/share/wallpapers/BRASIL-Linux-Dark` e aparece como uma opção própria
+no seletor de papel de parede do Plasma. O usuário pode escolhê-la em
+Configurações do Sistema → Papel de parede; esta mudança não ativa troca
+automática do wallpaper ao alterar o esquema de cores do Plasma.
+
+Resoluções incluídas em cada tema:
 - 16:9: 1920 × 1080, 2560 × 1440, 3840 × 2160 e 7680 × 4320;
 - 16:10: 3840 × 2400;
 - 3:2: 3840 × 2560;
@@ -24,8 +36,9 @@ seguindo o padrão de nome `<largura>x<altura>.svg` em
 A integração usa o mecanismo do Debian Trixie, não uma configuração paralela
 do Plasma:
 
-- o arquivo do tema é instalado em
-  `/usr/share/desktop-base/brasil-theme/wallpaper`;
+- a opção clara é instalada em
+  `/usr/share/desktop-base/brasil-theme/wallpaper`; a escura em
+  `/usr/share/wallpapers/BRASIL-Linux-Dark`;
 - o pacote registra essa pasta na alternativa
   `desktop-plasma5-wallpaper`, usada pelo caminho padrão
   `/usr/share/wallpapers/DebianTheme`;
