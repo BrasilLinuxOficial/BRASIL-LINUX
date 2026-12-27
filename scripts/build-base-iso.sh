@@ -7,8 +7,6 @@ LIVE_BOOT_APPEND="boot=live components"
 WORK="$ROOT/.build-calamares-work"
 OUT="$ROOT/build-output-calamares"
 ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"
-FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
-FLATHUB_REMOTE_URL="https://dl.flathub.org/repo/"
 
 if [[ "$EUID" -ne 0 ]]; then
     echo "Execute como root: sudo bash scripts/build-base-iso.sh" >&2
@@ -202,16 +200,13 @@ if [[ "$BUILD_FLATPAK_STATUS" != "install ok installed" ||
     exit 1
 fi
 
-echo "Adicionando o Flathub oficial como remoto Flatpak de sistema..."
-chroot "$BUILD_ROOT" /usr/bin/flatpak remote-add --system --if-not-exists flathub "$FLATHUB_REPO_FILE_URL"
-BUILD_FLATHUB_REMOTES="$(chroot "$BUILD_ROOT" /usr/bin/flatpak remotes --system --columns=name,url)"
-if ! printf '%s\n' "$BUILD_FLATHUB_REMOTES" |
-    awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
-    echo "ERRO: o remoto Flathub de sistema não foi configurado com a URL oficial." >&2
-    printf '%s\n' "$BUILD_FLATHUB_REMOTES" >&2
+echo "Pré-configurando o remoto estático oficial do Flathub..."
+BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"
+bash "$ROOT/scripts/configure-flathub-remote.sh" "$BUILD_ROOT"
+if [[ ! -s "$BUILD_FLATHUB_REPO_FILE" || -L "$BUILD_FLATHUB_REPO_FILE" ]]; then
+    echo "ERRO: o arquivo de configuração system-wide do Flathub não foi instalado." >&2
     exit 1
 fi
-echo "Flathub oficial configurado em escopo de sistema; a verificação GPG do Flatpak permanece habilitada."
 BUILD_BRASIL_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
 BUILD_BRASIL_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
 BUILD_BRASIL_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
@@ -335,16 +330,15 @@ LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 echo "Conferindo Flatpak, backend KDE Discover e Flathub no snapshot final da ISO..."
 LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
 LIVE_DISCOVER_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
-LIVE_FLATHUB_REMOTES="$(chroot "$LIVE_ROOT" /usr/bin/flatpak remotes --system --columns=name,url)"
+LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"
 if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
-    "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]] ||
-    ! printf '%s\n' "$LIVE_FLATHUB_REMOTES" |
-    awk -v expected="$FLATHUB_REMOTE_URL" '$1 == "flathub" && $2 == expected { found=1 } END { exit !found }'; then
-    echo "ERRO: Flatpak, o backend Discover ou o remoto Flathub não foi preservado no snapshot final." >&2
-    printf '%s\n' "$LIVE_FLATHUB_REMOTES" >&2
+    "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ||
+    ! -s "$LIVE_FLATHUB_REPO_FILE" || -L "$LIVE_FLATHUB_REPO_FILE" ]] ||
+    ! cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"; then
+    echo "ERRO: Flatpak, o backend Discover ou a configuração oficial do Flathub não foi preservada no snapshot final." >&2
     exit 1
 fi
-echo "O snapshot da ISO contém Flatpak, o backend do Discover e o remoto Flathub system-wide."
+echo "O snapshot da ISO contém Flatpak, o backend Discover e o .flatpakrepo oficial do Flathub system-wide."
 echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
 LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
 LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
