@@ -35,6 +35,7 @@ mesa-vulkan-drivers
 intel-microcode
 amd64-microcode
 mokutil
+linux-image-amd64
 zram-tools
 power-profiles-daemon
 pciutils
