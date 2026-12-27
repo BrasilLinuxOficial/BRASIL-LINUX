@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 
-LIVE_ROW = re.compile(r"\\blive\\s+system\\b", re.IGNORECASE)
-BRASIL_KERNEL = re.compile(r"kernel6\\.18\\.[0-9]+-brasil", re.IGNORECASE)
+LIVE_ROW = re.compile(r"\blive\s+system\b", re.IGNORECASE)
+BRASIL_KERNEL = re.compile(r"kernel6\.18\.[0-9]+-brasil", re.IGNORECASE)
 
 
 def find_brasil_kernel_row(text: str) -> int | None:
@@ -24,7 +24,7 @@ def find_brasil_kernel_row(text: str) -> int | None:
         if not LIVE_ROW.search(line):
             continue
         row += 1
-        normalized = re.sub(r"\\s+", "", line).lower()
+        normalized = re.sub(r"\s+", "", line).lower()
         if "failsafemode" in normalized:
             continue
         if BRASIL_KERNEL.search(normalized):
