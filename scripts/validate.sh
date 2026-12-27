@@ -19,6 +19,9 @@ required = [
     "build/apt/brasil-linux-archive-keyring.fingerprint",
     "build/brasil-linux-archive-keyring/control",
     "build/brasil-wallpaper/control",
+    "build/brasil-wallpaper/assets/README.md",
+    "build/brasil-wallpaper/assets/brasil-linux-claro-4k.jpg",
+    "build/brasil-wallpaper/assets/brasil-linux-noturno-4k.jpg",
     "build/brasil-wallpaper/postinst",
     "build/brasil-wallpaper/postrm",
     "build/brasil-wallpaper/copyright",
@@ -503,16 +506,30 @@ for wallpaper_path in (
 ):
     if wallpaper_path not in package_builder:
         raise SystemExit(f"Arquivo do tema claro BRASIL não integrado ao pacote: {wallpaper_path}")
-if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in package_builder:
-    raise SystemExit("O construtor compartilhado deve instalar todas as variantes de proporção e resolução do wallpaper.")
+for photo_asset_guard in (
+    'LIGHT_WALLPAPER_ASSET="$ROOT/build/brasil-wallpaper/assets/brasil-linux-claro-4k.jpg"',
+    'DARK_WALLPAPER_ASSET="$ROOT/build/brasil-wallpaper/assets/brasil-linux-noturno-4k.jpg"',
+    'install -m 0644 "$LIGHT_WALLPAPER_ASSET" "$LIGHT_WALLPAPER_DEST/contents/images/3840x2160.jpg"',
+    'install -m 0644 "$DARK_WALLPAPER_ASSET" "$DARK_WALLPAPER_DEST/contents/images/3840x2160.jpg"',
+    "jpeg_dimensions",
+    "(3840, 2160)",
+):
+    if photo_asset_guard not in package_builder:
+        raise SystemExit(f"Wallpaper fotográfico 4K não integrado ao pacote: {photo_asset_guard}")
 for dark_wallpaper_guard in (
     'DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"',
-    'python3 - "$LIGHT_WALLPAPER_DEST" "$DARK_WALLPAPER_DEST"',
+    '"$DARK_WALLPAPER_DEST/contents/images/3840x2160.jpg"',
     'Name": "BRASIL Linux — Escuro"',
     'Id": "BrasilLinuxDark"',
 ):
     if dark_wallpaper_guard not in package_builder:
         raise SystemExit(f"Variante escura do wallpaper não está integrada: {dark_wallpaper_guard}")
+if "Version: 1.3.0" not in wallpaper_control:
+    raise SystemExit("O pacote de wallpapers fotográficos precisa usar a versão 1.3.0.")
+if "3840x2160.jpg" not in wallpaper_test:
+    raise SystemExit("O teste do pacote precisa validar os wallpapers JPEG 4K.")
+if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' in package_builder:
+    raise SystemExit("Os SVGs antigos não podem continuar sendo empacotados como wallpaper padrão.")
 if "penguin-mascot" not in Path("build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg").read_text():
     raise SystemExit("O mascote redesenhado não está no wallpaper vetorial principal.")
 if "BRASIL-Linux-Dark" not in wallpaper_test or "BrasilLinuxDark" not in wallpaper_test:
