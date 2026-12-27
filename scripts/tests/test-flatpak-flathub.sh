@@ -35,7 +35,7 @@ duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
 
 for guard in \
     'FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
-    'REMOTE_RELATIVE="/etc/flatpak/remotes.d/flathub.flatpakrepo"' \
+    'REMOTE_RELATIVE="/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' \
     'curl --fail --location --silent --show-error' \
     'python3 - "$HOST_TEMP_FILE"' \
     'Title' \
@@ -62,9 +62,9 @@ done
 
 grep -Fq 'bash "$ROOT/scripts/configure-flathub-remote.sh" "$BUILD_ROOT"' "$BUILD_SCRIPT" ||
     fail "A build principal não instala o Flathub na raiz usada pelo live-build."
-grep -Fq 'BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
+grep -Fq 'BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
     fail "O arquivo oficial do Flathub não é validado na raiz do build."
-grep -Fq 'LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
+grep -Fq 'LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
     fail "O snapshot final da ISO não confere o arquivo Flathub."
 grep -Fq 'cmp -s "$BUILD_FLATHUB_REPO_FILE" "$LIVE_FLATHUB_REPO_FILE"' "$BUILD_SCRIPT" ||
     fail "O snapshot final não confere a preservação exata do arquivo Flathub."
