@@ -13,6 +13,7 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - "scripts/build-base-iso.sh"
+      - "scripts/configure-flathub-remote.sh"
       - "scripts/build-brasil-packages.sh"
       - "scripts/tests/test-build-brasil-packages.sh"
       - "scripts/tests/test-build-apt-repository.sh"
@@ -40,6 +41,8 @@ on:
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
       - "scripts/tests/test-brasil-wallpaper-package.sh"
+      - "scripts/tests/test-flatpak-defaults.sh"
+      - "docs/FLATPAK-FLATHUB.md"
       - "scripts/validate.sh"
 
 permissions:
