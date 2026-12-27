@@ -36,6 +36,8 @@ duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
 for guard in \
     'FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
     'REMOTE_RELATIVE="/etc/flatpak/remotes.d/flathub.flatpakrepo"' \
+    'curl --fail --location --silent --show-error' \
+    'python3 - "$HOST_TEMP_FILE"' \
     'Title' \
     'Url' \
     'GPGKey' \
@@ -45,6 +47,12 @@ for guard in \
     "--proto-redir '=https'"; do
     grep -Fq -- "$guard" "$CONFIGURE" || fail "Configuração segura do Flathub incompleta: $guard"
 done
+
+grep -Fq 'curl --fail --location --silent --show-error' "$CONFIGURE" ||
+    fail "O descriptor Flathub deve ser obtido pelo host, não pelo DNS do chroot."
+if grep -Fq 'chroot "$TARGET_ROOT" /usr/bin/curl' "$CONFIGURE"; then
+    fail "A transferência do descriptor não pode depender do DNS dentro do chroot."
+fi
 
 for insecure in "--no-gpg-verify" "--no-gpg-verify-summary" "--no-check-certificate" "--insecure"; do
     if grep -Fq -- "$insecure" "$CONFIGURE"; then
