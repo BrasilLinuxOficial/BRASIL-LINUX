@@ -40,6 +40,11 @@ IN_ATTRIB = 0x00000004
 IN_Q_OVERFLOW = 0x00004000
 EVENT_HEADER = struct.Struct("iIII")
 WATCHED_FILES = {COLOR_CONFIG.name, PLASMA_CONFIG.name}
+LEGACY_WALLPAPER_STEMS = {
+    "1920x1080", "2560x1440", "3840x2160", "7680x4320",
+    "3840x2400", "3840x2560", "3840x2880", "5120x2160",
+    "7680x2160", "2160x3840",
+}
 
 
 def read_ini(path: Path) -> configparser.ConfigParser:
@@ -149,13 +154,19 @@ def wallpaper_switch_map(home: Path) -> tuple[bool | None, dict[str, str]]:
             # Preserve user-selected wallpapers outside the two BRASIL directories.
             continue
 
-        should_be_dark = is_dark
-        currently_dark = source_dir == DARK_DIR
-        if currently_dark == should_be_dark:
+        if current_path.suffix.lower() == ".svg" and current_path.stem in LEGACY_WALLPAPER_STEMS:
+            # Upgrade an existing installation from the previous vector artwork
+            # to the new photographic pair, even if the old SVG was removed.
+            target_dir = DARK_DIR if is_dark else LIGHT_DIR
+            target_path = target_dir / "1920x1080.jpg"
+        elif current_path.name == "1920x1080.jpg":
+            should_be_dark = is_dark
+            currently_dark = source_dir == DARK_DIR
+            if currently_dark == should_be_dark:
+                continue
+            target_path = target_dir / current_path.name
+        else:
             continue
-
-        relative_image = current_path.relative_to(source_dir)
-        target_path = target_dir / relative_image
         if not target_path.is_file():
             continue
         targets[current_value] = target_path.as_uri()
