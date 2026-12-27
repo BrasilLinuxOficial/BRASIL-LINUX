@@ -13,6 +13,9 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - "scripts/build-base-iso.sh"
+      - "scripts/configure-flathub-remote.sh"
+      - "scripts/tests/test-flatpak-flathub.sh"
+      - "docs/FLATPAK-FLATHUB.md"
       - "scripts/build-brasil-packages.sh"
       - "scripts/tests/test-build-brasil-packages.sh"
       - "scripts/tests/test-build-apt-repository.sh"
