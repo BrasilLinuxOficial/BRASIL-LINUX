@@ -293,6 +293,7 @@ jobs:
             local pid=""
             local i=0
             local menu_confirmed=false
+            local menu_selection_status=0
             local final_screenshot="$LOGDIR/qemu-${mode}.final-screen.ppm"
             local final_ocr="$LOGDIR/qemu-${mode}.final-screen.txt"
             local screen_check="$LOGDIR/qemu-${mode}.screen-check.json"
@@ -366,12 +367,25 @@ jobs:
               echo "QEMU monitor socket did not appear for ${mode}."
             fi
 
-            select_default_live_menu() {
+            select_brasil_live_menu_entry() {
               local selected_mode="$1"
               local selected_monitor="$2"
               local menu_screenshot="$LOGDIR/qemu-${selected_mode}.menu-screen.ppm"
               local menu_ocr="$LOGDIR/qemu-${selected_mode}.menu-screen.txt"
+              local menu_key_log="$LOGDIR/qemu-${selected_mode}.menu-key.log"
+              local post_screenshot="$LOGDIR/qemu-${selected_mode}.post-menu.ppm"
+              local post_ocr="$LOGDIR/qemu-${selected_mode}.post-menu.txt"
+              local target_row=""
+              local down_count=0
+              local step=0
               local attempt=0
+
+              send_menu_key() {
+                local key="$1"
+                printf 'sendkey %s 250\n' "$key" |
+                  timeout 8s nc -U -w 3 "$selected_monitor" >>"$menu_key_log" 2>&1 || true
+                sleep 0.35
+              }
 
               for attempt in $(seq 1 20); do
                 [[ -S "$selected_monitor" ]] || return 1
@@ -381,10 +395,59 @@ jobs:
                 if [[ -s "$menu_screenshot" ]]; then
                   timeout 10s tesseract "$menu_screenshot" stdout 2>/dev/null >"$menu_ocr" || true
                   if grep -Eqi 'l?ive system' "$menu_ocr"; then
-                    echo "${selected_mode}: Live boot menu visibly detected; selecting its default entry."
-                    printf 'sendkey ret\n' |
-                      timeout 8s nc -U -w 3 "$selected_monitor" >"$LOGDIR/qemu-${selected_mode}.menu-key.log" 2>&1 || true
-                    return 0
+                    target_row="$(awk '
+                      /Live system/ {
+                        count++
+                        if ($0 ~ /kernel 6\.18\.[0-9]+-brasil/) {
+                          print count
+                          found=1
+                          exit
+                        }
+                      }
+                      END { if (!found) exit 1 }
+                    ' "$menu_ocr")" || {
+                      echo "${selected_mode}: UEFI menu does not list the BRASIL Linux 6.18 kernel."
+                      cat "$menu_ocr"
+                      return 2
+                    }
+                    if [[ ! "$target_row" =~ ^[1-9][0-9]*$ ]]; then
+                      echo "${selected_mode}: Could not determine the BRASIL Linux 6.18 menu position."
+                      cat "$menu_ocr"
+                      return 2
+                    fi
+
+                    down_count=$((target_row - 1))
+                    echo "${selected_mode}: Live menu confirmed; selecting explicit BRASIL Linux 6.18 entry (item ${target_row})."
+                    : >"$menu_key_log"
+                    sleep 2
+                    send_menu_key home
+                    for ((step=0; step<down_count; step++)); do
+                      send_menu_key down
+                    done
+                    send_menu_key ret
+
+                    # Confirm that GRUB left its menu before spending the full
+                    # Plasma-startup window. Retry Enter once if the menu remains.
+                    for attempt in $(seq 1 5); do
+                      sleep 2
+                      rm -f "$post_screenshot" "$post_ocr"
+                      printf 'screendump %s\n' "$post_screenshot" |
+                        timeout 8s nc -U -w 3 "$selected_monitor" >/dev/null 2>&1 || true
+                      if [[ -s "$post_screenshot" ]]; then
+                        timeout 10s tesseract "$post_screenshot" stdout 2>/dev/null >"$post_ocr" || true
+                        if ! grep -Eqi 'enter: boot|cmd-line' "$post_ocr"; then
+                          echo "${selected_mode}: UEFI menu advanced after selecting the BRASIL Linux 6.18 entry."
+                          return 0
+                        fi
+                      fi
+                      if [[ "$attempt" -eq 2 ]]; then
+                        echo "${selected_mode}: UEFI menu is still visible; retrying Enter once."
+                        send_menu_key ret
+                      fi
+                    done
+
+                    echo "${selected_mode}: UEFI menu did not advance after selecting the BRASIL Linux 6.18 entry."
+                    return 2
                   fi
                 fi
                 sleep 1
@@ -394,11 +457,19 @@ jobs:
               return 1
             }
 
-            # Select the default Live entry only after OCR confirms the boot menu.
-            if select_default_live_menu "$mode" "$monitor"; then
+            # Select the explicit BRASIL Linux 6.18 entry only after OCR confirms it.
+            if select_brasil_live_menu_entry "$mode" "$monitor"; then
               menu_confirmed=true
             else
+              menu_selection_status=$?
               echo "${mode}: Live menu selection was not confirmed; keeping the QEMU gate strict."
+              if [[ "$menu_selection_status" -eq 2 ]]; then
+                capture_final_screen || true
+                record_outcome "$mode" "LIVE_MENU_SELECTION_FAILED"
+                kill "$pid" 2>/dev/null || true
+                wait "$pid" 2>/dev/null || true
+                return 1
+              fi
             fi
 
             # TCG boot can be slow on shared runners. Keep the virtual desktop
