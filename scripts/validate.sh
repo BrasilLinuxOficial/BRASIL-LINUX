@@ -876,6 +876,8 @@ for kernel_apt_guard in (
     "BUILD_BRASIL_KERNEL_META_STATUS=",
     "BUILD_BRASIL_MOK_STATUS=",
     "BUILD_DEBIAN_KERNEL_META_STATUS=",
+    "CALAMARES_PACKAGES_CONFIG=",
+    "linux-brasil-6.18",
     "apt-cache policy linux-brasil-6.18",
 ):
     if kernel_apt_guard not in iso_build_script:
