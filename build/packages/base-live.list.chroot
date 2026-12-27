@@ -17,6 +17,7 @@ python3-minimal
 locales
 console-setup
 keyboard-configuration
+xkb-data
 # Debian-maintained selection of common PC firmware for live systems.
 live-task-non-free-firmware-pc
 # Debian redistributable firmware for common x86 hardware families
