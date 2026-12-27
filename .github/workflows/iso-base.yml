@@ -395,17 +395,7 @@ jobs:
                 if [[ -s "$menu_screenshot" ]]; then
                   timeout 10s tesseract "$menu_screenshot" stdout 2>/dev/null >"$menu_ocr" || true
                   if grep -Eqi 'l?ive system' "$menu_ocr"; then
-                    target_row="$(awk '
-                      /Live system/ {
-                        count++
-                        if ($0 ~ /kernel 6\.18\.[0-9]+-brasil/) {
-                          print count
-                          found=1
-                          exit
-                        }
-                      }
-                      END { if (!found) exit 1 }
-                    ' "$menu_ocr")" || {
+                    target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")" || {
                       echo "${selected_mode}: UEFI menu does not list the BRASIL Linux 6.18 kernel."
                       cat "$menu_ocr"
                       return 2
