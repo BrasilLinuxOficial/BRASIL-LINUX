@@ -134,7 +134,7 @@ A publicação deve ocorrer somente na branch padrão e depois de validar as ass
 
 O workflow `.github/workflows/publish-upstream-kernel-apt.yml` prepara um canal adicional de pacotes para Debian 13 Trixie amd64. Ele não altera a ISO, não adiciona a fonte APT automaticamente e não substitui o kernel Debian. A publicação só ficará ativa depois de o GitHub Pages ser habilitado e o primeiro workflow concluir com sucesso.
 
-A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. O workflow executa apenas na branch padrão `main`, pelo agendamento do GitHub Actions. Não é necessário acionar o workflow manualmente.
+A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` quando a configuração chega à `main` e depois diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. O workflow executa apenas na branch padrão `main`, sem acionamento manual.
 
 ### Origem e integridade do código
 
