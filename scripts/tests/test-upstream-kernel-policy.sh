@@ -39,6 +39,7 @@ grep -Fq 'linux-brasil-6.18' "$APT_BUILDER"
 grep -Fq 'apt-get update' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 
+grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
 grep -Fq 'KERNEL_MOK_SIGNING_PEM' "$WORKFLOW"
