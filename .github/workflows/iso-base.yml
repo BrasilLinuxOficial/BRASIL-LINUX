@@ -105,7 +105,7 @@ jobs:
           sudo debootstrap \
             --arch=amd64 \
             --variant=minbase \
-            --include=ca-certificates,gnupg,curl \
+            --include=ca-certificates,gnupg,curl,python3 \
             --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
             trixie "$CHROOT" https://deb.debian.org/debian
 
@@ -307,6 +307,15 @@ jobs:
             finish_confirmed_session() {
               local reason="$1"
               echo "${mode}: PLASMA_SESSION_REACHED (${reason})."
+              if ! grep -Eq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6\.18\.[0-9]+-brasil' "$serial_log"; then
+                echo "${mode}: Plasma started with a kernel other than the BRASIL Linux 6.18 LTS kernel." >&2
+                grep -F 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null || true
+                capture_final_screen || true
+                record_outcome "$mode" "WRONG_LIVE_KERNEL_BOOTED"
+                kill "$pid" 2>/dev/null || true
+                wait "$pid" 2>/dev/null || true
+                return 1
+              fi
               if ! capture_final_screen; then
                 echo "${mode}: Plasma marker was confirmed, but the VGA frame remained blank or unavailable." >&2
                 record_outcome "$mode" "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA"

@@ -7,7 +7,7 @@ cd "$ROOT"
 for script in scripts/*.sh scripts/tests/*.sh; do
     bash -n "$script"
 done
-python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py
+python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py build/brasil-wallpaper/sync-wallpaper.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -23,6 +23,8 @@ required = [
     "build/brasil-wallpaper/postrm",
     "build/brasil-wallpaper/copyright",
     "build/brasil-wallpaper/wallpaper/metadata.json",
+    "build/brasil-wallpaper/sync-wallpaper.py",
+    "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/2560x1440.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg",
@@ -132,7 +134,7 @@ if "debian-archive-keyring" not in base:
 if "systemd-timesyncd" not in base:
     raise SystemExit("Cliente NTP oficial systemd-timesyncd ausente do manifesto base.")
 expected_hardware = {
-    "intel-microcode", "amd64-microcode", "firmware-iwlwifi", "firmware-realtek",
+    "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "zram-tools", "power-profiles-daemon", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
@@ -150,7 +152,10 @@ if expected_amd - amd:
 iso_workflow = Path(".github/workflows/iso-base.yml").read_text()
 host_tools_block = iso_workflow.split("- name: Install host chroot tooling", 1)[1].split("- name:", 1)[0]
 if "python3" not in host_tools_block:
-    raise SystemExit("O host da ISO precisa de python3 para gerar os pacotes claros/escuros do BRASIL.")
+    raise SystemExit("O host da ISO precisa de python3 para gerar os pacotes BRASIL.")
+debootstrap_block = iso_workflow.split("sudo debootstrap", 1)[1].split("sudo mount", 1)[0]
+if "python3" not in debootstrap_block:
+    raise SystemExit("O chroot de build da ISO precisa conter python3.")
 apt_install_start = "apt-get install -y --no-install-recommends " + chr(92)
 apt_package_block_marker = apt_install_start + "\n              live-build"
 if apt_package_block_marker not in iso_workflow:
@@ -535,8 +540,15 @@ if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
     raise SystemExit("A ISO deve garantir que o chaveiro instalado corresponde ao arquivo público versionado.")
-if "brasil-linux.sources" in build_script or "github.io/BRASIL-LINUX" in build_script:
-    raise SystemExit("A fonte BRASIL APT não deve ser habilitada antes da publicação verificada.")
+for live_build_apt_guard in (
+    "config/archives/brasil-linux.list.chroot",
+    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/",
+):
+    if live_build_apt_guard not in build_script:
+        raise SystemExit(f"A fonte BRASIL APT assinada precisa estar disponível para o live-build: {live_build_apt_guard}")
+if "trusted=yes" in build_script or "allow-insecure" in build_script or "apt-key" in build_script:
+    raise SystemExit("A fonte BRASIL APT não pode usar confiança global ou repositório inseguro.")
 if "Package: brasil-linux-archive-keyring" not in keyring_control:
     raise SystemExit("O pacote Debian de chaveiro público APT está ausente.")
 if len(keyring_fingerprint) != 40 or any(c not in "0123456789ABCDEF" for c in keyring_fingerprint):
@@ -861,6 +873,30 @@ for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prep
         raise SystemExit(f"Obsolete Zabbly bundle remains in ISO builder: {forbidden_zabbly_reference}")
 if "linux-image-amd64" not in iso_build_script:
     raise SystemExit("The Debian kernel must remain installed as the live ISO kernel fallback.")
+for kernel_apt_guard in (
+    "--linux-packages linux-brasil",
+    "--linux-flavours 6.18",
+    "config/archives/brasil-linux.list.chroot",
+    "config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "linux-brasil-6.18",
+    "BUILD_BRASIL_KERNEL_META_STATUS=",
+    "BUILD_BRASIL_MOK_STATUS=",
+    "BUILD_DEBIAN_KERNEL_META_STATUS=",
+    "CALAMARES_PACKAGES_CONFIG=",
+    "linux-brasil-6.18",
+    "apt-cache policy linux-brasil-6.18",
+):
+    if kernel_apt_guard not in iso_build_script:
+        raise SystemExit(f"The live-build selected BRASIL 6.18 kernel integration is incomplete: {kernel_apt_guard}")
+if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_text():
+    raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
+    raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
+    raise SystemExit("The UEFI smoke test must reject a live boot that uses another kernel.")
+if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
+    raise SystemExit("The live and installed systems must contain both signed APT sources.")
 for obsolete_zabbly_path in (
     ".github/workflows/sign-zabbly-kernel.yml",
     "docs/ZABBLY-KERNEL.md",

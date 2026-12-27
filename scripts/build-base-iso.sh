@@ -46,6 +46,8 @@ lb config noauto --ignore-system-defaults \
     --mirror-binary-security "https://cloudfront.debian.net/debian-security/" \
     --checksums sha256 \
     --firmware-chroot true \
+    --linux-packages linux-brasil \
+    --linux-flavours 6.18 \
     --iso-application "BRASIL Linux" \
     --iso-volume "BRASIL_LINUX" \
     --bootappend-live "$LIVE_BOOT_APPEND"
@@ -54,6 +56,27 @@ mkdir -p config/package-lists
 cp "$ROOT/build/packages/base-live.list.chroot" config/package-lists/blackstar-base.list.chroot
 cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-desktop.list.chroot
 cp "$ROOT/build/packages/amd.list.chroot" config/package-lists/blackstar-amd.list.chroot
+
+echo "Configurando o repositório APT assinado para o kernel live-build..."
+BRASIL_APT_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
+BRASIL_APT_FINGERPRINT_FILE="$ROOT/build/apt/brasil-linux-archive-keyring.fingerprint"
+EXPECTED_BRASIL_APT_FINGERPRINT="$(tr -d '[:space:]' <"$BRASIL_APT_FINGERPRINT_FILE")"
+ACTUAL_BRASIL_APT_FINGERPRINT="$(
+    gpg --batch --show-keys --with-colons "$BRASIL_APT_KEYRING" |
+        awk -F: '$1 == "fpr" { print toupper($10); exit }'
+)"
+if [[ ! "$EXPECTED_BRASIL_APT_FINGERPRINT" =~ ^[A-F0-9]{40}$ ||
+    "$ACTUAL_BRASIL_APT_FINGERPRINT" != "$EXPECTED_BRASIL_APT_FINGERPRINT" ]]; then
+    echo "ERRO: chave pública APT BRASIL não corresponde à fingerprint versionada." >&2
+    exit 1
+fi
+install -D -m 0644 "$BRASIL_APT_KEYRING" \
+    config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg
+mkdir -p config/archives
+cat >config/archives/brasil-linux.list.chroot <<'EOF'
+deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/ trixie main
+EOF
+chmod 0644 config/archives/brasil-linux.list.chroot
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
 
@@ -136,6 +159,52 @@ fi
 
 echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
+
+BUILD_ROOT="$WORK/chroot"
+BUILD_BRASIL_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
+BUILD_BRASIL_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+BUILD_BRASIL_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
+BUILD_DEBIAN_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
+BUILD_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
+BUILD_DEBIAN_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit)"
+if [[ "$BUILD_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
+    "$BUILD_BRASIL_MOK_STATUS" != "install ok installed" ||
+    "$BUILD_BRASIL_KEYRING_STATUS" != "install ok installed" ||
+    "$BUILD_DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
+    -z "$BUILD_KERNEL_IMAGE" || ! -s "$BUILD_KERNEL_IMAGE" ||
+    -z "$BUILD_DEBIAN_KERNEL_IMAGE" || ! -s "$BUILD_DEBIAN_KERNEL_IMAGE" ]]; then
+    echo "ERRO: live-build não instalou o kernel BRASIL 6.18 e o fallback Debian." >&2
+    chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-*' 'brasil-linux-kernel-mok' 2>/dev/null || true
+    exit 1
+fi
+BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
+    ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ||
+    ! -s "$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
+    echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
+    exit 1
+fi
+CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
+if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
+    echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
+    exit 1
+fi
+if grep -Eq '(^|[^[:alnum:]_.+-])linux-brasil-6\.18([^[:alnum:]_.+-]|$)' "$CALAMARES_PACKAGES_CONFIG"; then
+    echo "ERRO: a lista de remoção do Calamares inclui o metapacote do kernel BRASIL 6.18." >&2
+    exit 1
+fi
+echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após copiar o filesystem live."
+
+APT_KERNEL_POLICY="$(chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18)"
+if ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' <<<"$APT_KERNEL_POLICY"; then
+    echo "ERRO: o APT do live-build não selecionou o metapacote a partir do repositório BRASIL assinado." >&2
+    printf '%s\n' "$APT_KERNEL_POLICY" >&2
+    exit 1
+fi
+echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
+echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
+echo "Fonte APT BRASIL validada com Signed-By durante a seleção do kernel."
+
 lb installer
 
 echo "Criando o snapshot final do sistema live com live-build..."
@@ -151,6 +220,24 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
+echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
+LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
+LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+LIVE_BRASIL_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
+if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
+    "$LIVE_BRASIL_MOK_STATUS" != "install ok installed" ||
+    -z "$LIVE_BRASIL_KERNEL_IMAGE" || ! -s "$LIVE_BRASIL_KERNEL_IMAGE" ]]; then
+    echo "ERRO: o snapshot live não contém o kernel 6.18 e o pacote MOK instalados." >&2
+    exit 1
+fi
+LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+if [[ ! -d "$LIVE_ROOT/lib/modules/$LIVE_BRASIL_KERNEL_RELEASE" ||
+    ! -s "$LIVE_ROOT/boot/initrd.img-$LIVE_BRASIL_KERNEL_RELEASE" ]]; then
+    echo "ERRO: módulos ou initramfs do kernel 6.18 ausentes no snapshot live." >&2
+    exit 1
+fi
+echo "Snapshot live inclui kernel $LIVE_BRASIL_KERNEL_RELEASE, módulos, initramfs e certificado MOK."
+
 echo "Conferindo o pacote de chave pública APT no snapshot final..."
 LIVE_APT_KEYRING_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
 if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
@@ -162,12 +249,12 @@ if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
     echo "ERRO: o pacote de chave pública APT não foi instalado corretamente no snapshot live." >&2
     exit 1
 fi
-echo "Chave pública APT instalada e idêntica ao arquivo versionado; a fonte BRASIL ainda não será habilitada."
+echo "Chave pública APT instalada e idêntica ao arquivo versionado."
 
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
     ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como kernel padrão da mídia live." >&2
+    echo "ERRO: o kernel Debian amd64 não foi preservado como fallback da mídia live." >&2
     exit 1
 fi
 
@@ -251,7 +338,7 @@ if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
 fi
 mkdir -p "$LIVE_APT_SOURCES_DIR"
 rm -f "$LIVE_ROOT_APT/sources.list"
-find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) -delete
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
 cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
 Types: deb deb-src
 URIs: https://deb.debian.org/debian/
@@ -265,7 +352,15 @@ Suites: trixie-security
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
-chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources"
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
 
 echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
 if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
@@ -289,14 +384,22 @@ fi
 if [[ ! -d "$LIVE_ROOT" ]] ||
     [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
     [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
     [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
     ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
-    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' -print -quit | grep -q .; then
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
     echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
     find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
     exit 1

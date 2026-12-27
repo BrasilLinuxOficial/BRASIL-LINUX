@@ -67,7 +67,11 @@ Cada release 6.18.y publica:
 
 O metapacote mantém o nome fixo e recebe uma versão Debian crescente, por exemplo `6.18.71-1`, `6.18.72-1`. Ele depende da imagem e dos headers da mesma revisão. Assim, uma nova release upstream pode ser oferecida pelo APT sem mudar o nome do pacote que o usuário instala.
 
-Após a publicação e ativação da fonte, a instalação é:
+A ISO principal adiciona a fonte assinada automaticamente e instala
+`linux-brasil-6.18` durante a construção. O pacote e seus módulos entram no
+ambiente live e acompanham a instalação pelo Calamares. A mesma fonte Deb822
+permanece ativa no sistema instalado, para receber as próximas revisões por
+APT. O metapacote não substitui nem remove o kernel Debian.
 
 ```bash
 sudo apt update
@@ -101,9 +105,13 @@ sudo mokutil --test-key /usr/share/keyrings/brasil-linux-kernel-mok.der
 
 Mantenha o kernel oficial Debian instalado como fallback. Não desative Secure Boot para contornar falhas de assinatura.
 
-## Validação necessária antes da adoção
+## Validação física e Secure Boot
 
-A assinatura upstream e a geração do pacote não certificam compatibilidade de hardware. Antes de tornar esse kernel padrão na única ISO Calamares, validar fisicamente em pelo menos o ThinkPad T495:
+A assinatura upstream e a geração do pacote não certificam compatibilidade
+de hardware. O kernel 6.18 é instalado junto com a ISO e fica disponível como
+kernel principal; o kernel Debian permanece instalado como fallback. Antes
+de considerar uma nova ISO validada, testar fisicamente em pelo menos o
+ThinkPad T495:
 - boot UEFI com Secure Boot ativado;
 - carregamento dos módulos e drivers;
 - APT, rede, vídeo, áudio e USB;
@@ -115,4 +123,11 @@ A assinatura upstream e a geração do pacote não certificam compatibilidade de
 
 O GitHub Pages já está habilitado com a origem **GitHub Actions**, e o repositório assinado está publicado em `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow verifica diariamente novas revisões 6.18.y e também republica o conjunto de pacotes BRASIL quando um push altera seus arquivos de origem.
 
-A fonte APT do BRASIL e o kernel upstream não são ativados automaticamente na ISO nesta etapa. A ISO mantém o kernel Debian como padrão; a adoção do 6.18 depende de instalar pelo APT, inscrever o MOK no firmware e validar boot físico com Secure Boot.
+A ISO principal ativa a fonte APT do BRASIL Linux com `Signed-By`, consulta
+o repositório usando a verificação nativa do APT e instala
+`linux-brasil-6.18` antes da criação do filesystem live. O Calamares cria ou
+preserva a mesma fonte no sistema instalado. O kernel Debian
+`linux-image-amd64` continua instalado como fallback. O certificado MOK é
+distribuído, mas a inscrição no firmware continua exigindo confirmação
+explícita do usuário no MokManager. A presença do pacote na ISO não substitui
+o teste de boot físico nem comprova que o Secure Boot está configurado.

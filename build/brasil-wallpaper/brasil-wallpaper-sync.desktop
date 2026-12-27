@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BRASIL Linux Wallpaper Sync
+Comment=Automatically match the BRASIL wallpaper to the Plasma color scheme
+Exec=/usr/libexec/brasil-wallpaper-sync
+OnlyShowIn=KDE;
+NoDisplay=true
+StartupNotify=false
+X-KDE-autostart-phase=2

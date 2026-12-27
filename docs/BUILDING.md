@@ -4,7 +4,14 @@
 
 O único fluxo de construção tratado como referência para a ISO-base experimental é `.github/workflows/iso-base.yml`, que executa `scripts/build-base-iso.sh`. O fluxo legado foi removido para evitar builds concorrentes com opções diferentes. Use somente o workflow `.github/workflows/iso-base.yml`.
 
-O script-base usa Debian 13 Trixie (Stable), solicita o repositório oficial de segurança e exige a verificação APT. A configuração Deb822 é gravada somente na cópia live final, depois de `lb binary_chroot`, evitando fontes duplicadas na raiz temporária do `live-build`. **Não considerar a imagem apta para distribuição** até a suite `trixie-security` ser confirmada nos sources gerados e o build ser executado com atualização e verificação APT bem-sucedidas.
+O script-base usa Debian 13 Trixie (Stable), solicita o repositório oficial
+de segurança e exige a verificação APT. Depois de `lb chroot`, ativa
+temporariamente a fonte APT BRASIL com `Signed-By`, valida os índices e
+instala `linux-brasil-6.18` no filesystem de construção antes de
+`lb binary_chroot`. A etapa final grava os arquivos Deb822 Debian e BRASIL
+no snapshot live. **Não considerar a imagem apta para distribuição** até
+`trixie-security`, `brasil-linux.sources` e a instalação do kernel 6.18
+serem confirmados nos logs e na proveniência.
 
 ## Build automatizada
 
@@ -31,7 +38,7 @@ O script cria `build-output/` no repositório para a imagem normal. As variantes
 
 ## Pacotes Debian próprios
 
-A ISO e o futuro repositório APT devem consumir os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os quatro pacotes próprios — identidade, wallpaper, energia T495 e chaveiro APT — e gera `SHA256SUMS` para conferir os artefatos.
+A ISO e o repositório APT consomem os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os quatro pacotes próprios — identidade, wallpaper, energia T495 e chaveiro APT — e gera `SHA256SUMS` para conferir os artefatos.
 
 Para gerar os pacotes fora da construção da ISO:
 
@@ -40,9 +47,14 @@ bash scripts/build-brasil-packages.sh build-output-packages
 (cd build-output-packages && sha256sum --check SHA256SUMS)
 ```
 
-A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO chama esse mesmo script e copia os quatro arquivos `.deb` para `config/packages.chroot`; os testes de instalação e remoção também usam os pacotes produzidos por essa receita. Não mantenha um segundo empacotador para publicação APT.
+A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO
+chama esse mesmo script e copia os quatro arquivos `.deb` para
+`config/packages.chroot`; os testes de instalação e remoção também usam os
+pacotes produzidos por essa receita. O pacote de wallpaper também instala o
+sincronizador de variantes clara/escura com o esquema de cores do Plasma. Não
+mantenha um segundo empacotador para publicação APT.
 
-A geração dos `.deb` não os publica nem assina o repositório APT. A publicação será uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
+A geração dos `.deb` não publica nem assina o repositório APT. O workflow de publicação é uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
 
 ## Repositório APT
 
