@@ -26,6 +26,7 @@ dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "desktop-base"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
+dpkg-deb -f "$PACKAGE" Depends | grep -Fq "python3"
 
 python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \
     "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \
