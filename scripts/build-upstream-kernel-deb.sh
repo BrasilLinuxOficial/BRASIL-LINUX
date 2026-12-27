@@ -22,6 +22,8 @@ fail() {
 [[ "$VERSION" =~ ^6\.18\.[0-9]+$ ]] || fail "Somente versões estáveis 6.18.x são aceitas."
 [[ "$EUID" -eq 0 ]] || fail "Execute em um runner Debian Trixie com privilégios de root."
 [[ -r "$KERNEL_MOK_SIGNING_PEM_FILE" ]] || fail "Arquivo da chave MOK não está legível."
+[[ -n "$WORK_ROOT" && "$WORK_ROOT" != "/" && "$WORK_ROOT" != "$HOME" && "$WORK_ROOT" != "$ROOT" ]] ||
+    fail "Diretório temporário de compilação inseguro: $WORK_ROOT"
 
 for command_name in apt-get curl xz gpg openssl make nproc dpkg-deb fakeroot sbsign sbverify modinfo sha256sum awk find sort install tar stat; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Dependência ausente: $command_name"
@@ -35,10 +37,9 @@ install -d -m 0700 "$WORK_ROOT" "$GNUPG_HOME"
 install -d -m 0755 "$ARTIFACT_DIR"
 
 cleanup() {
-    rm -f "$WORK_ROOT/mok-private.pem" "$WORK_ROOT/mok-certificate.pem" \
-        "$WORK_ROOT/mok-public-private.pem" "$WORK_ROOT/mok-public-certificate.pem" \
-        "$WORK_ROOT/apt-key-passphrase"
-    rm -rf "$GNUPG_HOME"
+    # The source tree also contains certs/signing_key.pem. Remove the whole
+    # private build tree so no copy of the MOK private key survives the job.
+    rm -rf "$WORK_ROOT"
     unset KERNEL_MOK_PASSPHRASE
 }
 trap cleanup EXIT
