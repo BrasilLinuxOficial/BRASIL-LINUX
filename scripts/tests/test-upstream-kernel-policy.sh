@@ -90,6 +90,21 @@ if grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI/' \"\$BUILD_KERNEL_APT_POLICY\"" "
 fi
 grep -Fq 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$ISO_BUILDER"
 
+# The local packages.chroot inputs are used only for the first chroot install.
+# They must be removed before live-build's later binary archive passes.
+LOCAL_PACKAGE_CLEANUP_LINE="$(grep -nF 'rmdir config/packages.chroot' "$ISO_BUILDER" | cut -d: -f1)"
+CHROOT_INSTALL_LINE="$(grep -nF 'lb chroot' "$ISO_BUILDER" | head -n 1 | cut -d: -f1)"
+INSTALLER_PHASE_LINE="$(grep -nF 'lb installer' "$ISO_BUILDER" | cut -d: -f1)"
+if [[ -z "$LOCAL_PACKAGE_CLEANUP_LINE" || -z "$CHROOT_INSTALL_LINE" || -z "$INSTALLER_PHASE_LINE" ||
+    "$LOCAL_PACKAGE_CLEANUP_LINE" -le "$CHROOT_INSTALL_LINE" ||
+    "$LOCAL_PACKAGE_CLEANUP_LINE" -ge "$INSTALLER_PHASE_LINE" ]]; then
+    echo "Os pacotes locais BRASIL devem ser removidos depois de lb chroot e antes das fases installer/binary." >&2
+    exit 1
+fi
+grep -Fq 'package_status' "$ISO_BUILDER"
+grep -Fq 'config/packages.chroot' "$ISO_BUILDER"
+grep -Fq 'file:/packages' "$ISO_BUILDER"
+
 APT_BINARY_POLICY_DIAGNOSTICS="$ROOT/build/apt/brasil-binary-apt-policy.conf.binary"
 [[ -s "$APT_BINARY_POLICY_DIAGNOSTICS" ]] || {
     echo "Diagnóstico da política APT na fase binary ausente." >&2
