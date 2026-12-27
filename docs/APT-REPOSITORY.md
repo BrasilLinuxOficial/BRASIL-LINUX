@@ -15,7 +15,7 @@ ou a preserva quando já existe.
 A URL pública é:
 
 ~~~text
-https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+https://brasillinuxoficial.github.io/BRASIL-LINUX/
 ~~~
 
 A URL pública é configurada automaticamente na ISO principal e no sistema instalado pelo helper final do Calamares. Em instalações Debian manuais, use somente depois de instalar e conferir o chaveiro público oficial.
@@ -83,7 +83,7 @@ Depois de publicar a chave pública oficial e distribuí-la em **/usr/share/keyr
 
 ~~~text
 Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
 Architectures: amd64
@@ -176,7 +176,7 @@ preservada pelo helper final do Calamares no sistema de destino:
 
 ```text
 Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
 Architectures: amd64
