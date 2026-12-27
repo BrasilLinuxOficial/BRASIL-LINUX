@@ -544,7 +544,7 @@ if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_
 for live_build_apt_guard in (
     "config/archives/brasil-linux.list.chroot",
     "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
-    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/",
+    "https://brasillinuxoficial.github.io/BRASIL-LINUX/",
 ):
     if live_build_apt_guard not in build_script:
         raise SystemExit(f"A fonte BRASIL APT assinada precisa estar disponível para o live-build: {live_build_apt_guard}")
@@ -896,7 +896,7 @@ for kernel_apt_guard in (
 kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
 for kernel_origin_guard in (
     "apt-cache policy linux-brasil-6.18",
-    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX",
+    "https://brasillinuxoficial.github.io/BRASIL-LINUX",
     'POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"',
 ):
     if kernel_origin_guard not in kernel_apt_origin_hook:
