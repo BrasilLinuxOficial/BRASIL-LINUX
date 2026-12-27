@@ -108,6 +108,9 @@ required = [
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-discover-fwupd.sh",
+    "scripts/configure-flathub-remote.sh",
+    "scripts/tests/test-flatpak-defaults.sh",
+    "docs/FLATPAK-FLATHUB.md",
     "scripts/tests/test-nvidia-driver-policy.sh",
     "scripts/tests/test-nvidia-gpu-report.py",
     "docs/INSTALLER-PROTOTYPE.md",
@@ -127,7 +130,7 @@ def packages(path):
     }
 
 desktop = packages("build/packages/desktop.list.chroot")
-expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils"}
+expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak"}
 missing_desktop = expected_desktop - desktop
 if missing_desktop:
     raise SystemExit("Pacotes KDE ausentes: " + ", ".join(sorted(missing_desktop)))
@@ -960,6 +963,7 @@ bash scripts/tests/test-calamares-helper-diversion.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
+bash scripts/tests/test-flatpak-defaults.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
