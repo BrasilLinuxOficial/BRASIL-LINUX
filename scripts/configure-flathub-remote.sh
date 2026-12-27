@@ -15,7 +15,7 @@ done
 
 TARGET_ROOT="$(realpath -- "$1")"
 FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
-REMOTE_RELATIVE="/etc/flatpak/remotes.d/flathub.flatpakrepo"
+REMOTE_RELATIVE="/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 REMOTE_FILE="$TARGET_ROOT$REMOTE_RELATIVE"
 HOST_TEMP_FILE="$(mktemp "${TMPDIR:-/tmp}/flathub.flatpakrepo.XXXXXX")"
 

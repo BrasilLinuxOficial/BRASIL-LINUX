@@ -7,8 +7,10 @@ Flatpak pela interface que já acompanha o KDE Plasma.
 
 O Flathub é pré-configurado para todos os usuários por meio do arquivo oficial
 flathub.flatpakrepo, instalado em
-/etc/flatpak/remotes.d/flathub.flatpakrepo. O Flatpak documenta esse diretório
-como mecanismo de pré-configuração estática de remotos system-wide.
+/usr/share/flatpak/remotes.d/flathub.flatpakrepo. O Flatpak documenta esse diretório
+como mecanismo de pré-configuração estática de remotos system-wide fornecidos
+pela distribuição. O diretório /etc/flatpak/remotes.d permanece livre para
+substituições administrativas locais.
 
 Durante a criação da ISO, o host do build baixa o descriptor oficial usando
 HTTPS com validação TLS normal. A transferência não é executada dentro do
