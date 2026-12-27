@@ -13,7 +13,7 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb openssl; do
+for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb; do
     command -v "$cmd" >/dev/null || {
         echo "Dependência ausente: $cmd" >&2
         exit 1
