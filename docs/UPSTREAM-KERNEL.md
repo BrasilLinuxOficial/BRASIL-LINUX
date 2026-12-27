@@ -82,7 +82,7 @@ sudo apt update
 sudo apt upgrade
 ```
 
-O workflow consulta diariamente `https://www.kernel.org/releases.json`, identifica a release 6.18 longterm ativa e compila/publica automaticamente quando a versão muda. O push da configuração à `main` também dispara a primeira publicação; não existe etapa recorrente de acionamento manual.
+O workflow consulta diariamente `https://www.kernel.org/releases.json`, identifica a release 6.18 longterm ativa e compila/publica automaticamente quando a versão muda. O workflow roda exclusivamente pelo agendamento diário na branch padrão `main`; não existe etapa de acionamento manual.
 
 ## Secure Boot e fallback
 
@@ -114,6 +114,6 @@ A assinatura upstream e a geração do pacote não certificam compatibilidade de
 
 ## Estado de implementação
 
-Esta implementação prepara o canal de pacotes e publicação APT numa branch/PR. O repositório GitHub Pages precisa ser habilitado uma única vez em **Settings → Pages → Build and deployment → Source → GitHub Actions**. Depois dessa ativação, o push para `main` dispara a primeira publicação e o workflow verifica diariamente novas revisões upstream, publicando-as automaticamente. Após a primeira publicação, o site público deve conter `dists/trixie/InRelease`, assinado, antes de configurar a fonte Deb822 no sistema.
+Esta implementação prepara o canal de pacotes e publicação APT numa branch/PR. O repositório GitHub Pages precisa ser habilitado uma única vez em **Settings → Pages → Build and deployment → Source → GitHub Actions**. Depois dessa ativação, a primeira publicação ocorrerá no próximo ciclo diário; o workflow verifica diariamente novas revisões upstream e as publica automaticamente. Após a primeira publicação, o site público deve conter `dists/trixie/InRelease`, assinado, antes de configurar a fonte Deb822 no sistema.
 
 A fonte APT e o pacote de kernel não são adicionados automaticamente à ISO nesta etapa. A integração à única ISO Calamares deve ocorrer depois que o canal, a assinatura, a instalação por APT e o boot físico forem validados.
