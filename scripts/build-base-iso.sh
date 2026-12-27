@@ -367,7 +367,7 @@ LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakre
 if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
     "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]]; then
     echo "ERRO: pacotes Flatpak/Discover ausentes no snapshot final." >&2
-    printf 'flatpak=%s\\nplasma-discover-backend-flatpak=%s\\n' "$LIVE_FLATPAK_STATUS" "$LIVE_DISCOVER_FLATPAK_STATUS" >&2
+    printf 'flatpak=%s\nplasma-discover-backend-flatpak=%s\n' "$LIVE_FLATPAK_STATUS" "$LIVE_DISCOVER_FLATPAK_STATUS" >&2
     chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W flatpak plasma-discover-backend-flatpak 2>&1 || true
     exit 1
 fi
