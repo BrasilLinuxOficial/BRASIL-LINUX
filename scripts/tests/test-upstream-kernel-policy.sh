@@ -67,6 +67,21 @@ if grep -Eq 'workflow_dispatch|FORCE_BUILD' "$WORKFLOW"; then
 fi
 
 ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
+KERNEL_APT_ORIGIN_HOOK="$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"
+[[ -s "$KERNEL_APT_ORIGIN_HOOK" ]] || {
+    echo "Hook de verificação da origem APT do kernel ausente." >&2
+    exit 1
+}
+grep -Fq 'apt-cache policy linux-brasil-6.18' "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
+grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
+grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
+if grep -Fq 'chroot "$BUILD_ROOT" /usr/bin/apt-cache policy linux-brasil-6.18' "$ISO_BUILDER"; then
+    echo "A origem APT não pode ser verificada depois da limpeza das fontes pelo live-build." >&2
+    exit 1
+fi
 ISO_WORKFLOW="$ROOT/.github/workflows/iso-base.yml"
 README="$ROOT/README.md"
 SECURITY_DOC="$ROOT/docs/SECURITY.md"

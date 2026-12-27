@@ -18,6 +18,7 @@ required = [
     "build/apt/brasil-linux-archive-keyring.gpg",
     "build/apt/brasil-linux-archive-keyring.fingerprint",
     "build/brasil-linux-archive-keyring/control",
+    "build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot",
     "build/brasil-wallpaper/control",
     "build/brasil-wallpaper/postinst",
     "build/brasil-wallpaper/postrm",
@@ -886,10 +887,27 @@ for kernel_apt_guard in (
     "BUILD_DEBIAN_KERNEL_META_STATUS=",
     "CALAMARES_PACKAGES_CONFIG=",
     "linux-brasil-6.18",
-    "apt-cache policy linux-brasil-6.18",
+    "BUILD_KERNEL_APT_POLICY=",
+    "9900-verify-brasil-kernel-apt-origin.hook.chroot",
+    "kernel-apt-policy.txt",
 ):
     if kernel_apt_guard not in iso_build_script:
         raise SystemExit(f"The live-build selected BRASIL 6.18 kernel integration is incomplete: {kernel_apt_guard}")
+kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
+for kernel_origin_guard in (
+    "apt-cache policy linux-brasil-6.18",
+    "https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/",
+    'POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"',
+):
+    if kernel_origin_guard not in kernel_apt_origin_hook:
+        raise SystemExit(f"Hook de origem APT do kernel incompleto: {kernel_origin_guard}")
+if "trusted=yes" in kernel_apt_origin_hook or "allow-insecure" in kernel_apt_origin_hook:
+    raise SystemExit("A verificação APT do kernel não pode ignorar assinaturas.")
+hook_copy_position = iso_build_script.find('install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"')
+first_live_chroot_position = iso_build_script.find("lb chroot")
+if hook_copy_position < 0 or first_live_chroot_position < 0 or hook_copy_position > first_live_chroot_position:
+    raise SystemExit("O hook de origem APT deve ser instalado antes da fase chroot do live-build.")
+
 if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_text():
     raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
 keyring_install_position = iso_build_script.find('install -D -m 0644 "$BRASIL_APT_KEYRING"')

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"
+mkdir -p "$(dirname "$POLICY_FILE")"
+
+echo "Verificando a origem APT do metapacote do kernel BRASIL antes da limpeza das fontes..."
+POLICY="$(apt-cache policy linux-brasil-6.18)"
+printf '%s\n' "$POLICY"
+if ! printf '%s\n' "$POLICY" | grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/'; then
+    echo "ERRO: linux-brasil-6.18 não aparece como candidato no repositório BRASIL assinado." >&2
+    exit 1
+fi
+printf '%s\n' "$POLICY" >"$POLICY_FILE"
+chmod 0644 "$POLICY_FILE"

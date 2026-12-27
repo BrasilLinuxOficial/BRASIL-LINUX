@@ -18,6 +18,7 @@ on:
       - "scripts/tests/test-build-apt-repository.sh"
       - "build/apt/**"
       - "build/brasil-linux-archive-keyring/**"
+      - "build/hooks/**"
       - "scripts/configure-brasil-live-os-release.sh"
       - "scripts/configure-qemu-diagnostic-readiness.sh"
       - "scripts/blackstar-test.sh"
