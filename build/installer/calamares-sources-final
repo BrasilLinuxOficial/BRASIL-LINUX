@@ -40,6 +40,7 @@ SOURCES_DIR="$CHROOT/etc/apt/sources.list.d"
 mkdir -p "$SOURCES_DIR"
 
 TMP_BRASIL_SOURCE="$(mktemp "$SOURCES_DIR/.brasil-linux.sources.XXXXXX")"
+TMP_DEBIAN_SOURCE=""
 trap 'rm -f "$TMP_BRASIL_SOURCE" "$TMP_DEBIAN_SOURCE"' EXIT
 trap 'exit 1' HUP INT TERM
 cat >"$TMP_BRASIL_SOURCE" <<'EOF'
