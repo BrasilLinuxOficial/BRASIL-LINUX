@@ -82,7 +82,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
     apt-get update
-    apt-get install --simulate --no-install-recommends "${required[@]}"
+    apt-get install --simulate "${required[@]}"
 elif [[ $# -gt 0 ]]; then
     echo "Usage: $0 [--apt-simulate]" >&2
     exit 2
