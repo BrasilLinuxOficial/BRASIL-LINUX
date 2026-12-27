@@ -760,12 +760,13 @@ if "pull_request:" in iso_workflow:
     raise SystemExit("Build privilegiado da ISO não pode executar em pull_request.")
 menu_detection = 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then'
 menu_detection_index = iso_workflow.find(menu_detection)
-menu_key_index = iso_workflow.find("send_menu_selection() {")
-menu_parser_index = iso_workflow.find("qemu_live_menu_entry.py")
+menu_parser_index = iso_workflow.find('target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")"')
+menu_key_index = iso_workflow.find("if ! send_menu_selection; then")
+menu_sender_index = iso_workflow.find("send_menu_selection() {")
 if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
     raise SystemExit("A entrada BRASIL 6.18 deve ser identificada por OCR antes de enviar as teclas ao menu Live.")
-menu_sender_end = iso_workflow.find("\n              }", menu_key_index)
-menu_sender = iso_workflow[menu_key_index:menu_sender_end]
+menu_sender_end = iso_workflow.find("\n              }", menu_sender_index)
+menu_sender = iso_workflow[menu_sender_index:menu_sender_end]
 if menu_sender.count("nc -U") != 1 or "sendkey home 250" not in menu_sender or "sendkey down 250" not in menu_sender or "sendkey ret 500" not in menu_sender:
     raise SystemExit("Home, Down e Enter devem ser enviados em uma única conexão persistente ao monitor QEMU.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY" not in iso_workflow:
