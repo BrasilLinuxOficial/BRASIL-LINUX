@@ -47,8 +47,15 @@ grep -Fq 'actions/deploy-pages@' "$WORKFLOW"
 grep -Fq 'pages: write' "$WORKFLOW"
 grep -Fq 'id-token: write' "$WORKFLOW"
 
-if grep -Eq '^  pull_request:|^  push:' "$WORKFLOW"; then
-    echo "A publicação assinada não deve executar em PR ou em branches não confiáveis." >&2
+if grep -Eq '^  pull_request:' "$WORKFLOW"; then
+    echo "A publicação assinada não deve executar em pull requests." >&2
+    exit 1
+fi
+grep -Fq '  push:' "$WORKFLOW"
+grep -Fq '    branches: [main]' "$WORKFLOW"
+grep -Fq '    - cron: "17 4 * * *"' "$WORKFLOW"
+if grep -Eq 'workflow_dispatch|FORCE_BUILD' "$WORKFLOW"; then
+    echo "A publicação deve ser automática, sem exigir acionamento manual." >&2
     exit 1
 fi
 
