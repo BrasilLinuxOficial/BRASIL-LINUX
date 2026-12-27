@@ -99,49 +99,29 @@ install -m 0755 "$ROOT/build/brasil-wallpaper/sync-wallpaper.py" "$WALLPAPER_ROO
 install -m 0644 "$ROOT/build/brasil-wallpaper/brasil-wallpaper-sync.desktop" "$WALLPAPER_ROOT/etc/xdg/autostart/brasil-wallpaper-sync.desktop"
 LIGHT_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper"
 DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"
+LIGHT_WALLPAPER_IMAGES="$LIGHT_WALLPAPER_DEST/contents/images"
+DARK_WALLPAPER_IMAGES="$DARK_WALLPAPER_DEST/contents/images"
 mkdir -p \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper" \
-    "$LIGHT_WALLPAPER_DEST/contents/images" \
-    "$DARK_WALLPAPER_DEST/contents/images"
+    "$LIGHT_WALLPAPER_IMAGES" \
+    "$DARK_WALLPAPER_IMAGES"
 install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
 install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
     "$LIGHT_WALLPAPER_DEST/metadata.json"
-wallpaper_count=0
-for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do
-    [[ -f "$wallpaper_svg" ]] || continue
-    install -m 0644 "$wallpaper_svg" \
-        "$LIGHT_WALLPAPER_DEST/contents/images/$(basename "$wallpaper_svg")"
-    wallpaper_count=$((wallpaper_count + 1))
-done
-[[ "$wallpaper_count" -eq 10 ]] || {
-    echo "ERRO: o tema claro deve conter exatamente dez resoluções SVG." >&2
-    exit 1
-}
-
-# Build a matching dark-theme wallpaper from the same reviewed vector artwork.
-python3 - "$LIGHT_WALLPAPER_DEST" "$DARK_WALLPAPER_DEST" <<'PY'
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
+    "$LIGHT_WALLPAPER_IMAGES/1920x1080.jpg"
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
+    "$DARK_WALLPAPER_IMAGES/1920x1080.jpg"
+# Debian's wallpaper package layout allows a single native-size image. The
+# default-wallpaper link also provides a stable default for desktop-base tools.
+ln -s 1920x1080.jpg "$LIGHT_WALLPAPER_IMAGES/default-wallpaper"
+DARK_METADATA="$WORK/brasil-wallpaper-dark-metadata.json"
+python3 - "$DARK_METADATA" <<'PY'
 import json
-import re
 import sys
 from pathlib import Path
 
-source = Path(sys.argv[1])
-destination = Path(sys.argv[2])
-images = destination / "contents" / "images"
-images.mkdir(parents=True, exist_ok=True)
-
-dark_gradients = {
-    "paper": """<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#071421"/><stop offset=".52" stop-color="#0b1b2c"/><stop offset="1" stop-color="#12263c"/>
-    </linearGradient>""",
-    "glow": """<radialGradient id="glow" cx="50%" cy="46%" r="60%">
-      <stop offset="0" stop-color="#1b4566" stop-opacity=".78"/><stop offset=".72" stop-color="#14334e" stop-opacity=".55"/><stop offset="1" stop-color="#142941" stop-opacity="0"/>
-    </radialGradient>""",
-    "sky": """<linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#46b9e9" stop-opacity=".22"/><stop offset="1" stop-color="#a8d8f0" stop-opacity=".05"/>
-    </linearGradient>""",
-}
 metadata = {
     "KPlugin": {
         "Name": "BRASIL Linux — Escuro",
@@ -150,33 +130,10 @@ metadata = {
         "Authors": [{"Name": "BRASIL Linux Project"}],
     }
 }
-(destination / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
-
-source_files = sorted((source / "contents" / "images").glob("*.svg"))
-if len(source_files) != 10:
-    raise SystemExit(f"Esperadas dez variantes claras, encontradas {len(source_files)}.")
-
-for svg_path in source_files:
-    text = svg_path.read_text()
-    for gradient_id, replacement in dark_gradients.items():
-        pattern = rf'<(?:linear|radial)Gradient id="{gradient_id}"[\s\S]*?</(?:linear|radial)Gradient>'
-        text, count = re.subn(pattern, replacement, text, count=1)
-        if count != 1:
-            raise SystemExit(f"Gradiente {gradient_id} ausente em {svg_path.name}.")
-    text = re.sub(r"<title>[\s\S]*?</title>", "<title>BRASIL Linux — tema escuro</title>", text, count=1)
-    text = re.sub(r"<desc>[\s\S]*?</desc>", "<desc>Versão para tema escuro com fundo azul-noite e detalhes verde e dourado.</desc>", text, count=1)
-    text = text.replace('fill="#98b8c9" opacity=".22"', 'fill="#24415b" opacity=".42"')
-    text = text.replace('fill="#09245f" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="164"',
-                        'fill="#e7f0fb" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="164"')
-    text = text.replace('fill="#111" font-family="DejaVu Sans, Noto Sans, sans-serif"',
-                        'fill="#e3edf8" font-family="DejaVu Sans, Noto Sans, sans-serif"')
-    text = text.replace('fill="#252525" font-family="DejaVu Sans, Noto Sans, sans-serif"',
-                        'fill="#b2c4d8" font-family="DejaVu Sans, Noto Sans, sans-serif"')
-    (images / svg_path.name).write_text(text)
-
-if len(list(images.glob("*.svg"))) != len(source_files):
-    raise SystemExit("A geração do tema escuro não preservou todas as resoluções.")
+Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n")
 PY
+install -m 0644 "$DARK_METADATA" "$DARK_WALLPAPER_DEST/metadata.json"
+ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
