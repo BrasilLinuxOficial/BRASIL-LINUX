@@ -867,19 +867,25 @@ for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prep
 if "linux-image-amd64" not in iso_build_script:
     raise SystemExit("The Debian kernel must remain installed as the live ISO kernel fallback.")
 for kernel_apt_guard in (
-    "BRASIL-LINUX/",
-    "brasil-linux-archive-keyring.gpg",
-    "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "--linux-packages linux-brasil",
+    "--linux-flavours 6.18",
+    "config/archives/brasil-linux.list.chroot",
+    "config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
     "linux-brasil-6.18",
-    "BUILD_KERNEL_META_STATUS=",
-    "BUILD_MOK_STATUS=",
+    "BUILD_BRASIL_KERNEL_META_STATUS=",
+    "BUILD_BRASIL_MOK_STATUS=",
+    "BUILD_DEBIAN_KERNEL_META_STATUS=",
+    "apt-cache policy linux-brasil-6.18",
 ):
     if kernel_apt_guard not in iso_build_script:
-        raise SystemExit(f"The signed BRASIL 6.18 kernel APT integration is incomplete: {kernel_apt_guard}")
-kernel_install_position = iso_build_script.find("linux-brasil-6.18")
-binary_chroot_position = iso_build_script.find("\nlb binary_chroot")
-if kernel_install_position < 0 or binary_chroot_position < 0 or kernel_install_position > binary_chroot_position:
-    raise SystemExit("The BRASIL 6.18 kernel must be installed before the live filesystem is assembled.")
+        raise SystemExit(f"The live-build selected BRASIL 6.18 kernel integration is incomplete: {kernel_apt_guard}")
+if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_text():
+    raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
+    raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6\\.18" not in iso_build_workflow:
+    raise SystemExit("The UEFI smoke test must reject a live boot that uses another kernel.")
 if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
     raise SystemExit("The live and installed systems must contain both signed APT sources.")
 for obsolete_zabbly_path in (
