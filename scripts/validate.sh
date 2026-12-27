@@ -507,18 +507,19 @@ for wallpaper_path in (
 ):
     if wallpaper_path not in package_builder:
         raise SystemExit(f"Arquivo do tema claro BRASIL não integrado ao pacote: {wallpaper_path}")
-if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in package_builder:
-    raise SystemExit("O construtor compartilhado deve instalar todas as variantes de proporção e resolução do wallpaper.")
-for dark_wallpaper_guard in (
-    'DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"',
-    'python3 - "$LIGHT_WALLPAPER_DEST" "$DARK_WALLPAPER_DEST"',
-    'Name": "BRASIL Linux — Escuro"',
-    'Id": "BrasilLinuxDark"',
+for photo_wallpaper_guard in (
+    '"$ROOT/wallpapers/brasil-wallpaper-claro.jpg"',
+    '"$ROOT/wallpapers/brasil-wallpaper-escuro.jpg"',
+    '"$LIGHT_WALLPAPER_IMAGES/1920x1080.jpg"',
+    '"$DARK_WALLPAPER_IMAGES/1920x1080.jpg"',
+    'ln -s 1920x1080.jpg "$LIGHT_WALLPAPER_IMAGES/default-wallpaper"',
+    'ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"',
 ):
-    if dark_wallpaper_guard not in package_builder:
-        raise SystemExit(f"Variante escura do wallpaper não está integrada: {dark_wallpaper_guard}")
-if "penguin-mascot" not in Path("build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg").read_text():
-    raise SystemExit("O mascote redesenhado não está no wallpaper vetorial principal.")
+    if photo_wallpaper_guard not in package_builder:
+        raise SystemExit(f"Wallpaper fotográfico não está integrado ao pacote: {photo_wallpaper_guard}")
+wallpaper_sync = Path("build/brasil-wallpaper/sync-wallpaper.py").read_text()
+if "LEGACY_WALLPAPER_STEMS" not in wallpaper_sync or 'target_dir / "1920x1080.jpg"' not in wallpaper_sync:
+    raise SystemExit("O sincronizador deve migrar os wallpapers vetoriais antigos para os JPEGs fotográficos.")
 if "BRASIL-Linux-Dark" not in wallpaper_test or "BrasilLinuxDark" not in wallpaper_test:
     raise SystemExit("A versão escura precisa ser validada pelo teste de pacote.");
 if "test-build-brasil-packages.sh" not in Path("scripts/validate.sh").read_text() or "--auto desktop-plasma5-wallpaper" not in wallpaper_test:
