@@ -625,9 +625,9 @@ test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 # immediately before the binary stage generates the bootloader configuration.
 echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
 lb config noauto --ignore-system-defaults --linux-flavours brasil
-if ! grep -Fqx 'LB_LINUX_FLAVOURS="brasil"' config/chroot; then
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="brasil"' config/chroot; then
     echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
-    grep -F 'LB_LINUX_FLAVOURS=' config/chroot >&2 || true
+    grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
     exit 1
 fi
 echo "O pacote linux-brasil-6.18 permanece instalado; somente a geração do menu usará o sufixo 'brasil'."
