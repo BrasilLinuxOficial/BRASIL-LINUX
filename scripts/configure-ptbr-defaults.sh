@@ -42,10 +42,6 @@ grep -Fq 'xkb_symbols "abnt2"' "$XKB_BR_SYMBOLS" || {
     echo "ERRO: a variante brasileira ABNT2 não está disponível no XKB." >&2
     exit 1
 }
-grep -Fq 'lv3:alt_switch' "$XKB_RULES" || {
-    echo "ERRO: a opção de terceiro nível lv3:alt_switch não está disponível no XKB." >&2
-    exit 1
-}
 grep -Fq 'xkb_symbols "thinkpad"' "$XKB_BR_SYMBOLS" || {
     echo "ERRO: a variante br(thinkpad) não está disponível no XKB." >&2
     exit 1
@@ -74,7 +70,7 @@ cat >"$ROOTFS/etc/default/keyboard" <<'EOF'
 XKBMODEL="pc105"
 XKBLAYOUT="br"
 XKBVARIANT="abnt2"
-XKBOPTIONS="lv3:alt_switch"
+XKBOPTIONS=""
 BACKSPACE="guess"
 EOF
 chmod 0644 "$ROOTFS/etc/default/keyboard"
@@ -98,9 +94,9 @@ if [[ "$LANG_VALUE" != "pt_BR.UTF-8" ||
     "$MODEL_VALUE" != "pc105" ||
     "$LAYOUT_VALUE" != "br" ||
     "$VARIANT_VALUE" != "abnt2" ||
-    "$OPTIONS_VALUE" != "lv3:alt_switch" ]]; then
+    -n "$OPTIONS_VALUE" ]]; then
     echo "ERRO: locale/teclado PT-BR foi gravado com valores inesperados." >&2
     exit 1
 fi
 
-echo "Padrões PT-BR configurados: LANG=pt_BR.UTF-8, XKB pc105/br(abnt2), lv3:alt_switch."
+echo "Padrões PT-BR configurados: LANG=pt_BR.UTF-8, XKB pc105/br(abnt2)."
