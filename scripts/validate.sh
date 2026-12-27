@@ -7,7 +7,7 @@ cd "$ROOT"
 for script in scripts/*.sh scripts/tests/*.sh; do
     bash -n "$script"
 done
-python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py build/brasil-wallpaper/sync-wallpaper.py
+python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py scripts/qemu_live_menu_entry.py build/brasil-wallpaper/sync-wallpaper.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -106,6 +106,8 @@ required = [
     "scripts/tests/test-system-defaults.sh",
     "scripts/configure-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
+    "scripts/qemu_live_menu_entry.py",
+    "scripts/tests/test-qemu-live-menu-entry.py",
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
@@ -758,9 +760,10 @@ if "pull_request:" in iso_workflow:
     raise SystemExit("Build privilegiado da ISO não pode executar em pull_request.")
 menu_detection = 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then'
 menu_detection_index = iso_workflow.find(menu_detection)
-menu_key_index = iso_workflow.find("sendkey ret")
-if menu_detection_index < 0 or menu_key_index < menu_detection_index:
-    raise SystemExit("Enter só pode ser enviado após confirmação OCR da entrada Live.")
+menu_key_index = iso_workflow.find("send_menu_key ret")
+menu_parser_index = iso_workflow.find("qemu_live_menu_entry.py")
+if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
+    raise SystemExit("A entrada BRASIL 6.18 deve ser identificada por OCR antes de enviar as teclas ao menu Live.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY" not in iso_workflow:
     raise SystemExit("Readiness QEMU diagnóstico precisa do marcador de sessão Plasma via serial.")
 if "visible" not in iso_workflow or "--minimum-visible-ratio 0.01" not in iso_workflow:
@@ -852,8 +855,14 @@ for qemu_screen_guard in (
 for boot_guard in (
     "boot_test uefi ",
     "-machine accel=tcg",
-    "select_default_live_menu",
+    "select_brasil_live_menu_entry",
     "l?ive system",
+    "qemu_live_menu_entry.py",
+    "send_menu_key home",
+    "send_menu_key down",
+    "send_menu_key ret",
+    "LIVE_MENU_SELECTION_FAILED",
+    "enter: boot|cmd-line",
     "PLASMA_SESSION_REACHED_SERIAL",
     "no Enter was sent",
 ):
@@ -977,5 +986,6 @@ python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
 bash scripts/tests/test-upstream-kernel-policy.sh
 python3 scripts/tests/test-qemu-screen-check.py
+python3 scripts/tests/test-qemu-live-menu-entry.py
 bash scripts/blackstar-apply-profile.sh universal
 bash scripts/blackstar-apply-profile.sh performance
