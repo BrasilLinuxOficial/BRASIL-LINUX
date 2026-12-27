@@ -9,12 +9,13 @@ O manifesto inclui os pacotes Debian `locales`, `console-setup` e
 `task-brazilian-portuguese-kde-desktop`. O workflow de validação simula a
 resolução APT desse conjunto no Debian Trixie.
 
-O live-build passa `locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2`
+O live-build passa `locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2`
 em `--bootappend-live`, conforme o manual do Debian Live. Antes do snapshot
 que o Calamares instala, `scripts/configure-ptbr-defaults.sh` gera
 `pt_BR.UTF-8` e `en_US.UTF-8` com `locale-gen`, grava
 `LANG=pt_BR.UTF-8` em `/etc/default/locale` e define em
-`/etc/default/keyboard` o modelo `abnt2` e o layout `br`. O build verifica
+`/etc/default/keyboard` o modelo `pc105`, o layout `br`, a variante
+`abnt2` e deixa as opções adicionais vazias. O build verifica
 a disponibilidade das definições XKB e do locale compilado.
 
 ## ThinkPad T495 e outros ThinkPads
@@ -27,7 +28,7 @@ onde ficam as funções barra, interrogação e grau em teclados ThinkPad ABNT2.
 Para configurar manualmente um ThinkPad com teclado brasileiro ABNT2:
 
 ```ini
-XKBMODEL="abnt2"
+XKBMODEL="pc105"
 XKBLAYOUT="br"
 XKBVARIANT="thinkpad"
 XKBOPTIONS=""
@@ -60,3 +61,5 @@ podem continuar aparecendo em outro idioma.
   https://manpages.debian.org/trixie/xkb-data/xkeyboard-config.7.en.html
 - Debian Trixie — /etc/default/keyboard:
   https://manpages.debian.org/trixie/keyboard-configuration/keyboard.5.en.html
+
+A configuração genérica segue o formato documentado pelo Debian Wiki para ABNT2: modelo `pc105`, layout `br` e variante `abnt2`. As opções globais permanecem vazias para não remapear a tecla Alt esquerda e interferir em atalhos comuns; o layout brasileiro mantém seu comportamento normal de terceiro nível.
