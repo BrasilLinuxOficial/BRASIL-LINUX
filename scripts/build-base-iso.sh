@@ -202,10 +202,12 @@ BUILD_PLASMA_WELCOME_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='$
 BUILD_PLASMA_WELCOME_BIN="$BUILD_ROOT/usr/bin/plasma-welcome"
 BUILD_PLASMA_WELCOME_PLUGIN="$(find "$BUILD_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
 BUILD_PLASMA_WELCOME_INTRO="$BUILD_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+BUILD_PLASMA_WELCOME_TRANSLATION="$BUILD_ROOT/usr/share/locale/pt_BR/LC_MESSAGES/plasma-welcome.mo"
 if [[ "$BUILD_PLASMA_WELCOME_STATUS" != "install ok installed" ||
     ! -x "$BUILD_PLASMA_WELCOME_BIN" ||
     -z "$BUILD_PLASMA_WELCOME_PLUGIN" || ! -s "$BUILD_PLASMA_WELCOME_PLUGIN" ||
-    ! -s "$BUILD_PLASMA_WELCOME_INTRO" || -L "$BUILD_PLASMA_WELCOME_INTRO" ]]; then
+    ! -s "$BUILD_PLASMA_WELCOME_INTRO" || -L "$BUILD_PLASMA_WELCOME_INTRO" ||
+    ! -s "$BUILD_PLASMA_WELCOME_TRANSLATION" ]]; then
     echo "ERRO: o KDE Welcome Center, seu módulo de primeiro login ou a apresentação BRASIL não foi instalado." >&2
     printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$BUILD_PLASMA_WELCOME_STATUS" "$BUILD_PLASMA_WELCOME_BIN" "$BUILD_PLASMA_WELCOME_PLUGIN" "$BUILD_PLASMA_WELCOME_INTRO" >&2
     exit 1
@@ -373,10 +375,12 @@ LIVE_PLASMA_WELCOME_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${S
 LIVE_PLASMA_WELCOME_BIN="$LIVE_ROOT/usr/bin/plasma-welcome"
 LIVE_PLASMA_WELCOME_PLUGIN="$(find "$LIVE_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
 LIVE_PLASMA_WELCOME_INTRO="$LIVE_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+LIVE_PLASMA_WELCOME_TRANSLATION="$LIVE_ROOT/usr/share/locale/pt_BR/LC_MESSAGES/plasma-welcome.mo"
 if [[ "$LIVE_PLASMA_WELCOME_STATUS" != "install ok installed" ||
     ! -x "$LIVE_PLASMA_WELCOME_BIN" ||
     -z "$LIVE_PLASMA_WELCOME_PLUGIN" || ! -s "$LIVE_PLASMA_WELCOME_PLUGIN" ||
-    ! -s "$LIVE_PLASMA_WELCOME_INTRO" || -L "$LIVE_PLASMA_WELCOME_INTRO" ]]; then
+    ! -s "$LIVE_PLASMA_WELCOME_INTRO" || -L "$LIVE_PLASMA_WELCOME_INTRO" ||
+    ! -s "$LIVE_PLASMA_WELCOME_TRANSLATION" ]]; then
     echo "ERRO: o Welcome Center, o módulo KDED ou a apresentação BRASIL não foi preservado no snapshot final." >&2
     printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$LIVE_PLASMA_WELCOME_STATUS" "$LIVE_PLASMA_WELCOME_BIN" "$LIVE_PLASMA_WELCOME_PLUGIN" "$LIVE_PLASMA_WELCOME_INTRO" >&2
     exit 1
@@ -387,7 +391,7 @@ if [[ "$LIVE_PLASMA_WELCOME_INTRO_SHA256" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256
     printf 'build=%s\\nsnapshot=%s\\n' "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" "$LIVE_PLASMA_WELCOME_INTRO_SHA256" >&2
     exit 1
 fi
-echo "Welcome Center, módulo de primeiro login e apresentação BRASIL preservados no snapshot final."
+echo "Welcome Center, módulo KDED, tradução pt_BR e apresentação BRASIL preservados no snapshot final."
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
 LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/locale.conf" 2>/dev/null | tail -n 1)"
