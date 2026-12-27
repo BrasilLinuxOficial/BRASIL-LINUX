@@ -21,7 +21,7 @@ O teste funcional automatizado executa BIOS, UEFI e UEFI Secure Boot no QEMU. Po
 
 ## Build manual
 
-Em ambiente Debian compatível, instale as ferramentas necessárias (`live-build`, `debootstrap`, `xorriso` e `squashfs-tools`) e execute:
+Em ambiente Debian compatível, instale as ferramentas necessárias (`live-build`, `debootstrap`, `xorriso`, `squashfs-tools` e `python3`) e execute:
 
 ```bash
 sudo bash scripts/build-base-iso.sh
@@ -31,7 +31,7 @@ O script cria `build-output/` no repositório para a imagem normal. As variantes
 
 ## Pacotes Debian próprios
 
-A ISO e o futuro repositório APT devem consumir os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os três pacotes próprios e gera `SHA256SUMS` para conferir os artefatos.
+A ISO e o futuro repositório APT devem consumir os mesmos arquivos `.deb`, gerados pela receita única `scripts/build-brasil-packages.sh`. O script lê os metadados de versão e arquitetura diretamente dos arquivos `build/brasil-*/control`, monta os quatro pacotes próprios — identidade, wallpaper, energia T495 e chaveiro APT — e gera `SHA256SUMS` para conferir os artefatos.
 
 Para gerar os pacotes fora da construção da ISO:
 
@@ -40,13 +40,13 @@ bash scripts/build-brasil-packages.sh build-output-packages
 (cd build-output-packages && sha256sum --check SHA256SUMS)
 ```
 
-A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO chama esse mesmo script e copia somente os três arquivos `.deb` para `config/packages.chroot`; os testes de instalação e remoção também usam os pacotes produzidos por essa receita. Não mantenha um segundo empacotador para publicação APT.
+A pasta de saída deve ser dedicada aos pacotes BRASIL. A build principal da ISO chama esse mesmo script e copia os quatro arquivos `.deb` para `config/packages.chroot`; os testes de instalação e remoção também usam os pacotes produzidos por essa receita. Não mantenha um segundo empacotador para publicação APT.
 
 A geração dos `.deb` não os publica nem assina o repositório APT. A publicação será uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
 
 ## Repositório APT
 
-A construção e as verificações do repositório APT são descritas em [APT-REPOSITORY.md](APT-REPOSITORY.md). A geração local dos índices e assinaturas já possui teste integrado em Debian Trixie, mas a publicação pública permanece desativada até que a chave GPG oficial e o chaveiro público sejam provisionados e o GitHub Pages seja habilitado.
+A construção e as verificações do repositório APT são descritas em [APT-REPOSITORY.md](APT-REPOSITORY.md). A geração local dos índices e assinaturas já possui teste integrado em Debian Trixie, e o repositório público está ativo no GitHub Pages com os índices assinados. Alterações nos pacotes BRASIL também acionam republicação automática.
 
 ## Reprodutibilidade
 
