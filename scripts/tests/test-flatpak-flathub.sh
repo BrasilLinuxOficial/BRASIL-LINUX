@@ -66,9 +66,9 @@ grep -Fq 'BUILD_FLATHUB_REPO_FILE="$BUILD_ROOT/usr/share/flatpak/remotes.d/flath
     fail "O arquivo oficial do Flathub não é validado na raiz do build."
 grep -Fq 'LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' "$BUILD_SCRIPT" ||
     fail "O snapshot final da ISO não confere o arquivo Flathub."
-grep -Fq 'BUILD_FLATHUB_REPO_SHA256="$(sha256sum "$BUILD_FLATHUB_REPO_FILE" | awk '{print $1}')"' "$BUILD_SCRIPT" ||
+grep -Fq 'BUILD_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" ||
     fail "O SHA-256 do descriptor Flathub não é calculado antes do snapshot."
-grep -Fq 'LIVE_FLATHUB_REPO_SHA256="$(sha256sum "$LIVE_FLATHUB_REPO_FILE" | awk '{print $1}')"' "$BUILD_SCRIPT" ||
+grep -Fq 'LIVE_FLATHUB_REPO_SHA256="$(sha256sum' "$BUILD_SCRIPT" ||
     fail "O SHA-256 do descriptor Flathub não é calculado no snapshot final."
 grep -Fq '"$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256"' "$BUILD_SCRIPT" ||
     fail "O snapshot final não compara o descriptor com o SHA-256 previamente validado."
