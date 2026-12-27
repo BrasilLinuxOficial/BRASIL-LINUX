@@ -130,7 +130,7 @@ metadata = {
         "Authors": [{"Name": "BRASIL Linux Project"}],
     }
 }
-Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n")
+Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
 PY
 install -m 0644 "$DARK_METADATA" "$DARK_WALLPAPER_DEST/metadata.json"
 ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"
