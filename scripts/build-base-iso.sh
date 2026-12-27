@@ -206,6 +206,44 @@ if [[ "$BUILD_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
     chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-*' 'brasil-linux-kernel-mok' 2>/dev/null || true
     exit 1
 fi
+
+# live-build re-adds config/packages.chroot as a temporary file:/packages
+# repository every time it enters chroot_archives install. Its pin priority
+# (1001) makes the later binary phase attempt to reinstall the same packages
+# from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
+# The four packages have already been installed into the live root above, so
+# remove only their local .deb inputs before installer/binary phases.
+echo "Verificando os quatro pacotes BRASIL instalados antes de remover os arquivos temporários..."
+for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+    package_name="$(dpkg-deb -f "$package_file" Package)"
+    package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
+    if [[ "$package_status" != "install ok installed" ]]; then
+        echo "ERRO: o pacote BRASIL $package_name não foi instalado antes da limpeza do repositório local." >&2
+        exit 1
+    fi
+done
+
+echo "Removendo os arquivos .deb temporários para impedir que o live-build recrie file:/packages..."
+for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+    target_package="config/packages.chroot/$(basename "$package_file")"
+    [[ -s "$target_package" ]] || {
+        echo "ERRO: pacote local esperado ausente antes da limpeza: $target_package." >&2
+        exit 1
+    }
+    rm -f "$target_package"
+done
+if find config/packages.chroot -maxdepth 1 -type f -name '*.deb' -print -quit | grep -q .; then
+    echo "ERRO: ainda existem pacotes .deb locais que podem recriar o repositório file:/packages." >&2
+    find config/packages.chroot -maxdepth 1 -type f -name '*.deb' -print >&2
+    exit 1
+fi
+rmdir config/packages.chroot
+[[ ! -e config/packages.chroot ]] || {
+    echo "ERRO: diretório temporário config/packages.chroot não foi removido." >&2
+    exit 1
+}
+echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será recriado nas fases binary."
+
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 
 # live-build can configure the upstream image before initramfs-tools has
