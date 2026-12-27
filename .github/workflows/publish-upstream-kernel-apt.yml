@@ -52,7 +52,7 @@ jobs:
 
           PUBLISHED_PACKAGES="$RUNNER_TEMP/current-Packages.gz"
           CURRENT_VERSION=""
-          REPOSITORY_PACKAGES_URL="https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/dists/trixie/main/binary-amd64/Packages.gz"
+          REPOSITORY_PACKAGES_URL="https://brasillinuxoficial.github.io/BRASIL-LINUX/dists/trixie/main/binary-amd64/Packages.gz"
           if curl --fail --location --silent --show-error "$REPOSITORY_PACKAGES_URL" -o "$PUBLISHED_PACKAGES"; then
             CURRENT_VERSION="$(gzip -dc "$PUBLISHED_PACKAGES" | awk '
               $0 == "Package: linux-brasil-6.18" { found=1; next }

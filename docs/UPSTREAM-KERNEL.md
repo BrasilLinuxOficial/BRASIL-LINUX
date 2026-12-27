@@ -121,7 +121,7 @@ ThinkPad T495:
 
 ## Estado de implementação
 
-O GitHub Pages já está habilitado com a origem **GitHub Actions**, e o repositório assinado está publicado em `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow verifica diariamente novas revisões 6.18.y e também republica o conjunto de pacotes BRASIL quando um push altera seus arquivos de origem.
+O GitHub Pages já está habilitado com a origem **GitHub Actions**, e o repositório assinado está publicado em `https://brasillinuxoficial.github.io/BRASIL-LINUX/`. O workflow verifica diariamente novas revisões 6.18.y e também republica o conjunto de pacotes BRASIL quando um push altera seus arquivos de origem.
 
 A ISO principal ativa a fonte APT do BRASIL Linux com `Signed-By`, consulta
 o repositório usando a verificação nativa do APT e instala

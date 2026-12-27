@@ -7,7 +7,7 @@ mkdir -p "$(dirname "$POLICY_FILE")"
 echo "Verificando a origem APT do metapacote do kernel BRASIL antes da limpeza das fontes..."
 POLICY="$(apt-cache policy linux-brasil-6.18)"
 printf '%s\n' "$POLICY"
-if ! printf '%s\n' "$POLICY" | grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX'; then
+if ! printf '%s\n' "$POLICY" | grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX'; then
     echo "ERRO: linux-brasil-6.18 não aparece como candidato no repositório BRASIL assinado." >&2
     exit 1
 fi
