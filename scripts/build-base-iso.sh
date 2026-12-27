@@ -316,6 +316,20 @@ echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_I
 
 lb installer
 
+# The chroot stage used the package flavour "6.18" to install
+# linux-brasil-6.18. GRUB's default-kernel lookup matches the flavour against
+# the filename suffix, while our upstream image is named *-brasil. From here
+# on, package installation is complete; set the binary-stage lookup flavour
+# to the real kernel filename suffix without changing the installed package.
+echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
+lb config noauto --ignore-system-defaults --linux-flavours brasil
+if ! grep -Fqx 'LB_LINUX_FLAVOURS="brasil"' config/chroot; then
+    echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
+    grep -F 'LB_LINUX_FLAVOURS=' config/chroot >&2 || true
+    exit 1
+fi
+echo "O kernel linux-brasil-6.18 permanece instalado; o live-build usará o sufixo 'brasil' para gerar a entrada GRUB padrão."
+
 # binary_chroot moves the original build root to chroot/chroot. Save the
 # validated vendor descriptor digest before that move so the final snapshot
 # can be checked without depending on the old path still existing.
@@ -620,6 +634,34 @@ test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
+
+echo "Conferindo a entrada GRUB padrão para o kernel BRASIL 6.18..."
+GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
+GRUB_DEFAULT_ENTRY_FILE=""
+if [[ -d "$GRUB_CONFIG_DIR" ]]; then
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (brasil)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+fi
+if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel/initramfs BRASIL ou a entrada GRUB padrão esperada." >&2
+    find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
+    exit 1
+fi
+GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (brasil)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
+    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
+    echo "ERRO: a entrada GRUB padrão não aponta para a imagem e o initramfs exatos do kernel BRASIL $BUILD_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+if grep -R -Fq 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR"; then
+    echo "ERRO: configuração GRUB contém um caminho curinga inválido para o flavor 6.18." >&2
+    grep -R -n -F 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR" >&2 || true
+    exit 1
+fi
+echo "Entrada GRUB padrão confirmada: /live/vmlinuz-$BUILD_KERNEL_RELEASE e /live/initrd.img-$BUILD_KERNEL_RELEASE."
+
 lb source
 
 iso="$(find "$WORK" -maxdepth 1 -type f -name '*.iso' -print -quit)"
