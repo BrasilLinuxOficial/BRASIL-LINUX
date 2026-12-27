@@ -486,6 +486,7 @@ if not (
 ):
     raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; o flavor 'brasil' deve ser aplicado somente depois do snapshot e antes do GRUB binário.")
 for grub_guard in (
+    'LB_LINUX_FLAVOURS_WITH_ARCH="brasil"',
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
     'menuentry "Live system (brasil)"',
     'GRUB_DEFAULT_ENTRY="$(sed -n',
