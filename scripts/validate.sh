@@ -489,11 +489,12 @@ if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-bas
 if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
-    "usr/share/desktop-base/brasil-theme/wallpaper/metadata.json",
-    "usr/share/desktop-base/brasil-theme/wallpaper/contents/images",
+    'LIGHT_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper"',
+    '"$LIGHT_WALLPAPER_DEST/metadata.json"',
+    '"$LIGHT_WALLPAPER_DEST/contents/images"',
 ):
     if wallpaper_path not in package_builder:
-        raise SystemExit(f"Arquivo do tema BRASIL não integrado ao pacote: {wallpaper_path}")
+        raise SystemExit(f"Arquivo do tema claro BRASIL não integrado ao pacote: {wallpaper_path}")
 if 'for wallpaper_svg in "$ROOT"/build/brasil-wallpaper/wallpaper/contents/images/*.svg; do' not in package_builder:
     raise SystemExit("O construtor compartilhado deve instalar todas as variantes de proporção e resolução do wallpaper.")
 for dark_wallpaper_guard in (
