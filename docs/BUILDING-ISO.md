@@ -10,15 +10,15 @@ O projeto acompanha a série Debian Stable Trixie, sem fixar uma atualização p
 
 ## Parâmetros padrão de inicialização Live
 
-A linha de kernel padrão é intencionalmente mínima:
+A linha de kernel padrão mantém o boot simples e define também o idioma e o teclado brasileiros:
 
 ```text
-boot=live components
+boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2
 ```
 
-`boot=live` ativa o `live-boot`; `components` solicita os componentes normais do `live-config`. Não fixamos console serial, endereço UART, console de depuração antecipada ou nível de log no boot de todos os computadores. Essas opções são específicas para diagnóstico e não fazem parte do perfil desktop padrão. Sem `quiet`, as mensagens de inicialização permanecem disponíveis conforme os padrões do kernel e do systemd.
+`boot=live` ativa o `live-boot`; `components` solicita os componentes normais do `live-config`. `locales=pt_BR.UTF-8` define o locale da sessão Live, enquanto `keyboard-layouts=br` e `keyboard-model=abnt2` configuram o layout brasileiro padrão. Não fixamos console serial, endereço UART, console de depuração antecipada ou nível de log no boot de todos os computadores. Essas opções são específicas para diagnóstico e não fazem parte do perfil desktop padrão.
 
-A linha é definida por `--bootappend-live` do live-build, que propaga os parâmetros às entradas de boot geradas para a mídia. A configuração padrão de GRUB/UEFI não é editada manualmente e os parâmetros do kernel instalado não são alterados por essa opção.
+A linha é definida por `--bootappend-live` do live-build, que propaga os parâmetros às entradas de boot geradas para a mídia. O build também gera o locale e grava `/etc/default/locale` e `/etc/default/keyboard` antes de criar o snapshot que o Calamares instala; assim, o padrão permanece no sistema instalado. A configuração padrão de GRUB/UEFI não é editada manualmente e os parâmetros do kernel instalado não são alterados por essa opção.
 
 ## Build pelo GitHub Actions
 
@@ -99,6 +99,23 @@ Referências oficiais:
 - [Debian Trixie — pacote `systemd-timesyncd`](https://packages.debian.org/trixie/amd64/systemd-timesyncd).
 - [Debian — opções oficiais do lb config no Trixie](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
 - [Debian CloudFront — espelho HTTPS do arquivo principal e de segurança](https://cloudfront.debian.net/).
+
+## Idioma e teclado padrão — português do Brasil
+
+A única ISO principal usa `pt_BR.UTF-8` como idioma padrão e ABNT2 brasileiro como layout de teclado genérico. Os manifestos incluem os pacotes Debian `locales`, `console-setup` e `keyboard-configuration), bem como as tarefas oficiais `task-brazilian-portuguese`, `task-brazilian-portuguese-desktop` e `task-brazilian-portuguese-kde-desktop`. O CI simula a resolução dessas tarefas em Debian Trixie.
+
+Antes da instalação, `scripts/configure-ptbr-defaults.sh` gera `pt_BR.UTF-8` e `en_US.UTF-8`, grava `LANG=pt_BR.UTF-8` em `/etc/default/locale` e define `XKBMODEL=abnt2`, `XKBLAYOUT=br` em `/etc/default/keyboard`. O build verifica o locale gerado e o arquivo de teclado no snapshot final.
+
+**ThinkPad T495 e outros ThinkPads com teclado físico ABNT2:** o XKB do Debian oferece a variante específica `br(thinkpad)`, identificada como “Português (Brasil, IBM/Lenovo ThinkPad)”. Ela herda o ABNT2 e adapta o mapeamento de `/`, `?` e `°` para a tecla Ctrl direita. O padrão genérico da ISO não força essa variante em todos os computadores. Em um ThinkPad brasileiro, selecione a variante **Português (Brasil, IBM/Lenovo ThinkPad)** no seletor de teclado do Calamares ou em Configurações do Sistema → Teclado → Layouts. Para teclados ABNT2 comuns, mantenha a variante padrão **Português (Brasil)**. Não selecione a variante ThinkPad em um teclado externo ABNT2 comum ou em um teclado ANSI/US.
+
+A configuração de idioma alcança os componentes Debian/KDE que fornecem traduções pt_BR. Aplicativos de terceiros, páginas web e conteúdos sem tradução publicada podem continuar em outro idioma.
+
+Referências oficiais:
+- [Debian Live Manual — parâmetros `locales` e `keyboard-*`](https://live-team.pages.debian.net/live-manual/html/live-manual.en.html).
+- [Debian Trixie — tarefa de localização do KDE em português brasileiro](https://packages.debian.org/trixie/task-brazilian-portuguese-kde-desktop).
+- [Debian Trixie — tarefa de localização do desktop em português brasileiro](https://packages.debian.org/trixie/task-brazilian-portuguese-desktop).
+- [Debian Trixie — documentação XKB, variante `br(thinkpad)`](https://manpages.debian.org/trixie/xkb-data/xkeyboard-config.7.en.html).
+- [Debian Trixie — configuração do teclado em `/etc/default/keyboard`](https://manpages.debian.org/trixie/keyboard-configuration/keyboard.5.en.html).
 
 ## Conteúdo e ferramentas da sessão live
 
