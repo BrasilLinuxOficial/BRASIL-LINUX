@@ -884,7 +884,7 @@ if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_
     raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
     raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
-if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6\\.18" not in iso_build_workflow:
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
     raise SystemExit("The UEFI smoke test must reject a live boot that uses another kernel.")
 if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
     raise SystemExit("The live and installed systems must contain both signed APT sources.")
