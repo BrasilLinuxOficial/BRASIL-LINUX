@@ -18,7 +18,7 @@ A URL pública é:
 https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
 ~~~
 
-Não configure essa URL nos computadores antes da publicação e da distribuição do chaveiro público oficial.
+A URL pública é configurada automaticamente na ISO principal e no sistema instalado pelo helper final do Calamares. Em instalações Debian manuais, use somente depois de instalar e conferir o chaveiro público oficial.
 
 ## Formato do repositório
 
@@ -108,7 +108,7 @@ No GitHub, em Settings → Secrets and variables → Actions, cadastre:
 - Secret **APT_REPO_SIGNING_PASSPHRASE**: senha escolhida no GnuPG.
 - Variable **APT_REPO_SIGNING_FINGERPRINT**: fingerprint pública exibida pelo script.
 
-Somente **build/apt/brasil-linux-archive-keyring.gpg** e **build/apt/brasil-linux-archive-keyring.fingerprint** são versionados; a exportação privada, a senha e o GNUPGHOME continuam fora do Git. Não envie o arquivo privado nem a senha por chat, issue, PR ou commit. O pacote **brasil-linux-archive-keyring** instala a chave na ISO e no repositório, mas não habilita a fonte. A fonte Deb822 será distribuída separadamente, somente depois que o site do repositório estiver publicado e validado.
+Somente **build/apt/brasil-linux-archive-keyring.gpg** e **build/apt/brasil-linux-archive-keyring.fingerprint** são versionados; a exportação privada, a senha e o GNUPGHOME continuam fora do Git. Não envie o arquivo privado nem a senha por chat, issue, PR ou commit. O pacote **brasil-linux-archive-keyring** instala a chave pública. A ISO configura a fonte Deb822 com `Signed-By`, e o helper final do Calamares cria ou preserva a mesma fonte no sistema instalado.
 
 ## Proteção das chaves
 
@@ -157,20 +157,22 @@ Cada revisão de kernel gera quatro pacotes:
 
 O metapacote fixa as versões exatas da imagem e dos headers daquela publicação. Ao sair uma revisão upstream mais nova, o workflow publica um novo metapacote com versão Debian superior. O APT passa a oferecer essa atualização normalmente. A chave de assinatura dos metadados APT é a chave GPG oficial do repositório BRASIL; a chave MOK é uma cadeia de confiança separada usada pelo Secure Boot.
 
-### Ativação do GitHub Pages
+### Publicação no GitHub Pages
 
-Depois que esta proposta for integrada, habilite uma única vez no repositório:
+O GitHub Pages já está habilitado com **GitHub Actions** como origem. O
+workflow publica o repositório somente na branch `main), depois de validar
+os pacotes, as assinaturas GPG e os índices APT. Não há publicação a partir
+de pull requests.
 
-1. Abra **Settings → Pages**.
-2. Em **Build and deployment**, escolha **GitHub Actions** como Source.
-
-Depois dessa ativação inicial, o workflow fará a primeira publicação no próximo ciclo diário. As publicações seguintes ocorrerão automaticamente quando uma nova revisão 6.18.x for detectada. Não será necessário abrir Actions nem clicar em **Run workflow**.
-
-O site planejado é `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow não publica em execuções de pull request. A publicação exige assinatura GPG válida dos índices APT e validação dos pacotes antes do deploy.
+O canal verifica diariamente a versão longterm 6.18.x no kernel.org e
+publica uma revisão nova quando ela aparece. Alterações nos pacotes BRASIL
+também acionam republicação automática, mesmo quando a versão do kernel
+não mudou. Não é necessário executar o workflow manualmente.
 
 ### Fonte Deb822 instalada pela ISO principal
 
-A fonte criada pela ISO e preservada pelo Calamares usa este conteúdo:
+A fonte é instalada no sistema live com este conteúdo e é recriada ou
+preservada pelo helper final do Calamares no sistema de destino:
 
 ```text
 Types: deb
