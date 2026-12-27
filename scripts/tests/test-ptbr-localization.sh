@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 BASE_MANIFEST="$ROOT/build/packages/base-live.list.chroot"
 DESKTOP_MANIFEST="$ROOT/build/packages/desktop.list.chroot"
 BUILD_SCRIPT="$ROOT/scripts/build-base-iso.sh"
@@ -39,7 +39,8 @@ for guard in \
     'XKBMODEL="abnt2"' \
     'XKBLAYOUT="br"' \
     '/usr/sbin/locale-gen' \
-    '/usr/bin/locale -a'; do
+    '/usr/bin/locale -a' \
+    'xkb_symbols "thinkpad"'; do
     grep -Fq -- "$guard" "$CONFIGURE" || fail "Configuração PT-BR incompleta: $guard"
 done
 
@@ -61,4 +62,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "Pacotes, tasks Debian e padrões de idioma/teclado PT-BR aprovados."
+echo "Pacotes, tasks Debian, ABNT2 genérico e variante XKB ThinkPad aprovados."
