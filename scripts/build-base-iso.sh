@@ -334,10 +334,12 @@ echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
 LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/default/locale" 2>/dev/null | tail -n 1)"
 LIVE_KEYBOARD_MODEL="$(sed -n 's/^XKBMODEL=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_LAYOUT="$(sed -n 's/^XKBLAYOUT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
+LIVE_KEYBOARD_VARIANT="$(sed -n 's/^XKBVARIANT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_GENERATED_LOCALES="$(chroot "$LIVE_ROOT" /usr/bin/locale -a)"
 if [[ "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
     "$LIVE_KEYBOARD_MODEL" != "abnt2" ||
-    "$LIVE_KEYBOARD_LAYOUT" != "br" ]] ||
+    "$LIVE_KEYBOARD_LAYOUT" != "br" ||
+    -n "$LIVE_KEYBOARD_VARIANT" ]] ||
     ! grep -Eiq '^pt_BR\.utf8LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
 LIVE_DISCOVER_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
 LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/etc/flatpak/remotes.d/flathub.flatpakrepo"
@@ -590,7 +592,7 @@ ls -lh "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
 cat "$OUT/SHA256SUMS"
  <<<"$LIVE_GENERATED_LOCALES"; then
     echo "ERRO: locale PT-BR ou teclado ABNT2 não foi preservado no snapshot final." >&2
-    printf 'LANG=%s MODEL=%s LAYOUT=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" >&2
+    printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" >&2
     printf '%s\n' "$LIVE_GENERATED_LOCALES" >&2
     exit 1
 fi
