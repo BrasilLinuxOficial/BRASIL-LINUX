@@ -72,7 +72,7 @@ if [[ ! "$EXPECTED_BRASIL_APT_FINGERPRINT" =~ ^[A-F0-9]{40}$ ||
 fi
 mkdir -p config/archives
 cat >config/archives/brasil-linux.list.chroot <<'EOF'
-deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/ trixie main
+deb [arch=amd64 signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg] https://brasillinuxoficial.github.io/BRASIL-LINUX/ trixie main
 EOF
 chmod 0644 config/archives/brasil-linux.list.chroot
 
@@ -245,7 +245,7 @@ echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após co
 
 BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
 if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
-    ! grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX' "$BUILD_KERNEL_APT_POLICY"; then
+    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$BUILD_KERNEL_APT_POLICY"; then
     echo "ERRO: o hook não confirmou a origem APT assinada do kernel BRASIL antes da limpeza das fontes." >&2
     cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
     exit 1
@@ -404,7 +404,7 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
 cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
 Types: deb
-URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
 Suites: trixie
 Components: main
 Architectures: amd64
@@ -444,7 +444,7 @@ if [[ ! -d "$LIVE_ROOT" ]] ||
     ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
-    ! grep -Fqx 'URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
     ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
     ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
     ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
