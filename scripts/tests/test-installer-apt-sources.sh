@@ -70,7 +70,7 @@ assert_original_sources_preserved() {
     [[ ! -e "$target/etc/apt/sources.list.d/debian.sources" ]] ||
         fail "Uma fonte final incompleta foi deixada após uma falha."
     local temporary_source
-    for temporary_source in "$target/etc/apt/sources.list.d"/.debian.sources.*; do
+    for temporary_source in "$target/etc/apt/sources.list.d"/.debian.sources.* "$target/etc/apt/sources.list.d"/.brasil-linux.sources.*; do
         [[ ! -e "$temporary_source" ]] ||
             fail "Um arquivo temporário APT permaneceu após uma falha."
     done
