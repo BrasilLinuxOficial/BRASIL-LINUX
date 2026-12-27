@@ -7,7 +7,7 @@ cd "$ROOT"
 for script in scripts/*.sh scripts/tests/*.sh; do
     bash -n "$script"
 done
-python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py
+python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py build/brasil-wallpaper/sync-wallpaper.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -23,6 +23,8 @@ required = [
     "build/brasil-wallpaper/postrm",
     "build/brasil-wallpaper/copyright",
     "build/brasil-wallpaper/wallpaper/metadata.json",
+    "build/brasil-wallpaper/sync-wallpaper.py",
+    "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/2560x1440.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg",
@@ -150,7 +152,10 @@ if expected_amd - amd:
 iso_workflow = Path(".github/workflows/iso-base.yml").read_text()
 host_tools_block = iso_workflow.split("- name: Install host chroot tooling", 1)[1].split("- name:", 1)[0]
 if "python3" not in host_tools_block:
-    raise SystemExit("O host da ISO precisa de python3 para gerar os pacotes claros/escuros do BRASIL.")
+    raise SystemExit("O host da ISO precisa de python3 para gerar os pacotes BRASIL.")
+debootstrap_block = iso_workflow.split("sudo debootstrap", 1)[1].split("sudo mount", 1)[0]
+if "python3" not in debootstrap_block:
+    raise SystemExit("O chroot de build da ISO precisa conter python3.")
 apt_install_start = "apt-get install -y --no-install-recommends " + chr(92)
 apt_package_block_marker = apt_install_start + "\n              live-build"
 if apt_package_block_marker not in iso_workflow:
@@ -861,6 +866,22 @@ for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prep
         raise SystemExit(f"Obsolete Zabbly bundle remains in ISO builder: {forbidden_zabbly_reference}")
 if "linux-image-amd64" not in iso_build_script:
     raise SystemExit("The Debian kernel must remain installed as the live ISO kernel fallback.")
+for kernel_apt_guard in (
+    "BRASIL-LINUX/",
+    "brasil-linux-archive-keyring.gpg",
+    "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "linux-brasil-6.18",
+    "BUILD_KERNEL_META_STATUS=",
+    "BUILD_MOK_STATUS=",
+):
+    if kernel_apt_guard not in iso_build_script:
+        raise SystemExit(f"The signed BRASIL 6.18 kernel APT integration is incomplete: {kernel_apt_guard}")
+kernel_install_position = iso_build_script.find("linux-brasil-6.18")
+binary_chroot_position = iso_build_script.find("\nlb binary_chroot")
+if kernel_install_position < 0 or binary_chroot_position < 0 or kernel_install_position > binary_chroot_position:
+    raise SystemExit("The BRASIL 6.18 kernel must be installed before the live filesystem is assembled.")
+if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
+    raise SystemExit("The live and installed systems must contain both signed APT sources.")
 for obsolete_zabbly_path in (
     ".github/workflows/sign-zabbly-kernel.yml",
     "docs/ZABBLY-KERNEL.md",
