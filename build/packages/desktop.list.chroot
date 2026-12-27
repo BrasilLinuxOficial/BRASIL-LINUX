@@ -8,6 +8,9 @@ xserver-xorg
 konsole
 kdialog
 xdg-utils
+# Flatpak applications in the existing KDE Discover application
+flatpak
+plasma-discover-backend-flatpak
 # Firmware updates in the existing KDE Discover application
 fwupd
 fwupd-amd64-signed
