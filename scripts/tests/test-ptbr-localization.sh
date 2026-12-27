@@ -40,7 +40,6 @@ for guard in \
     'XKBLAYOUT="br"' \
     'XKBVARIANT="abnt2"' \
     'XKBOPTIONS=""' \
-    'XKBVARIANT=""' \
     '/usr/sbin/locale-gen' \
     '/usr/bin/locale -a' \
     'xkb_symbols "thinkpad"'; do
