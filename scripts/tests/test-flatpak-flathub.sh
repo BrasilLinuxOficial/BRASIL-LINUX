@@ -33,10 +33,10 @@ for package in "${required[@]}"; do
     fi
 done
 
-duplicates="$(printf '%s\\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
+duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
 if [[ -n "$duplicates" ]]; then
     echo "Duplicate packages in the desktop manifest:" >&2
-    printf '%s\\n' "$duplicates" >&2
+    printf '%s\n' "$duplicates" >&2
     exit 1
 fi
 
