@@ -852,8 +852,14 @@ for qemu_screen_guard in (
 for boot_guard in (
     "boot_test uefi ",
     "-machine accel=tcg",
-    "select_default_live_menu",
+    "select_brasil_live_menu_entry",
     "l?ive system",
+    "kernel 6\.18\.[0-9]+-brasil",
+    "send_menu_key home",
+    "send_menu_key down",
+    "send_menu_key ret",
+    "LIVE_MENU_SELECTION_FAILED",
+    "enter: boot|cmd-line",
     "PLASMA_SESSION_REACHED_SERIAL",
     "no Enter was sent",
 ):
