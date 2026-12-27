@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="calamares"
-LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2 keyboard-options=lv3:alt_switch"
+LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"
 WORK="$ROOT/.build-calamares-work"
 OUT="$ROOT/build-output-calamares"
 ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"
@@ -341,7 +341,7 @@ if [[ "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
     "$LIVE_KEYBOARD_MODEL" != "pc105" ||
     "$LIVE_KEYBOARD_LAYOUT" != "br" ||
     "$LIVE_KEYBOARD_VARIANT" != "abnt2" ||
-    "$LIVE_KEYBOARD_OPTIONS" != "lv3:alt_switch" ]] ||
+    -n "$LIVE_KEYBOARD_OPTIONS" ]] ||
     ! grep -Eiq '^pt_BR\.utf8$' <<<"$LIVE_GENERATED_LOCALES"; then
     echo "ERRO: locale PT-BR ou teclado ABNT2 genérico não foi preservado no snapshot final." >&2
     printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s OPTIONS=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" "$LIVE_KEYBOARD_OPTIONS" >&2
