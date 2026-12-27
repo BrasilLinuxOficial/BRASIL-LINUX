@@ -159,7 +159,6 @@ jobs:
               syslinux-common \
               isolinux \
               openssl \
-              sbsigntool
             echo "Toolchain Debian Trixie:"
             lb --version
             debootstrap --version
