@@ -73,7 +73,7 @@ KERNEL_APT_ORIGIN_HOOK="$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.h
     exit 1
 }
 grep -Fq 'apt-cache policy linux-brasil-6.18' "$KERNEL_APT_ORIGIN_HOOK"
-grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq 'https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
