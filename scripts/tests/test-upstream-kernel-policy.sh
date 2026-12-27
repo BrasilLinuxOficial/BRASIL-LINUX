@@ -97,6 +97,8 @@ APT_BINARY_POLICY_DIAGNOSTICS="$ROOT/build/apt/brasil-binary-apt-policy.conf.bin
 }
 grep -Fq 'APT::Update::Post-Invoke-Success' "$APT_BINARY_POLICY_DIAGNOSTICS"
 grep -Fq 'apt-cache policy brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true' "$APT_BINARY_POLICY_DIAGNOSTICS"
+grep -Fq 'apt-cache madison brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true' "$APT_BINARY_POLICY_DIAGNOSTICS"
+grep -Fq 'apt-get -s -V -o Debug::NoLocking=1 -o Debug::pkgProblemResolver=true dist-upgrade 2>&1 || true' "$APT_BINARY_POLICY_DIAGNOSTICS"
 grep -Fq 'dpkg-query -W brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true' "$APT_BINARY_POLICY_DIAGNOSTICS"
 grep -Fq 'Debug::pkgPolicy "true"' "$APT_BINARY_POLICY_DIAGNOSTICS"
 grep -Fq 'config/archives/brasil-apt-policy.conf.binary' "$ISO_BUILDER"
