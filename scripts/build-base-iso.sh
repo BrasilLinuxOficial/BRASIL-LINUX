@@ -316,20 +316,6 @@ echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_I
 
 lb installer
 
-# The chroot stage used the package flavour "6.18" to install
-# linux-brasil-6.18. GRUB's default-kernel lookup matches the flavour against
-# the filename suffix, while our upstream image is named *-brasil. From here
-# on, package installation is complete; set the binary-stage lookup flavour
-# to the real kernel filename suffix without changing the installed package.
-echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
-lb config noauto --ignore-system-defaults --linux-flavours brasil
-if ! grep -Fqx 'LB_LINUX_FLAVOURS="brasil"' config/chroot; then
-    echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
-    grep -F 'LB_LINUX_FLAVOURS=' config/chroot >&2 || true
-    exit 1
-fi
-echo "O kernel linux-brasil-6.18 permanece instalado; o live-build usará o sufixo 'brasil' para gerar a entrada GRUB padrão."
-
 # binary_chroot moves the original build root to chroot/chroot. Save the
 # validated vendor descriptor digest before that move so the final snapshot
 # can be checked without depending on the old path still existing.
@@ -631,6 +617,20 @@ cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
 test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
+
+# The chroot/package stages must use flavour 6.18 to install the
+# linux-brasil-6.18 metapackage. The Debian live-build GRUB generator then
+# matches that value as a filename suffix; our upstream image ends in
+# -brasil. Switch only after binary_chroot has copied the installed system,
+# immediately before the binary stage generates the bootloader configuration.
+echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
+lb config noauto --ignore-system-defaults --linux-flavours brasil
+if ! grep -Fqx 'LB_LINUX_FLAVOURS="brasil"' config/chroot; then
+    echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
+    grep -F 'LB_LINUX_FLAVOURS=' config/chroot >&2 || true
+    exit 1
+fi
+echo "O pacote linux-brasil-6.18 permanece instalado; somente a geração do menu usará o sufixo 'brasil'."
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
