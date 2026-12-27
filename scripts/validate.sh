@@ -765,6 +765,12 @@ menu_key_index = iso_workflow.find("if ! send_menu_selection; then")
 menu_sender_index = iso_workflow.find("send_menu_selection() {")
 if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
     raise SystemExit("A entrada BRASIL 6.18 deve ser identificada por OCR antes de enviar as teclas ao menu Live.")
+menu_visibility_guard = 'if ! python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr" &&'
+menu_visibility_index = iso_workflow.find(menu_visibility_guard)
+if menu_visibility_index < menu_key_index:
+    raise SystemExit("A saída do menu deve ser detectada pelas opções visíveis, depois do envio das teclas.")
+if "if ! grep -Eqi 'enter: boot|cmd-line' \"$post_ocr\"; then" in iso_workflow:
+    raise SystemExit("O rodapé de ajuda do GRUB não pode ser usado como prova de menu ativo.")
 menu_sender_end = iso_workflow.find("\n              }", menu_sender_index)
 menu_sender = iso_workflow[menu_sender_index:menu_sender_end]
 if menu_sender.count("nc -U") != 1 or "sendkey home 250" not in menu_sender or "sendkey down 250" not in menu_sender or "sendkey ret 500" not in menu_sender:
