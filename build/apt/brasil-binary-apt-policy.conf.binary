@@ -2,6 +2,9 @@ APT::Update::Post-Invoke-Success {
     "echo BRASIL_BINARY_APT_POLICY_BEGIN";
     "dpkg-query -W brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true";
     "apt-cache policy brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true";
+    "apt-cache madison brasil-linux-archive-keyring brasil-release brasil-t495-power brasil-wallpaper 2>&1 || true";
+    "apt-config dump 2>&1 | grep -Ei 'APT::Default-Release|APT::DefaultRelease|Pin-Priority|preferences' || true";
+    "apt-get -s -V -o Debug::NoLocking=1 -o Debug::pkgProblemResolver=true dist-upgrade 2>&1 || true";
     "echo BRASIL_BINARY_APT_POLICY_END";
 };
 
