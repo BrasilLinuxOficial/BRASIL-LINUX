@@ -81,6 +81,9 @@ mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
+install -D -m 0644 \
+    "$ROOT/build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop" \
+    config/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop
 
 cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
@@ -193,6 +196,21 @@ BUILD_ROOT="$WORK/chroot"
 
 echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
+
+echo "Verificando o KDE Plasma Welcome Center e a apresentação BRASIL..."
+BUILD_PLASMA_WELCOME_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-welcome 2>/dev/null || true)"
+BUILD_PLASMA_WELCOME_BIN="$BUILD_ROOT/usr/bin/plasma-welcome"
+BUILD_PLASMA_WELCOME_PLUGIN="$(find "$BUILD_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
+BUILD_PLASMA_WELCOME_INTRO="$BUILD_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+if [[ "$BUILD_PLASMA_WELCOME_STATUS" != "install ok installed" ||
+    ! -x "$BUILD_PLASMA_WELCOME_BIN" ||
+    -z "$BUILD_PLASMA_WELCOME_PLUGIN" || ! -s "$BUILD_PLASMA_WELCOME_PLUGIN" ||
+    ! -s "$BUILD_PLASMA_WELCOME_INTRO" || -L "$BUILD_PLASMA_WELCOME_INTRO" ]]; then
+    echo "ERRO: o KDE Welcome Center, seu módulo de primeiro login ou a apresentação BRASIL não foi instalado." >&2
+    printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$BUILD_PLASMA_WELCOME_STATUS" "$BUILD_PLASMA_WELCOME_BIN" "$BUILD_PLASMA_WELCOME_PLUGIN" "$BUILD_PLASMA_WELCOME_INTRO" >&2
+    exit 1
+fi
+BUILD_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$BUILD_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
 
 echo "Verificando o Flatpak e o backend oficial do KDE Discover..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
@@ -330,6 +348,12 @@ if [[ ! "$BUILD_FLATHUB_REPO_SHA256" =~ ^[a-f0-9]{64}$ ]]; then
 fi
 echo "SHA-256 do descriptor Flathub antes do snapshot: $BUILD_FLATHUB_REPO_SHA256"
 
+BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT="$(sha256sum "$BUILD_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
+if [[ "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256" ]]; then
+    echo "ERRO: a apresentação BRASIL do Welcome Center mudou antes da criação do snapshot." >&2
+    exit 1
+fi
+
 echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
@@ -343,6 +367,27 @@ LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
+
+echo "Conferindo o KDE Plasma Welcome Center no snapshot final da ISO..."
+LIVE_PLASMA_WELCOME_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-welcome 2>/dev/null || true)"
+LIVE_PLASMA_WELCOME_BIN="$LIVE_ROOT/usr/bin/plasma-welcome"
+LIVE_PLASMA_WELCOME_PLUGIN="$(find "$LIVE_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
+LIVE_PLASMA_WELCOME_INTRO="$LIVE_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+if [[ "$LIVE_PLASMA_WELCOME_STATUS" != "install ok installed" ||
+    ! -x "$LIVE_PLASMA_WELCOME_BIN" ||
+    -z "$LIVE_PLASMA_WELCOME_PLUGIN" || ! -s "$LIVE_PLASMA_WELCOME_PLUGIN" ||
+    ! -s "$LIVE_PLASMA_WELCOME_INTRO" || -L "$LIVE_PLASMA_WELCOME_INTRO" ]]; then
+    echo "ERRO: o Welcome Center, o módulo KDED ou a apresentação BRASIL não foi preservado no snapshot final." >&2
+    printf 'package=%s\\nbinary=%s\\nplugin=%s\\nintro=%s\\n' "$LIVE_PLASMA_WELCOME_STATUS" "$LIVE_PLASMA_WELCOME_BIN" "$LIVE_PLASMA_WELCOME_PLUGIN" "$LIVE_PLASMA_WELCOME_INTRO" >&2
+    exit 1
+fi
+LIVE_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$LIVE_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
+if [[ "$LIVE_PLASMA_WELCOME_INTRO_SHA256" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" ]]; then
+    echo "ERRO: a apresentação BRASIL do Welcome Center no snapshot difere do arquivo validado antes de lb binary_chroot." >&2
+    printf 'build=%s\\nsnapshot=%s\\n' "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" "$LIVE_PLASMA_WELCOME_INTRO_SHA256" >&2
+    exit 1
+fi
+echo "Welcome Center, módulo de primeiro login e apresentação BRASIL preservados no snapshot final."
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
 LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/locale.conf" 2>/dev/null | tail -n 1)"
