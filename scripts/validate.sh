@@ -145,7 +145,7 @@ if "systemd-timesyncd" not in base:
     raise SystemExit("Cliente NTP oficial systemd-timesyncd ausente do manifesto base.")
 expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
-    "locales", "console-setup", "keyboard-configuration",
+    "locales", "console-setup", "keyboard-configuration", "xkb-data",
     "zram-tools", "power-profiles-daemon", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
