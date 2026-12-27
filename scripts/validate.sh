@@ -20,6 +20,8 @@ required = [
     "build/apt/brasil-binary-apt-policy.conf.binary",
     "build/brasil-linux-archive-keyring/control",
     "build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot",
+    "wallpapers/brasil-wallpaper-claro.jpg",
+    "wallpapers/brasil-wallpaper-escuro.jpg",
     "build/brasil-wallpaper/control",
     "build/brasil-wallpaper/postinst",
     "build/brasil-wallpaper/postrm",
