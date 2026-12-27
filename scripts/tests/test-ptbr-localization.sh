@@ -12,7 +12,7 @@ fail() {
     exit 1
 }
 
-required_base=(locales console-setup keyboard-configuration)
+required_base=(locales console-setup keyboard-configuration xkb-data)
 required_desktop=(
     task-brazilian-portuguese
     task-brazilian-portuguese-desktop
@@ -38,6 +38,7 @@ for guard in \
     'LANG=pt_BR.UTF-8' \
     'XKBMODEL="abnt2"' \
     'XKBLAYOUT="br"' \
+    'XKBVARIANT=""' \
     '/usr/sbin/locale-gen' \
     '/usr/bin/locale -a' \
     'xkb_symbols "thinkpad"'; do
@@ -56,7 +57,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
     apt-get update
-    apt-get install --simulate locales console-setup keyboard-configuration "${required_desktop[@]}"
+    apt-get install --simulate locales console-setup keyboard-configuration xkb-data "${required_desktop[@]}"
 elif [[ $# -gt 0 ]]; then
     echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
