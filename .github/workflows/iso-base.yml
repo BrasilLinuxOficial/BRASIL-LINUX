@@ -380,11 +380,29 @@ jobs:
               local step=0
               local attempt=0
 
-              send_menu_key() {
-                local key="$1"
-                printf 'sendkey %s 250\n' "$key" |
-                  timeout 8s nc -U -w 3 "$selected_monitor" >>"$menu_key_log" 2>&1 || true
-                sleep 0.35
+              send_menu_selection() {
+                local menu_key_input_log="$LOGDIR/qemu-${selected_mode}.menu-key-input.log"
+                : >"$menu_key_log"
+                : >"$menu_key_input_log"
+
+                # QEMU's Unix monitor is stateful. Keep one client connection
+                # open for the full Home/Down/Enter sequence; separate nc
+                # connections can lose intermediate key commands.
+                if ! {
+                  sleep 0.5
+                  printf 'sendkey home 250\n'
+                  for ((step=0; step<down_count; step++)); do
+                    sleep 0.4
+                    printf 'sendkey down 250\n'
+                  done
+                  sleep 0.4
+                  printf 'sendkey ret 500\n'
+                } | tee "$menu_key_input_log" |
+                  timeout 15s nc -U -w 3 "$selected_monitor" >"$menu_key_log" 2>&1; then
+                  echo "${selected_mode}: Could not send the complete UEFI menu key sequence through the QEMU monitor."
+                  cat "$menu_key_log"
+                  return 2
+                fi
               }
 
               for attempt in $(seq 1 20); do
@@ -410,11 +428,9 @@ jobs:
                     echo "${selected_mode}: Live menu confirmed; selecting explicit BRASIL Linux 6.18 entry (item ${target_row})."
                     : >"$menu_key_log"
                     sleep 2
-                    send_menu_key home
-                    for ((step=0; step<down_count; step++)); do
-                      send_menu_key down
-                    done
-                    send_menu_key ret
+                    if ! send_menu_selection; then
+                      return 2
+                    fi
 
                     # Confirm that GRUB left its menu before spending the full
                     # Plasma-startup window. Retry Enter once if the menu remains.
@@ -432,7 +448,10 @@ jobs:
                       fi
                       if [[ "$attempt" -eq 2 ]]; then
                         echo "${selected_mode}: UEFI menu is still visible; retrying Enter once."
-                        send_menu_key ret
+                        {
+                          printf 'sendkey ret 500\n'
+                        } | tee -a "$LOGDIR/qemu-${selected_mode}.menu-key-input.log" |
+                          timeout 8s nc -U -w 3 "$selected_monitor" >>"$menu_key_log" 2>&1 || true
                       fi
                     done
 
