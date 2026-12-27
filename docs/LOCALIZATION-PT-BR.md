@@ -12,8 +12,12 @@ resolução APT desse conjunto no Debian Trixie.
 O live-build passa `locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2`
 em `--bootappend-live`, conforme o manual do Debian Live. Antes do snapshot
 que o Calamares instala, `scripts/configure-ptbr-defaults.sh` gera
-`pt_BR.UTF-8` e `en_US.UTF-8` com `locale-gen`, grava
-`LANG=pt_BR.UTF-8` em `/etc/default/locale` e define em
+`pt_BR.UTF-8` e `en_US.UTF-8` com `locale-gen` e grava
+`LANG=pt_BR.UTF-8` no caminho canônico do Debian Trixie, `/etc/locale.conf`.
+No Trixie, `/etc/default/locale` é um link de compatibilidade para
+`../locale.conf`; o helper preserva esse link e valida que ele aponta para
+dentro do rootfs. Se o caminho legado for um arquivo regular, também o mantém
+sincronizado. A configuração do teclado define em
 `/etc/default/keyboard` o modelo `pc105`, o layout `br`, a variante
 `abnt2` e deixa as opções adicionais vazias. O build verifica
 a disponibilidade das definições XKB e do locale compilado.
