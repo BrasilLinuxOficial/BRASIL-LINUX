@@ -34,6 +34,7 @@ libgl1-mesa-dri
 mesa-vulkan-drivers
 intel-microcode
 amd64-microcode
+mokutil
 zram-tools
 power-profiles-daemon
 pciutils
