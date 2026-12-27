@@ -136,6 +136,62 @@ fi
 
 echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
+
+BUILD_ROOT="$WORK/chroot"
+BUILD_BRASIL_KEYRING="$BUILD_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+BUILD_BRASIL_SOURCE="$BUILD_ROOT/etc/apt/sources.list.d/brasil-linux.sources"
+BUILD_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
+if [[ "$BUILD_KEYRING_STATUS" != "install ok installed" ||
+    ! -s "$BUILD_BRASIL_KEYRING" ]]; then
+    echo "ERRO: o chaveiro BRASIL não foi instalado no chroot antes da instalação do kernel." >&2
+    exit 1
+fi
+
+echo "Ativando temporariamente o repositório APT BRASIL assinado no chroot de construção..."
+mkdir -p "$(dirname "$BUILD_BRASIL_SOURCE")"
+cat >"$BUILD_BRASIL_SOURCE" <<'EOF'
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$BUILD_BRASIL_SOURCE"
+
+echo "Atualizando índices Debian e BRASIL com verificação de assinaturas..."
+chroot "$BUILD_ROOT" /usr/bin/apt-get \
+    -o Acquire::https::CAInfo=/etc/ssl/certs/ca-certificates.crt \
+    -o Acquire::Retries=5 \
+    -o Acquire::https::Timeout=30 \
+    -o APT::Update::Error-Mode=any \
+    update
+
+echo "Instalando o kernel upstream Linux 6.18 LTS e o certificado MOK pela fonte APT oficial..."
+DEBIAN_FRONTEND=noninteractive chroot "$BUILD_ROOT" /usr/bin/apt-get \
+    -o Acquire::https::CAInfo=/etc/ssl/certs/ca-certificates.crt \
+    -o APT::Install-Recommends=false \
+    -y install linux-brasil-6.18
+
+BUILD_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
+BUILD_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
+BUILD_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
+if [[ "$BUILD_KERNEL_META_STATUS" != "install ok installed" ||
+    "$BUILD_MOK_STATUS" != "install ok installed" ||
+    -z "$BUILD_KERNEL_IMAGE" || ! -s "$BUILD_KERNEL_IMAGE" ]]; then
+    echo "ERRO: o kernel 6.18 LTS ou o certificado MOK não foi instalado no chroot live." >&2
+    chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-*' 'brasil-linux-kernel-mok' 2>/dev/null || true
+    exit 1
+fi
+BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
+    ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ]]; then
+    echo "ERRO: imagem ou módulos do kernel upstream não correspondem à release esperada." >&2
+    exit 1
+fi
+echo "Kernel live instalado: $BUILD_KERNEL_RELEASE"
+echo "Kernel Debian mantido como fallback: linux-image-amd64"
+
 lb installer
 
 echo "Criando o snapshot final do sistema live com live-build..."
@@ -162,7 +218,7 @@ if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
     echo "ERRO: o pacote de chave pública APT não foi instalado corretamente no snapshot live." >&2
     exit 1
 fi
-echo "Chave pública APT instalada e idêntica ao arquivo versionado; a fonte BRASIL ainda não será habilitada."
+echo "Chave pública APT instalada e idêntica ao arquivo versionado."
 
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
@@ -265,7 +321,15 @@ Suites: trixie-security
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
-chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources"
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
 
 echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
 if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
@@ -289,14 +353,22 @@ fi
 if [[ ! -d "$LIVE_ROOT" ]] ||
     [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
     [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
     [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
     ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
     ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
-    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' -print -quit | grep -q .; then
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
     echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
     find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
     exit 1
