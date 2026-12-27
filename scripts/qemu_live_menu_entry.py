@@ -16,6 +16,7 @@ from pathlib import Path
 
 LIVE_ROW = re.compile(r"\blive\s+system\b", re.IGNORECASE)
 BRASIL_KERNEL = re.compile(r"kernel6\.18\.[0-9]+-brasil", re.IGNORECASE)
+FAIL_SAFE = re.compile(r"fail-?safe", re.IGNORECASE)
 
 
 def find_brasil_kernel_row(text: str) -> int | None:
@@ -25,7 +26,7 @@ def find_brasil_kernel_row(text: str) -> int | None:
             continue
         row += 1
         normalized = re.sub(r"\s+", "", line).lower()
-        if "failsafemode" in normalized:
+        if FAIL_SAFE.search(normalized):
             continue
         if BRASIL_KERNEL.search(normalized):
             return row
