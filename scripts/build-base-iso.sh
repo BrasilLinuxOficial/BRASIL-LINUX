@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALLER_PROFILE="calamares"
-LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br keyboard-model=abnt2"
+LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"
 WORK="$ROOT/.build-calamares-work"
 OUT="$ROOT/build-output-calamares"
 ISO_NAME="brasil-linux-calamares-amd64-experimental.iso"
@@ -335,18 +335,20 @@ LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/default/locale" 2>/dev/nu
 LIVE_KEYBOARD_MODEL="$(sed -n 's/^XKBMODEL=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_LAYOUT="$(sed -n 's/^XKBLAYOUT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_KEYBOARD_VARIANT="$(sed -n 's/^XKBVARIANT=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
+LIVE_KEYBOARD_OPTIONS="$(sed -n 's/^XKBOPTIONS=//p' "$LIVE_ROOT/etc/default/keyboard" 2>/dev/null | tr -d '"')"
 LIVE_GENERATED_LOCALES="$(chroot "$LIVE_ROOT" /usr/bin/locale -a)"
 if [[ "$LIVE_PTBR_LANG" != "pt_BR.UTF-8" ||
-    "$LIVE_KEYBOARD_MODEL" != "abnt2" ||
+    "$LIVE_KEYBOARD_MODEL" != "pc105" ||
     "$LIVE_KEYBOARD_LAYOUT" != "br" ||
-    -n "$LIVE_KEYBOARD_VARIANT" ]] ||
+    "$LIVE_KEYBOARD_VARIANT" != "abnt2" ||
+    -n "$LIVE_KEYBOARD_OPTIONS" ]] ||
     ! grep -Eiq '^pt_BR\.utf8$' <<<"$LIVE_GENERATED_LOCALES"; then
     echo "ERRO: locale PT-BR ou teclado ABNT2 genérico não foi preservado no snapshot final." >&2
-    printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" >&2
+    printf 'LANG=%s MODEL=%s LAYOUT=%s VARIANT=%s OPTIONS=%s\n' "$LIVE_PTBR_LANG" "$LIVE_KEYBOARD_MODEL" "$LIVE_KEYBOARD_LAYOUT" "$LIVE_KEYBOARD_VARIANT" "$LIVE_KEYBOARD_OPTIONS" >&2
     printf '%s\n' "$LIVE_GENERATED_LOCALES" >&2
     exit 1
 fi
-echo "O snapshot final contém pt_BR.UTF-8 e ABNT2/br genérico; a variante ThinkPad permanece selecionável."
+echo "O snapshot final contém pt_BR.UTF-8 e XKB pc105/br(abnt2); br(thinkpad) permanece disponível para seleção."
 
 echo "Conferindo Flatpak, backend KDE Discover e Flathub no snapshot final da ISO..."
 LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
