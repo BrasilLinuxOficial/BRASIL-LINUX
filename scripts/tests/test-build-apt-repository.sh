@@ -29,10 +29,45 @@ gpg --batch --output "$PUBLIC_KEYRING" --export "$FINGERPRINT"
 [[ -s "$PUBLIC_KEYRING" ]]
 
 PACKAGES="$TMP/packages"
+KERNEL_PACKAGES="$TMP/kernel-packages"
 REPOSITORY="$TMP/repository"
 bash "$ROOT/scripts/build-brasil-packages.sh" "$PACKAGES" >/dev/null
+
+make_dummy_kernel_package() {
+    local name="$1"
+    local version="$2"
+    local architecture="$3"
+    local depends="${4:-}"
+    local package_root="$TMP/pkg-$name"
+    mkdir -p "$package_root/DEBIAN" "$package_root/usr/share/doc/$name"
+    {
+        printf 'Package: %s\n' "$name"
+        printf 'Version: %s\n' "$version"
+        printf 'Architecture: %s\n' "$architecture"
+        printf 'Maintainer: BRASIL Linux Test <test@example.invalid>\n'
+        printf 'Description: Test package for the upstream kernel APT repository\n'
+        if [[ -n "$depends" ]]; then
+            printf 'Depends: %s\n' "$depends"
+        fi
+    } >"$package_root/DEBIAN/control"
+    printf 'Test payload for %s\n' "$name" >"$package_root/usr/share/doc/$name/README"
+    dpkg-deb --root-owner-group --build "$package_root" \
+        "$KERNEL_PACKAGES/${name}_${version}_${architecture}.deb" >/dev/null
+}
+
+mkdir -p "$KERNEL_PACKAGES"
+make_dummy_kernel_package "linux-image-6.18.71-brasil" "6.18.71-1" "amd64"
+make_dummy_kernel_package "linux-headers-6.18.71-brasil" "6.18.71-1" "amd64"
+make_dummy_kernel_package "linux-brasil-6.18" "6.18.71-1" "amd64" \
+    "linux-image-6.18.71-brasil (= 6.18.71-1), linux-headers-6.18.71-brasil (= 6.18.71-1), brasil-linux-kernel-mok (= 1.0.0)"
+make_dummy_kernel_package "brasil-linux-kernel-mok" "1.0.0" "all"
+(
+    cd "$KERNEL_PACKAGES"
+    sha256sum ./*.deb >SHA256SUMS
+)
+
 bash "$ROOT/scripts/build-apt-repository.sh" \
-    "$PACKAGES" "$REPOSITORY" "$PUBLIC_KEYRING" "$FINGERPRINT"
+    "$PACKAGES" "$REPOSITORY" "$PUBLIC_KEYRING" "$FINGERPRINT" "$KERNEL_PACKAGES"
 
 DIST="$REPOSITORY/dists/trixie"
 [[ -s "$DIST/InRelease" ]]
@@ -47,9 +82,12 @@ gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" "$DIST/InRelease"
 gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" \
     "$DIST/Release.gpg" "$DIST/Release"
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring; do
+for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring \
+    linux-image-6.18.71-brasil linux-headers-6.18.71-brasil linux-brasil-6.18 brasil-linux-kernel-mok; do
     grep -Fqx "Package: $package_name" "$DIST/main/binary-amd64/Packages"
 done
+grep -Fq 'Kernel upstream Linux 6.18 LTS: <code>6.18.71</code>' "$REPOSITORY/index.html"
+grep -Fq 'sudo apt install linux-brasil-6.18' "$REPOSITORY/index.html"
 for field in \
     "Origin: BRASIL Linux" \
     "Label: BRASIL Linux" \
@@ -94,10 +132,13 @@ APT_CONFIG="$TMP/apt.conf"
 write_apt_config "$APT_LISTS" "$APT_CONFIG"
 apt-get -c "$APT_CONFIG" update
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring; do
+for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring \
+    linux-image-6.18.71-brasil linux-headers-6.18.71-brasil linux-brasil-6.18 brasil-linux-kernel-mok; do
     apt-cache -c "$APT_CONFIG" show "$package_name" |
         grep -Fqx "Package: $package_name"
 done
+apt-cache -c "$APT_CONFIG" show linux-brasil-6.18 |
+    grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-1), linux-headers-6.18.71-brasil (= 6.18.71-1), brasil-linux-kernel-mok (= 1.0.0)'
 
 # A changed index must fail APT's Release SHA256 verification.
 printf 'tamper' >>"$DIST/main/binary-amd64/Packages.gz"

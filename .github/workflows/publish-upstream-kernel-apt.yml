@@ -1,0 +1,217 @@
+name: Publish upstream Linux 6.18 LTS APT repository
+
+on:
+  # Publish immediately after the implementation or signing configuration
+  # is merged; subsequent upstream releases are checked on the daily schedule.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-upstream-kernel-apt.yml"
+      - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/build-apt-repository.sh"
+      - "scripts/build-brasil-packages.sh"
+      - "build/apt/**"
+      - "build/brasil-linux-archive-keyring/**"
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasil-linux-upstream-kernel-apt
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve current upstream 6.18 LTS
+    runs-on: ubuntu-24.04
+    outputs:
+      kernel_version: ${{ steps.resolve.outputs.kernel_version }}
+      should_publish: ${{ steps.resolve.outputs.should_publish }}
+    steps:
+      - name: Find latest active 6.18 longterm release
+        id: resolve
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl jq gzip
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://www.kernel.org/releases.json -o "$RUNNER_TEMP/kernel-releases.json"
+
+          VERSION="$(jq -er '[.releases[] | select(.moniker == "longterm" and .iseol == false and (.version | startswith("6.18."))) | .version] | first' "$RUNNER_TEMP/kernel-releases.json")"
+          [[ "$VERSION" =~ ^6\.18\.[0-9]+$ ]] || {
+            echo "::error::kernel.org não retornou uma versão 6.18 LTS válida."
+            exit 1
+          }
+
+          PUBLISHED_PACKAGES="$RUNNER_TEMP/current-Packages.gz"
+          CURRENT_VERSION=""
+          REPOSITORY_PACKAGES_URL="https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/dists/trixie/main/binary-amd64/Packages.gz"
+          if curl --fail --location --silent --show-error "$REPOSITORY_PACKAGES_URL" -o "$PUBLISHED_PACKAGES"; then
+            CURRENT_VERSION="$(gzip -dc "$PUBLISHED_PACKAGES" | awk '
+              $0 == "Package: linux-brasil-6.18" { found=1; next }
+              found && /^Version: / { print $2; exit }
+              found && /^$/ { found=0 }
+            ')"
+          fi
+
+          EXPECTED_VERSION="${VERSION}-1"
+          SHOULD_PUBLISH=false
+          if [[ "$CURRENT_VERSION" != "$EXPECTED_VERSION" ]]; then
+            SHOULD_PUBLISH=true
+          fi
+
+          echo "Kernel upstream mais recente: $VERSION"
+          echo "Versão do metapacote publicada: ${CURRENT_VERSION:-nenhuma}"
+          echo "Publicar: $SHOULD_PUBLISH"
+          echo "kernel_version=$VERSION" >>"$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >>"$GITHUB_OUTPUT"
+
+  build:
+    name: Build, sign and verify Debian packages and APT metadata
+    needs: resolve
+    if: needs.resolve.outputs.should_publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - name: Install Debian kernel build and repository dependencies
+        shell: sh
+        run: |
+          set -eu
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            apt-utils bc bison build-essential ca-certificates cpio curl \
+            debian-archive-keyring dirmngr dpkg-dev dwarves fakeroot file \
+            flex gpg gpgv gzip jq kmod lz4 make openssl perl python3 \
+            rsync sbsigntool tar xz-utils zstd libcap-dev libdw-dev \
+            libelf-dev liblz4-dev libncurses-dev libssl-dev libzstd-dev \
+            zlib1g-dev
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Prepare protected signing material and verify archive identity
+        shell: bash
+        env:
+          KERNEL_MOK_SIGNING_PEM: ${{ secrets.KERNEL_MOK_SIGNING_PEM }}
+          APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
+          APT_REPO_SIGNING_PASSPHRASE: ${{ secrets.APT_REPO_SIGNING_PASSPHRASE }}
+          APT_REPO_SIGNING_FINGERPRINT: ${{ vars.APT_REPO_SIGNING_FINGERPRINT }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          : "${KERNEL_MOK_SIGNING_PEM:?Secret KERNEL_MOK_SIGNING_PEM ausente}"
+          : "${APT_REPO_SIGNING_PRIVATE_KEY:?Secret APT_REPO_SIGNING_PRIVATE_KEY ausente}"
+          : "${APT_REPO_SIGNING_PASSPHRASE:?Secret APT_REPO_SIGNING_PASSPHRASE ausente}"
+          : "${APT_REPO_SIGNING_FINGERPRINT:?Variable APT_REPO_SIGNING_FINGERPRINT ausente}"
+
+          install -m 0600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
+          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" >"$RUNNER_TEMP/kernel-signing.pem"
+          unset KERNEL_MOK_SIGNING_PEM
+          echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >>"$GITHUB_ENV"
+
+          install -d -m 0700 "$RUNNER_TEMP/apt-signing-gnupg"
+          install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-private.asc"
+          printf '%s\n' "$APT_REPO_SIGNING_PRIVATE_KEY" >"$RUNNER_TEMP/apt-signing-private.asc"
+          unset APT_REPO_SIGNING_PRIVATE_KEY
+          install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-passphrase"
+          printf '%s' "$APT_REPO_SIGNING_PASSPHRASE" >"$RUNNER_TEMP/apt-signing-passphrase"
+          unset APT_REPO_SIGNING_PASSPHRASE
+
+          gpg --batch --homedir "$RUNNER_TEMP/apt-signing-gnupg" --import "$RUNNER_TEMP/apt-signing-private.asc"
+          EXPECTED_FINGERPRINT="$(tr -d '[:space:]' <build/apt/brasil-linux-archive-keyring.fingerprint)"
+          [[ "$APT_REPO_SIGNING_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]] || {
+            echo "::error::A variável de fingerprint não corresponde ao arquivo público versionado."
+            exit 1
+          }
+          SECRET_FINGERPRINT="$(gpg --batch --homedir "$RUNNER_TEMP/apt-signing-gnupg" --with-colons --list-secret-keys |
+            awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+          PUBLIC_FINGERPRINT="$(gpg --batch --show-keys --with-colons build/apt/brasil-linux-archive-keyring.gpg |
+            awk -F: '$1 == "fpr" { print toupper($10); exit }')"
+          [[ "$SECRET_FINGERPRINT" == "$EXPECTED_FINGERPRINT" && "$PUBLIC_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]] || {
+            echo "::error::As chaves privada e pública do repositório APT não correspondem à fingerprint fixada."
+            exit 1
+          }
+
+          echo "GNUPGHOME=$RUNNER_TEMP/apt-signing-gnupg" >>"$GITHUB_ENV"
+          echo "APT_REPO_GPG_PASSPHRASE_FILE=$RUNNER_TEMP/apt-signing-passphrase" >>"$GITHUB_ENV"
+          echo "APT_REPO_SIGNING_FINGERPRINT=$EXPECTED_FINGERPRINT" >>"$GITHUB_ENV"
+
+      - name: Build verified upstream kernel.org Linux 6.18 LTS
+        shell: bash
+        env:
+          KERNEL_VERSION: ${{ needs.resolve.outputs.kernel_version }}
+          KERNEL_MOK_PASSPHRASE: ${{ secrets.KERNEL_MOK_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          : "${KERNEL_MOK_PASSPHRASE:?Secret KERNEL_MOK_PASSPHRASE ausente}"
+          bash scripts/build-upstream-kernel-deb.sh "$KERNEL_VERSION" "$RUNNER_TEMP/kernel-packages"
+
+      - name: Build BRASIL packages and assemble signed APT repository
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/build-brasil-packages.sh "$RUNNER_TEMP/brasil-packages"
+          bash scripts/build-apt-repository.sh \
+            "$RUNNER_TEMP/brasil-packages" \
+            "$RUNNER_TEMP/brasil-apt-site" \
+            build/apt/brasil-linux-archive-keyring.gpg \
+            "$APT_REPO_SIGNING_FINGERPRINT" \
+            "$RUNNER_TEMP/kernel-packages"
+
+          SITE="$RUNNER_TEMP/brasil-apt-site"
+          DIST="$SITE/dists/trixie"
+          [[ -s "$DIST/InRelease" && -s "$DIST/Release" && -s "$DIST/Release.gpg" ]]
+          [[ -s "$DIST/main/binary-amd64/Packages.gz" ]]
+          gpgv --keyring "$SITE/brasil-linux-archive-keyring.gpg" "$DIST/InRelease"
+          gpgv --keyring "$SITE/brasil-linux-archive-keyring.gpg" "$DIST/Release.gpg" "$DIST/Release"
+          grep -Fqx 'Package: linux-brasil-6.18' "$DIST/main/binary-amd64/Packages"
+          grep -Fqx "Package: linux-image-${{ needs.resolve.outputs.kernel_version }}-brasil" "$DIST/main/binary-amd64/Packages"
+          grep -Fqx "Package: linux-headers-${{ needs.resolve.outputs.kernel_version }}-brasil" "$DIST/main/binary-amd64/Packages"
+
+          SITE_BYTES="$(du -sb "$SITE" | awk '{print $1}')"
+          [[ "$SITE_BYTES" -lt 950000000 ]] || {
+            echo "::error::O repositório excede o limite operacional de tamanho do GitHub Pages."
+            exit 1
+          }
+          echo "Tamanho do repositório publicado: $SITE_BYTES bytes"
+
+          install -d -m 0755 "$GITHUB_WORKSPACE/pages-site"
+          cp -a "$SITE/." "$GITHUB_WORKSPACE/pages-site/"
+
+      - name: Upload the verified APT repository to GitHub Pages
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: pages-site
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/kernel-signing.pem" \
+            "$RUNNER_TEMP/apt-signing-private.asc" \
+            "$RUNNER_TEMP/apt-signing-passphrase"
+          rm -rf "$RUNNER_TEMP/apt-signing-gnupg"
+
+  deploy:
+    name: Publish the signed repository on GitHub Pages
+    needs: [resolve, build]
+    if: needs.resolve.outputs.should_publish == 'true' && needs.build.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

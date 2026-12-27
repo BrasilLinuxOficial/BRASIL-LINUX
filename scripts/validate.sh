@@ -38,9 +38,12 @@ required = [
     "scripts/build-brasil-packages.sh",
     "scripts/tests/test-build-brasil-packages.sh",
     "scripts/build-apt-repository.sh",
+    "scripts/build-upstream-kernel-deb.sh",
     "scripts/tests/test-build-apt-repository.sh",
+    "scripts/tests/test-upstream-kernel-policy.sh",
     "scripts/create-apt-signing-key.sh",
     "docs/APT-REPOSITORY.md",
+    "docs/UPSTREAM-KERNEL.md",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postrm",
@@ -51,12 +54,7 @@ required = [
     "docs/POWER-MANAGEMENT.md",
     "docs/BUILDING.md",
     "docs/SECURITY.md",
-    "docs/ZABBLY-KERNEL.md",
-    "scripts/sign-zabbly-kernel.sh",
-    "scripts/prepare-zabbly-kernel-iso-bundle.sh",
-    "scripts/tests/test-zabbly-iso-integration.sh",
     "scripts/create-kernel-mok-key.sh",
-    ".github/workflows/sign-zabbly-kernel.yml",
     "docs/CHECKLISTS.md",
     "docs/HARDWARE-OPTIMIZATION.md",
     "docs/NVIDIA-GRAPHICS-DRIVERS.md",
@@ -109,6 +107,7 @@ required = [
     "docs/INSTALLER-PROTOTYPE.md",
     ".github/workflows/validate.yml",
     ".github/workflows/iso-base.yml",
+    ".github/workflows/publish-upstream-kernel-apt.yml",
 ]
 missing = [path for path in required if not Path(path).is_file()]
 if missing:
@@ -814,85 +813,37 @@ for removed_iso_inspection in ("sbverify --list", "unsquashfs", "mtools"):
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
 
 
-zabbly_script = Path("scripts/sign-zabbly-kernel.sh").read_text()
-for zabbly_guard in (
-    "4EFC590696CB15B87C73A3AD82CC8797C838DCFD",
-    "KERNEL_MOK_SIGNING_PEM_FILE",
-    "KERNEL_MOK_PASSPHRASE",
-    "apt-get --download-only install",
-    "CONFIG_EFI_STUB=y",
-    "CONFIG_MODULE_SIG_ALL=y",
-    "CONFIG_INTEGRITY_MACHINE_KEYRING=y",
-    "CONFIG_LOAD_UEFI_KEYS=y",
+upstream_kernel_script = Path("scripts/build-upstream-kernel-deb.sh").read_text()
+for upstream_guard in (
+    "https://cdn.kernel.org/pub/linux/kernel/v6.x",
+    "647F28654894E3BD457199BE38DBBDC86092693E",
+    "linux-$VERSION.tar.sign",
+    "CONFIG_MODULE_SIG_ALL",
     "sbsign",
-    "sbverify --cert",
-    "DEBIAN/md5sums",
-    "SHA256SUMS",
+    "sbverify",
+    "linux-brasil-6.18",
 ):
-    if zabbly_guard not in zabbly_script:
-        raise SystemExit(f"Fluxo de assinatura Zabbly/Secure Boot incompleto: {zabbly_guard}")
-zabbly_iso_helper = Path("scripts/prepare-zabbly-kernel-iso-bundle.sh").read_text()
-for bundle_guard in (
-    "sha256sum --check SHA256SUMS",
-    "linux-image-*-brasil-signed.deb",
-    '[[ "$PACKAGE_NAME" == linux-image-*-zabbly+ ]]',
-    '[[ "$PACKAGE_ARCH" == "amd64" ]]',
-    "openssl x509 -inform DER",
-    "sbverify --cert",
-    "CONFIG_EFI_STUB=y",
-    "CONFIG_MODULE_SIG_ALL=y",
-    "/usr/share/brasil-linux/kernel-packages",
-    "/usr/share/keyrings/brasil-linux-kernel-mok.der",
-    "MOK-ENROLLMENT.txt",
-):
-    if bundle_guard not in zabbly_iso_helper:
-        raise SystemExit(f"Validação/incorporação do pacote Zabbly na ISO incompleta: {bundle_guard}")
-iso_build_workflow = Path(".github/workflows/iso-base.yml").read_text()
-for iso_kernel_guard in (
-    "prepare-signed-kernel:",
-    "needs: prepare-signed-kernel",
-    "KERNEL_MOK_SIGNING_PEM",
-    "KERNEL_MOK_PASSPHRASE",
-    "brasil-linux-zabbly-kernel-signed-amd64",
-    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
-    "BRASIL_ZABBLY_KERNEL_DIR=/work/kernel-artifacts",
-    'mount --bind "$GITHUB_WORKSPACE/kernel-artifacts" "$CHROOT/work/kernel-artifacts"',
-    "sbsigntool",
-):
-    if iso_kernel_guard not in iso_build_workflow:
-        raise SystemExit(f"Preparação do kernel assinado ausente na build principal da ISO: {iso_kernel_guard}")
-if "pull_request:" in iso_build_workflow:
-    raise SystemExit("Secrets MOK não devem ser expostos a builds disparados por pull_request.")
-iso_build_script = Path("scripts/build-base-iso.sh").read_text()
-for iso_bundle_guard in (
-    "prepare-zabbly-kernel-iso-bundle.sh",
-    "LIVE_ZABBLY_PACKAGE",
-    "LIVE_MOK_CERT",
-    "linux-image-amd64",
-    "zabbly-kernel.txt",
-):
-    if iso_bundle_guard not in iso_build_script:
-        raise SystemExit(f"Pacote Zabbly ou kernel Debian fallback ausente na build da ISO: {iso_bundle_guard}")
-if "pkgs.zabbly.com" in iso_build_script:
-    raise SystemExit("O repositório externo Zabbly não deve ser instalado nas fontes APT da mídia.")
+    if upstream_guard not in upstream_kernel_script:
+        raise SystemExit(f"Upstream Linux 6.18 build policy incomplete: {upstream_guard}")
 
-zabbly_workflow = Path(".github/workflows/sign-zabbly-kernel.yml").read_text()
-for zabbly_workflow_guard in (
-    "workflow_dispatch:",
-    "if: github.ref == 'refs/heads/main'",
-    "contents: read",
-    "KERNEL_MOK_SIGNING_PEM",
-    "KERNEL_MOK_PASSPHRASE",
-    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-    "persist-credentials: false",
-    "kernel-artifacts/",
-    "if: always()",
+iso_build_workflow = Path(".github/workflows/iso-base.yml").read_text()
+iso_build_script = Path("scripts/build-base-iso.sh").read_text()
+for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prepare-signed-kernel"):
+    if forbidden_zabbly_reference in iso_build_workflow:
+        raise SystemExit(f"Obsolete Zabbly preparation remains in ISO workflow: {forbidden_zabbly_reference}")
+    if forbidden_zabbly_reference in iso_build_script:
+        raise SystemExit(f"Obsolete Zabbly bundle remains in ISO builder: {forbidden_zabbly_reference}")
+if "linux-image-amd64" not in iso_build_script:
+    raise SystemExit("The Debian kernel must remain installed as the live ISO kernel fallback.")
+for obsolete_zabbly_path in (
+    ".github/workflows/sign-zabbly-kernel.yml",
+    "docs/ZABBLY-KERNEL.md",
+    "scripts/sign-zabbly-kernel.sh",
+    "scripts/prepare-zabbly-kernel-iso-bundle.sh",
+    "scripts/tests/test-zabbly-iso-integration.sh",
 ):
-    if zabbly_workflow_guard not in zabbly_workflow:
-        raise SystemExit(f"Workflow de assinatura Zabbly incompleto: {zabbly_workflow_guard}")
-if "pull_request:" in zabbly_workflow:
-    raise SystemExit("Secrets de assinatura não podem estar disponíveis a workflows disparados por pull_request.")
+    if Path(obsolete_zabbly_path).exists():
+        raise SystemExit(f"Obsolete Zabbly file still exists: {obsolete_zabbly_path}")
 if Path(".github/workflows/build-vanilla-kernel.yml").exists():
     raise SystemExit("O workflow vanilla removido ainda está presente.")
 if Path("scripts/build-vanilla-kernel.sh").exists():
@@ -923,7 +874,7 @@ python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
-bash scripts/tests/test-zabbly-iso-integration.sh
+bash scripts/tests/test-upstream-kernel-policy.sh
 python3 scripts/tests/test-qemu-screen-check.py
 bash scripts/blackstar-apply-profile.sh universal
 bash scripts/blackstar-apply-profile.sh performance

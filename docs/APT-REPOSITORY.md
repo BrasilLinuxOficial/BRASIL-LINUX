@@ -112,7 +112,7 @@ Somente **build/apt/brasil-linux-archive-keyring.gpg** e **build/apt/brasil-linu
 
 ## Proteção das chaves
 
-- A chave de assinatura APT é distinta da MOK usada para assinar o kernel Zabbly.
+- A chave de assinatura APT é distinta da chave MOK usada para assinar o kernel upstream Linux 6.18.
 - Nunca armazenar a chave privada, passphrase, exportação secreta ou arquivos do GNUPGHOME no Git.
 - Usar segredos do GitHub Actions para o material privado e uma variável protegida para a fingerprint esperada.
 - Distribuir somente o chaveiro público; validar sua fingerprint antes de incluí-lo na ISO.
@@ -129,3 +129,84 @@ O repositório inicial publica uma versão atual por pacote. Builds antigos fica
 O GitHub Pages ainda precisa ser habilitado manualmente em Settings → Pages → Build and deployment → Source → GitHub Actions. O futuro workflow deverá separar geração e implantação, usar o ambiente **github-pages** e conceder somente **pages: write** e **id-token: write** ao job de implantação. A implantação precisa depender do job que gerou e verificou o repositório.
 
 A publicação deve ocorrer somente na branch padrão e depois de validar as assinaturas e o conjunto completo de arquivos. Não executar implantação automática em workflows de pull request.
+
+## Canal APT do kernel upstream Linux 6.18 LTS
+
+O workflow `.github/workflows/publish-upstream-kernel-apt.yml` prepara um canal adicional de pacotes para Debian 13 Trixie amd64. Ele não altera a ISO, não adiciona a fonte APT automaticamente e não substitui o kernel Debian. A publicação só ficará ativa depois de o GitHub Pages ser habilitado e o primeiro workflow concluir com sucesso.
+
+A compilação é feita em um runner público gratuito do GitHub Actions. O workflow consulta `https://www.kernel.org/releases.json` quando a configuração chega à `main` e depois diariamente, seleciona a versão ativa mais recente da linha longterm 6.18 e só recompila/publica quando a versão upstream muda. O workflow executa apenas na branch padrão `main`, sem acionamento manual.
+
+### Origem e integridade do código
+
+O script `scripts/build-upstream-kernel-deb.sh` baixa exclusivamente os arquivos `linux-6.18.x.tar.xz` e `linux-6.18.x.tar.sign` do kernel.org. Antes de extrair ou compilar, verifica a assinatura PGP destacada usando a chave de Greg Kroah-Hartman com fingerprint fixada em `647F28654894E3BD457199BE38DBBDC86092693E`.
+
+Nenhum patch, cherry-pick ou árvore de fornecedor é aplicado. O código-fonte upstream permanece sem alterações. A configuração de build parte de `x86_64_defconfig`; somente as opções de identificação da versão e de assinatura de módulos/EFI necessárias ao empacotamento e ao Secure Boot são ajustadas. Isso altera a configuração de compilação, não o código-fonte do kernel.
+
+### Pacotes publicados
+
+Cada revisão de kernel gera quatro pacotes:
+
+- `linux-image-6.18.x-brasil`: imagem do kernel.
+- `linux-headers-6.18.x-brasil`: headers correspondentes.
+- `linux-brasil-6.18`: metapacote estável para que futuras versões 6.18.y possam ser recebidas pelo APT.
+- `brasil-linux-kernel-mok`: certificado público MOK; não inscreve a chave automaticamente.
+
+O metapacote fixa as versões exatas da imagem e dos headers daquela publicação. Ao sair uma revisão upstream mais nova, o workflow publica um novo metapacote com versão Debian superior. O APT passa a oferecer essa atualização normalmente. A chave de assinatura dos metadados APT é a chave GPG oficial do repositório BRASIL; a chave MOK é uma cadeia de confiança separada usada pelo Secure Boot.
+
+### Ativação do GitHub Pages
+
+Depois que esta proposta for integrada, habilite uma única vez no repositório:
+
+1. Abra **Settings → Pages**.
+2. Em **Build and deployment**, escolha **GitHub Actions** como Source.
+
+Depois dessa ativação inicial, o workflow fará a primeira publicação no próximo ciclo diário. As publicações seguintes ocorrerão automaticamente quando uma nova revisão 6.18.x for detectada. Não será necessário abrir Actions nem clicar em **Run workflow**.
+
+O site planejado é `https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/`. O workflow não publica em execuções de pull request. A publicação exige assinatura GPG válida dos índices APT e validação dos pacotes antes do deploy.
+
+### Fonte Deb822 após a primeira publicação
+
+Somente depois de verificar que o site contém `dists/trixie/InRelease`, configure no Debian:
+
+```text
+Types: deb
+URIs: https://gustavoaraujodemelo2-hue.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+```
+
+O chaveiro público precisa estar instalado em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. Não use `trusted=yes`, `allow-insecure` ou `apt-key`.
+
+Depois de ativar a fonte, o pacote pode ser instalado com:
+
+```bash
+sudo apt update
+apt-cache policy linux-brasil-6.18
+sudo apt install linux-brasil-6.18
+```
+
+As próximas revisões chegam pelo fluxo normal:
+
+```bash
+sudo apt update
+sudo apt upgrade
+```
+
+### Secure Boot e fallback
+
+O workflow assina todos os módulos durante a geração dos pacotes usando a chave MOK do projeto e assina a imagem EFI do kernel com o mesmo certificado. O certificado público vem no pacote `brasil-linux-kernel-mok`. Ele precisa ser inscrito manualmente uma única vez em cada computador:
+
+```bash
+sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
+```
+
+Após reiniciar, confirme a inscrição em MokManager. Não automatize nem silencie essa confirmação. Mantenha instalado o metapacote Debian `linux-image-amd64` como caminho de inicialização alternativo. A assinatura verificada no runner não substitui a validação de boot físico com Secure Boot ativado.
+
+### Estado desta proposta
+
+- A geração de pacotes, a extensão do construtor APT e o workflow de publicação estão nesta branch/PR.
+- O teste automatizado do construtor cria pacotes de teste e executa `apt-get update` num repositório local assinado; isso testa o mecanismo APT, não comprova ainda um boot físico do kernel.
+- O canal público ainda não foi publicado; a fonte Deb822 não deve ser adicionada à ISO nem aos sistemas instalados antes do primeiro deploy e da validação do pacote real.
+- A integração à única ISO Calamares, incluindo instalação da chave pública e ativação segura da fonte APT, é uma etapa posterior ao teste do canal.

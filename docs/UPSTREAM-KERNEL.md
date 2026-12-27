@@ -1,0 +1,119 @@
+# Kernel upstream Linux 6.18 LTS e atualizações APT
+
+## Objetivo e política
+
+O BRASIL Linux mantém uma única linha de kernel para a arquitetura amd64: **Linux 6.18 LTS**, a partir do código oficial publicado em kernel.org.
+
+Requisitos:
+- código-fonte upstream, sem patches próprios ou de fornecedores;
+- pacotes Debian `.deb` com imagem e headers;
+- assinatura PGP verificada antes da compilação;
+- metadados do repositório APT assinados com a chave oficial do BRASIL Linux;
+- imagem EFI e módulos assinados com o certificado MOK do projeto para suportar Secure Boot;
+- atualização das revisões 6.18.y por `apt`, sem baixar e instalar pacotes manualmente.
+
+A compilação ocorre nos runners públicos gratuitos do GitHub Actions. GitHub Pages publica o único repositório APT do projeto. Não há assinatura paga ou serviço externo obrigatório.
+
+## Procedência upstream
+
+O script `scripts/build-upstream-kernel-deb.sh` aceita apenas versões `6.18.x`. Ele obtém:
+
+- `https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.x.tar.xz`
+- `https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.x.tar.sign`
+
+A assinatura é verificada com a chave OpenPGP de Greg Kroah-Hartman, com fingerprint fixada em:
+
+```text
+647F28654894E3BD457199BE38DBBDC86092693E
+```
+
+A validação usa o método upstream:
+
+```bash
+xz -cd linux-6.18.x.tar.xz | gpg --verify linux-6.18.x.tar.sign -
+```
+
+O script importa a chave, confere a fingerprint completa, exige assinatura válida e só então extrai a árvore. Não aplica patches, não usa repositórios de kernels de fornecedores e não altera arquivos do código-fonte.
+
+## Configuração e assinatura
+
+A configuração parte de `x86_64_defconfig`. Para que o pacote tenha identidade estável e possa ser usado com Secure Boot, o processo ajusta apenas:
+- sufixo local `-brasil` para identificar a compilação;
+- opções EFI stub e assinatura de módulos;
+- hash SHA-512 e certificado MOK usado durante a assinatura dos módulos.
+
+Esses ajustes são opções de compilação; não são patches no código do kernel.
+
+A chave privada MOK é fornecida pelos secrets `KERNEL_MOK_SIGNING_PEM` e `KERNEL_MOK_PASSPHRASE`. Ela só existe em arquivos temporários protegidos do runner. O workflow remove a chave e o diretório temporário ao terminar, inclusive em caso de falha.
+
+O pacote contém:
+- módulos assinados durante `modules_install` através de `CONFIG_MODULE_SIG_ALL=y`;
+- imagem EFI assinada por `sbsign`;
+- validação da assinatura EFI com `sbverify`;
+- headers correspondentes ao kernel;
+- certificado público MOK no pacote `brasil-linux-kernel-mok`.
+
+A compilação ou verificação do certificado não inscreve a chave no firmware UEFI. O usuário confirma a inscrição no MokManager.
+
+## Pacotes e atualização APT
+
+Cada release 6.18.y publica:
+
+| Pacote | Função |
+|---|---|
+| `linux-image-6.18.y-brasil` | Imagem de kernel versionada |
+| `linux-headers-6.18.y-brasil` | Headers correspondentes |
+| `linux-brasil-6.18` | Metapacote que aponta para a revisão 6.18.y atual |
+| `brasil-linux-kernel-mok` | Certificado público MOK |
+
+O metapacote mantém o nome fixo e recebe uma versão Debian crescente, por exemplo `6.18.71-1`, `6.18.72-1`. Ele depende da imagem e dos headers da mesma revisão. Assim, uma nova release upstream pode ser oferecida pelo APT sem mudar o nome do pacote que o usuário instala.
+
+Após a publicação e ativação da fonte, a instalação é:
+
+```bash
+sudo apt update
+sudo apt install linux-brasil-6.18
+```
+
+As próximas atualizações seguem o fluxo habitual:
+
+```bash
+sudo apt update
+sudo apt upgrade
+```
+
+O workflow consulta `https://www.kernel.org/releases.json` quando a configuração do canal chega à `main` e depois diariamente. Ele identifica a release 6.18 longterm ativa e compila/publica automaticamente quando a versão muda. Não existe etapa de acionamento manual.
+
+## Secure Boot e fallback
+
+Antes de iniciar o kernel com Secure Boot ativado, instale o certificado público e solicite sua inscrição:
+
+```bash
+sudo apt install brasil-linux-kernel-mok
+sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
+```
+
+Reinicie, selecione **Enroll MOK** no MokManager e confirme o certificado. Verifique depois:
+
+```bash
+mokutil --sb-state
+sudo mokutil --test-key /usr/share/keyrings/brasil-linux-kernel-mok.der
+```
+
+Mantenha o kernel oficial Debian instalado como fallback. Não desative Secure Boot para contornar falhas de assinatura.
+
+## Validação necessária antes da adoção
+
+A assinatura upstream e a geração do pacote não certificam compatibilidade de hardware. Antes de tornar esse kernel padrão na única ISO Calamares, validar fisicamente em pelo menos o ThinkPad T495:
+- boot UEFI com Secure Boot ativado;
+- carregamento dos módulos e drivers;
+- APT, rede, vídeo, áudio e USB;
+- CPUFreq, limites térmicos e comportamento sob carga;
+- Wi-Fi, Bluetooth, suspensão/retomada e reinicialização;
+- instalação/atualização do pacote por APT e retorno ao kernel Debian.
+
+## Estado de implementação
+
+Esta implementação prepara o canal de pacotes e publicação APT numa branch/PR. O repositório GitHub Pages precisa ser habilitado uma única vez em **Settings → Pages → Build and deployment → Source → GitHub Actions**. Depois dessa ativação, o push da configuração à `main` dispara a primeira publicação automaticamente; o workflow continua verificando diariamente novas revisões upstream e publicando-as sem intervenção. Após a primeira publicação, o site público deve conter `dists/trixie/InRelease`, assinado, antes de configurar a fonte Deb822 no sistema.
+
+A fonte APT e o pacote de kernel não são adicionados automaticamente à ISO nesta etapa. A integração à única ISO Calamares deve ocorrer depois que o canal, a assinatura, a instalação por APT e o boot físico forem validados.
