@@ -64,6 +64,19 @@ grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
 grep -Fq 'EXPECTED_VERSION="${VERSION}-2"' "$WORKFLOW"
+# APT publication must accept a new Debian package revision while keeping
+# image, headers and metapackage pinned to the exact same package version.
+for kernel_revision_guard in \
+    'KERNEL_IMAGE_DEBIAN_VERSION="$package_version"' \
+    'KERNEL_HEADERS_DEBIAN_VERSION="$package_version"' \
+    'KERNEL_DEBIAN_VERSION" == "$KERNEL_IMAGE_DEBIAN_VERSION"' \
+    'KERNEL_DEBIAN_VERSION" == "$KERNEL_HEADERS_DEBIAN_VERSION"' \
+    'KERNEL_DEBIAN_VERSION" == "$KERNEL_VERSION-"*'; do
+    grep -Fq "$kernel_revision_guard" "$APT_BUILDER" || {
+        echo "O publicador APT precisa validar a revisão Debian do kernel sem fixá-la em -1: $kernel_revision_guard" >&2
+        exit 1
+    }
+done
 grep -Fq 'KERNEL_MOK_SIGNING_PEM' "$WORKFLOW"
 grep -Fq 'APT_REPO_SIGNING_PRIVATE_KEY' "$WORKFLOW"
 grep -Fq 'APT_REPO_SIGNING_PASSPHRASE' "$WORKFLOW"
