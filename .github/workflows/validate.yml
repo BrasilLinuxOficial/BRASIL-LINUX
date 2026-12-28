@@ -60,3 +60,5 @@ jobs:
         run: bash scripts/tests/test-flatpak-flathub.sh --apt-simulate
       - name: Verify Brazilian Portuguese localization resolves from Debian Trixie
         run: bash scripts/tests/test-ptbr-localization.sh --apt-simulate
+      - name: Verify KDE Welcome Center resolves from Debian Trixie
+        run: bash scripts/tests/test-plasma-welcome.sh --apt-simulate
