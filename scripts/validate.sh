@@ -220,7 +220,7 @@ if not apt_package_lines or apt_package_lines[-1].rstrip().endswith(chr(92)):
     raise SystemExit("O último pacote do bootstrap APT não pode continuar o comando até o próximo echo.")
 
 installer = packages("build/packages/installer-calamares.list.chroot")
-expected_installer = {"calamares", "calamares-settings-debian", "x11-xserver-utils"}
+expected_installer = {"calamares", "calamares-settings-debian", "x11-xserver-utils", "debootstrap", "squashfs-tools", "rsync"}
 if expected_installer - installer:
     raise SystemExit("Perfil Calamares incompleto: " + ", ".join(sorted(expected_installer - installer)))
 if installer & (base | desktop | amd):
@@ -230,6 +230,7 @@ xfce_branding = Path("build/brasil-xfce-branding/control").read_text()
 for required_dependency in (
     "brasil-wallpaper",
     "xfce4",
+    "xfce4-terminal",
     "lightdm",
     "lightdm-gtk-greeter",
     "zenity",
@@ -300,9 +301,15 @@ for prepare_guard in (
         raise SystemExit(f"Bootstrap Debian/APT do alvo Xfce incompleto: {prepare_guard}.")
 if "apt-get -y --no-install-recommends purge" in prepare_script or "apt-get purge" in prepare_script:
     raise SystemExit("O alvo Xfce não pode instalar KDE e removê-lo depois; deve nascer sem KDE.")
-for forbidden_package in ("task-kde-desktop", "plasma-workspace", "plasma-desktop", "sddm", "kdialog"):
-    if forbidden_package in prepare_script and "case \"$package\" in" not in prepare_script:
-        raise SystemExit(f"O script de bootstrap inclui referência inesperada a pacote KDE: {forbidden_package}.")
+if "apt-get purge" in prepare_script or "apt-get remove" in prepare_script:
+    raise SystemExit("O bootstrap Xfce não pode instalar KDE e removê-lo depois.")
+for prepare_guard in (
+    'mountpoint -q "$TARGET_ROOT"',
+    'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"',
+    'rsync -aHAX --numeric-ids "$BOOTSTRAP_ROOT/" "$TARGET_ROOT/"',
+):
+    if prepare_guard not in prepare_script:
+        raise SystemExit(f"O bootstrap não respeita a montagem do destino: {prepare_guard}.")
 for required_helper in (
     'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
     'install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh"',
@@ -314,6 +321,13 @@ for required_helper in (
         raise SystemExit(f"Build da ISO não prepara o perfil Xfce via APT: {required_helper}.")
 if "brasil-xfce-base.squashfs" in build_script or "create-xfce-target-rootfs.sh" in build_script:
     raise SystemExit("A ISO não deve conter uma segunda imagem completa do sistema Xfce.")
+profile_settings = Path("build/installer/brasil-profile.conf").read_text()
+if "default: kde" not in profile_settings or "mode: required" not in profile_settings:
+    raise SystemExit("KDE deve ser o perfil padrão e a escolha do desktop deve ser obrigatória.")
+configurator = Path("scripts/configure-calamares-desktop-profiles.sh").read_text()
+for config_guard in ("update_db: false", 'content.replace("  - umount\\n", "  - packages\\n  - umount\\n", 1)'):
+    if config_guard not in configurator:
+        raise SystemExit(f"A limpeza Live deve funcionar offline após o bootloader: {config_guard}.")
 if "brasil-xfce-empty.squashfs" not in build_script:
     raise SystemExit("A ISO deve carregar somente o pequeno SquashFS vazio usado pelo fluxo Xfce.")
 for config_path in (
