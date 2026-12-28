@@ -14,7 +14,7 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb python3 curl; do
+for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb python3 curl mksquashfs unsquashfs; do
     command -v "$cmd" >/dev/null || {
         echo "Dependência ausente: $cmd" >&2
         exit 1
@@ -83,7 +83,7 @@ install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/ar
 mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
-mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
+mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
 install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
     config/includes.chroot/etc/calamares/modules/bootloader.conf
 install -D -m 0644 \
@@ -102,6 +102,8 @@ install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bu
 install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
+install -m 0755 "$ROOT/scripts/select-calamares-rootfs.sh" config/includes.chroot/usr/local/libexec/brasil-linux/select-calamares-rootfs
+install -m 0755 "$ROOT/scripts/install-xfce-profile.sh" config/includes.chroot/usr/local/libexec/brasil-linux/install-xfce-profile
 
 echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
 mkdir -p config/packages.chroot
@@ -493,16 +495,26 @@ if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
-echo "Adicionando a seleção opcional Xfce ao Calamares, sem alterar o ambiente KDE padrão..."
-bash "$ROOT/scripts/configure-calamares-netinstall.sh" \
-    "$BUILD_ROOT" "$ROOT/build/installer/calamares-netinstall.conf"
-CALAMARES_NETINSTALL_CONFIG="$BUILD_ROOT/etc/calamares/modules/netinstall.conf"
-if [[ ! -s "$CALAMARES_NETINSTALL_CONFIG" || -L "$CALAMARES_NETINSTALL_CONFIG" ]] ||
-    ! grep -Fq 'Xfce leve — BRASIL Linux' "$CALAMARES_NETINSTALL_CONFIG" ||
-    [[ "$(grep -Fc '  - netinstall' "$BUILD_ROOT/etc/calamares/settings.conf")" -ne 1 ]]; then
-    echo "ERRO: a seleção opcional Xfce não foi integrada ao Calamares." >&2
+echo "Configurando a escolha da imagem de destino KDE ou Xfce no Calamares..."
+bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
+    "$BUILD_ROOT" "$ROOT/build/installer"
+CALAMARES_SETTINGS="$BUILD_ROOT/etc/calamares/settings.conf"
+CALAMARES_PROFILE_CONFIG="$BUILD_ROOT/etc/calamares/modules/brasil-profile.conf"
+CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
+if [[ ! -s "$CALAMARES_PROFILE_CONFIG" || -L "$CALAMARES_PROFILE_CONFIG" ||
+    ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
+    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@select-rootfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'contextualprocess@install-xfce-profile' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
+    echo "ERRO: a escolha da imagem de destino KDE/Xfce não foi integrada ao Calamares." >&2
     exit 1
 fi
+for live_helper in select-calamares-rootfs install-xfce-profile; do
+    [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
+        echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
+        exit 1
+    }
+done
 CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
 if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
@@ -554,16 +566,34 @@ echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
+echo "Criando uma imagem-base Xfce isolada, sem instalar KDE no destino..."
+mkdir -p config/includes.binary/live
+bash "$ROOT/scripts/create-xfce-target-rootfs.sh" \
+    "$LIVE_ROOT" "$WORK/config/includes.binary/live/brasil-xfce-base.squashfs"
+[[ -s "$WORK/config/includes.binary/live/brasil-xfce-base.squashfs" ]] || {
+    echo "ERRO: a imagem-base Xfce não foi criada." >&2
+    exit 1
+}
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
-LIVE_NETINSTALL_CONFIG="$LIVE_ROOT/etc/calamares/modules/netinstall.conf"
-if [[ ! -s "$LIVE_NETINSTALL_CONFIG" || -L "$LIVE_NETINSTALL_CONFIG" ]] ||
-    ! grep -Fq 'Xfce leve — BRASIL Linux' "$LIVE_NETINSTALL_CONFIG" ||
-    [[ "$(grep -Fc '  - netinstall' "$LIVE_ROOT/etc/calamares/settings.conf")" -ne 1 ]] ||
-    ! find "$LIVE_ROOT/usr/lib" -type f -path '*/calamares/modules/netinstall/module.desc' -print -quit | grep -q .; then
-    echo "ERRO: a seleção Xfce ou o módulo netinstall não está presente no snapshot final." >&2
+LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
+LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
+LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
+if [[ ! -s "$LIVE_PROFILE_CONFIG" || -L "$LIVE_PROFILE_CONFIG" ||
+    ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
+    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@select-rootfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'contextualprocess@install-xfce-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG"; then
+    echo "ERRO: seleção de perfil e imagem de destino não foram preservadas no snapshot." >&2
     exit 1
 fi
-echo "Calamares live contém a opção Xfce opcional e mantém o fluxo padrão KDE."
+for live_helper in select-calamares-rootfs install-xfce-profile; do
+    [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
+        echo "ERRO: auxiliar da seleção de perfil ausente no snapshot: $live_helper." >&2
+        exit 1
+    }
+done
+echo "Live KDE preservado; imagem Xfce separada e sem pacotes KDE disponível para o destino."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
@@ -967,6 +997,13 @@ echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece d
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
+
+[[ -s "$WORK/binary/live/filesystem.squashfs" &&
+    -s "$WORK/binary/live/brasil-xfce-base.squashfs" ]] || {
+    echo "ERRO: a ISO deve conter o sistema Live KDE e a imagem-base Xfce como alvos distintos." >&2
+    exit 1
+}
+unsquashfs -s "$WORK/binary/live/brasil-xfce-base.squashfs" >/dev/null
 
 BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
