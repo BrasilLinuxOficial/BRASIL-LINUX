@@ -156,7 +156,8 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_VERSION="$VERSION-1"
+DEBIAN_PACKAGE_REVISION="2"
+DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
 
@@ -195,6 +196,15 @@ KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
 [[ -d "$MODULE_DIR" ]] || fail "Diretório de módulos ausente no pacote de imagem."
 [[ -s "$KERNEL_IMAGE" && -s "$KERNEL_CONFIG" ]] || fail "Imagem EFI ou configuração do kernel ausente."
+for required_live_config in \
+    CONFIG_BLK_DEV_LOOP=y \
+    CONFIG_ISO9660_FS=y \
+    CONFIG_SQUASHFS=y \
+    CONFIG_SQUASHFS_XZ=y \
+    CONFIG_OVERLAY_FS=y; do
+    grep -Fqx "$required_live_config" "$KERNEL_CONFIG" ||
+        fail "Pacote de kernel não preservou suporte ao sistema live: $required_live_config"
+done
 module_count=0
 while IFS= read -r -d '' module_file; do
     signer="$(modinfo -F signer "$module_file" 2>/dev/null || true)"
