@@ -5,6 +5,7 @@ ROOT="${BRASIL_XFCE_ROOT:-}"
 APT_GET="${BRASIL_XFCE_APT_GET:-/usr/bin/apt-get}"
 DPKG_QUERY="${BRASIL_XFCE_DPKG_QUERY:-/usr/bin/dpkg-query}"
 APT_MARK="${BRASIL_XFCE_APT_MARK:-/usr/bin/apt-mark}"
+DEBCONF_SET_SELECTIONS="${BRASIL_XFCE_DEBCONF_SET_SELECTIONS:-/usr/bin/debconf-set-selections}"
 
 target_path() {
     case "$ROOT" in
@@ -115,6 +116,12 @@ DISPLAY_MANAGER_FILE="$(target_path etc/X11/default-display-manager)"
 LIGHTDM_CONFIG_DIR="$(target_path etc/lightdm/lightdm.conf.d)"
 GREETER_CONFIG_DIR="$(target_path etc/lightdm/lightdm-gtk-greeter.conf.d)"
 install -d -m 0755 "$(dirname "$DISPLAY_MANAGER_FILE")" "$LIGHTDM_CONFIG_DIR" "$GREETER_CONFIG_DIR"
+[ -x "$DEBCONF_SET_SELECTIONS" ] || {
+    echo "ERRO: debconf-set-selections não está disponível para selecionar o LightDM." >&2
+    exit 1
+}
+printf '%s\n' 'lightdm shared/default-x-display-manager select lightdm' |
+    "$DEBCONF_SET_SELECTIONS"
 printf '%s\n' '/usr/sbin/lightdm' >"$DISPLAY_MANAGER_FILE"
 chmod 0644 "$DISPLAY_MANAGER_FILE"
 
