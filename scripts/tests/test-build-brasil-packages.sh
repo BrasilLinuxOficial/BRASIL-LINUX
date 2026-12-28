@@ -50,18 +50,18 @@ OBEX_PACKAGES=("$OUTPUT"/brasil-bluez-obex-policy_*.deb)
 [[ "${#OBEX_PACKAGES[@]}" -eq 1 && -s "${OBEX_PACKAGES[0]}" ]]
 OBEX_ROOT="$TMP/obex-package"
 dpkg-deb -x "${OBEX_PACKAGES[0]}" "$OBEX_ROOT"
-[[ "$(dpkg-deb -f "${OBEX_PACKAGES[0]}" Depends)" == *"bluez-obexd (>= 5.82)"* ]]
+OBEX_DEPENDS="$(dpkg-deb -f "${OBEX_PACKAGES[0]}" Depends)"
+[[ "$OBEX_DEPENDS" == *"bluez-obexd (>= 5.82)"* && "$OBEX_DEPENDS" == *"systemd"* ]]
+if printf '%s\\n' "$OBEX_DEPENDS" | grep -Eiq 'evolution-data-server|gnome|blueman'; then
+    echo "A política OBEX não pode adicionar dependências de Evolution/GNOME." >&2
+    exit 1
+fi
 grep -Fqx 'ExecStart=' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
 grep -Fqx 'ExecStart=/usr/libexec/brasil-bluez-obexd' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
 grep -Fq 'ge "5.88-1"' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
 grep -Fq '"$OBEXD" -P pbap,irmc' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
 grep -Fq 'systemctl --user daemon-reload' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
 grep -Fq 'systemctl --user try-restart obex.service' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
-if grep -Eiq 'evolution-data-server|gnome|blueman' "$(dpkg-deb -f "${OBEX_PACKAGES[0]}" Depends)"; then
-    echo "A política OBEX não pode adicionar dependências de Evolution/GNOME." >&2
-    exit 1
-fi
-
 KEYRING_PACKAGES=("$OUTPUT"/brasil-linux-archive-keyring_*.deb)
 [[ "${#KEYRING_PACKAGES[@]}" -eq 1 && -s "${KEYRING_PACKAGES[0]}" ]]
 KEYRING_ROOT="$TMP/keyring-root"
