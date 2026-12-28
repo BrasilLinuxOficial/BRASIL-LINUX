@@ -297,8 +297,9 @@ install -m 0644 "$ROOT/build/brasil-kernel-mok/autostart.desktop" \
 cat >"$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok/README" <<'EOF'
 BRASIL Linux kernel Secure Boot assistant
 
-On first KDE login, the assistant explains how to authorize the BRASIL Linux
-kernel signing key. It asks for a one-time password, then uses mokutil to
+On first KDE Plasma or Xfce login, the assistant explains how to authorize
+the BRASIL Linux kernel signing key. It uses KDialog on KDE and Zenity on
+Xfce. It asks for a one-time password, then uses mokutil to
 queue the public certificate for enrollment. The user must restart and
 explicitly confirm Enroll MOK in UEFI MokManager.
 
