@@ -43,9 +43,10 @@ A configuração parte de `x86_64_defconfig`, mas não depende apenas dos padrõ
 - `CONFIG_DRM_BOCHS=y`, o driver DRM/KMS do adaptador VGA padrão do QEMU, para validar a inicialização gráfica no smoke UEFI;
 - `CONFIG_USER_NS=y` e `CONFIG_MEMCG=y`, para oferecer namespaces de usuário e controle de memória usados pelo isolamento de serviços;
 - `CONFIG_ZRAM=m`, fornecido como módulo assinado porque a imagem instala `zram-tools`;
+- `CONFIG_FUSE_FS=m`, fornecido como módulo assinado para disponibilizar `/dev/fuse` aos portais de documentos e aplicativos Flatpak;
 - opções EFI stub e assinatura de módulos, hash SHA-512 e certificado MOK usado durante a assinatura.
 
-O pacote valida a presença do módulo `zram.ko` e verifica as assinaturas de todos os módulos incluídos. Esses ajustes são opções de compilação; não são patches no código do kernel. O código-fonte continua sendo o tarball upstream verificado.
+O pacote valida a presença dos módulos `zram.ko` e `fuse.ko` e verifica as assinaturas de todos os módulos incluídos. Esses ajustes são opções de compilação; não são patches no código do kernel. O código-fonte continua sendo o tarball upstream verificado.
 
 A chave privada MOK é fornecida pelos secrets `KERNEL_MOK_SIGNING_PEM` e `KERNEL_MOK_PASSPHRASE`. Ela só existe em arquivos temporários protegidos do runner. O workflow remove a chave e o diretório temporário ao terminar, inclusive em caso de falha.
 
@@ -69,7 +70,7 @@ Cada release 6.18.y publica:
 | `linux-brasil-6.18` | Metapacote que aponta para a revisão 6.18.y atual |
 | `brasil-linux-kernel-mok` | Certificado público MOK |
 
-O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-2` para `6.18.71-3`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-3`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
+O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-3` para `6.18.71-4`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-4`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
 
 A ISO principal adiciona a fonte assinada automaticamente e instala
 `linux-brasil-6.18` durante a construção. O pacote e seus módulos entram no
