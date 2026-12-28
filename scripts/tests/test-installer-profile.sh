@@ -146,7 +146,11 @@ for target_guard in \
     debian.sources \
     brasil-linux.sources \
     configure-flathub-remote \
-    configure-ptbr-defaults; do
+    configure-ptbr-defaults \
+    mountpoint -q \"\$TARGET_ROOT\" \
+    BOOTSTRAP_ROOT= \
+    rsync -aHAX \
+    mv -- \"\$source_path\" \"\$destination_path\"; do
     grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
         fail "O destino Xfce não é preparado por debootstrap/APT como esperado: $target_guard"
 done
