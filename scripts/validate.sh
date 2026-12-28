@@ -471,7 +471,7 @@ resolver_backup_stage = build_script.find('cp -a "$BUILD_ROOT_RESOLV_CONF" "$BUI
 resolver_install_stage = build_script.find('install -m 0644 /etc/resolv.conf "$BUILD_ROOT_RESOLV_CONF"')
 resolver_dns_stage = build_script.find('chroot "$BUILD_ROOT" /usr/bin/getent ahostsv4 "$resolver_host"')
 backports_update_stage = build_script.find("BACKPORTS_UPDATE_SUCCEEDED=false")
-resolver_restore_stage = build_script.find("\\nrestore_build_root_resolver\\n", backports_update_stage)
+resolver_restore_stage = build_script.find("\nrestore_build_root_resolver\n", backports_update_stage)
 if (
     min(resolver_backup_stage, resolver_install_stage, resolver_dns_stage, backports_update_stage, resolver_restore_stage) < 0
     or not resolver_backup_stage < resolver_install_stage < resolver_dns_stage < backports_update_stage < resolver_restore_stage
