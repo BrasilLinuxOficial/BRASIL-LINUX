@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/publish-upstream-kernel-apt.yml"
       - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/brasil-linux-kernel-mok-assistant.sh"
+      - "scripts/brasil-linux-kernel-mok-root.sh"
+      - "build/brasil-kernel-mok/**"
       - "scripts/build-apt-repository.sh"
       - "scripts/build-brasil-packages.sh"
       - "build/apt/**"
