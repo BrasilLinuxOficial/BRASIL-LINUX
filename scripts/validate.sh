@@ -577,7 +577,7 @@ if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
 release_control = Path("build/brasil-release/control").read_text()
-if "Version: 1.0.1" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+if "Version: 1.0.2" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
     raise SystemExit("brasil-release deve recomendar a política OBEX para atualizar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
