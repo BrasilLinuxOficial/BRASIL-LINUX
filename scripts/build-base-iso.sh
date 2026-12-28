@@ -732,31 +732,34 @@ echo "O pacote linux-brasil-6.18 permanece instalado; somente a geração do men
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
 
-echo "Conferindo a entrada GRUB padrão para o kernel BRASIL 6.18..."
+BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
 GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
 GRUB_DEFAULT_ENTRY_FILE=""
 if [[ -d "$GRUB_CONFIG_DIR" ]]; then
-    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (brasil)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
 fi
 if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ||
     ! -s "$WORK/binary/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
     ! -s "$WORK/binary/live/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
-    echo "ERRO: a mídia não contém o kernel/initramfs BRASIL ou a entrada GRUB padrão esperada." >&2
+    echo "ERRO: a mídia não contém os dois kernels/initramfs ou a entrada Debian padrão esperada." >&2
     find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
     exit 1
 fi
-GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (brasil)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
-GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
-if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
-    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
-    echo "ERRO: a entrada GRUB padrão não aponta para a imagem e o initramfs exatos do kernel BRASIL $BUILD_KERNEL_RELEASE." >&2
+GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (amd64)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
+GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \\"Live system, kernel $BUILD_KERNEL_RELEASE\\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
+    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
     exit 1
 fi
 if [[ -z "$GRUB_EXPLICIT_ENTRY" ]] ||
     ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY" ||
     ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY"; then
-    echo "ERRO: a entrada versionada do kernel BRASIL não aponta para a imagem e o initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
+    echo "ERRO: a entrada explícita do BRASIL 6.18 não aponta para a imagem/initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_EXPLICIT_ENTRY" >&2
     exit 1
 fi
