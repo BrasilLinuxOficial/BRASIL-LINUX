@@ -1,38 +1,45 @@
 # Ambientes gráficos do BRASIL Linux
 
-## Dois perfis exclusivos em uma ISO
+## Dois perfis na mesma ISO
 
-A ISO principal continua iniciando em uma sessão Live com KDE Plasma. No Calamares, a instalação oferece dois resultados:
+A ISO mantém o **KDE Plasma na sessão Live**. É o ambiente que inicia pelo pendrive, permite experimentar o sistema e abre o Calamares. Não há uma segunda ISO e o perfil Xfce não substitui o KDE Live.
 
-- **BRASIL Linux KDE (padrão):** instala o sistema da ISO, com KDE Plasma, SDDM, KDE Discover e seu backend Flatpak. Funciona sem precisar baixar outro ambiente.
-- **BRASIL Linux Leve — Xfce (opcional):** exige internet durante a instalação. Ao marcar essa opção, o Calamares instala o perfil Xfce e remove do sistema de destino KDE Plasma, Plasma Welcome, KDE Discover, seus backends, SDDM, KDialog, Konsole e a integração gráfica KDE exclusiva do ThinkPad T495. O gerenciador de login passa a ser LightDM com LightDM GTK Greeter.
+Na instalação, o Calamares apresenta uma escolha obrigatória, com KDE como padrão:
 
-Os perfis são **mutuamente exclusivos no sistema instalado**. A seleção Xfce não deixa KDE instalado como segundo ambiente e não oferece troca entre Plasma e Xfce na tela de login. A sessão Live com KDE é apenas o ambiente usado para experimentar a ISO e executar o instalador; ela não determina o ambiente final.
+- **BRASIL Linux KDE:** instala no disco a imagem do sistema Live, incluindo KDE Plasma, SDDM e o KDE Discover existente. É o caminho offline e não precisa baixar outro ambiente.
+- **BRASIL Linux Leve — Xfce:** prepara o sistema diretamente na partição de destino usando debootstrap e APT. O APT baixa a base Debian/BRASIL Linux, o kernel, firmware, drivers e o pacote de identidade Xfce. O sistema de destino é criado sem KDE, Plasma, Discover, SDDM ou KDialog.
 
-A opção Xfce instala um único pacote de perfil BRASIL Linux através do módulo netinstall do Calamares. Esse pacote declara as dependências Debian do Xfce, LightDM, greeter GTK, Breeze e Zenity. Se a instalação do pacote falhar, o grupo crítico faz o Calamares interromper a instalação em vez de apresentar um sistema incompleto como concluído.
+A escolha Xfce não copia o sistema Live KDE para depois remover componentes. O helper executa debootstrap numa partição de destino inicialmente vazia e instala os pacotes apropriados dos repositórios Debian e BRASIL Linux assinados. O Calamares só prossegue para os módulos seguintes depois que o preparo do destino termina com sucesso.
+
+## Tamanho da ISO e conexão
+
+A ISO contém o SquashFS KDE normal e um pequeno SquashFS vazio, usado para que o módulo unpackfs mantenha o mesmo fluxo dos dois perfis. **Não é embutida uma segunda imagem completa Xfce**. O Xfce e o sistema-base correspondente são baixados via APT somente quando essa opção é escolhida.
+
+O perfil KDE continua sendo instalável sem conexão com a internet, desde que a ISO e o disco estejam disponíveis. O perfil Xfce exige conexão durante a instalação para debootstrap e APT. Se a conexão falhar, o Calamares informa a falha e não apresenta a instalação incompleta como concluída.
 
 ## O que permanece igual
 
-A separação dos desktops não cria duas distribuições nem duas bases diferentes. Ambos os perfis usam a mesma camada de sistema BRASIL Linux:
+Os dois sistemas instalados usam a mesma base tecnológica e os mesmos componentes comuns do projeto:
 
-- Debian Trixie, kernel Debian assinado como opção padrão, kernel BRASIL 6.18, certificado MOK e mecanismo de recuperação;
-- microcódigo, firmware, drivers, Mesa, áudio PipeWire, rede, Bluetooth, zRAM, perfis de energia, serviços e configuração APT assinada;
-- identificação e marca BRASIL Linux, papel de parede claro/escuro em caminhos compartilhados, utilitários de diagnóstico e relator de problemas;
-- português do Brasil (pt_BR.UTF-8), teclado ABNT2 genérico e disponibilidade da variante ThinkPad;
-- serviços compartilhados do projeto, incluindo integração de energia do ThinkPad T495 e política Bluetooth OBEX.
+- Debian Trixie, kernel Debian assinado como fallback, kernel BRASIL 6.18, certificado MOK e ferramenta de cadastro Secure Boot;
+- drivers, firmware, microcódigo, Mesa, áudio PipeWire, NetworkManager, Bluetooth, zRAM e perfis de energia;
+- APT com fontes Deb822 e verificação de assinatura, pacote de identidade BRASIL e wallpapers compartilhados;
+- português do Brasil (pt_BR.UTF-8), teclado ABNT2 e disponibilidade da variante ThinkPad;
+- utilitários BRASIL de auditoria de hardware, teste de hardware e relatório de problemas com redator de privacidade;
+- serviços comuns do projeto, como a integração de energia do ThinkPad T495 e a política Bluetooth OBEX.
 
-A identidade visual é aplicada por pacotes Debian próprios e por configurações nativas de cada desktop. Plasma usa seus mecanismos KDE; Xfce usa Xfconf e LightDM GTK Greeter. Os dois usam as mesmas imagens BRASIL e uma apresentação coordenada com tema e ícones Breeze.
+O manifesto de pacotes comuns é build/packages/target-common.list. Ele não contém pacotes KDE. Os componentes de ambiente ficam separados: o KDE vem da imagem KDE Live, e o Xfce vem do pacote brasil-xfce-branding e suas dependências Debian.
 
-## Componentes exclusivos
+## Componentes específicos
 
-No perfil KDE, o KDE Discover continua sendo o centro de programas existente, com suporte Flatpak e integração fwupd. Não é instalado outro centro de programas.
+No perfil KDE, o KDE Discover continua sendo o centro de programas existente, com o backend Flatpak e integração fwupd. Não é adicionado outro centro de software.
 
-No perfil Xfce, KDE Discover, Plasma, SDDM e KDialog não ficam instalados. O pacote Flatpak e seus componentes de sistema podem permanecer disponíveis, mas esta configuração não adiciona uma segunda loja gráfica. O assistente MOK usa Zenity no Xfce e KDialog no KDE. O serviço de energia do ThinkPad T495 é compartilhado, enquanto seu lançador gráfico permanece apenas no pacote adicional KDE.
+No perfil Xfce, Flatpak e o remoto Flathub podem estar disponíveis para uso pelo terminal, mas não é instalada uma loja gráfica adicional. O gerenciador de login é LightDM com LightDM GTK Greeter. Breeze, ícones Breeze, papel de parede BRASIL e as configurações Xfconf dão ao Xfce a mesma identidade visual, sem instalar Plasma.
 
-O perfil Xfce usa diretamente pacotes Debian do ambiente e não instala a metatarefa task-xfce-desktop. LightDM e seu greeter são declarados explicitamente, evitando instalar uma pilha desktop adicional por meio de uma tarefa genérica.
+O pacote de serviço de energia T495 é independente de desktop. Seu lançador de configuração específico do KDE continua separado e não faz parte do sistema Xfce. O assistente Secure Boot usa KDialog no KDE e Zenity no Xfce.
 
 ## Desempenho e validação
 
-O Xfce é a alternativa destinada a computadores modestos, mas a seleção do ambiente, por si só, não comprova suporte a 4 GB de RAM. Antes de publicar essa capacidade como validada, é necessário testar o sistema instalado em hardware real com 4 GB: uso ocioso, navegador, vídeo, áudio, rede, suspensão/retomada e atualizações.
+O Xfce é a opção voltada a computadores modestos, mas a escolha do ambiente, por si só, não comprova suporte validado a 4 GB de RAM. Antes de publicar essa capacidade como certificada, o perfil instalado precisa de teste físico com 4 GB: uso ocioso, navegador, vídeo, áudio, rede, suspensão/retomada e atualizações.
 
-Os testes automatizados verificam a lista de dependências, a exclusividade do perfil, a preservação do kernel e dos serviços comuns, a configuração do LightDM e a reversibilidade dos mecanismos de instalação. Eles não substituem os testes físicos de instalação e uso prolongado.
+Os testes automatizados conferem a ordem dos módulos Calamares, os metadados Debian, a ausência de dependências KDE no manifesto do destino Xfce, o APT e a inclusão do pequeno SquashFS vazio na ISO. Eles não substituem a construção completa da ISO nem os testes físicos de instalação e uso prolongado.
