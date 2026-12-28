@@ -18,6 +18,8 @@ required = [
     "build/apt/brasil-linux-archive-keyring.gpg",
     "build/apt/brasil-linux-archive-keyring.fingerprint",
     "build/apt/brasil-binary-apt-policy.conf.binary",
+    "scripts/cleanup-build-apt-diagnostics.sh",
+    "scripts/tests/test-build-apt-diagnostics-cleanup.sh",
     "build/brasil-linux-archive-keyring/control",
     "build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot",
     "wallpapers/brasil-wallpaper-claro.jpg",
@@ -250,6 +252,31 @@ for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
 if "console=ttyS0,115200" in build_script or "console=tty0" in build_script:
     raise SystemExit("A ISO principal não deve carregar consoles de diagnóstico no boot padrão.")
+apt_diagnostics_cleanup = 'bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$LIVE_ROOT"'
+if build_script.count(apt_diagnostics_cleanup) != 1:
+    raise SystemExit("Hook de diagnóstico APT não é removido do snapshot final da ISO.")
+apt_diagnostics_cleanup_index = build_script.find(apt_diagnostics_cleanup)
+binary_chroot_index = build_script.find("\nlb binary_chroot\n")
+live_root_index = build_script.find('LIVE_ROOT="$WORK/chroot/chroot"')
+binary_index = build_script.find("\nlb binary\n", live_root_index)
+if not (
+    0 <= binary_chroot_index
+    < live_root_index
+    < apt_diagnostics_cleanup_index
+    < binary_index
+):
+    raise SystemExit("O hook APT deve ser removido depois das operações APT do binary_chroot e antes de gerar a ISO final.")
+apt_cleanup_script = Path("scripts/cleanup-build-apt-diagnostics.sh").read_text()
+for cleanup_guard in (
+    "BRASIL_BINARY_APT_POLICY_BEGIN",
+    "APT::Update::Post-Invoke-Success",
+    "apt-get -s -V",
+    'rm -f -- "$DIAGNOSTIC_FILE"',
+    'grep -R -Fq -- "$MARKER" "$APT_CONFIG_ROOT"',
+):
+    if cleanup_guard not in apt_cleanup_script:
+        raise SystemExit(f"Limpeza segura do hook APT incompleta: {cleanup_guard}")
+
 readiness_install = 'bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"'
 if build_script.count(readiness_install) != 1:
     raise SystemExit("O marcador de prontidão Plasma deve ser incorporado a toda ISO, uma única vez.")
@@ -1099,6 +1126,7 @@ PY
 bash scripts/tests/test-brasil-release-package.sh
 bash scripts/tests/test-build-brasil-packages.sh
 bash scripts/tests/test-bluez-obex-policy.sh
+bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh
