@@ -432,7 +432,7 @@ jobs:
                       return 2
                     }
                     if [[ ! "$target_row" =~ ^[1-9][0-9]*$ ]]; then
-                      echo "${selected_mode}: Could not determine the BRASIL Linux 6.18 menu position."
+                      echo "${selected_mode}: Could not determine the Debian default kernel menu position."
                       cat "$menu_ocr"
                       return 2
                     fi
