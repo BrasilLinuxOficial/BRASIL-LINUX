@@ -1,9 +1,28 @@
 # Configuração de build
 
-Os arquivos em packages/ são listas para live-build. A disponibilidade dos pacotes depende dos componentes APT habilitados e da suite Debian. O build habilita main/contrib/non-free/non-free-firmware tanto na sessão live quanto nas fontes Deb822 usadas pelo Calamares. O manifesto inclui o metapacote Debian Live live-task-non-free-firmware-pc e firmwares adicionais para hardware comum. Isso amplia a cobertura de PCs, mas não significa que todo firmware especializado esteja instalado na ISO; o componente non-free-firmware mantém o catálogo Debian disponível para instalação posterior. Revisar licenças e política de redistribuição antes da release.
+Os arquivos em packages/ são listas para live-build. A disponibilidade depende dos componentes APT habilitados e da suite Debian. A ISO usa main/contrib/non-free/non-free-firmware nas fontes Debian e inclui firmware redistribuível para hardware comum. Isso amplia a cobertura, mas não garante todo firmware especializado. A política de licenças e redistribuição deve ser revisada antes de cada release.
 
-A ISO principal inicia no KDE Plasma Live e mantém esse ambiente como perfil de instalação padrão/offline. No Calamares, o perfil Xfce é opcional e requer internet. Ao escolhê-lo, o pacote brasil-xfce-branding instala Xfce, LightDM, LightDM GTK Greeter, Breeze e Zenity; em seguida, seu finalizador remove KDE Plasma, KDE Discover, SDDM e componentes exclusivos do Plasma do sistema instalado. O resultado não mantém os dois ambientes instalados.
+## Ambiente Live e perfis instalados
 
-No perfil KDE, o KDE Discover existente continua sendo o centro de programas, com o backend Flatpak oficial plasma-discover-backend-flatpak. O perfil Xfce não instala outro centro de programas. O serviço de energia T495, APT, identidade BRASIL, áudio PipeWire, kernel, firmware, Secure Boot, locale e teclado permanecem componentes compartilhados. O assistente MOK tem frontend KDialog no KDE e Zenity no Xfce.
+A ISO principal sempre inicia no **KDE Plasma Live**. O pendrive contém a imagem live/filesystem.squashfs com Plasma, SDDM e KDE Discover, usada para experimentar o sistema e executar o Calamares.
 
-A ISO usa português do Brasil como idioma padrão (pt_BR.UTF-8) e ABNT2 como layout genérico (XKBMODEL=pc105, XKBLAYOUT=br, XKBVARIANT=abnt2). Em ThinkPads com teclado físico ABNT2, a variante XKB específica br(thinkpad) (XKBVARIANT=thinkpad) pode ser escolhida no Calamares ou nas configurações de teclado; ela não é imposta globalmente para não alterar o comportamento de teclados comuns.
+No Calamares, a pessoa escolhe um dos dois perfis:
+
+- **KDE Plasma (padrão):** o instalador copia a imagem Live KDE para o destino. É o caminho offline.
+- **Xfce Leve (opcional):** o helper executa debootstrap Debian Trixie na partição de destino e instala a base comum e o Xfce por APT, usando as fontes Deb822 assinadas do Debian e do repositório BRASIL Linux.
+
+O perfil Xfce **não instala KDE no destino e não faz purga posterior de Plasma**. O manifesto build/packages/target-common.list contém a base comum, sem metapacotes KDE. O pacote brasil-xfce-branding adiciona Xfce, LightDM, LightDM GTK Greeter, Breeze, Zenity e a configuração Xfconf. O helper também aplica locale PT-BR/ABNT2 e configura o remoto oficial Flathub; não instala KDE Discover ou outro centro de software gráfico.
+
+A ISO contém apenas um SquashFS vazio muito pequeno para o caminho Xfce, usado pelo módulo unpackfs como operação sem cópia de um sistema completo. Não há uma segunda imagem de sistema Xfce incorporada. O desktop é baixado durante a instalação via APT, somente quando escolhido.
+
+## Identidade e serviços compartilhados
+
+Os dois perfis utilizam a mesma identidade BRASIL Linux, wallpapers, idioma, teclado, kernel Debian e BRASIL, firmware, drivers, APT, utilitários de diagnóstico, Bluetooth e serviços de energia. A configuração de cada desktop usa mecanismos nativos: KDE Plasma no perfil KDE e Xfconf/LightDM no perfil Xfce.
+
+O KDE Discover existente permanece exclusivo do perfil KDE, com os backends Flatpak e fwupd. O serviço de energia T495 não depende de Plasma; seu lançador gráfico KDE está em um pacote separado. O assistente MOK oferece KDialog no KDE e Zenity no Xfce.
+
+A ISO usa português do Brasil (pt_BR.UTF-8) e ABNT2 genérico (pc105, br, abnt2). A variante XKB br(thinkpad) permanece disponível para seleção quando o teclado físico de um ThinkPad exigir esse mapeamento.
+
+## Validação
+
+O teste automatizado valida a ordem packagechooser → shellprocess → unpackfs → packages do Calamares, a configuração APT assinada, as dependências Debian do Xfce e a ausência de pacotes KDE no manifesto do destino. Isso não substitui um build completo da ISO, nem a instalação e validação do perfil Xfce em hardware físico.
