@@ -17,6 +17,7 @@ on:
       - "build/brasil-linux-archive-keyring/**"
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
       - "build/brasil-t495-power/**"
       - "build/brasil-bluez-obex-policy/**"
       - "scripts/blackstar-t495-power.py"
