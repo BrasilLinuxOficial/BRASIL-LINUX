@@ -24,13 +24,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for package in flatpak plasma-discover-backend-flatpak; do
-    status="$(chroot "$TARGET_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
-    if [[ "$status" != "install ok installed" ]]; then
-        echo "ERRO: pacote obrigatório do Flatpak/Discover ausente: $package" >&2
-        exit 1
-    fi
-done
+status="$(chroot "$TARGET_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
+if [[ "$status" != "install ok installed" ]]; then
+    echo "ERRO: o pacote Flatpak precisa estar instalado no destino antes de configurar o Flathub." >&2
+    exit 1
+fi
+
+DISCOVER_STATUS="$(chroot "$TARGET_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
+if [[ "$DISCOVER_STATUS" == "install ok installed" ]]; then
+    echo "KDE Discover está instalado; o descriptor Flathub será compartilhado com o backend oficial."
+else
+    echo "Perfil sem KDE Discover; configurando o remoto Flatpak sem adicionar uma loja gráfica."
+fi
 
 echo "Baixando a configuração oficial do Flathub pelo host do build..."
 curl --fail --location --silent --show-error \
