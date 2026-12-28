@@ -19,6 +19,7 @@ packages=(
     brasil-release
     brasil-wallpaper
     brasil-t495-power
+    brasil-bluez-obex-policy
     brasil-linux-archive-keyring
 )
 for package_name in "${packages[@]}"; do
@@ -37,14 +38,30 @@ for package_name in "${packages[@]}"; do
     [[ "$(dpkg-deb -f "$package_file" Architecture)" == "all" ]]
 done
 
-[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 4 ]]
-[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 4 ]]
+[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 5 ]]
+[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 5 ]]
 (
     cd "$OUTPUT"
     sha256sum --check SHA256SUMS
 )
 
 # The package contains only the pinned public keyring at the standard keyring path.
+OBEX_PACKAGES=("$OUTPUT"/brasil-bluez-obex-policy_*.deb)
+[[ "${#OBEX_PACKAGES[@]}" -eq 1 && -s "${OBEX_PACKAGES[0]}" ]]
+OBEX_ROOT="$TMP/obex-package"
+dpkg-deb -x "${OBEX_PACKAGES[0]}" "$OBEX_ROOT"
+[[ "$(dpkg-deb -f "${OBEX_PACKAGES[0]}" Depends)" == *"bluez-obexd (>= 5.82)"* ]]
+grep -Fqx 'ExecStart=' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
+grep -Fqx 'ExecStart=/usr/libexec/brasil-bluez-obexd' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
+grep -Fq 'ge "5.88-1"' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
+grep -Fq '"$OBEXD" -P pbap,irmc' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
+grep -Fq 'systemctl --user daemon-reload' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
+grep -Fq 'systemctl --user try-restart obex.service' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
+if grep -Eiq 'evolution-data-server|gnome|blueman' "$(dpkg-deb -f "${OBEX_PACKAGES[0]}" Depends)"; then
+    echo "A política OBEX não pode adicionar dependências de Evolution/GNOME." >&2
+    exit 1
+fi
+
 KEYRING_PACKAGES=("$OUTPUT"/brasil-linux-archive-keyring_*.deb)
 [[ "${#KEYRING_PACKAGES[@]}" -eq 1 && -s "${KEYRING_PACKAGES[0]}" ]]
 KEYRING_ROOT="$TMP/keyring-root"
@@ -70,4 +87,4 @@ if (cd "$CORRUPT" && sha256sum --check SHA256SUMS >/dev/null 2>&1); then
     exit 1
 fi
 
-echo "Construtor compartilhado: quatro pacotes, chaveiro público, metadados Debian e checksums aprovados."
+echo "Construtor compartilhado: cinco pacotes, chaveiro público, metadados Debian e checksums aprovados."
