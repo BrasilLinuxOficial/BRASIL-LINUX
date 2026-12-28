@@ -351,6 +351,7 @@ jobs:
             qemu-system-x86_64 \
               -machine accel=tcg \
               -cpu max -m 2048 -smp 2 \
+              -vga std \
               -cdrom "$ISO" -boot order=d \
               -vnc 127.0.0.1:1 \
               -serial "file:$serial_log" \
