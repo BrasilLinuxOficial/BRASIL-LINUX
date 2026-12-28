@@ -115,36 +115,25 @@ if [[ ! "$PASSWORD" =~ ^[A-Za-z0-9]{8,16}$ ]]; then
     exit 1
 fi
 
-RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-if [[ ! -d "$RUNTIME_DIR" || "$(stat -c '%u' "$RUNTIME_DIR")" != "$(id -u)" ]]; then
-    unset PASSWORD
-    show_error "Não foi possível acessar com segurança a pasta temporária desta sessão."
-    exit 1
-fi
-
-HASH_FILE="$(mktemp "$RUNTIME_DIR/brasil-linux-mok.XXXXXX")"
-cleanup() {
-    rm -f -- "$HASH_FILE"
-    unset PASSWORD PASSWORD_HASH SALT
-}
-trap cleanup EXIT
-
 SALT="$(openssl rand -hex 8)"
 PASSWORD_HASH="$(printf '%s' "$PASSWORD" | openssl passwd -6 -salt "$SALT" -stdin)"
 unset PASSWORD
 
 if [[ ! "$PASSWORD_HASH" =~ ^\$6\$[A-Za-z0-9./]{1,16}\$[A-Za-z0-9./]{86}$ ]]; then
+    unset PASSWORD_HASH SALT
     show_error "Não foi possível preparar a senha temporária com segurança."
     exit 1
 fi
 
-printf '%s\n' "$PASSWORD_HASH" >"$HASH_FILE"
-chmod 0600 "$HASH_FILE"
-
-if ! pkexec "$ROOT_HELPER" enroll "$HASH_FILE"; then
+# Send only the derived hash through the authorization process' standard
+# input. This avoids creating a user-owned file that a privileged helper
+# would have to reopen later.
+if ! printf '%s\n' "$PASSWORD_HASH" | pkexec "$ROOT_HELPER" enroll; then
+    unset PASSWORD_HASH SALT
     show_error "O pedido de cadastro não foi concluído. Nenhuma alteração foi feita no Secure Boot. Você pode abrir este assistente novamente para tentar de novo."
     exit 1
 fi
+unset PASSWORD_HASH SALT
 
 mkdir -p "$STATE_DIR"
 : >"$ENROLL_OFFERED"
