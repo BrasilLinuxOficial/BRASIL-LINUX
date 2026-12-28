@@ -55,6 +55,7 @@ for workflow_guard in \
     'needs: route' \
     'needs.route.outputs.should_build' \
     'github.event.workflow_run.head_sha || github.sha' \
+    'SOURCE_SHA="$(git rev-parse HEAD)"' \
     'PUBLISH_CONCLUSION' \
     'PUBLISH_EVENT' \
     'github.event.before' \
