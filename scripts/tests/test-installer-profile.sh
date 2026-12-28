@@ -70,6 +70,10 @@ for workflow_guard in \
     'boot_test uefi'; do
     grep -Fq "$workflow_guard" "$workflow" || fail "Workflow principal incompleto: $workflow_guard"
 done
+if [[ "$(grep -Fc 'ref: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow")" -ne 2 ]]; then
+    fail "A build e o smoke QEMU precisam usar o mesmo commit validado/publicado."
+fi
+
 for removed_input in 'installer_profile:' 'qemu_diagnostic:' 'BLACKSTAR_INSTALLER_PROFILE' 'BLACKSTAR_QEMU_DIAGNOSTIC' 'build-output-qemu-diagnostic' 'calamares-qemu-diagnostic-amd64' 'boot_test bios' 'boot_test uefi-secure'; do
     if grep -Fq "$removed_input" "$workflow"; then
         fail "Workflow ainda possui variante ou build paralela: $removed_input"
