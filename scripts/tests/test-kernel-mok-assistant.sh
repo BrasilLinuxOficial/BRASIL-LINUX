@@ -21,7 +21,8 @@ done
 bash -n "$ASSISTANT"
 bash -n "$ROOT_HELPER"
 grep -Fq 'mokutil --sb-state' "$ASSISTANT"
-grep -Fq 'mokutil --test-key "$CERT"' "$ASSISTANT"
+grep -Fq 'mok_key_is_enrolled' "$ASSISTANT"
+grep -Fq "grep -Fq 'is already enrolled'" "$ASSISTANT"
 grep -Fq 'openssl passwd -6 -salt "$SALT" -stdin' "$ASSISTANT"
 grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
 grep -Fq 'printf' "$ASSISTANT"
@@ -37,7 +38,8 @@ grep -Fq 'MokManager' "$ASSISTANT"
 grep -Fq '8 a 16' "$ASSISTANT"
 grep -Fq 'mokutil --import "$CERT" --hash-file "$ROOT_HASH"' "$ROOT_HELPER"
 grep -Fq 'PKEXEC_UID' "$ROOT_HELPER"
-grep -Fq 'mokutil --test-key "$CERT"' "$ROOT_HELPER"
+grep -Fq 'mok_key_is_enrolled' "$ROOT_HELPER"
+grep -Fq "grep -Fq 'is already enrolled'" "$ROOT_HELPER"
 grep -Fq 'GRUB_TOP_LEVEL="%s"' "$ROOT_HELPER"
 grep -Fq 'LATEST_KERNEL_IMAGE="$(find /boot' "$ASSISTANT"
 grep -Fq '[[ "$CURRENT_TOP_LEVEL" == "$LATEST_KERNEL_IMAGE" ]]' "$ASSISTANT"
@@ -48,6 +50,10 @@ grep -Fq 'Debian foi mantido como fallback' "$ROOT_HELPER"
 grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant' "$DESKTOP"
 grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart' "$AUTOSTART"
 grep -Fq 'OnlyShowIn=KDE;' "$AUTOSTART"
+
+if grep -Eq 'if mokutil --test-key|mokutil --test-key "\$CERT" >/dev/null 2>&1' "$ASSISTANT" "$ROOT_HELPER"; then
+    fail "A verificação MOK não pode depender apenas do código de saída de mokutil."
+fi
 
 if grep -Eq 'mokutil .*PASSWORD|openssl passwd .*PASSWORD|ROOT_HELPER.*HASH_FILE|HASH_FILE=|mktemp.*brasil-linux-mok' "$ASSISTANT"; then
     fail "A senha/hash não pode passar por arquivo pertencente ao usuário nem aparecer nos argumentos dos processos."
@@ -64,4 +70,4 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get -s --no-install-recommends install mokutil openssl kdialog pkexec grub2-common >/dev/null
 fi
 
-echo "Assistente gráfico MOK: scripts, fluxo de confirmação, proteção da senha e integração ao pacote verificados."
+echo "Assistente gráfico MOK: verificação textual do estado de cadastro, fluxo de confirmação, proteção da senha e integração ao pacote verificados."
