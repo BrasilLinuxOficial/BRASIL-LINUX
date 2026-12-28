@@ -20,7 +20,7 @@ grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
-grep -Fq 'DEBIAN_PACKAGE_REVISION="4"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="5"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
 # The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
@@ -84,7 +84,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
-grep -Fq 'EXPECTED_VERSION="${VERSION}-4"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-5"' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
 # image, headers and metapackage pinned to the exact same package version.
 for kernel_revision_guard in \
@@ -142,8 +142,8 @@ grep -Fq -- '--linux-flavours "amd64 brasil"' "$ISO_BUILDER"
 grep -Fq 'LIVE_DEBIAN_KERNEL_RELEASE=' "$ISO_BUILDER"
 grep -Fq 'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"' "$ISO_BUILDER"
 grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
 for required_live_config in \
     'CONFIG_BLK_DEV_LOOP=y' \
     'CONFIG_ISO9660_FS=y' \
