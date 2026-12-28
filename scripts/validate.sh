@@ -294,6 +294,14 @@ for forbidden in ("sensors-detect", "modprobe", "setpci", "devmem", "wrmsr"):
         raise SystemExit(f"Operação proibida encontrada na auditoria MR9A: {forbidden}")
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
+for optional_xfce_guard in (
+    'if [[ "$package_name" == "brasil-xfce-branding" ]]; then',
+    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+):
+    if optional_xfce_guard not in build_script:
+        raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
 if 'install -m 0644 "$ROOT/scripts/blackstar-nvidia-gpu-report.py" config/includes.chroot/usr/local/bin/blackstar-nvidia-gpu-report.py' not in build_script:
     raise SystemExit("Relatório NVIDIA somente de leitura não está integrado à ISO.")
 if "blackstar-nvidia-gpu-report.py" not in Path("scripts/blackstar-test.sh").read_text():
