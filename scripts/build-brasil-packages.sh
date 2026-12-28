@@ -151,6 +151,20 @@ install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-de
 install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
     "$T495_ROOT/usr/share/applications/blackstar-t495-power.desktop"
 
+echo "Preparando o pacote de compatibilidade OBEX Bluetooth do BRASIL Linux..."
+OBEX_ROOT="$(prepare_package brasil-bluez-obex-policy)"
+install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/control" "$OBEX_ROOT/DEBIAN/control"
+mkdir -p \
+    "$OBEX_ROOT/usr/libexec" \
+    "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d" \
+    "$OBEX_ROOT/etc/xdg/autostart"
+install -m 0755 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obexd" "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
+install -m 0755 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obex-policy-refresh" "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
+install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf" \
+    "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
+install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop" \
+    "$OBEX_ROOT/etc/xdg/autostart/brasil-bluez-obex-policy.desktop"
+
 echo "Preparando o pacote de chave pública do repositório APT BRASIL Linux..."
 APT_KEYRING_ROOT="$(prepare_package brasil-linux-archive-keyring)"
 install -m 0644 "$ROOT/build/brasil-linux-archive-keyring/control" "$APT_KEYRING_ROOT/DEBIAN/control"
@@ -178,17 +192,19 @@ ACTUAL_FINGERPRINT="$(
 install -m 0644 "$PUBLIC_KEYRING" \
     "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 
-# Remove only previous versions of these four packages; never touch other
+# Remove only previous versions of these five packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power_*.deb \
-    "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb
+    "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb \
+    "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb
 
 PACKAGE_FILES=()
 PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
 PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
 PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
+PACKAGE_FILES+=("$(build_package "$OBEX_ROOT" brasil-bluez-obex-policy)")
 PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
 
 (
@@ -200,8 +216,8 @@ PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyrin
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 4 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os quatro pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 5 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os cinco pacotes próprios do BRASIL Linux." >&2
     exit 1
 }
 
