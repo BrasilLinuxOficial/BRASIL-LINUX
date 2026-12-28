@@ -771,7 +771,7 @@ if not bluez_obex_dependencies or any(
     raise SystemExit("O pacote de compatibilidade OBEX não pode introduzir dependências GNOME/Evolution.")
 for wrapper_guard in (
     'OBEXD="/usr/libexec/bluetooth/obexd"',
-    'dpkg --compare-versions "$BLUEZ_VERSION" ge "5.88-1"',
+    'dpkg --compare-versions "$BLUEZ_VERSION" ge "5.88"',
     'exec "$OBEXD" -P pbap,irmc "$@"',
     'exec "$OBEXD" "$@"',
 ):
