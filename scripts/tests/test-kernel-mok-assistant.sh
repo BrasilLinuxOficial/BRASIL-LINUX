@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ASSISTANT="$ROOT/scripts/brasil-linux-kernel-mok-assistant.sh"
+ROOT_HELPER="$ROOT/scripts/brasil-linux-kernel-mok-root.sh"
+PACKAGE_BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
+ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
+DESKTOP="$ROOT/build/brasil-kernel-mok/assistant.desktop"
+AUTOSTART="$ROOT/build/brasil-kernel-mok/autostart.desktop"
+
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
+
+for file in "$ASSISTANT" "$ROOT_HELPER" "$PACKAGE_BUILDER" "$ISO_BUILDER" "$DESKTOP" "$AUTOSTART"; do
+    [[ -s "$file" ]] || fail "Arquivo necessário ao assistente MOK ausente: $file"
+done
+
+bash -n "$ASSISTANT"
+bash -n "$ROOT_HELPER"
+grep -Fq 'mokutil --sb-state' "$ASSISTANT"
+grep -Fq 'mokutil --test-key "$CERT"' "$ASSISTANT"
+grep -Fq 'openssl passwd -6 -salt "$SALT" -stdin' "$ASSISTANT"
+grep -Fq 'pkexec "$ROOT_HELPER" enroll "$HASH_FILE"' "$ASSISTANT"
+grep -Fq 'pkexec "$ROOT_HELPER" activate' "$ASSISTANT"
+grep -Fq 'SecureBoot enabled' "$ASSISTANT"
+grep -Fq 'Enroll MOK' "$ASSISTANT"
+grep -Fq 'Continue' "$ASSISTANT"
+grep -Fq 'MokManager' "$ASSISTANT"
+grep -Fq '8 a 16' "$ASSISTANT"
+grep -Fq 'mokutil --import "$CERT" --hash-file "$ROOT_HASH"' "$ROOT_HELPER"
+grep -Fq 'PKEXEC_UID' "$ROOT_HELPER"
+grep -Fq 'mokutil --test-key "$CERT"' "$ROOT_HELPER"
+grep -Fq 'GRUB_TOP_LEVEL="%s"' "$ROOT_HELPER"
+grep -Fq 'update-grub' "$ROOT_HELPER"
+grep -Fq 'Debian foi mantido como fallback' "$ROOT_HELPER"
+grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant' "$DESKTOP"
+grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart' "$AUTOSTART"
+grep -Fq 'OnlyShowIn=KDE;' "$AUTOSTART"
+
+if grep -Eq 'mokutil .*PASSWORD|openssl passwd .*PASSWORD' "$ASSISTANT"; then
+    fail "A senha temporária não pode aparecer nos argumentos dos processos."
+fi
+
+grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-root.sh' "$PACKAGE_BUILDER"
+grep -Fq 'pkexec' "$PACKAGE_BUILDER"
+grep -Fq 'kdialog' "$PACKAGE_BUILDER"
+grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
+
+echo "Assistente gráfico MOK: scripts, fluxo de confirmação, proteção da senha e integração ao pacote verificados."
