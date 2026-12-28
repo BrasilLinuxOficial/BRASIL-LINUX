@@ -23,8 +23,11 @@ bash -n "$ROOT_HELPER"
 grep -Fq 'mokutil --sb-state' "$ASSISTANT"
 grep -Fq 'mokutil --test-key "$CERT"' "$ASSISTANT"
 grep -Fq 'openssl passwd -6 -salt "$SALT" -stdin' "$ASSISTANT"
-grep -Fq 'pkexec "$ROOT_HELPER" enroll "$HASH_FILE"' "$ASSISTANT"
+grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
+grep -Fq 'printf' "$ASSISTANT"
+grep -Fq 'pkexec "$ROOT_HELPER" enroll' "$ASSISTANT"
 grep -Fq 'pkexec "$ROOT_HELPER" activate' "$ASSISTANT"
+grep -Fq 'PASSWORD_HASH="$(cat)"' "$ROOT_HELPER"
 grep -Fq 'SecureBoot enabled' "$ASSISTANT"
 grep -Fq "grep -qw 'boot=live' /proc/cmdline" "$ASSISTANT"
 grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
@@ -42,8 +45,8 @@ grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant' "$DESKTOP"
 grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart' "$AUTOSTART"
 grep -Fq 'OnlyShowIn=KDE;' "$AUTOSTART"
 
-if grep -Eq 'mokutil .*PASSWORD|openssl passwd .*PASSWORD' "$ASSISTANT"; then
-    fail "A senha temporária não pode aparecer nos argumentos dos processos."
+if grep -Eq 'mokutil .*PASSWORD|openssl passwd .*PASSWORD|ROOT_HELPER.*HASH_FILE|HASH_FILE=|mktemp.*brasil-linux-mok' "$ASSISTANT"; then
+    fail "A senha/hash não pode passar por arquivo pertencente ao usuário nem aparecer nos argumentos dos processos."
 fi
 
 grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$PACKAGE_BUILDER"
