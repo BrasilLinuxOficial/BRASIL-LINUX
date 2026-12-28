@@ -490,6 +490,8 @@ for grub_guard in (
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
     'menuentry "Live system (brasil)"',
     'GRUB_DEFAULT_ENTRY="$(sed -n',
+    'GRUB_EXPLICIT_ENTRY="$(sed -n',
+    'Live system, kernel $BUILD_KERNEL_RELEASE',
     'linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE',
     'initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE',
     "vmlinuz-*6.18",
