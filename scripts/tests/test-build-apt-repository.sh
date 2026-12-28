@@ -82,7 +82,7 @@ gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" "$DIST/InRelease"
 gpgv --keyring "$REPOSITORY/brasil-linux-archive-keyring.gpg" \
     "$DIST/Release.gpg" "$DIST/Release"
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring \
+for package_name in brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-t495-power-kde brasil-bluez-obex-policy brasil-linux-archive-keyring \
     linux-image-6.18.71-brasil linux-headers-6.18.71-brasil linux-brasil-6.18 brasil-linux-kernel-mok; do
     grep -Fqx "Package: $package_name" "$DIST/main/binary-amd64/Packages"
 done
@@ -132,7 +132,7 @@ APT_CONFIG="$TMP/apt.conf"
 write_apt_config "$APT_LISTS" "$APT_CONFIG"
 apt-get -c "$APT_CONFIG" update
 
-for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring \
+for package_name in brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-t495-power-kde brasil-bluez-obex-policy brasil-linux-archive-keyring \
     linux-image-6.18.71-brasil linux-headers-6.18.71-brasil linux-brasil-6.18 brasil-linux-kernel-mok; do
     package_metadata="$TMP/package-$package_name.txt"
     apt-cache -c "$APT_CONFIG" show "$package_name" >"$package_metadata"
