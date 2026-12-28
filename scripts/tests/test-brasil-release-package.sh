@@ -52,9 +52,15 @@ DPKG_ROOT="$TEST_ROOT" dpkg --force-not-root --log="$TMP/dpkg.log" --root="$TEST
 }
 
 [[ ! -e "$TEST_ROOT/etc/apt/apt.conf.d/90brasil-build-policy.conf" ]] ||
-    { echo "O hook APT antigo permaneceu após atualizar brasil-release." >&2; exit 1; }
+    {
+        echo "O hook APT antigo permaneceu após atualizar brasil-release." >&2
+        exit 1
+    }
 [[ -s "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf" ]] ||
-    { echo "A atualização removeu configuração APT não relacionada." >&2; exit 1; }
+    {
+        echo "A atualização removeu configuração APT não relacionada." >&2
+        exit 1
+    }
 grep -Fq 'Acquire::Retries "3";' "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf"
 [[ -x "$TEST_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics" ]]
 
