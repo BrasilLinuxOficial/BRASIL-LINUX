@@ -182,7 +182,7 @@ if "systemd-timesyncd" not in base:
 expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "locales", "console-setup", "keyboard-configuration", "xkb-data",
-    "zram-tools", "power-profiles-daemon", "python3-minimal",
+    "zram-tools", "power-profiles-daemon", "pipewire-audio", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
     "firmware-amd-graphics", "firmware-ipw2x00", "live-task-non-free-firmware-pc",
