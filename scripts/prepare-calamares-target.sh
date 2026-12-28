@@ -94,7 +94,7 @@ POLICY_RC_D_CREATED=false
 
 cleanup_mounts() {
     local index
-    for ((index=${#MOUNTED_PATHS[@]}-1; index>=0; index--)); do
+    for ((index = ${#MOUNTED_PATHS[@]} - 1; index >= 0; index--)); do
         umount -R "${MOUNTED_PATHS[index]}" 2>/dev/null || true
     done
     MOUNTED_PATHS=()
@@ -205,7 +205,7 @@ printf '%s\n' 'shared/default-x-display-manager select lightdm' |
 
 # Prevent daemons from trying to start against the Live session while packages
 # are configured in the temporary target root.
-if [[ -L "$POLICY_RC_D" || ( -e "$POLICY_RC_D" && ! -f "$POLICY_RC_D" ) ]]; then
+if [[ -L "$POLICY_RC_D" || (-e "$POLICY_RC_D" && ! -f "$POLICY_RC_D") ]]; then
     fail "policy-rc.d existente não é um arquivo regular."
 fi
 if [[ -e "$POLICY_RC_D_BACKUP" || -L "$POLICY_RC_D_BACKUP" ]]; then
@@ -237,9 +237,9 @@ mapfile -t TARGET_PACKAGES < <(
 for package in "${TARGET_PACKAGES[@]}"; do
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail "Nome de pacote inválido na lista comum: $package."
     case "$package" in
-        *plasma*|*sddm*|*kdialog*|*kde-*|task-kde-*)
-            fail "Pacote KDE não permitido no perfil Xfce: $package."
-            ;;
+    *plasma* | *sddm* | *kdialog* | *kde-* | task-kde-*)
+        fail "Pacote KDE não permitido no perfil Xfce: $package."
+        ;;
     esac
 done
 
@@ -305,10 +305,10 @@ for source_path in "$BOOTSTRAP_ROOT"/* "$BOOTSTRAP_ROOT"/.[!.]* "$BOOTSTRAP_ROOT
 
     for mount_target in "${TARGET_SUBMOUNTS[@]}"; do
         case "$mount_target" in
-            "$destination_path"|"$destination_path"/*)
-                has_nested_mount=true
-                break
-                ;;
+        "$destination_path" | "$destination_path"/*)
+            has_nested_mount=true
+            break
+            ;;
         esac
     done
 
