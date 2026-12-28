@@ -8,7 +8,7 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 ## Objetivos
 - Construir uma ISO live x86-64 baseada inicialmente em Debian 13.
 - Manter uma única base, uma única ISO com Calamares e perfis Universal e Performance.
-- Integrar KDE Plasma com SDDM, Wayland e X11.
+- Oferecer dois perfis exclusivos de instalação: KDE Plasma com SDDM/Discover e Xfce leve com LightDM, mantendo a mesma base BRASIL Linux.
 - Automatizar builds, testes e publicação pelo GitHub Actions.
 - Documentar otimizações com baseline, resultados e procedimento de reversão.
 - Manter atualizações seguras e rastreáveis.
@@ -32,6 +32,11 @@ Criar um workflow ou arquivo não equivale a concluir a validação funcional. O
 
 ## Arquitetura
 A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/decisions/0003-provisional-base-and-architecture.md](docs/decisions/0003-provisional-base-and-architecture.md).
+
+## Ambientes gráficos
+- **BRASIL Linux KDE:** perfil padrão/offline com KDE Plasma, SDDM e KDE Discover. O KDE permanece também na sessão Live.
+- **BRASIL Linux Leve — Xfce:** perfil opcional via internet; o sistema de destino é preparado com debootstrap e APT sem instalar KDE, Plasma, Discover ou SDDM. Usa LightDM GTK Greeter e os mesmos componentes comuns e personalizações BRASIL Linux.
+- Veja [Ambientes gráficos](docs/DESKTOP-ENVIRONMENTS.md) para a arquitetura e os limites de validação.
 
 ## Perfis
 - **Universal:** configuração genérica amd64, compatibilidade ampla e defaults conservadores.

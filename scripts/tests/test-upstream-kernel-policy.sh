@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+trap 'status=$?; echo "ERRO: test-upstream-kernel-policy.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; exit "$status"' ERR
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
 APT_BUILDER="$ROOT/scripts/build-apt-repository.sh"
@@ -22,12 +24,13 @@ grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_REVISION="5"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
-grep -Fq 'MOK_PACKAGE_VERSION="1.1.0"' "$BUILDER"
-grep -Fq 'brasil-linux-kernel-mok (= 1.1.0)' "$APT_BUILDER"
-grep -Fq '1.1.0' "$APT_BUILDER"
-grep -Fq 'Version: 1.1.0' "$BUILDER"
-grep -Fq 'MOK_PACKAGE_VERSION="1.1.0"' "$BUILDER"
-grep -Fq 'Depends: mokutil, openssl, kdialog, pkexec, grub2-common' "$BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.1"' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok (= 1.1.1)' "$APT_BUILDER"
+grep -Fq '1.1.1' "$APT_BUILDER"
+grep -Fq 'Version: 1.1.1' "$BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.1"' "$BUILDER"
+grep -Fq 'Depends: mokutil, openssl, kdialog | zenity, pkexec, grub2-common' "$BUILDER"
+grep -Fq 'On first KDE Plasma or Xfce login' "$BUILDER"
 grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$BUILDER"
 grep -Fq 'brasil-linux-kernel-mok-root.sh' "$BUILDER"
 grep -Fq 'assistant.desktop' "$BUILDER"

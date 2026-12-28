@@ -103,10 +103,12 @@ LIGHT_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpa
 DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"
 LIGHT_WALLPAPER_IMAGES="$LIGHT_WALLPAPER_DEST/contents/images"
 DARK_WALLPAPER_IMAGES="$DARK_WALLPAPER_DEST/contents/images"
+SHARED_WALLPAPER_DIR="$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux"
 mkdir -p \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper" \
     "$LIGHT_WALLPAPER_IMAGES" \
-    "$DARK_WALLPAPER_IMAGES"
+    "$DARK_WALLPAPER_IMAGES" \
+    "$SHARED_WALLPAPER_DIR"
 install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
 install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
@@ -115,6 +117,12 @@ install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
     "$LIGHT_WALLPAPER_IMAGES/1920x1080.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
     "$DARK_WALLPAPER_IMAGES/1920x1080.jpg"
+# Desktop-independent paths let Plasma, Xfce and future supported desktops
+# reuse the exact same BRASIL artwork without depending on KDE packages.
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
+    "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg"
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
+    "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro.jpg"
 # Debian's wallpaper package layout allows a single native-size image. The
 # default-wallpaper link also provides a stable default for desktop-base tools.
 ln -s 1920x1080.jpg "$LIGHT_WALLPAPER_IMAGES/default-wallpaper"
@@ -137,6 +145,27 @@ PY
 install -m 0644 "$DARK_METADATA" "$DARK_WALLPAPER_DEST/metadata.json"
 ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"
 
+echo "Preparando a identidade compartilhada do BRASIL Linux para Xfce..."
+XFCE_ROOT="$(prepare_package brasil-xfce-branding)"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/control" "$XFCE_ROOT/DEBIAN/control"
+mkdir -p \
+    "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding" \
+    "$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml" \
+    "$XFCE_ROOT/etc/lightdm/lightdm.conf.d" \
+    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/copyright" \
+    "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding/copyright"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
+    "$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/xsettings.xml" \
+    "$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/xfwm4.xml" \
+    "$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \
+    "$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm-gtk-greeter.conf" \
+    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
+
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
 install -m 0644 "$ROOT/build/brasil-t495-power/control" "$T495_ROOT/DEBIAN/control"
@@ -145,13 +174,16 @@ install -m 0755 "$ROOT/build/brasil-t495-power/prerm" "$T495_ROOT/DEBIAN/prerm"
 install -m 0755 "$ROOT/build/brasil-t495-power/postrm" "$T495_ROOT/DEBIAN/postrm"
 mkdir -p \
     "$T495_ROOT/usr/libexec" \
-    "$T495_ROOT/usr/lib/systemd/system" \
-    "$T495_ROOT/usr/share/applications"
+    "$T495_ROOT/usr/lib/systemd/system"
 install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$T495_ROOT/usr/libexec/brasil-t495-power"
 install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
     "$T495_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
+echo "Preparando a integração gráfica KDE do controle de energia T495..."
+T495_KDE_ROOT="$(prepare_package brasil-t495-power-kde)"
+install -m 0644 "$ROOT/build/brasil-t495-power-kde/control" "$T495_KDE_ROOT/DEBIAN/control"
+mkdir -p "$T495_KDE_ROOT/usr/share/applications"
 install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
-    "$T495_ROOT/usr/share/applications/blackstar-t495-power.desktop"
+    "$T495_KDE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
 
 echo "Preparando o pacote de compatibilidade OBEX Bluetooth do BRASIL Linux..."
 OBEX_ROOT="$(prepare_package brasil-bluez-obex-policy)"
@@ -194,18 +226,22 @@ ACTUAL_FINGERPRINT="$(
 install -m 0644 "$PUBLIC_KEYRING" \
     "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 
-# Remove only previous versions of these five packages; never touch other
+# Remove only previous versions of these seven packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
+    "$OUTPUT_DIR"/brasil-xfce-branding_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power_*.deb \
+    "$OUTPUT_DIR"/brasil-t495-power-kde_*.deb \
     "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb \
     "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb
 
 PACKAGE_FILES=()
 PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
 PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
+PACKAGE_FILES+=("$(build_package "$XFCE_ROOT" brasil-xfce-branding)")
 PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
+PACKAGE_FILES+=("$(build_package "$T495_KDE_ROOT" brasil-t495-power-kde)")
 PACKAGE_FILES+=("$(build_package "$OBEX_ROOT" brasil-bluez-obex-policy)")
 PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
 
@@ -218,8 +254,8 @@ PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyrin
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 5 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os cinco pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 7 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os sete pacotes próprios do BRASIL Linux." >&2
     exit 1
 }
 

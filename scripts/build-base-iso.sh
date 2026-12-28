@@ -14,7 +14,7 @@ if [[ "$EUID" -ne 0 ]]; then
     exit 1
 fi
 
-for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb python3 curl; do
+for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb python3 curl mksquashfs unsquashfs; do
     command -v "$cmd" >/dev/null || {
         echo "Dependência ausente: $cmd" >&2
         exit 1
@@ -83,7 +83,7 @@ install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/ar
 mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
-mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
+mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
 install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
     config/includes.chroot/etc/calamares/modules/bootloader.conf
 install -D -m 0644 \
@@ -102,6 +102,10 @@ install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bu
 install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
+install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/prepare-calamares-target
+install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-ptbr-defaults
+install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
+install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
 
 echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
 mkdir -p config/packages.chroot
@@ -112,11 +116,28 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 5 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente cinco pacotes BRASIL." >&2
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente sete pacotes BRASIL." >&2
     exit 1
 fi
-cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
+
+# The Xfce profile is an optional network-only install. Publish its .deb
+# through the signed BRASIL APT repository, but never install it in the Live
+# root or copy it into the default KDE target system.
+BRASIL_LIVE_PACKAGE_FILES=()
+for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+    package_name="$(dpkg-deb -f "$package_file" Package)"
+    if [[ "$package_name" == "brasil-xfce-branding" ]]; then
+        echo "Mantendo brasil-xfce-branding apenas no repositório APT; não instalar na sessão Live."
+        continue
+    fi
+    BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
+done
+if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then
+    echo "ERRO: a sessão Live deve receber exatamente seis pacotes BRASIL compartilhados, sem o perfil Xfce." >&2
+    exit 1
+fi
+cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/
 
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {
@@ -197,6 +218,26 @@ fi
 
 echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
+
+echo "Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado..."
+XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
+XFCE_PACKAGE_APT_POLICY="$(chroot "$WORK/chroot" /usr/bin/apt-cache policy brasil-xfce-branding 2>/dev/null || true)"
+XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
+XFCE_PACKAGE_APT_ORIGIN_MATCH="$(grep -F 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" || true)"
+if [[ -z "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    -z "$XFCE_PACKAGE_APT_ORIGIN_MATCH" ]]; then
+    echo "ERRO: brasil-xfce-branding não está disponível na versão esperada pelo APT BRASIL assinado." >&2
+    printf 'Versão esperada: %s\nCandidato APT: %s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "$XFCE_PACKAGE_APT_CANDIDATE" >&2
+    printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" >&2
+    exit 1
+fi
+BUILD_XFCE_BRANDING_STATUS="$(chroot "$WORK/chroot" /usr/bin/dpkg-query -W -f='${Status}' brasil-xfce-branding 2>/dev/null || true)"
+if [[ "$BUILD_XFCE_BRANDING_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: o pacote opcional Xfce foi instalado na sessão Live." >&2
+    exit 1
+fi
+echo "Perfil Xfce disponível somente pelo APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
 
 BUILD_ROOT="$WORK/chroot"
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
@@ -372,10 +413,10 @@ fi
 # repository every time it enters chroot_archives install. Its pin priority
 # (1001) makes the later binary phase attempt to reinstall the same packages
 # from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
-# The five packages have already been installed into the live root above, so
+# The six shared packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
-echo "Verificando os cinco pacotes BRASIL instalados antes de remover os arquivos temporários..."
-for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+echo "Verificando os seis pacotes BRASIL compartilhados instalados antes de remover os arquivos temporários..."
+for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
     if [[ "$package_status" != "install ok installed" ]]; then
@@ -385,7 +426,7 @@ for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
 done
 
 echo "Removendo os arquivos .deb temporários para impedir que o live-build recrie file:/packages..."
-for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     target_package="config/packages.chroot/$(basename "$package_file")"
     [[ -s "$target_package" ]] || {
         echo "ERRO: pacote local esperado ausente antes da limpeza: $target_package." >&2
@@ -456,6 +497,31 @@ if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
+echo "Configurando a escolha da imagem de destino KDE ou Xfce no Calamares..."
+bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
+    "$BUILD_ROOT" "$ROOT/build/installer"
+CALAMARES_SETTINGS="$BUILD_ROOT/etc/calamares/settings.conf"
+CALAMARES_PROFILE_CONFIG="$BUILD_ROOT/etc/calamares/modules/brasil-profile.conf"
+CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
+if [[ ! -s "$CALAMARES_PROFILE_CONFIG" || -L "$CALAMARES_PROFILE_CONFIG" ||
+    ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
+    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@prepare-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - unpackfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
+    echo "ERRO: a escolha da imagem de destino KDE/Xfce não foi integrada ao Calamares." >&2
+    exit 1
+fi
+for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+    [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
+        echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
+        exit 1
+    }
+done
+[[ -s "$BUILD_ROOT/usr/share/brasil-linux/target-common.list" ]] || {
+    echo "ERRO: lista de pacotes comuns do alvo Xfce ausente na sessão Live." >&2
+    exit 1
+}
 CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
 if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
@@ -508,6 +574,52 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+echo "Criando um SquashFS vazio pequeno para o perfil Xfce (o destino será instalado via APT)..."
+EMPTY_XFCE_ROOT="$WORK/.empty-xfce-root"
+rm -rf "$EMPTY_XFCE_ROOT"
+mkdir -p "$EMPTY_XFCE_ROOT" config/includes.binary/live
+rm -f config/includes.binary/live/brasil-xfce-empty.squashfs
+mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squashfs \
+    -noappend -comp xz -b 1M -processors "${BRASIL_BUILD_JOBS:-2}" >/dev/null
+[[ -s config/includes.binary/live/brasil-xfce-empty.squashfs ]] || {
+    echo "ERRO: SquashFS vazio do perfil Xfce não foi criado." >&2
+    exit 1
+}
+unsquashfs -s config/includes.binary/live/brasil-xfce-empty.squashfs >/dev/null
+EMPTY_XFCE_SIZE="$(stat -c '%s' config/includes.binary/live/brasil-xfce-empty.squashfs)"
+if [[ "$EMPTY_XFCE_SIZE" -gt 1048576 ]]; then
+    echo "ERRO: o SquashFS vazio auxiliar Xfce está maior que 1 MiB." >&2
+    exit 1
+fi
+echo "SquashFS vazio Xfce validado antes da geração da mídia: $EMPTY_XFCE_SIZE bytes."
+
+LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
+LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
+LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
+LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
+if [[ ! -s "$LIVE_PROFILE_CONFIG" || -L "$LIVE_PROFILE_CONFIG" ||
+    ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
+    ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
+    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG"; then
+    echo "ERRO: a escolha de perfil e a preparação online do destino não foram preservadas no snapshot." >&2
+    exit 1
+fi
+for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+    [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
+        echo "ERRO: auxiliar de preparação do destino ausente no snapshot: $live_helper." >&2
+        exit 1
+    }
+done
+[[ -s "$LIVE_ROOT/usr/share/brasil-linux/target-common.list" ]] || {
+    echo "ERRO: lista de pacotes do alvo Xfce ausente do snapshot Live." >&2
+    exit 1
+}
+grep -Fq "prepare-calamares-target" "$LIVE_PREPARE_CONFIG"
+echo "KDE permanece no Live; o Xfce será preparado diretamente no destino por debootstrap e APT."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
@@ -911,6 +1023,8 @@ echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece d
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
+
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
 
 BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."

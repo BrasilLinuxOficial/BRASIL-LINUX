@@ -24,9 +24,16 @@ dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
 
 [[ "$(dpkg-deb -f "$PACKAGE" Package)" == "brasil-wallpaper" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]
-dpkg-deb -f "$PACKAGE" Depends | grep -Fq "desktop-base"
-dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
-dpkg-deb -f "$PACKAGE" Depends | grep -Fq "python3"
+WALLPAPER_DEPENDS="$(dpkg-deb -f "$PACKAGE" Depends)"
+[[ "$WALLPAPER_DEPENDS" == *"desktop-base"* ]]
+[[ "$WALLPAPER_DEPENDS" == *"python3"* ]]
+if [[ "$WALLPAPER_DEPENDS" == *"plasma-workspace"* ]]; then
+    echo "O pacote de wallpaper compartilhado não pode depender do KDE Plasma." >&2
+    exit 1
+fi
+SHARED_WALLPAPER_DIR="$PACKAGE_ROOT/usr/share/backgrounds/brasil-linux"
+[[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg" ]]
+[[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro.jpg" ]]
 
 python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \
     "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \

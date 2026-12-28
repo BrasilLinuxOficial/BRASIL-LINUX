@@ -55,7 +55,18 @@ on:
       - "build/packages/installer-calamares.list.chroot"
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/installer/brasil-profile.conf"
+      - "build/installer/prepare-target.conf"
+      - "build/installer/unpackfs-profiles.conf"
+      - "build/packages/target-common.list"
+      - "scripts/configure-calamares-desktop-profiles.sh"
+      - "scripts/prepare-calamares-target.sh"
       - "scripts/tests/test-brasil-wallpaper-package.sh"
+      - "scripts/tests/test-calamares-desktop-profiles.sh"
+      - "scripts/tests/test-xfce-branding-package.sh"
+      - "build/brasil-t495-power-kde/**"
+      - "scripts/tests/test-t495-power-package.sh"
       - "scripts/validate.sh"
   workflow_run:
     workflows:

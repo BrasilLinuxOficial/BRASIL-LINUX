@@ -271,15 +271,15 @@ install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyri
     "$MOK_PACKAGE_ROOT/usr/share/applications" "$MOK_PACKAGE_ROOT/etc/xdg/autostart"
 cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
-Version: 1.1.0
+Version: 1.1.1
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
 Priority: optional
-Depends: mokutil, openssl, kdialog, pkexec, grub2-common
+Depends: mokutil, openssl, kdialog | zenity, pkexec, grub2-common
 Description: Secure Boot enrollment assistant for BRASIL Linux upstream kernel
- Installs the public kernel signing certificate and a KDE first-login
- assistant to request MOK enrollment and activate the signed BRASIL kernel.
+ Installs the public kernel signing certificate and a first-login assistant
+ for KDE Plasma or Xfce to request MOK enrollment and activate the signed kernel.
  The user must explicitly approve the key in UEFI MokManager.
 EOF
 openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER \
@@ -297,8 +297,9 @@ install -m 0644 "$ROOT/build/brasil-kernel-mok/autostart.desktop" \
 cat >"$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok/README" <<'EOF'
 BRASIL Linux kernel Secure Boot assistant
 
-On first KDE login, the assistant explains how to authorize the BRASIL Linux
-kernel signing key. It asks for a one-time password, then uses mokutil to
+On first KDE Plasma or Xfce login, the assistant explains how to authorize
+the BRASIL Linux kernel signing key. It uses KDialog on KDE and Zenity on
+Xfce. It asks for a one-time password, then uses mokutil to
 queue the public certificate for enrollment. The user must restart and
 explicitly confirm Enroll MOK in UEFI MokManager.
 
@@ -313,7 +314,7 @@ private signing key. For manual enrollment, use:
 
 The private signing key is never included in this package.
 EOF
-MOK_PACKAGE_VERSION="1.1.0"
+MOK_PACKAGE_VERSION="1.1.1"
 MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 

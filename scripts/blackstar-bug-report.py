@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 import urllib.parse
 
-REPOSITORY = "gustavoaraujodemelo2-hue/BRASIL-LINUX"
+REPOSITORY = "BrasilLinuxOficial/BRASIL-LINUX"
 ISSUE_TEMPLATE = "bug_report.yml"
 JOURNALCTL = shutil.which("journalctl") or "/usr/bin/journalctl"
 MAX_CAPTURE_BYTES = 2 * 1024 * 1024
@@ -21,7 +21,7 @@ MAX_JOURNAL_LINES = 1200
 
 COMPONENTS = {
     "boot": "Inicialização / GRUB / Secure Boot",
-    "plasma": "KDE Plasma / área de trabalho",
+    "plasma": "Ambiente gráfico / sessão (KDE Plasma ou Xfce)",
     "graphics": "Vídeo / GPU / drivers",
     "audio": "Áudio / microfone",
     "network": "Rede / Wi-Fi / Bluetooth",
@@ -65,17 +65,56 @@ def run_command(args: list[str], timeout: int = 30) -> tuple[str, int]:
 
 
 def dialog(args: list[str]) -> str | None:
-    """Show a KDE dialog. None means that the user cancelled it."""
-    command = shutil.which("kdialog")
-    if not command:
-        print("BRASIL — Relatar um problema precisa do pacote kdialog.", file=sys.stderr)
+    """Show a native dialog using KDialog on Plasma or Zenity on Xfce."""
+    title = "BRASIL — Relatar um problema"
+    kdialog = shutil.which("kdialog")
+    zenity = shutil.which("zenity")
+
+    if kdialog:
+        command = [kdialog, "--title", title, *args]
+    elif zenity:
+        mode = args[0] if args else ""
+        payload = args[1:]
+        if mode == "--yesno" and len(payload) == 1:
+            command = [zenity, "--question", "--title", title, "--text", payload[0]]
+        elif mode == "--menu" and len(payload) >= 3 and len(payload[1:]) % 2 == 0:
+            prompt, *items = payload
+            command = [
+                zenity, "--list", "--title", title, "--text", prompt,
+                "--column=ID", "--column=Descrição", "--hide-column=1",
+                "--print-column=1", "--width=720", "--height=560",
+            ]
+            for index in range(0, len(items), 2):
+                command.extend([items[index], items[index + 1]])
+        elif mode == "--inputbox" and len(payload) == 1:
+            command = [zenity, "--entry", "--title", title, "--text", payload[0], "--width=620"]
+        elif mode == "--textbox" and len(payload) == 3:
+            filename, width, height = payload
+            command = [
+                zenity, "--text-info", "--title", title,
+                f"--filename={filename}", f"--width={width}", f"--height={height}",
+            ]
+        elif mode == "--msgbox" and len(payload) == 1:
+            command = [zenity, "--info", "--title", title, "--text", payload[0], "--width=620"]
+        elif mode == "--sorry" and len(payload) == 1:
+            command = [zenity, "--error", "--title", title, "--text", payload[0], "--width=620"]
+        else:
+            print("BRASIL — Relatar um problema recebeu uma operação de diálogo inválida.", file=sys.stderr)
+            return None
+    else:
+        print("BRASIL — Relatar um problema precisa de KDialog (KDE) ou Zenity (Xfce).", file=sys.stderr)
         return None
+
     try:
         result = subprocess.run(
-            [command, "--title", "BRASIL — Relatar um problema", *args],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, text=True, errors="replace",
-            timeout=300, check=False,
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            timeout=300,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

@@ -146,6 +146,13 @@ grep -Fq 'application=kwin' "$XDG_OPEN_LOG"
 grep -Fq 'component=' "$XDG_OPEN_LOG"
 grep -Fq -- '--menu' "$KDL_LOG"
 grep -Fq 'BRASIL — Relatar um problema' "$KDL_PLAIN_LOG"
+# The same interactive report flow must be available through Zenity in Xfce.
+grep -Fq 'shutil.which("zenity")' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'zenity, "--question"' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'zenity, "--list"' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'zenity, "--entry"' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'zenity, "--text-info"' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'BrasilLinuxOficial/BRASIL-LINUX' "$ROOT/scripts/blackstar-bug-report.py"
 if grep -Fq ' 0 ' "$KDL_LOG"; then
     echo "KDialog received an invalid zero placeholder argument." >&2
     exit 1

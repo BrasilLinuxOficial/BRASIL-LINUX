@@ -31,6 +31,23 @@ required = [
     "build/brasil-wallpaper/wallpaper/metadata.json",
     "build/brasil-wallpaper/sync-wallpaper.py",
     "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
+    "build/brasil-xfce-branding/control",
+    "build/brasil-xfce-branding/copyright",
+    "build/brasil-xfce-branding/xfce4-desktop.xml",
+    "build/brasil-xfce-branding/xsettings.xml",
+    "build/brasil-xfce-branding/xfwm4.xml",
+    "build/brasil-xfce-branding/lightdm.conf",
+    "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
+    "build/packages/target-common.list",
+    "scripts/prepare-calamares-target.sh",
+    "scripts/configure-calamares-desktop-profiles.sh",
+    "scripts/tests/test-calamares-desktop-profiles.sh",
+    "build/installer/brasil-profile.conf",
+    "build/installer/prepare-target.conf",
+    "build/installer/unpackfs-profiles.conf",
+    "build/brasil-t495-power-kde/control",
+    "scripts/tests/test-xfce-branding-package.sh",
+    "docs/DESKTOP-ENVIRONMENTS.md",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/2560x1440.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg",
@@ -96,6 +113,7 @@ required = [
     "build/brasil-t495-power/postrm",
     "build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service",
     "build/brasil-t495-power/desktop/blackstar-t495-power.desktop",
+    "build/brasil-t495-power-kde/control",
     "build/brasil-bluez-obex-policy/control",
     "build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf",
     "build/brasil-bluez-obex-policy/brasil-bluez-obexd",
@@ -170,7 +188,7 @@ if "systemd-timesyncd" not in base:
 expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "locales", "console-setup", "keyboard-configuration", "xkb-data",
-    "zram-tools", "power-profiles-daemon", "python3-minimal",
+    "zram-tools", "power-profiles-daemon", "pipewire-audio", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
     "firmware-amd-graphics", "firmware-ipw2x00", "live-task-non-free-firmware-pc",
@@ -202,11 +220,126 @@ if not apt_package_lines or apt_package_lines[-1].rstrip().endswith(chr(92)):
     raise SystemExit("O último pacote do bootstrap APT não pode continuar o comando até o próximo echo.")
 
 installer = packages("build/packages/installer-calamares.list.chroot")
-expected_installer = {"calamares", "calamares-settings-debian", "x11-xserver-utils"}
+expected_installer = {"calamares", "calamares-settings-debian", "x11-xserver-utils", "debootstrap", "squashfs-tools", "rsync"}
 if expected_installer - installer:
     raise SystemExit("Perfil Calamares incompleto: " + ", ".join(sorted(expected_installer - installer)))
 if installer & (base | desktop | amd):
     raise SystemExit("Calamares deve permanecer fora dos manifestos padrão.")
+
+xfce_branding = Path("build/brasil-xfce-branding/control").read_text()
+for required_dependency in (
+    "brasil-wallpaper",
+    "xfce4",
+    "xfce4-terminal",
+    "lightdm",
+    "lightdm-gtk-greeter",
+    "zenity",
+    "breeze-gtk-theme",
+    "breeze-icon-theme",
+    "xfwm4-theme-breeze",
+):
+    if required_dependency not in xfce_branding:
+        raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
+for forbidden_dependency in ("sddm", "plasma-workspace", "kdialog", "task-xfce-desktop", "task-kde-desktop"):
+    if forbidden_dependency in xfce_branding:
+        raise SystemExit(f"O perfil Xfce não pode depender de: {forbidden_dependency}.")
+t495_power = Path("build/brasil-t495-power/control").read_text()
+if "plasma-workspace" in t495_power or "kdialog" in t495_power:
+    raise SystemExit("O serviço de energia T495 compartilhado não pode depender do KDE.")
+t495_kde = Path("build/brasil-t495-power-kde/control").read_text()
+for dependency in ("brasil-t495-power", "plasma-workspace", "kdialog"):
+    if dependency not in t495_kde:
+        raise SystemExit(f"O lançador T495 do KDE está sem dependência: {dependency}.")
+profile_config = Path("build/installer/brasil-profile.conf").read_text()
+if "mode: required" not in profile_config or "default: kde" not in profile_config:
+    raise SystemExit("O seletor Calamares deve exigir uma escolha e manter KDE como padrão.")
+for profile_id in ("id: kde", "id: xfce"):
+    if profile_id not in profile_config:
+        raise SystemExit(f"Perfil de instalação ausente do Calamares: {profile_id}.")
+prepare_config = Path("build/installer/prepare-target.conf").read_text()
+for prepare_guard in (
+    "dontChroot: true",
+    "timeout: 7200",
+    "prepare-calamares-target",
+    "${gs[packagechooser_brasil-profile]}",
+    "${ROOT}",
+):
+    if prepare_guard not in prepare_config:
+        raise SystemExit(f"Preparação online do destino Calamares incompleta: {prepare_guard}.")
+unpack_config = Path("build/installer/unpackfs-profiles.conf").read_text()
+if "/run/calamares/selected-rootfs.squashfs" not in unpack_config or "sourcefs: squashfs" not in unpack_config:
+    raise SystemExit("unpackfs deve utilizar a imagem selecionada antes da instalação.")
+for helper in ("prepare-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote"):
+    if helper not in unpack_config:
+        raise SystemExit(f"Helper Live temporário não está excluído do sistema instalado: {helper}.")
+target_common = packages("build/packages/target-common.list")
+for required_package in (
+    "linux-image-amd64", "linux-brasil-6.18", "brasil-linux-kernel-mok",
+    "brasil-release", "brasil-wallpaper", "brasil-t495-power",
+    "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
+    "mokutil", "bluez", "bluez-obexd", "flatpak", "pipewire-audio",
+):
+    if required_package not in target_common:
+        raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
+for forbidden_package in (
+    "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
+    "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
+    "plasma-discover-backend-flatpak",
+):
+    if forbidden_package in target_common:
+        raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
+prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
+for prepare_guard in (
+    "debootstrap", "apt-get", "debian.sources", "brasil-linux.sources",
+    "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    'install "${TARGET_PACKAGES[@]}" brasil-xfce-branding',
+    "configure-flathub-remote",
+    "configure-ptbr-defaults",
+    "systemctl --root=/ enable systemd-timesyncd.service",
+):
+    if prepare_guard not in prepare_script:
+        raise SystemExit(f"Bootstrap Debian/APT do alvo Xfce incompleto: {prepare_guard}.")
+if "apt-get -y --no-install-recommends purge" in prepare_script or "apt-get purge" in prepare_script:
+    raise SystemExit("O alvo Xfce não pode instalar KDE e removê-lo depois; deve nascer sem KDE.")
+if "apt-get purge" in prepare_script or "apt-get remove" in prepare_script:
+    raise SystemExit("O bootstrap Xfce não pode instalar KDE e removê-lo depois.")
+build_script = Path("scripts/build-base-iso.sh").read_text()
+for prepare_guard in (
+    'mountpoint -q "$TARGET_ROOT"',
+    'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"',
+    'rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"',
+    'mv -- "$source_path" "$destination_path"',
+    'mapfile -t TARGET_SUBMOUNTS',
+):
+    if prepare_guard not in prepare_script:
+        raise SystemExit(f"O bootstrap não respeita a montagem do destino: {prepare_guard}.")
+for required_helper in (
+    'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
+    'install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh"',
+    'install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh"',
+    'install -D -m 0644 "$ROOT/build/packages/target-common.list"',
+    'mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squashfs',
+):
+    if required_helper not in build_script:
+        raise SystemExit(f"Build da ISO não prepara o perfil Xfce via APT: {required_helper}.")
+if "brasil-xfce-base.squashfs" in build_script or "create-xfce-target-rootfs.sh" in build_script:
+    raise SystemExit("A ISO não deve conter uma segunda imagem completa do sistema Xfce.")
+profile_settings = Path("build/installer/brasil-profile.conf").read_text()
+if "default: kde" not in profile_settings or "mode: required" not in profile_settings:
+    raise SystemExit("KDE deve ser o perfil padrão e a escolha do desktop deve ser obrigatória.")
+configurator = Path("scripts/configure-calamares-desktop-profiles.sh").read_text()
+for config_guard in ("update_db: false", 'content.replace("  - umount\\n", "  - packages\\n  - umount\\n", 1)'):
+    if config_guard not in configurator:
+        raise SystemExit(f"A limpeza Live deve funcionar offline após o bootloader: {config_guard}.")
+if "brasil-xfce-empty.squashfs" not in build_script:
+    raise SystemExit("A ISO deve carregar somente o pequeno SquashFS vazio usado pelo fluxo Xfce.")
+for config_path in (
+    "build/brasil-xfce-branding/xfce4-desktop.xml",
+    "build/brasil-xfce-branding/xsettings.xml",
+    "build/brasil-xfce-branding/xfwm4.xml",
+):
+    if not Path(config_path).is_file():
+        raise SystemExit(f"Configuração Xfce compartilhada ausente: {config_path}")
 
 
 for path in (
@@ -236,6 +369,17 @@ for forbidden in ("sensors-detect", "modprobe", "setpci", "devmem", "wrmsr"):
         raise SystemExit(f"Operação proibida encontrada na auditoria MR9A: {forbidden}")
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
+for optional_xfce_guard in (
+    'if [[ "$package_name" == "brasil-xfce-branding" ]]; then',
+    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+    'Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado...',
+    'apt-cache policy brasil-xfce-branding',
+    'ERRO: o pacote opcional Xfce foi instalado na sessão Live.',
+):
+    if optional_xfce_guard not in build_script:
+        raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
 if 'install -m 0644 "$ROOT/scripts/blackstar-nvidia-gpu-report.py" config/includes.chroot/usr/local/bin/blackstar-nvidia-gpu-report.py' not in build_script:
     raise SystemExit("Relatório NVIDIA somente de leitura não está integrado à ISO.")
 if "blackstar-nvidia-gpu-report.py" not in Path("scripts/blackstar-test.sh").read_text():
@@ -385,8 +529,8 @@ if "scripts/blackstar-bug-report.py" not in workflow:
     raise SystemExit("Workflow da ISO não aciona rebuild quando o relator de bugs muda.")
 
 mr9a_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop").read_text()
-if "Exec=konsole -e sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher:
-    raise SystemExit("Launcher KDE da auditoria MR9A inválido.")
+if "Exec=sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher or "Terminal=true" not in mr9a_launcher or "konsole" in mr9a_launcher.lower():
+    raise SystemExit("Launcher da auditoria MR9A deve usar o terminal padrão, sem depender do Konsole.")
 if "blackstar-mr9a-audit.desktop" not in build_script:
     raise SystemExit("Launcher KDE da auditoria MR9A não está integrado à ISO.")
 
@@ -394,8 +538,8 @@ bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackst
 if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
     raise SystemExit("Atalho KDE do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
-if "Exec=konsole -e /usr/local/bin/blackstar-test" not in desktop_entry:
-    raise SystemExit("Launcher gráfico do teste automático inválido.")
+if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():
+    raise SystemExit("Launcher gráfico do teste automático deve usar o terminal padrão, sem depender do Konsole.")
 test_script = Path("scripts/blackstar-test.sh").read_text()
 for diagnostic_script in (
     "scripts/blackstar-test.sh",
@@ -589,8 +733,13 @@ keyring_fingerprint = Path("build/apt/brasil-linux-archive-keyring.fingerprint")
 package_builder_test = Path("scripts/tests/test-build-brasil-packages.sh").read_text()
 apt_repository_test = Path("scripts/tests/test-build-apt-repository.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
-if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
-    raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
+if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, python3" not in wallpaper_control:
+    raise SystemExit("O pacote de papel de parede compartilhado deve depender apenas de desktop-base e python3.")
+if "plasma-workspace" in wallpaper_control:
+    raise SystemExit("O pacote de wallpaper compartilhado não pode puxar o KDE para o perfil Xfce.")
+wallpaper_autostart = Path("build/brasil-wallpaper/brasil-wallpaper-sync.desktop").read_text()
+if "OnlyShowIn=KDE;" not in wallpaper_autostart:
+    raise SystemExit("A sincronização automática de cores deve permanecer exclusiva do KDE.")
 if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
@@ -632,8 +781,8 @@ if "VERSION_ID=" in release_metadata:
     raise SystemExit("Não invente uma versão BRASIL enquanto a política de versões não estiver definida.")
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
-if 'cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os cinco pacotes compartilhados precisam ser entregues ao live-build.")
+if 'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
+    raise SystemExit("Os seis pacotes compartilhados precisam ser entregues ao Live KDE; o pacote Xfce fica exclusivo do APT.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
@@ -1130,6 +1279,8 @@ bash scripts/tests/test-bluez-obex-policy.sh
 bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
+bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-calamares-desktop-profiles.sh
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh

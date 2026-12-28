@@ -32,7 +32,7 @@ AUTOSTART="$PACKAGE_ROOT/etc/xdg/autostart/brasil-bluez-obex-policy.desktop"
 [[ -s "$UNIT_DROPIN" && -x "$OBEX_WRAPPER" && -x "$REFRESH_HELPER" && -s "$AUTOSTART" ]]
 grep -Fqx 'ExecStart=' "$UNIT_DROPIN"
 grep -Fqx 'ExecStart=/usr/libexec/brasil-bluez-obexd' "$UNIT_DROPIN"
-grep -Fqx 'OnlyShowIn=KDE;' "$AUTOSTART"
+grep -Fqx 'OnlyShowIn=KDE;XFCE;' "$AUTOSTART"
 grep -Fqx 'NoDisplay=true' "$AUTOSTART"
 
 # Exercise the wrapper against an isolated fake obexd executable and the real

@@ -36,7 +36,12 @@ for build_guard in \
     'cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot' \
     'calamares-install-debian.desktop' \
     'installer_profile=calamares' \
-    'qemu_diagnostic=false'; do
+    'qemu_diagnostic=false' \
+    'scripts/prepare-calamares-target.sh' \
+    'scripts/configure-calamares-desktop-profiles.sh' \
+    'build/packages/target-common.list' \
+    'config/includes.binary/live/brasil-xfce-empty.squashfs' \
+    'mksquashfs "$EMPTY_XFCE_ROOT"'; do
     grep -Fq "$build_guard" "$build_script" || fail "Build principal sem configuração obrigatória: $build_guard"
 done
 for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
@@ -117,6 +122,50 @@ for launcher_guard in \
     "TryExec=calamares-install-debian" \
     "Icon=install-debian"; do
     grep -Fq "$launcher_guard" "$launcher" || fail "Integração gráfica do Calamares incompleta: $launcher_guard"
+done
+
+for shared_package in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
+    grep -Fqx "$shared_package" build/packages/target-common.list ||
+        fail "Pacote compartilhado ausente do alvo Xfce: $shared_package"
+done
+grep -Fq 'task-kde-desktop' build/packages/desktop.list.chroot ||
+    fail "O KDE deve continuar instalado na sessão Live e no perfil KDE."
+for kde_package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak; do
+    if grep -Eq "^[[:space:]]*${kde_package}[[:space:]]*$" build/packages/target-common.list; then
+        fail "O manifesto do destino Xfce não pode instalar pacotes KDE: ${kde_package}"
+    fi
+done
+for installer_tool in debootstrap squashfs-tools rsync; do
+    grep -Fqx "$installer_tool" "$installer_manifest" ||
+        fail "Ferramenta necessária do Live ausente: $installer_tool"
+done
+for target_guard in \
+    debootstrap \
+    apt-get \
+    brasil-xfce-branding \
+    debian.sources \
+    brasil-linux.sources \
+    configure-flathub-remote \
+    configure-ptbr-defaults \
+    'mountpoint -q "$TARGET_ROOT"' \
+    'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"' \
+    'rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"' \
+    'mv -- "$source_path" "$destination_path"'; do
+    grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
+        fail "O destino Xfce não é preparado por debootstrap/APT como esperado: $target_guard"
+done
+if grep -Eq 'apt-get.*(purge|remove)' scripts/prepare-calamares-target.sh; then
+    fail "O destino Xfce não pode instalar KDE e removê-lo depois."
+fi
+if grep -Eq 'create-xfce-target-rootfs|brasil-xfce-base\.squashfs|apt-get.*purge' "$build_script"; then
+    fail "O build ainda cria uma segunda imagem completa ou remove KDE depois de instalar."
+fi
+for image_guard in \
+    'config/includes.binary/live/brasil-xfce-empty.squashfs' \
+    'mksquashfs "$EMPTY_XFCE_ROOT"' \
+    'brasil-xfce-empty.squashfs'; do
+    grep -Fq "$image_guard" "$build_script" ||
+        fail "A ISO não usa o pequeno SquashFS vazio para o perfil Xfce: $image_guard"
 done
 
 echo "Uma única build/ISO principal com Calamares e um smoke UEFI: aprovado estruturalmente."
