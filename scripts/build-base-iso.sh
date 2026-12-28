@@ -647,7 +647,7 @@ if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
     if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
         [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
         ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
-            grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
         echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
         exit 1
     fi
