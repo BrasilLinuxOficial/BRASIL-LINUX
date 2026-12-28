@@ -74,10 +74,10 @@ printf 'invoke %s\n' "$*" >>"$T495_FAKE_SYSTEMD_LOG"
 SH
 chmod 0755 "$FAKE_BIN/deb-systemd-helper" "$FAKE_BIN/deb-systemd-invoke"
 
-PATH="$FAKE_BIN:$PATH" sh "$PACKAGE_ROOT/DEBIAN/postinst" configure
-PATH="$FAKE_BIN:$PATH" sh "$PACKAGE_ROOT/DEBIAN/prerm" remove
-PATH="$FAKE_BIN:$PATH" sh "$PACKAGE_ROOT/DEBIAN/postrm" remove
-PATH="$FAKE_BIN:$PATH" sh "$PACKAGE_ROOT/DEBIAN/postrm" purge
+PATH="$FAKE_BIN:$PATH" sh "$BASE_ROOT/DEBIAN/postinst" configure
+PATH="$FAKE_BIN:$PATH" sh "$BASE_ROOT/DEBIAN/prerm" remove
+PATH="$FAKE_BIN:$PATH" sh "$BASE_ROOT/DEBIAN/postrm" remove
+PATH="$FAKE_BIN:$PATH" sh "$BASE_ROOT/DEBIAN/postrm" purge
 
 grep -Fq 'helper enable brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
 grep -Fq 'invoke start brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
