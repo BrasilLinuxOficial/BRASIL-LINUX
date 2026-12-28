@@ -9,7 +9,7 @@ Uso:
   scripts/build-apt-repository.sh PACOTE_DIR SAIDA_DIR CHAVE_PUBLICA.gpg FINGERPRINT [KERNEL_PACOTES_DIR]
 
 Pré-requisitos:
-  - PACOTE_DIR contém os cinco .deb e SHA256SUMS gerados por build-brasil-packages.sh.
+  - PACOTE_DIR contém os quatro .deb e SHA256SUMS gerados por build-brasil-packages.sh.
   - KERNEL_PACOTES_DIR (opcional) contém os quatro .deb e SHA256SUMS gerados por
     build-upstream-kernel-deb.sh.
   - GNUPGHOME aponta para um diretório isolado com a chave privada de assinatura.
@@ -171,6 +171,8 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
     META_COUNT=0
     MOK_COUNT=0
     KERNEL_DEBIAN_VERSION=""
+    KERNEL_IMAGE_DEBIAN_VERSION=""
+    KERNEL_HEADERS_DEBIAN_VERSION=""
     for package_file in "${KERNEL_PACKAGE_FILES[@]}"; do
         package_name="$(dpkg-deb -f "$package_file" Package)"
         package_version="$(dpkg-deb -f "$package_file" Version)"
@@ -188,6 +190,8 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
             [[ "$package_architecture" == "amd64" ]] || exit 1
             [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
             KERNEL_VERSION="$package_kernel_version"
+            [[ "$KERNEL_IMAGE_DEBIAN_VERSION" == "" || "$KERNEL_IMAGE_DEBIAN_VERSION" == "$package_version" ]] || exit 1
+            KERNEL_IMAGE_DEBIAN_VERSION="$package_version"
             IMAGE_COUNT=$((IMAGE_COUNT + 1))
             ;;
         linux-headers-6.18.*-brasil)
@@ -196,6 +200,8 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
             [[ "$package_architecture" == "amd64" ]] || exit 1
             [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
             KERNEL_VERSION="$package_kernel_version"
+            [[ "$KERNEL_HEADERS_DEBIAN_VERSION" == "" || "$KERNEL_HEADERS_DEBIAN_VERSION" == "$package_version" ]] || exit 1
+            KERNEL_HEADERS_DEBIAN_VERSION="$package_version"
             HEADERS_COUNT=$((HEADERS_COUNT + 1))
             ;;
         linux-brasil-6.18)
@@ -219,8 +225,10 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
         echo "ERRO: são necessários imagem, headers, metapacote e certificado MOK." >&2
         exit 1
     }
-    [[ "$KERNEL_DEBIAN_VERSION" == "$KERNEL_VERSION-1" ]] || {
-        echo "ERRO: versão do metapacote não corresponde à versão upstream." >&2
+    [[ "$KERNEL_DEBIAN_VERSION" == "$KERNEL_IMAGE_DEBIAN_VERSION" &&
+        "$KERNEL_DEBIAN_VERSION" == "$KERNEL_HEADERS_DEBIAN_VERSION" &&
+        "$KERNEL_DEBIAN_VERSION" == "$KERNEL_VERSION-"* ]] || {
+        echo "ERRO: imagem, headers e metapacote devem compartilhar a mesma revisão Debian da versão upstream." >&2
         exit 1
     }
 
