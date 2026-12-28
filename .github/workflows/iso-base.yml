@@ -38,6 +38,8 @@ on:
       - "scripts/tests/test-t495-power.py"
       - "scripts/tests/test-t495-power-package.sh"
       - "build/brasil-t495-power/**"
+      - "build/brasil-bluez-obex-policy/**"
+      - "scripts/tests/test-bluez-obex-policy.sh"
       - "build/includes.chroot/**"
       - "build/packages/base-live.list.chroot"
       - "build/packages/desktop.list.chroot"
