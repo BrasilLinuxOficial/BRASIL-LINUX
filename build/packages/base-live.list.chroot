@@ -46,6 +46,7 @@ mokutil
 linux-image-amd64
 zram-tools
 power-profiles-daemon
+pipewire-audio
 pciutils
 dmidecode
 mesa-utils
