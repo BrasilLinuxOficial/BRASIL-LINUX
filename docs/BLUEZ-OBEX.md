@@ -26,7 +26,7 @@ Message Notification Server profiles to register.
 **Trade-off:** server-side PBAP phonebook and IrMC contact synchronisation
 are unavailable while this workaround is active. File transfer profiles
 remain enabled. The workaround is version-aware: once Debian supplies
-`bluez-obexd 5.88-1` or newer, the launcher uses the normal OBEX defaults,
+`bluez-obexd 5.88` or newer, the launcher uses the normal OBEX defaults,
 so PBAP and IrMC are no longer disabled.
 
 ## Applying and reverting
