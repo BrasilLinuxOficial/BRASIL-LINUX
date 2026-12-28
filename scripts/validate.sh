@@ -299,6 +299,9 @@ for optional_xfce_guard in (
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
     'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+    'Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado...',
+    'apt-cache policy brasil-xfce-branding',
+    'O pacote opcional Xfce foi instalado na sessão Live.',
 ):
     if optional_xfce_guard not in build_script:
         raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
