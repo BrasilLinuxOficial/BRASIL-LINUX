@@ -18,6 +18,7 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$OUTPUT" >/dev/null
 packages=(
     brasil-release
     brasil-wallpaper
+    brasil-xfce-branding
     brasil-t495-power
     brasil-bluez-obex-policy
     brasil-linux-archive-keyring
@@ -38,8 +39,8 @@ for package_name in "${packages[@]}"; do
     [[ "$(dpkg-deb -f "$package_file" Architecture)" == "all" ]]
 done
 
-[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 5 ]]
-[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 5 ]]
+[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 6 ]]
+[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 6 ]]
 (
     cd "$OUTPUT"
     sha256sum --check SHA256SUMS
@@ -87,4 +88,4 @@ if (cd "$CORRUPT" && sha256sum --check SHA256SUMS >/dev/null 2>&1); then
     exit 1
 fi
 
-echo "Construtor compartilhado: cinco pacotes, chaveiro público, metadados Debian e checksums aprovados."
+echo "Construtor compartilhado: seis pacotes, chaveiro público, metadados Debian e checksums aprovados."
