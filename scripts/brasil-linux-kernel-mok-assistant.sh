@@ -62,36 +62,45 @@ if ! grep -Fq "SecureBoot enabled" <<<"$SB_STATE"; then
 fi
 
 if mokutil --test-key "$CERT" >/dev/null 2>&1; then
-    CURRENT_TOP_LEVEL="$(sed -n 's/^[[:space:]]*GRUB_TOP_LEVEL="\([^"]*\)".*/\1/p' /etc/default/grub 2>/dev/null | tail -n 1)"
-    if [[ "$CURRENT_TOP_LEVEL" == /boot/vmlinuz-6.18.*-brasil ]]; then
+    LATEST_KERNEL_IMAGE="$(find /boot -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print | sort -V | tail -n 1)"
+    if [[ -z "$LATEST_KERNEL_IMAGE" || ! -s "$LATEST_KERNEL_IMAGE" ]]; then
         if [[ "$AUTOSTART" == false ]]; then
-            show_info "A chave do BRASIL Linux já está autorizada e o kernel 6.18 está configurado como padrão. O kernel Debian permanece instalado como alternativa de recuperação."
+            show_info "A chave do BRASIL Linux já está autorizada, mas nenhuma imagem do kernel 6.18 foi encontrada em /boot. Instale ou atualize o pacote linux-brasil-6.18 para continuar."
         fi
         exit 0
     fi
 
-    if [[ "$AUTOSTART" == true && -e "$ACTIVATION_DISMISSED" ]]; then
+    LATEST_KERNEL_RELEASE="${LATEST_KERNEL_IMAGE##*/vmlinuz-}"
+    CURRENT_TOP_LEVEL="$(sed -n 's/^[[:space:]]*GRUB_TOP_LEVEL="\\([^"]*\\)".*/\\1/p' /etc/default/grub 2>/dev/null | tail -n 1)"
+    if [[ "$CURRENT_TOP_LEVEL" == "$LATEST_KERNEL_IMAGE" ]]; then
+        if [[ "$AUTOSTART" == false ]]; then
+            show_info "A chave do BRASIL Linux já está autorizada e o kernel BRASIL Linux $LATEST_KERNEL_RELEASE está configurado como padrão. O kernel Debian permanece instalado como alternativa de recuperação."
+        fi
         exit 0
     fi
 
-    if kdialog --yesno "A chave do BRASIL Linux já foi confirmada no firmware.\n\nAgora o kernel 6.18 pode iniciar com o Secure Boot ativo. Deseja torná-lo o padrão do GRUB?\n\nO kernel Debian assinado continuará instalado e disponível para recuperação." \
-        --yes-label "Usar kernel 6.18" --no-label "Manter Debian por enquanto" \
-        --title "BRASIL Linux — Ativar kernel 6.18"; then
+    if [[ "$AUTOSTART" == true && -f "$ACTIVATION_DISMISSED" ]] &&
+        [[ "$(cat "$ACTIVATION_DISMISSED")" == "$LATEST_KERNEL_IMAGE" ]]; then
+        exit 0
+    fi
+
+    if kdialog --yesno "A chave do BRASIL Linux já foi confirmada no firmware.\\n\\nA versão mais recente instalada, $LATEST_KERNEL_RELEASE, pode iniciar com o Secure Boot ativo. Deseja torná-la o padrão do GRUB?\\n\\nO kernel Debian assinado continuará instalado e disponível para recuperação." \\
+        --yes-label "Usar kernel 6.18" --no-label "Manter configuração atual" \\
+        --title "BRASIL Linux — Atualizar kernel padrão"; then
         if pkexec "$ROOT_HELPER" activate; then
             mkdir -p "$STATE_DIR"
-            : >"$ACTIVATION_DISMISSED"
-            show_info "Configuração concluída. O kernel BRASIL Linux 6.18 será o padrão na próxima inicialização. O kernel Debian continuará disponível no menu avançado do GRUB."
+            printf '%s\\n' "$LATEST_KERNEL_IMAGE" >"$ACTIVATION_DISMISSED"
+            show_info "Configuração concluída. O kernel BRASIL Linux $LATEST_KERNEL_RELEASE será o padrão na próxima inicialização. O kernel Debian continuará disponível no menu avançado do GRUB."
         else
             show_error "Não foi possível atualizar o GRUB. Nenhum kernel foi removido. O Debian continuará como opção de inicialização."
             exit 1
         fi
     elif [[ "$AUTOSTART" == true ]]; then
         mkdir -p "$STATE_DIR"
-        : >"$ACTIVATION_DISMISSED"
+        printf '%s\\n' "$LATEST_KERNEL_IMAGE" >"$ACTIVATION_DISMISSED"
     fi
     exit 0
 fi
-
 if [[ "$AUTOSTART" == true && -e "$ENROLL_OFFERED" ]]; then
     exit 0
 fi
