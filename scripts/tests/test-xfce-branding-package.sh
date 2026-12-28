@@ -81,12 +81,15 @@ fi
 
 # Exercise the finalizer with fake dpkg-query, apt-get and systemctl.
 TEST_ROOT="$TMP/target"
-mkdir -p "$TEST_ROOT/usr/share/xsessions" "$TEST_ROOT/etc" "$TMP/fake-bin"
+mkdir -p "$TEST_ROOT/usr/share/xsessions" "$TEST_ROOT/usr/share/plasma/plasma-welcome" "$TEST_ROOT/etc" "$TMP/fake-bin"
 : >"$TEST_ROOT/usr/share/xsessions/xfce.desktop"
+: >"$TEST_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
 STATUS_FILE="$TMP/installed-packages"
 cat >"$STATUS_FILE" <<'EOF'
 brasil-xfce-branding
 brasil-wallpaper
+linux-image-amd64
+linux-brasil-6.18
 brasil-t495-power
 brasil-linux-kernel-mok
 xfce4
@@ -155,7 +158,7 @@ for removed_package in task-kde-desktop plasma-desktop plasma-workspace kwin-way
         exit 1
     fi
 done
-for kept_package in brasil-xfce-branding brasil-wallpaper brasil-t495-power brasil-linux-kernel-mok xfce4 lightdm lightdm-gtk-greeter zenity; do
+for kept_package in brasil-xfce-branding brasil-wallpaper brasil-t495-power brasil-linux-kernel-mok linux-image-amd64 linux-brasil-6.18 xfce4 lightdm lightdm-gtk-greeter zenity; do
     grep -Fxq "$kept_package" "$STATUS_FILE" || {
         echo "Pacote compartilhado/Xfce removido incorretamente: $kept_package" >&2
         exit 1
