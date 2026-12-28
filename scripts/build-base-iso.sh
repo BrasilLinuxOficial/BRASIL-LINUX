@@ -217,10 +217,28 @@ EOF
 chmod 0644 "$BUILD_FIRMWARE_BACKPORTS_SOURCE"
 
 echo "Atualizando somente firmware Intel e Realtek pela suite oficial Debian Trixie Backports..."
-chroot "$BUILD_ROOT" /usr/bin/apt-get \
-    -o APT::Update::Error-Mode=any \
-    -o Acquire::Retries=5 \
-    update
+BACKPORTS_UPDATE_SUCCEEDED=false
+for attempt in 1 2 3; do
+    echo "Atualização APT Backports: tentativa $attempt de 3."
+    if chroot "$BUILD_ROOT" /usr/bin/apt-get \
+        -o APT::Update::Error-Mode=any \
+        -o Acquire::Retries=5 \
+        -o Acquire::http::Timeout=30 \
+        -o Acquire::https::Timeout=30 \
+        -o Acquire::ForceIPv4=true \
+        update; then
+        BACKPORTS_UPDATE_SUCCEEDED=true
+        break
+    fi
+    if [[ "$attempt" -lt 3 ]]; then
+        echo "Atualização APT falhou; aguardando 20 segundos antes de repetir a consulta assinada."
+        sleep 20
+    fi
+done
+if [[ "$BACKPORTS_UPDATE_SUCCEEDED" != true ]]; then
+    echo "ERRO: não foi possível atualizar os índices Debian estáveis e Backports após três tentativas." >&2
+    exit 1
+fi
 chroot "$BUILD_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get \
     -y --no-install-recommends -t trixie-backports \
     install firmware-intel-graphics firmware-realtek
@@ -238,19 +256,17 @@ fi
 chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package} ${Version}\n' \
     firmware-intel-graphics firmware-realtek
 
-echo "Removendo a fonte temporária Trixie Backports antes do snapshot e da instalação..."
+echo "Removendo a fonte temporária Trixie Backports e seus índices antes do snapshot..."
 rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"
-chroot "$BUILD_ROOT" /usr/bin/apt-get \
-    -o APT::Update::Error-Mode=any \
-    -o Acquire::Retries=5 \
-    update
+find "$BUILD_ROOT/var/lib/apt/lists" -type f -name '*trixie-backports*' -delete
 if [[ -e "$BUILD_FIRMWARE_BACKPORTS_SOURCE" || -L "$BUILD_FIRMWARE_BACKPORTS_SOURCE" ]] ||
     grep -R -E '^[[:space:]]*Suites:.*trixie-backports|^[[:space:]]*deb .*trixie-backports' \
-        "$BUILD_ROOT/etc/apt" 2>/dev/null; then
-    echo "ERRO: Trixie Backports permaneceu configurado no sistema live." >&2
+        "$BUILD_ROOT/etc/apt" 2>/dev/null ||
+    find "$BUILD_ROOT/var/lib/apt/lists" -type f -name '*trixie-backports*' -print -quit | grep -q .; then
+    echo "ERRO: Trixie Backports permaneceu configurado ou indexado no sistema live." >&2
     exit 1
 fi
-echo "Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido da configuração APT."
+echo "Firmware Intel Xe3 e Realtek RTL8127 presentes; fonte e índices Backports removidos sem uma segunda atualização APT."
 
 echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
