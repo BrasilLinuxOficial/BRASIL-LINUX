@@ -1,0 +1,38 @@
+#!/bin/sh
+set -e
+
+case "${1:-}" in
+    configure)
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+DPKG_ROOT="${DPKG_ROOT:-/}"
+case "$DPKG_ROOT" in
+    /)
+        APT_CONFIG_ROOT="/etc/apt"
+        CLEANUP_HELPER="/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics"
+        ;;
+    /*)
+        DPKG_ROOT="${DPKG_ROOT%/}"
+        APT_CONFIG_ROOT="$DPKG_ROOT/etc/apt"
+        CLEANUP_HELPER="$DPKG_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics"
+        ;;
+    *)
+        echo "brasil-release: DPKG_ROOT inválido; não foi possível limpar o hook APT antigo." >&2
+        exit 1
+        ;;
+esac
+
+# Minimal roots without APT do not need this one-time migration.
+[ -d "$APT_CONFIG_ROOT" ] || exit 0
+
+if [ ! -x "$CLEANUP_HELPER" ]; then
+    echo "brasil-release: helper de limpeza APT ausente: $CLEANUP_HELPER" >&2
+    exit 1
+fi
+
+"$CLEANUP_HELPER" --system-root "$DPKG_ROOT"
+exit 0

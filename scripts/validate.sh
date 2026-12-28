@@ -60,6 +60,7 @@ required = [
     "docs/UPSTREAM-KERNEL.md",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
+    "build/brasil-release/postinst",
     "build/brasil-release/postrm",
     "scripts/tests/test-brasil-release-package.sh",
     "scripts/configure-brasil-live-os-release.sh",
@@ -252,7 +253,7 @@ for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
 if "console=ttyS0,115200" in build_script or "console=tty0" in build_script:
     raise SystemExit("A ISO principal não deve carregar consoles de diagnóstico no boot padrão.")
-apt_diagnostics_cleanup = 'bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$LIVE_ROOT"'
+apt_diagnostics_cleanup = 'bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"'
 if build_script.count(apt_diagnostics_cleanup) != 1:
     raise SystemExit("Hook de diagnóstico APT não é removido do snapshot final da ISO.")
 apt_diagnostics_cleanup_index = build_script.find(apt_diagnostics_cleanup)
@@ -576,7 +577,7 @@ if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
 release_control = Path("build/brasil-release/control").read_text()
-if "Version: 1.0.1" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+if "Version: 1.0.2" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
     raise SystemExit("brasil-release deve recomendar a política OBEX para atualizar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
