@@ -140,10 +140,11 @@ fi
     echo "ERRO: imagem-base Xfce perdeu o chaveiro APT assinado do BRASIL Linux." >&2
     exit 1
 }
-[[ -s "$ROOT_COPY/boot/vmlinuz-"* ]] || {
+KERNEL_IMAGES=("$ROOT_COPY"/boot/vmlinuz-*)
+if [[ "${#KERNEL_IMAGES[@]}" -lt 1 || ! -s "${KERNEL_IMAGES[0]}" ]]; then
     echo "ERRO: imagem-base Xfce perdeu as imagens de kernel." >&2
     exit 1
-}
+fi
 
 mksquashfs "$ROOT_COPY" "$TEMP_IMAGE" -noappend -comp xz -b 1M -processors "${BRASIL_BUILD_JOBS:-2}"
 [[ -s "$TEMP_IMAGE" ]] || {
