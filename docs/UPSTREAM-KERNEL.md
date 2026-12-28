@@ -110,24 +110,34 @@ primeiro boot após a instalação continue funcionando com Secure Boot ativo.
 O kernel Debian permanece instalado como recuperação mesmo depois de
 autorizar o kernel BRASIL.
 
-Até que o assistente gráfico de primeiro uso esteja integrado, a inscrição
-MOK ainda exige o procedimento manual abaixo:
+O pacote `brasil-linux-kernel-mok` instala um assistente gráfico do KDE,
+disponível no menu do sistema e executado no primeiro login após a instalação.
+Ele não aparece no Live. Com Secure Boot ativo, o assistente:
+
+1. Explica por que a chave do projeto é necessária e pede autorização.
+2. Solicita uma senha temporária de 8 a 16 caracteres alfanuméricos.
+3. Gera um hash SHA-512 crypt em arquivo temporário protegido e chama
+   `mokutil --import` por meio de `pkexec`.
+4. Informa o usuário para reiniciar e confirmar **Enroll MOK** no MokManager.
+5. Depois da confirmação, verifica a chave com `mokutil --test-key`.
+6. Só então oferece configurar o kernel BRASIL 6.18 como padrão do GRUB.
+
+A senha temporária não é passada em argumentos de processo e o arquivo de
+hash é apagado após a solicitação. O cadastro real só acontece depois da
+confirmação no firmware. A configuração do GRUB é executada por um helper
+administrativo restrito, que exige a chave já inscrita e mantém o kernel
+Debian instalado como recuperação.
+
+Para administração manual, ainda é possível usar:
 
 ```bash
-sudo apt install brasil-linux-kernel-mok
 sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
-```
-
-Reinicie, selecione **Enroll MOK** no MokManager e confirme o certificado.
-Depois, verifique:
-
-```bash
 mokutil --sb-state
 sudo mokutil --test-key /usr/share/keyrings/brasil-linux-kernel-mok.der
 ```
 
 Não desative Secure Boot para contornar falhas de assinatura. A inscrição
-MOK só deve ocorrer com autorização explícita do usuário e confirmação no
+MOK sempre depende de autorização explícita do usuário e confirmação no
 MokManager.
 
 ## Validação física e Secure Boot
@@ -155,8 +165,7 @@ A ISO instala `linux-brasil-6.18` e `linux-image-amd64`, solicita
 explicitamente os componentes UEFI assinados do Debian e define o kernel
 Debian como padrão do menu Live e do primeiro boot instalado. O workflow
 executa um único smoke UEFI com OVMF Secure Boot habilitado e valida tanto
-`mokutil --sb-state` quanto o kernel realmente iniciado. A inscrição MOK
-continua dependendo da confirmação explícita do usuário no MokManager; o
-assistente gráfico e a promoção automática do kernel 6.18 após a inscrição
-ainda são etapas de implementação separadas. Nenhum resultado QEMU substitui
+`mokutil --sb-state` quanto o kernel realmente iniciado. O assistente
+gráfico do KDE solicita a inscrição MOK, aguarda a confirmação no MokManager
+e só depois permite promover o kernel 6.18. Nenhum resultado QEMU substitui
 a validação física do Secure Boot no ThinkPad T495.
