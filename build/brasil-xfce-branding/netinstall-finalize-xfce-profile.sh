@@ -135,8 +135,8 @@ chmod 0644 "$GREETER_CONFIG_DIR/50-brasil-linux.conf"
 
 # Package scripts usually handle the manager switch; these explicit operations
 # make the selected profile deterministic in the installed target system.
-"$SYSTEMCTL" disable sddm.service >/dev/null 2>&1 || true
-"$SYSTEMCTL" enable lightdm.service >/dev/null
+"$SYSTEMCTL" --root=/ disable sddm.service >/dev/null 2>&1 || true
+"$SYSTEMCTL" --root=/ enable lightdm.service >/dev/null
 
 # Verify the profile is exclusive, rather than merely hiding KDE from the menu.
 for package in \
