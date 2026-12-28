@@ -81,7 +81,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     for source in "${sources[@]}"; do
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
-    apt-get update
+    apt-get -o Acquire::Retries=5 update
     apt-get install --simulate "${required[@]}"
 
     # Exercise the two files using Debian's signed Backports archive.
@@ -102,7 +102,7 @@ Architectures: amd64
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
     chmod 0644 "$BACKPORTS_SOURCE"
-    apt-get update
+    apt-get -o Acquire::Retries=5 update
     apt-get install --simulate -t trixie-backports firmware-intel-graphics firmware-realtek
     (
         cd "$DOWNLOAD_DIR"
@@ -152,5 +152,11 @@ for firmware_backports_guard in \
         exit 1
     }
 done
+
+backports_cleanup_block="$(sed -n '/^echo "Removendo a fonte temporária Trixie Backports e seus índices antes do snapshot..."/,/^echo "Firmware Intel Xe3 e Realtek RTL8127 presentes/p' "$BUILD_SCRIPT")"
+if grep -Fq 'apt-get' <<<"$backports_cleanup_block"; then
+    echo "A limpeza da fonte Backports não deve depender de uma segunda atualização de rede." >&2
+    exit 1
+fi
 
 echo "Debian Trixie multi-vendor firmware manifest and targeted temporary Backports refresh are complete."
