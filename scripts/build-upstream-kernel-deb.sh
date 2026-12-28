@@ -271,7 +271,7 @@ install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyri
     "$MOK_PACKAGE_ROOT/usr/share/applications" "$MOK_PACKAGE_ROOT/etc/xdg/autostart"
 cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
-Version: 1.1.0
+Version: 1.1.1
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
@@ -314,7 +314,7 @@ private signing key. For manual enrollment, use:
 
 The private signing key is never included in this package.
 EOF
-MOK_PACKAGE_VERSION="1.1.0"
+MOK_PACKAGE_VERSION="1.1.1"
 MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 
