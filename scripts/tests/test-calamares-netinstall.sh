@@ -60,8 +60,9 @@ grep -Fq 'pre-install: /usr/libexec/brasil-linux/netinstall-apt-update' "$NETINS
     fail "A lista APT precisa ser atualizada uma vez antes de instalar o perfil."
 grep -Fq 'post-install: /usr/libexec/brasil-linux/netinstall-finalize-xfce-profile' "$NETINSTALL_CONFIG" ||
     fail "O finalizador do perfil exclusivo precisa ser chamado depois da instalação."
-if grep -Eiq '^[[:space:]]*-[[:space:]]+(task-xfce-desktop|task-kde-desktop|sddm|kdialog)
-
+if grep -Eiq '^[[:space:]]*-[[:space:]]+(task-xfce-desktop|task-kde-desktop|sddm|kdialog)$' "$NETINSTALL_CONFIG"; then
+    fail "O grupo não pode instalar metatarefa de desktop, SDDM ou KDialog diretamente."
+fi
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     if [[ $EUID -ne 0 ]] || ! command -v apt-get >/dev/null 2>&1; then
         fail "A simulação APT deve rodar como root dentro do Debian Trixie."
