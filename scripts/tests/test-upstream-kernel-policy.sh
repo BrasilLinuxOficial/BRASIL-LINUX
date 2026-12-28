@@ -133,6 +133,12 @@ if grep -Eq 'workflow_dispatch|FORCE_BUILD' "$WORKFLOW"; then
 fi
 
 ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
+GRUB_VALIDATION_HELPER="$ROOT/scripts/grub-entry-validation.sh"
+[[ -s "$GRUB_VALIDATION_HELPER" ]] || {
+    echo "Helper de validação literal das entradas GRUB ausente." >&2
+    exit 1
+}
+source "$GRUB_VALIDATION_HELPER"
 KERNEL_APT_ORIGIN_HOOK="$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 [[ -s "$KERNEL_APT_ORIGIN_HOOK" ]] || {
     echo "Hook de verificação da origem APT do kernel ausente." >&2
@@ -155,6 +161,26 @@ grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
 grep -Fq 'GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE"' "$ISO_BUILDER"
 grep -Fq 'GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE"' "$ISO_BUILDER"
 grep -Fq 'index($0, title) { in_entry=1 }' "$ISO_BUILDER"
+grep -Fq 'source "$ROOT/scripts/grub-entry-validation.sh"' "$ISO_BUILDER"
+grep -Fq 'brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE"' "$ISO_BUILDER"
+grep -Fq 'brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"' "$ISO_BUILDER"
+grep -Fq 'awk -v directive="$directive" -v expected_path="$expected_path"' "$GRUB_VALIDATION_HELPER"
+
+# Debian kernel releases include a literal plus sign; the GRUB validator must
+# compare parsed fields, not reinterpret the release as an extended regex.
+GRUB_FIXTURE=$(cat <<'EOF'
+menuentry "Live system (amd64)" {
+\tlinux /live/vmlinuz-6.12.122+deb13-amd64 boot=live
+\tinitrd /live/initrd.img-6.12.122+deb13-amd64
+}
+EOF
+)
+brasil_grub_entry_references_path "$GRUB_FIXTURE" linux "/live/vmlinuz-6.12.122+deb13-amd64"
+brasil_grub_entry_references_path "$GRUB_FIXTURE" initrd "/live/initrd.img-6.12.122+deb13-amd64"
+if brasil_grub_entry_references_path "$GRUB_FIXTURE" linux "/live/vmlinuz-6.12.122-deb13-amd64"; then
+    echo "O validador GRUB aceitou incorretamente uma versão sem o caractere +." >&2
+    exit 1
+fi
 grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"' "$ISO_BUILDER"
 grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
