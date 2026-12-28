@@ -117,11 +117,11 @@ EOF
         echo "O pacote firmware-realtek não foi baixado de Trixie Backports." >&2
         exit 1
     }
-    dpkg-deb --contents "$INTEL_DEB" | grep -Fq './usr/lib/firmware/i915/xe3lpd_3002_dmc.bin' || {
+    dpkg-deb --contents "$INTEL_DEB" | grep -F './usr/lib/firmware/i915/xe3lpd_3002_dmc.bin' >/dev/null || {
         echo "O pacote Backports Intel não contém xe3lpd_3002_dmc.bin." >&2
         exit 1
     }
-    dpkg-deb --contents "$REALTEK_DEB" | grep -Fq './usr/lib/firmware/rtl_nic/rtl8127a-1.fw' || {
+    dpkg-deb --contents "$REALTEK_DEB" | grep -F './usr/lib/firmware/rtl_nic/rtl8127a-1.fw' >/dev/null || {
         echo "O pacote Backports Realtek não contém rtl8127a-1.fw." >&2
         exit 1
     }
