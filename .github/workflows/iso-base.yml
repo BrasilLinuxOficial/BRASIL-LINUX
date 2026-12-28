@@ -55,7 +55,12 @@ on:
       - "build/packages/installer-calamares.list.chroot"
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/installer/calamares-netinstall.conf"
+      - "scripts/configure-calamares-netinstall.sh"
       - "scripts/tests/test-brasil-wallpaper-package.sh"
+      - "scripts/tests/test-calamares-netinstall.sh"
+      - "scripts/tests/test-xfce-branding-package.sh"
       - "scripts/validate.sh"
   workflow_run:
     workflows:
