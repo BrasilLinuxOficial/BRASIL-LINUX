@@ -159,9 +159,9 @@ fi
 ln -sfn /lib/systemd/system/lightdm.service "$DISPLAY_MANAGER_LINK"
 [ -L "$DISPLAY_MANAGER_LINK" ] &&
     [ "$(readlink "$DISPLAY_MANAGER_LINK")" = "/lib/systemd/system/lightdm.service" ] || {
-        echo "ERRO: não foi possível selecionar o LightDM como gerenciador padrão." >&2
-        exit 1
-    }
+    echo "ERRO: não foi possível selecionar o LightDM como gerenciador padrão." >&2
+    exit 1
+}
 
 # Verify the profile is exclusive, rather than merely hiding KDE from the menu.
 for package in \
