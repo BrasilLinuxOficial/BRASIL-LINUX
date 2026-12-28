@@ -13,6 +13,9 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - "scripts/build-base-iso.sh"
+      - "build/installer/calamares-bootloader-config"
+      - "build/installer/calamares-bootloader.conf"
+      - "scripts/tests/test-calamares-secure-boot.sh"
       - "scripts/build-upstream-kernel-deb.sh"
       - "scripts/brasil-linux-kernel-mok-assistant.sh"
       - "scripts/brasil-linux-kernel-mok-root.sh"
