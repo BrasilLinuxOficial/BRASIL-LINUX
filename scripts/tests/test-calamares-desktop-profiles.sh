@@ -220,7 +220,8 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
         xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager \
         xfce4-pulseaudio-plugin network-manager-gnome \
         breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze \
-        lightdm lightdm-gtk-greeter zenity
+        lightdm lightdm-gtk-greeter zenity initramfs-tools mokutil openssl pkexec \
+        grub2-common grub-efi-amd64-signed shim-signed
 elif [[ $# -gt 0 ]]; then
     echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
