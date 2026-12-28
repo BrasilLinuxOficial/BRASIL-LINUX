@@ -134,6 +134,14 @@ grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
 grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
+# The image and the installed target must use Debian's signed UEFI chain
+# and keep the Debian kernel first until the project's MOK is enrolled.
+grep -Fq -- '--bootloaders "grub-pc grub-efi"' "$ISO_BUILDER"
+grep -Fq -- '--uefi-secure-boot enable' "$ISO_BUILDER"
+grep -Fq -- '--linux-flavours "amd64 brasil"' "$ISO_BUILDER"
+grep -Fq 'LIVE_DEBIAN_KERNEL_RELEASE=' "$ISO_BUILDER"
+grep -Fq 'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"' "$ISO_BUILDER"
+grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
 for required_live_config in \
