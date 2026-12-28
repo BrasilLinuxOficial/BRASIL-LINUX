@@ -148,7 +148,7 @@ grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
 # and keep the Debian kernel first until the project's MOK is enrolled.
 grep -Fq -- '--bootloaders "grub-pc grub-efi"' "$ISO_BUILDER"
 grep -Fq -- '--uefi-secure-boot enable' "$ISO_BUILDER"
-grep -Fq -- '--linux-flavours "amd64 brasil"' "$ISO_BUILDER"
+grep -Fq -- '--linux-flavours amd64' "$ISO_BUILDER"
 grep -Fq 'LIVE_DEBIAN_KERNEL_RELEASE=' "$ISO_BUILDER"
 grep -Fq 'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"' "$ISO_BUILDER"
 grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
