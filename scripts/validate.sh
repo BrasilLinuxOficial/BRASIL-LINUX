@@ -36,12 +36,18 @@ required = [
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
     "build/brasil-xfce-branding/xfwm4.xml",
-    "build/brasil-xfce-branding/netinstall-apt-update.sh",
-    "build/brasil-xfce-branding/netinstall-finalize-xfce-profile.sh",
+    "build/brasil-xfce-branding/lightdm.conf",
+    "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
+    "build/packages/target-common.list",
+    "scripts/prepare-calamares-target.sh",
+    "scripts/configure-calamares-desktop-profiles.sh",
+    "scripts/tests/test-calamares-desktop-profiles.sh",
+    "build/installer/brasil-profile.conf",
+    "build/installer/prepare-target.conf",
+    "build/installer/unpackfs-profiles.conf",
     "build/brasil-t495-power-kde/control",
-    "build/installer/calamares-netinstall.conf",
-    "scripts/configure-calamares-netinstall.sh",
-    "scripts/tests/test-calamares-netinstall.sh",
+    "scripts/configure-calamares-desktop-profiles.sh",
+    "scripts/tests/test-calamares-desktop-profiles.sh",
     "scripts/tests/test-xfce-branding-package.sh",
     "docs/DESKTOP-ENVIRONMENTS.md",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
@@ -245,25 +251,73 @@ t495_kde = Path("build/brasil-t495-power-kde/control").read_text()
 for dependency in ("brasil-t495-power", "plasma-workspace", "kdialog"):
     if dependency not in t495_kde:
         raise SystemExit(f"O lançador T495 do KDE está sem dependência: {dependency}.")
-netinstall = Path("build/installer/calamares-netinstall.conf").read_text()
-if netinstall.count("      - ") != 1 or "      - brasil-xfce-branding" not in netinstall:
-    raise SystemExit("O Calamares deve instalar o perfil Xfce como um único pacote de seleção.")
-if "selected: false" not in netinstall or "critical: true" not in netinstall:
-    raise SystemExit("O grupo Xfce deve ser opcional e falhar claramente em caso de erro de instalação.")
-for required_helper in (
-    "pre-install: /usr/libexec/brasil-linux/netinstall-apt-update",
-    "post-install: /usr/libexec/brasil-linux/netinstall-finalize-xfce-profile",
+profile_config = Path("build/installer/brasil-profile.conf").read_text()
+if "mode: required" not in profile_config or "default: kde" not in profile_config:
+    raise SystemExit("O seletor Calamares deve exigir uma escolha e manter KDE como padrão.")
+for profile_id in ("id: kde", "id: xfce"):
+    if profile_id not in profile_config:
+        raise SystemExit(f"Perfil de instalação ausente do Calamares: {profile_id}.")
+prepare_config = Path("build/installer/prepare-target.conf").read_text()
+for prepare_guard in (
+    "dontChroot: true",
+    "timeout: 7200",
+    "prepare-calamares-target",
+    "${gs[packagechooser_brasil-profile]}",
+    "${ROOT}",
 ):
-    if required_helper not in netinstall:
-        raise SystemExit(f"O grupo Xfce não chama um auxiliar necessário: {required_helper}")
-netinstall_packages = {
-    line.strip()[2:]
-    for line in netinstall.splitlines()
-    if line.strip().startswith("- ")
-}
-for forbidden_package in ("task-xfce-desktop", "task-kde-desktop", "sddm", "kdialog"):
-    if forbidden_package in netinstall_packages:
-        raise SystemExit(f"A seleção exclusiva Xfce não pode instalar {forbidden_package}.")
+    if prepare_guard not in prepare_config:
+        raise SystemExit(f"Preparação online do destino Calamares incompleta: {prepare_guard}.")
+unpack_config = Path("build/installer/unpackfs-profiles.conf").read_text()
+if "/run/calamares/selected-rootfs.squashfs" not in unpack_config or "sourcefs: squashfs" not in unpack_config:
+    raise SystemExit("unpackfs deve utilizar a imagem selecionada antes da instalação.")
+for helper in ("prepare-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote"):
+    if helper not in unpack_config:
+        raise SystemExit(f"Helper Live temporário não está excluído do sistema instalado: {helper}.")
+target_common = packages("build/packages/target-common.list")
+for required_package in (
+    "linux-image-amd64", "linux-brasil-6.18", "brasil-linux-kernel-mok",
+    "brasil-release", "brasil-wallpaper", "brasil-t495-power",
+    "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
+    "mokutil", "bluez", "bluez-obexd", "flatpak", "pipewire-audio",
+):
+    if required_package not in target_common:
+        raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
+for forbidden_package in (
+    "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
+    "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
+    "plasma-discover-backend-flatpak",
+):
+    if forbidden_package in target_common:
+        raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
+prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
+for prepare_guard in (
+    "debootstrap", "apt-get", "debian.sources", "brasil-linux.sources",
+    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    'install "${TARGET_PACKAGES[@]}" brasil-xfce-branding',
+    "configure-flathub-remote",
+    "configure-ptbr-defaults",
+    "systemctl --root=/ enable systemd-timesyncd.service",
+):
+    if prepare_guard not in prepare_script:
+        raise SystemExit(f"Bootstrap Debian/APT do alvo Xfce incompleto: {prepare_guard}.")
+if "apt-get -y --no-install-recommends purge" in prepare_script or "apt-get purge" in prepare_script:
+    raise SystemExit("O alvo Xfce não pode instalar KDE e removê-lo depois; deve nascer sem KDE.")
+for forbidden_package in ("task-kde-desktop", "plasma-workspace", "plasma-desktop", "sddm", "kdialog"):
+    if forbidden_package in prepare_script and "case \"$package\" in" not in prepare_script:
+        raise SystemExit(f"O script de bootstrap inclui referência inesperada a pacote KDE: {forbidden_package}.")
+for required_helper in (
+    'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
+    'install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh"',
+    'install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh"',
+    'install -D -m 0644 "$ROOT/build/packages/target-common.list"',
+    'mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squashfs',
+):
+    if required_helper not in build_script:
+        raise SystemExit(f"Build da ISO não prepara o perfil Xfce via APT: {required_helper}.")
+if "brasil-xfce-base.squashfs" in build_script or "create-xfce-target-rootfs.sh" in build_script:
+    raise SystemExit("A ISO não deve conter uma segunda imagem completa do sistema Xfce.")
+if "brasil-xfce-empty.squashfs" not in build_script:
+    raise SystemExit("A ISO deve carregar somente o pequeno SquashFS vazio usado pelo fluxo Xfce.")
 for config_path in (
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
