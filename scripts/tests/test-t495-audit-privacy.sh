@@ -31,6 +31,7 @@ MOCK
 chmod 700 "$BIN"/*
 
 REPORT="$TMP/t495-audit.txt"
+grep -Fq 'wait "$REPORT_REDACTOR_PID"' "$ROOT/scripts/blackstar-t495-audit.sh"
 if ! HOME="$TMP/home" PATH="$BIN:$PATH" bash "$ROOT/scripts/blackstar-t495-audit.sh" "$REPORT" >"$TMP/stdout.txt"; then
     echo "T495 inventory failed in privacy fixture." >&2
     cat "$TMP/stdout.txt" >&2
