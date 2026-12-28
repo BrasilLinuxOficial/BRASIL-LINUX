@@ -36,7 +36,7 @@ fi
 DEBIAN_KERNEL_IMAGE="$(find "$CHROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
 [[ -n "$DEBIAN_KERNEL_IMAGE" && -s "$DEBIAN_KERNEL_IMAGE" ]] ||
     fail "O kernel Debian assinado não foi encontrado no sistema instalado."
-DEBIAN_KERNEL_RELEASE="\${DEBIAN_KERNEL_IMAGE##*/vmlinuz-}"
+DEBIAN_KERNEL_RELEASE="${DEBIAN_KERNEL_IMAGE##*/vmlinuz-}"
 [[ -s "$CHROOT/boot/initrd.img-$DEBIAN_KERNEL_RELEASE" ]] ||
     fail "O initramfs do kernel Debian $DEBIAN_KERNEL_RELEASE não foi encontrado."
 
@@ -46,7 +46,7 @@ if [[ -d /sys/firmware/efi/efivars ]]; then
         install grub-efi shim-signed grub-efi-amd64-signed
 
     for package in grub-efi shim-signed grub-efi-amd64-signed; do
-        package_status="$(chroot "$CHROOT" /usr/bin/dpkg-query -W -f='\${Status}' "$package" 2>/dev/null || true)"
+        package_status="$(chroot "$CHROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
         [[ "$package_status" == "install ok installed" ]] ||
             fail "O pacote UEFI assinado $package não ficou instalado no sistema alvo."
     done
