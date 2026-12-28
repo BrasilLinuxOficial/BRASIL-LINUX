@@ -130,7 +130,7 @@ grep -Fq 'id: kde' "$PROFILE_CONF"
 grep -Fq 'id: xfce' "$PROFILE_CONF"
 grep -Fq 'KDE Plasma' "$PROFILE_CONF"
 grep -Fq 'BRASIL Linux Leve — Xfce' "$PROFILE_CONF"
-grep -Fq 'xfce' "$PREPARE_CONF"
+grep -Fq 'prepare-calamares-target' "$PREPARE_CONF"
 grep -Fq '${ROOT}' "$PREPARE_CONF"
 grep -Fq '${gs[packagechooser_brasil-profile]}' "$PREPARE_CONF"
 
