@@ -13,6 +13,11 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - "scripts/build-base-iso.sh"
+      - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/brasil-linux-kernel-mok-assistant.sh"
+      - "scripts/brasil-linux-kernel-mok-root.sh"
+      - "scripts/tests/test-kernel-mok-assistant.sh"
+      - "build/brasil-kernel-mok/**"
       - "scripts/configure-flathub-remote.sh"
       - "scripts/configure-ptbr-defaults.sh"
       - "scripts/tests/test-ptbr-localization.sh"
