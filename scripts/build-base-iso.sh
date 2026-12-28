@@ -925,8 +925,10 @@ if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
     find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
     exit 1
 fi
-GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (amd64)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
-GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \\"Live system, kernel $BUILD_KERNEL_RELEASE\\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
+GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
+GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
+GRUB_EXPLICIT_ENTRY_TITLE="menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\""
+GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
 if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
     ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
     echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
