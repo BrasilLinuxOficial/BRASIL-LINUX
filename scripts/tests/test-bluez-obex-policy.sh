@@ -43,6 +43,7 @@ cat >"$FAKE_BIN/dpkg-query" <<'SH'
 #!/bin/sh
 case "$*" in
     *bluez-obexd*) printf '%s\n' "$BLUEZ_TEST_VERSION" ;;
+    *brasil-bluez-obex-policy*) printf '%s\n' "$BRASIL_TEST_PACKAGE_VERSION" ;;
     *) exit 1 ;;
 esac
 SH
@@ -65,7 +66,7 @@ PATH="$FAKE_BIN:$PATH" BLUEZ_TEST_VERSION="5.82-1.1" OBEX_TEST_LOG="$OBEX_TEST_L
 grep -Fqx -- '-P pbap,irmc' "$OBEX_TEST_LOG"
 
 : >"$OBEX_TEST_LOG"
-PATH="$FAKE_BIN:$PATH" BLUEZ_TEST_VERSION="5.88-1+b1" OBEX_TEST_LOG="$OBEX_TEST_LOG" "$TEST_WRAPPER"
+PATH="$FAKE_BIN:$PATH" BLUEZ_TEST_VERSION="5.88-1~bpo13+1" OBEX_TEST_LOG="$OBEX_TEST_LOG" "$TEST_WRAPPER"
 [[ ! -s "$OBEX_TEST_LOG" ]]
 
 # Exercise one-time per-user manager reload and restart behaviour.
