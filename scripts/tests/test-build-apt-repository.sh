@@ -59,8 +59,8 @@ mkdir -p "$KERNEL_PACKAGES"
 make_dummy_kernel_package "linux-image-6.18.71-brasil" "6.18.71-5" "amd64"
 make_dummy_kernel_package "linux-headers-6.18.71-brasil" "6.18.71-5" "amd64"
 make_dummy_kernel_package "linux-brasil-6.18" "6.18.71-5" "amd64" \
-    "linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.0)"
-make_dummy_kernel_package "brasil-linux-kernel-mok" "1.1.0" "all"
+    "linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.1)"
+make_dummy_kernel_package "brasil-linux-kernel-mok" "1.1.1" "all"
 (
     cd "$KERNEL_PACKAGES"
     sha256sum ./*.deb >SHA256SUMS
@@ -140,7 +140,7 @@ for package_name in brasil-release brasil-wallpaper brasil-xfce-branding brasil-
 done
 KERNEL_METADATA="$TMP/linux-brasil-6.18-metadata.txt"
 apt-cache -c "$APT_CONFIG" show linux-brasil-6.18 >"$KERNEL_METADATA"
-grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.0)' "$KERNEL_METADATA"
+grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.1)' "$KERNEL_METADATA"
 
 # A changed index must fail APT's Release SHA256 verification.
 printf 'tamper' >>"$DIST/main/binary-amd64/Packages.gz"
