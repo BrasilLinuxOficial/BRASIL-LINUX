@@ -61,6 +61,15 @@ for removed_input in 'installer_profile:' 'qemu_diagnostic:' 'BLACKSTAR_INSTALLE
     fi
 done
 
+secure_boot_helper="build/installer/calamares-bootloader-config"
+secure_boot_config="build/installer/calamares-bootloader.conf"
+[[ -s "$secure_boot_helper" ]] || fail "Helper assinado do bootloader Calamares ausente."
+[[ -s "$secure_boot_config" ]] || fail "Configuração UEFI Debian do Calamares ausente."
+grep -Fq 'shim-signed grub-efi-amd64-signed' "$secure_boot_helper" ||
+    fail "O helper Calamares não instala shim e GRUB EFI assinados."
+grep -Fq 'efiBootloaderId: "debian"' "$secure_boot_config" ||
+    fail "O ID EFI deve permanecer Debian para a compatibilidade do GRUB assinado."
+
 launcher="build/includes.chroot/usr/share/applications/calamares-install-debian.desktop"
 for launcher_guard in \
     "Exec=calamares-install-debian" \
