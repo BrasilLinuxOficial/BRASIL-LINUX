@@ -19,6 +19,8 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.de
     echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
     exit 1
 }
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.1" ]]
+dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
 
 TEST_ROOT="$TMP/root"
 mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg"

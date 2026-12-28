@@ -1,0 +1,14 @@
+Package: brasil-bluez-obex-policy
+Version: 1.0.0
+Architecture: all
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: admin
+Priority: optional
+Depends: bluez-obexd (>= 5.82), systemd
+Description: KDE-friendly BlueZ OBEX profile workaround for Debian Trixie
+ Installs a reversible systemd user-service override for the Debian 13
+ BlueZ 5.82 OBEX initialization issue when Evolution Data Server is absent.
+ The workaround disables only the PBAP and IrMC server plugins on affected
+ BlueZ versions, restoring Object Push, File Transfer, MAS and MNS profile
+ registration without installing Evolution or GNOME components.
+ The upstream BlueZ fix is used automatically with bluez-obexd 5.88 or newer.

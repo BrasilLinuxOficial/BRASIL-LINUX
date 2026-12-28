@@ -87,7 +87,14 @@ required = [
     "build/brasil-t495-power/postrm",
     "build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service",
     "build/brasil-t495-power/desktop/blackstar-t495-power.desktop",
+    "build/brasil-bluez-obex-policy/control",
+    "build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf",
+    "build/brasil-bluez-obex-policy/brasil-bluez-obexd",
+    "build/brasil-bluez-obex-policy/brasil-bluez-obex-policy-refresh",
+    "build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop",
     "scripts/tests/test-t495-power-package.sh",
+    "scripts/tests/test-bluez-obex-policy.sh",
+    "docs/BLUEZ-OBEX.md",
     "docs/THINKPAD-T495-COMPATIBILITY.md",
     "docs/THINKPAD-T495-DOLBY-AUDIO.md",
     "scripts/blackstar-mr9a-audit.sh",
@@ -511,6 +518,9 @@ for insecure in (
 if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
+release_control = Path("build/brasil-release/control").read_text()
+if "Version: 1.0.1" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+    raise SystemExit("brasil-release deve recomendar a política OBEX para atualizar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
@@ -565,7 +575,7 @@ if "VERSION_ID=" in release_metadata:
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
 if 'cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os quatro pacotes compartilhados precisam ser entregues ao live-build.")
+    raise SystemExit("Os cinco pacotes compartilhados precisam ser entregues ao live-build.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
@@ -735,6 +745,62 @@ for t495_package_guard in (
 ):
     if t495_package_guard not in package_builder:
         raise SystemExit(f"Pacote T495 não inclui componente obrigatório: {t495_package_guard}")
+
+bluez_obex_control = Path("build/brasil-bluez-obex-policy/control").read_text()
+bluez_obex_wrapper = Path("build/brasil-bluez-obex-policy/brasil-bluez-obexd").read_text()
+bluez_obex_refresh = Path("build/brasil-bluez-obex-policy/brasil-bluez-obex-policy-refresh").read_text()
+bluez_obex_dropin = Path("build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf").read_text()
+bluez_obex_desktop = Path("build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop").read_text()
+bluez_obex_doc = Path("docs/BLUEZ-OBEX.md").read_text()
+for guard in (
+    "Package: brasil-bluez-obex-policy",
+    "Version: 1.0.0",
+    "Architecture: all",
+    "Depends: bluez-obexd (>= 5.82), systemd",
+):
+    if guard not in bluez_obex_control:
+        raise SystemExit(f"Metadado do pacote de compatibilidade OBEX ausente: {guard}")
+bluez_obex_dependencies = next(
+    (line.partition(":")[2].strip() for line in bluez_obex_control.splitlines() if line.startswith("Depends:")),
+    "",
+)
+if not bluez_obex_dependencies or any(
+    term in bluez_obex_dependencies.casefold()
+    for term in ("evolution-data-server", "gnome", "blueman")
+):
+    raise SystemExit("O pacote de compatibilidade OBEX não pode introduzir dependências GNOME/Evolution.")
+for wrapper_guard in (
+    'OBEXD="/usr/libexec/bluetooth/obexd"',
+    'dpkg --compare-versions "$BLUEZ_VERSION" ge "5.88"',
+    'exec "$OBEXD" -P pbap,irmc "$@"',
+    'exec "$OBEXD" "$@"',
+):
+    if wrapper_guard not in bluez_obex_wrapper:
+        raise SystemExit(f"Fallback version-aware BlueZ OBEX incompleto: {wrapper_guard}")
+for dropin_guard in (
+    "ExecStart=",
+    "ExecStart=/usr/libexec/brasil-bluez-obexd",
+):
+    if dropin_guard not in bluez_obex_dropin:
+        raise SystemExit(f"Drop-in do serviço OBEX incompleto: {dropin_guard}")
+for refresh_guard in (
+    "systemctl --user daemon-reload",
+    "systemctl --user is-active --quiet obex.service",
+    "systemctl --user try-restart obex.service",
+    "bluez-obex-policy-version",
+):
+    if refresh_guard not in bluez_obex_refresh:
+        raise SystemExit(f"Refresh seguro da unidade OBEX de usuário incompleto: {refresh_guard}")
+if "OnlyShowIn=KDE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
+    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão KDE.")
+if "brasil-bluez-obex-policy" not in package_builder or "brasil-bluez-obex-policy" not in apt_repository_builder:
+    raise SystemExit("O pacote OBEX precisa ser gerado e publicado no repositório APT.")
+if "brasil-bluez-obex-policy" not in package_builder_test or "brasil-bluez-obex-policy" not in apt_repository_test:
+    raise SystemExit("Os testes de pacotes e do repositório APT devem incluir o pacote OBEX.")
+if "PBAP phonebook" not in bluez_obex_doc or "Evolution" not in bluez_obex_doc:
+    raise SystemExit("A documentação OBEX precisa declarar a limitação de agenda/contatos e a ausência de Evolution.")
+if 'build_package "$OBEX_ROOT" brasil-bluez-obex-policy' not in package_builder:
+    raise SystemExit("O construtor compartilhado deve gerar o pacote de política OBEX Bluetooth.")
 
 for required_guard in (
     "umask 077",
@@ -995,6 +1061,7 @@ PY
 
 bash scripts/tests/test-brasil-release-package.sh
 bash scripts/tests/test-build-brasil-packages.sh
+bash scripts/tests/test-bluez-obex-policy.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-privacy-redaction.sh

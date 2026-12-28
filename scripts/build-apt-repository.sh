@@ -118,10 +118,10 @@ fi
     sha256sum --check --strict SHA256SUMS
 )
 
-EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-t495-power brasil-linux-archive-keyring)
+EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring)
 PACKAGE_FILES=("$PACKAGE_DIR"/*.deb)
 if [[ "${#PACKAGE_FILES[@]}" -ne "${#EXPECTED_PACKAGES[@]}" ]]; then
-    echo "ERRO: o repositório inicial deve conter exatamente quatro pacotes BRASIL." >&2
+    echo "ERRO: o repositório inicial deve conter exatamente cinco pacotes BRASIL." >&2
     exit 1
 fi
 
