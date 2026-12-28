@@ -173,13 +173,16 @@ install -m 0755 "$ROOT/build/brasil-t495-power/prerm" "$T495_ROOT/DEBIAN/prerm"
 install -m 0755 "$ROOT/build/brasil-t495-power/postrm" "$T495_ROOT/DEBIAN/postrm"
 mkdir -p \
     "$T495_ROOT/usr/libexec" \
-    "$T495_ROOT/usr/lib/systemd/system" \
-    "$T495_ROOT/usr/share/applications"
+    "$T495_ROOT/usr/lib/systemd/system"
 install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$T495_ROOT/usr/libexec/brasil-t495-power"
 install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
     "$T495_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
+echo "Preparando a integração gráfica KDE do controle de energia T495..."
+T495_KDE_ROOT="$(prepare_package brasil-t495-power-kde)"
+install -m 0644 "$ROOT/build/brasil-t495-power-kde/control" "$T495_KDE_ROOT/DEBIAN/control"
+mkdir -p "$T495_KDE_ROOT/usr/share/applications"
 install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
-    "$T495_ROOT/usr/share/applications/blackstar-t495-power.desktop"
+    "$T495_KDE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
 
 echo "Preparando o pacote de compatibilidade OBEX Bluetooth do BRASIL Linux..."
 OBEX_ROOT="$(prepare_package brasil-bluez-obex-policy)"
@@ -222,12 +225,13 @@ ACTUAL_FINGERPRINT="$(
 install -m 0644 "$PUBLIC_KEYRING" \
     "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 
-# Remove only previous versions of these six packages; never touch other
+# Remove only previous versions of these seven packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
     "$OUTPUT_DIR"/brasil-xfce-branding_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power_*.deb \
+    "$OUTPUT_DIR"/brasil-t495-power-kde_*.deb \
     "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb \
     "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb
 
@@ -236,6 +240,7 @@ PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
 PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
 PACKAGE_FILES+=("$(build_package "$XFCE_ROOT" brasil-xfce-branding)")
 PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
+PACKAGE_FILES+=("$(build_package "$T495_KDE_ROOT" brasil-t495-power-kde)")
 PACKAGE_FILES+=("$(build_package "$OBEX_ROOT" brasil-bluez-obex-policy)")
 PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
 
@@ -248,8 +253,8 @@ PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyrin
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 6 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os seis pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 7 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os sete pacotes próprios do BRASIL Linux." >&2
     exit 1
 }
 
