@@ -51,7 +51,7 @@ enter: boot
         self.assertTrue(has_boot_menu_entries(menu))
 
     def test_ocr_missing_live_word_does_not_select_fail_safe_default(self) -> None:
-        self.assertIsNone(find_debian_kernel_row("system (amd64 fail-safe mode)\\n"))
+        self.assertIsNone(find_debian_kernel_row("system (amd64 fail-safe mode)"))
 
     def test_debian_fail_safe_entry_is_not_selected(self) -> None:
         self.assertIsNone(
