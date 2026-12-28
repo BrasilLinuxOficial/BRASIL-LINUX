@@ -102,8 +102,10 @@ install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bu
 install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
-install -m 0755 "$ROOT/scripts/select-calamares-rootfs.sh" config/includes.chroot/usr/local/libexec/brasil-linux/select-calamares-rootfs
-install -m 0755 "$ROOT/scripts/install-xfce-profile.sh" config/includes.chroot/usr/local/libexec/brasil-linux/install-xfce-profile
+install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/prepare-calamares-target
+install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-ptbr-defaults
+install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
+install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
 
 echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
 mkdir -p config/packages.chroot
@@ -504,17 +506,22 @@ CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$CALAMARES_PROFILE_CONFIG" || -L "$CALAMARES_PROFILE_CONFIG" ||
     ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'packagechooser@brasil-profile' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
-    [[ "$(grep -Fc 'shellprocess@select-rootfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
-    [[ "$(grep -Fc 'contextualprocess@install-xfce-profile' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
+    [[ "$(grep -Fc 'shellprocess@prepare-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - unpackfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
     echo "ERRO: a escolha da imagem de destino KDE/Xfce não foi integrada ao Calamares." >&2
     exit 1
 fi
-for live_helper in select-calamares-rootfs install-xfce-profile; do
+for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
         exit 1
     }
 done
+[[ -s "$BUILD_ROOT/usr/share/brasil-linux/target-common.list" ]] || {
+    echo "ERRO: lista de pacotes comuns do alvo Xfce ausente na sessão Live." >&2
+    exit 1
+}
 CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
 if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
@@ -566,34 +573,47 @@ echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
-echo "Criando uma imagem-base Xfce isolada, sem instalar KDE no destino..."
-mkdir -p config/includes.binary/live
-bash "$ROOT/scripts/create-xfce-target-rootfs.sh" \
-    "$LIVE_ROOT" "$WORK/config/includes.binary/live/brasil-xfce-base.squashfs"
-[[ -s "$WORK/config/includes.binary/live/brasil-xfce-base.squashfs" ]] || {
-    echo "ERRO: a imagem-base Xfce não foi criada." >&2
+bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+echo "Criando um SquashFS vazio pequeno para o perfil Xfce (o destino será instalado via APT)..."
+EMPTY_XFCE_ROOT="$WORK/.empty-xfce-root"
+rm -rf "$EMPTY_XFCE_ROOT"
+mkdir -p "$EMPTY_XFCE_ROOT" config/includes.binary/live
+rm -f config/includes.binary/live/brasil-xfce-empty.squashfs
+mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squashfs \
+    -noappend -comp xz -b 1M -processors "${BRASIL_BUILD_JOBS:-2}" >/dev/null
+[[ -s config/includes.binary/live/brasil-xfce-empty.squashfs ]] || {
+    echo "ERRO: SquashFS vazio do perfil Xfce não foi criado." >&2
     exit 1
 }
-bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+unsquashfs -s config/includes.binary/live/brasil-xfce-empty.squashfs >/dev/null
+
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
 LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
+LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$LIVE_PROFILE_CONFIG" || -L "$LIVE_PROFILE_CONFIG" ||
+    ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'packagechooser@brasil-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
-    [[ "$(grep -Fc 'shellprocess@select-rootfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
-    [[ "$(grep -Fc 'contextualprocess@install-xfce-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
     ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG"; then
-    echo "ERRO: seleção de perfil e imagem de destino não foram preservadas no snapshot." >&2
+    echo "ERRO: a escolha de perfil e a preparação online do destino não foram preservadas no snapshot." >&2
     exit 1
 fi
-for live_helper in select-calamares-rootfs install-xfce-profile; do
+for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
-        echo "ERRO: auxiliar da seleção de perfil ausente no snapshot: $live_helper." >&2
+        echo "ERRO: auxiliar de preparação do destino ausente no snapshot: $live_helper." >&2
         exit 1
     }
 done
-echo "Live KDE preservado; imagem Xfce separada e sem pacotes KDE disponível para o destino."
+[[ -s "$LIVE_ROOT/usr/share/brasil-linux/target-common.list" ]] || {
+    echo "ERRO: lista de pacotes do alvo Xfce ausente do snapshot Live." >&2
+    exit 1
+}
+grep -Fq "prepare-calamares-target" "$LIVE_PREPARE_CONFIG"
+echo "KDE permanece no Live; o Xfce será preparado diretamente no destino por debootstrap e APT."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
@@ -999,11 +1019,18 @@ echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
 
 [[ -s "$WORK/binary/live/filesystem.squashfs" &&
-    -s "$WORK/binary/live/brasil-xfce-base.squashfs" ]] || {
-    echo "ERRO: a ISO deve conter o sistema Live KDE e a imagem-base Xfce como alvos distintos." >&2
+    -s "$WORK/binary/live/brasil-xfce-empty.squashfs" ]] || {
+    echo "ERRO: a ISO deve conter o sistema Live KDE e o pequeno SquashFS vazio para o fluxo Xfce." >&2
     exit 1
 }
-unsquashfs -s "$WORK/binary/live/brasil-xfce-base.squashfs" >/dev/null
+unsquashfs -s "$WORK/binary/live/brasil-xfce-empty.squashfs" >/dev/null
+EMPTY_XFCE_SIZE="$(stat -c '%s' "$WORK/binary/live/brasil-xfce-empty.squashfs")"
+if [[ "$EMPTY_XFCE_SIZE" -gt 1048576 ]]; then
+    echo "ERRO: o SquashFS vazio do perfil Xfce está maior que 1 MiB; verificar conteúdo inesperado." >&2
+    exit 1
+fi
+echo "Imagem Live KDE: $(stat -c '%s' "$WORK/binary/live/filesystem.squashfs") bytes."
+echo "Imagem auxiliar vazia Xfce: $EMPTY_XFCE_SIZE bytes."
 
 BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
