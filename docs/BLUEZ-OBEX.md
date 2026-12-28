@@ -32,11 +32,11 @@ so PBAP and IrMC are no longer disabled.
 ## Applying and reverting
 
 The package is installed through the signed BRASIL APT repository and in the
-Calamares live system. Its hidden KDE autostart helper reloads the current
+Calamares live system. Its hidden KDE/Xfce autostart helper reloads the current
 user's systemd manager at the next desktop login and restarts `obex.service`
 only if it is already active. It performs this refresh once per package
 version. A package update made during an active session therefore takes
-effect after the next KDE login; no system-wide Bluetooth restart is needed.
+effect after the next login to either installed desktop; no system-wide Bluetooth restart is needed.
 
 Removing `brasil-bluez-obex-policy` removes the drop-in, launcher and
 autostart helper. The normal Debian `obex.service` is restored for new user
