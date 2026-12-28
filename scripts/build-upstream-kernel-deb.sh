@@ -171,7 +171,7 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="4"
+DEBIAN_PACKAGE_REVISION="5"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -266,34 +266,55 @@ install -m 0644 "$HEADERS_PACKAGE" "$FINAL_HEADERS_PACKAGE"
 echo "== Empacotando certificado MOK e metapacote de atualização =="
 MOK_PACKAGE_ROOT="$WORK_ROOT/mok-package"
 install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyrings" \
-    "$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok"
+    "$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok" \
+    "$MOK_PACKAGE_ROOT/usr/bin" "$MOK_PACKAGE_ROOT/usr/libexec" \
+    "$MOK_PACKAGE_ROOT/usr/share/applications" "$MOK_PACKAGE_ROOT/etc/xdg/autostart"
 cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
-Version: 1.0.0
+Version: 1.1.0
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
 Priority: optional
-Description: Public MOK certificate for BRASIL Linux upstream kernel
- Installs the public certificate required to enroll the BRASIL Linux
- kernel signing key through UEFI MokManager. It does not enroll the key.
+Depends: mokutil, openssl, kdialog, pkexec, grub2-common
+Description: Secure Boot enrollment assistant for BRASIL Linux upstream kernel
+ Installs the public kernel signing certificate and a KDE first-login
+ assistant to request MOK enrollment and activate the signed BRASIL kernel.
+ The user must explicitly approve the key in UEFI MokManager.
 EOF
 openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER \
     -out "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
 install -m 0644 "$WORK_ROOT/mok-certificate.pem" \
     "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.pem"
+install -m 0755 "$ROOT/scripts/brasil-linux-kernel-mok-assistant.sh" \
+    "$MOK_PACKAGE_ROOT/usr/bin/brasil-linux-kernel-mok-assistant"
+install -m 0755 "$ROOT/scripts/brasil-linux-kernel-mok-root.sh" \
+    "$MOK_PACKAGE_ROOT/usr/libexec/brasil-linux-kernel-mok"
+install -m 0644 "$ROOT/build/brasil-kernel-mok/assistant.desktop" \
+    "$MOK_PACKAGE_ROOT/usr/share/applications/brasil-linux-kernel-mok-assistant.desktop"
+install -m 0644 "$ROOT/build/brasil-kernel-mok/autostart.desktop" \
+    "$MOK_PACKAGE_ROOT/etc/xdg/autostart/brasil-linux-kernel-mok-assistant.desktop"
 cat >"$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok/README" <<'EOF'
-BRASIL Linux kernel Secure Boot certificate
+BRASIL Linux kernel Secure Boot assistant
 
-The certificate is not enrolled automatically. After installing the package,
-run:
+On first KDE login, the assistant explains how to authorize the BRASIL Linux
+kernel signing key. It asks for a one-time password, then uses mokutil to
+queue the public certificate for enrollment. The user must restart and
+explicitly confirm Enroll MOK in UEFI MokManager.
+
+After enrollment, the assistant verifies the key with mokutil --test-key.
+Only then can it offer to make the BRASIL Linux 6.18 kernel the GRUB default.
+The Debian-signed kernel remains installed as a recovery option.
+
+The assistant never disables Secure Boot and never stores or ships the
+private signing key. For manual enrollment, use:
 
   sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
 
-Restart and confirm Enroll MOK in MokManager. Keep the Debian kernel installed
-as a fallback. The private signing key is never included in this package.
+The private signing key is never included in this package.
 EOF
-MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_1.0.0_all.deb"
+MOK_PACKAGE_VERSION="1.1.0"
+MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 
 META_ROOT="$WORK_ROOT/meta-package"
@@ -305,7 +326,7 @@ Architecture: amd64
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: kernel
 Priority: optional
-Depends: linux-image-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), linux-headers-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), brasil-linux-kernel-mok (= 1.0.0)
+Depends: linux-image-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), linux-headers-$KERNEL_RELEASE (= $DEBIAN_PACKAGE_VERSION), brasil-linux-kernel-mok (= $MOK_PACKAGE_VERSION)
 Description: BRASIL Linux upstream Linux 6.18 LTS kernel and headers
  Installs the unmodified upstream Linux 6.18 LTS kernel packaged for Debian,
  with the matching headers and the public BRASIL Linux Secure Boot certificate.
@@ -334,6 +355,7 @@ Debian package version: $DEBIAN_PACKAGE_VERSION
 Image package: $(basename "$FINAL_IMAGE_PACKAGE")
 Headers package: $(basename "$FINAL_HEADERS_PACKAGE")
 Meta package: $(basename "$META_PACKAGE")
+MOK certificate/assistant package version: $MOK_PACKAGE_VERSION
 MOK certificate package: $(basename "$MOK_PACKAGE")
 MOK certificate SHA-256: $(openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER | sha256sum | awk '{print $1}')
 Modules signed with the BRASIL Linux MOK key: $module_count
