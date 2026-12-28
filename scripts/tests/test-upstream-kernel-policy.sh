@@ -100,6 +100,20 @@ grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
 grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-2"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-2"' "$ISO_BUILDER"
+for required_live_config in \
+    'CONFIG_BLK_DEV_LOOP=y' \
+    'CONFIG_ISO9660_FS=y' \
+    'CONFIG_SQUASHFS=y' \
+    'CONFIG_SQUASHFS_XZ=y' \
+    'CONFIG_XZ_DEC=y' \
+    'CONFIG_OVERLAY_FS=y'; do
+    grep -Fq "$required_live_config" "$ISO_BUILDER" || {
+        echo "A validação da ISO não exige suporte completo ao kernel live: $required_live_config" >&2
+        exit 1
+    }
+done
 
 # apt-cache policy imprime a URI base sem a barra final. As fontes APT
 # configuradas no build continuam usando a barra final, como antes.
