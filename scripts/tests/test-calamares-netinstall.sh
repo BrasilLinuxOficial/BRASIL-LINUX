@@ -56,7 +56,7 @@ for package in \
     breeze-gtk-theme \
     breeze-icon-theme \
     xfwm4-theme-breeze; do
-    grep -Eq "^[[:space:]]+- ${package//-/\\-}$" "$ROOTFS/etc/calamares/modules/netinstall.conf" ||
+    grep -Fqx "      - $package" "$ROOTFS/etc/calamares/modules/netinstall.conf" ||
         fail "Pacote Xfce ausente do grupo netinstall: $package"
 done
 if grep -Eiq 'task-xfce-desktop|lightdm' "$ROOTFS/etc/calamares/modules/netinstall.conf"; then
