@@ -21,6 +21,24 @@ grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
+# The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
+# These features must be built into the BRASIL kernel, not left at x86_64_defconfig's unset defaults.
+for live_kernel_config in \
+    'scripts/config --enable CONFIG_BLK_DEV_LOOP' \
+    'scripts/config --enable CONFIG_ISO9660_FS' \
+    'scripts/config --enable CONFIG_SQUASHFS' \
+    'scripts/config --enable CONFIG_SQUASHFS_XZ' \
+    'scripts/config --enable CONFIG_OVERLAY_FS' \
+    'CONFIG_BLK_DEV_LOOP=y' \
+    'CONFIG_ISO9660_FS=y' \
+    'CONFIG_SQUASHFS=y' \
+    'CONFIG_SQUASHFS_XZ=y' \
+    'CONFIG_OVERLAY_FS=y'; do
+    grep -Fq "$live_kernel_config" "$BUILDER" || {
+        echo "Configuração obrigatória do kernel live ausente: $live_kernel_config" >&2
+        exit 1
+    }
+done
 grep -Fq 'sbsign --key' "$BUILDER"
 grep -Fq 'sbverify --cert' "$BUILDER"
 grep -Fq 'linux-brasil-6.18' "$BUILDER"
