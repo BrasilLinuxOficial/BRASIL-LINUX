@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+trap 'status=$?; echo "ERRO: test-upstream-kernel-policy.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; exit "$status"' ERR
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
 APT_BUILDER="$ROOT/scripts/build-apt-repository.sh"
