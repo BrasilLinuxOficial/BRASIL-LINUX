@@ -158,11 +158,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Checkout source
+      - name: Checkout trusted main revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: main
           persist-credentials: false
+
+      - name: Verify the ISO source matches the APT publication
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -Eeuo pipefail
+          actual_source_sha="$(git rev-parse HEAD)"
+          if [[ -z "$EXPECTED_SOURCE_SHA" || "$actual_source_sha" != "$EXPECTED_SOURCE_SHA" ]]; then
+            echo "::error::A branch main avançou entre a publicação APT e a construção da ISO. Nenhum pacote diferente será misturado; execute novamente a publicação para o commit atual."
+            exit 1
+          fi
+          echo "ISO source commit confirmed: $actual_source_sha"
 
       - name: Install host chroot tooling
         run: |
@@ -306,11 +319,24 @@ jobs:
     env:
       REUSE_ISO_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.reuse_iso_run_id || '' }}
     steps:
-      - name: Checkout QEMU validation source
+      - name: Checkout trusted main revision for QEMU validation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: main
           persist-credentials: false
+
+      - name: Verify QEMU scripts match the ISO source
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -Eeuo pipefail
+          actual_source_sha="$(git rev-parse HEAD)"
+          if [[ -z "$EXPECTED_SOURCE_SHA" || "$actual_source_sha" != "$EXPECTED_SOURCE_SHA" ]]; then
+            echo "::error::Os scripts QEMU não correspondem ao commit da ISO. O teste foi interrompido para evitar validar a versão errada."
+            exit 1
+          fi
+          echo "QEMU validation source commit confirmed: $actual_source_sha"
 
       - name: Verify QEMU screen checker is available
         run: test -x scripts/qemu-screen-check.py
