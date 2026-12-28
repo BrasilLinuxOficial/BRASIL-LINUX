@@ -170,8 +170,8 @@ grep -Fq 'awk -v directive="$directive" -v expected_path="$expected_path"' "$GRU
 # compare parsed fields, not reinterpret the release as an extended regex.
 GRUB_FIXTURE=$(cat <<'EOF'
 menuentry "Live system (amd64)" {
-\tlinux /live/vmlinuz-6.12.122+deb13-amd64 boot=live
-\tinitrd /live/initrd.img-6.12.122+deb13-amd64
+    linux /live/vmlinuz-6.12.122+deb13-amd64 boot=live
+    initrd /live/initrd.img-6.12.122+deb13-amd64
 }
 EOF
 )
