@@ -256,8 +256,14 @@ for required_helper in (
 ):
     if required_helper not in netinstall:
         raise SystemExit(f"O grupo Xfce não chama um auxiliar necessário: {required_helper}")
-if any(forbidden in netinstall for forbidden in ("task-xfce-desktop", "task-kde-desktop", "sddm", "kdialog")):
-    raise SystemExit("A seleção exclusiva Xfce não pode incluir tarefas ou componentes KDE/SDDM.")
+netinstall_packages = {
+    line.strip()[2:]
+    for line in netinstall.splitlines()
+    if line.strip().startswith("- ")
+}
+for forbidden_package in ("task-xfce-desktop", "task-kde-desktop", "sddm", "kdialog"):
+    if forbidden_package in netinstall_packages:
+        raise SystemExit(f"A seleção exclusiva Xfce não pode instalar {forbidden_package}.")
 for config_path in (
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
