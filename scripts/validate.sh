@@ -31,6 +31,18 @@ required = [
     "build/brasil-wallpaper/wallpaper/metadata.json",
     "build/brasil-wallpaper/sync-wallpaper.py",
     "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
+    "build/brasil-xfce-branding/control",
+    "build/brasil-xfce-branding/copyright",
+    "build/brasil-xfce-branding/xfce4-desktop.xml",
+    "build/brasil-xfce-branding/xsettings.xml",
+    "build/brasil-xfce-branding/xfwm4.xml",
+    "build/brasil-xfce-branding/netinstall-apt-update.sh",
+    "build/brasil-xfce-branding/netinstall-set-xfce-default.sh",
+    "build/installer/calamares-netinstall.conf",
+    "scripts/configure-calamares-netinstall.sh",
+    "scripts/tests/test-calamares-netinstall.sh",
+    "scripts/tests/test-xfce-branding-package.sh",
+    "docs/DESKTOP-ENVIRONMENTS.md",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/2560x1440.svg",
     "build/brasil-wallpaper/wallpaper/contents/images/3840x2160.svg",
@@ -207,6 +219,35 @@ if expected_installer - installer:
     raise SystemExit("Perfil Calamares incompleto: " + ", ".join(sorted(expected_installer - installer)))
 if installer & (base | desktop | amd):
     raise SystemExit("Calamares deve permanecer fora dos manifestos padrão.")
+
+xfce_branding = Path("build/brasil-xfce-branding/control").read_text()
+for required_dependency in ("brasil-wallpaper", "sddm"):
+    if required_dependency not in xfce_branding:
+        raise SystemExit(f"O pacote de identidade Xfce exige a dependência compartilhada {required_dependency}.")
+netinstall = Path("build/installer/calamares-netinstall.conf").read_text()
+for package in (
+    "xfce4",
+    "xfce4-whiskermenu-plugin",
+    "xfce4-power-manager",
+    "xfce4-pulseaudio-plugin",
+    "network-manager-gnome",
+    "breeze-gtk-theme",
+    "breeze-icon-theme",
+    "xfwm4-theme-breeze",
+):
+    if f"      - {package}" not in netinstall:
+        raise SystemExit(f"Pacote Xfce ausente da seleção opcional Calamares: {package}")
+if "selected: false" not in netinstall or "critical: true" not in netinstall:
+    raise SystemExit("O grupo Xfce deve ser opcional e falhar claramente em caso de erro de instalação.")
+if "task-xfce-desktop" in netinstall or "lightdm" in netinstall.lower():
+    raise SystemExit("A seleção Xfce não pode instalar a tarefa Debian que substitui o SDDM.")
+for config_path in (
+    "build/brasil-xfce-branding/xfce4-desktop.xml",
+    "build/brasil-xfce-branding/xsettings.xml",
+    "build/brasil-xfce-branding/xfwm4.xml",
+):
+    if not Path(config_path).is_file():
+        raise SystemExit(f"Configuração Xfce compartilhada ausente: {config_path}")
 
 
 for path in (
@@ -1130,6 +1171,8 @@ bash scripts/tests/test-bluez-obex-policy.sh
 bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
+bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-calamares-netinstall.sh
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh
