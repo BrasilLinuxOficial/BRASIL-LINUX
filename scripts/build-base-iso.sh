@@ -246,7 +246,7 @@ chroot "$BUILD_ROOT" /usr/bin/apt-get \
     update
 if [[ -e "$BUILD_FIRMWARE_BACKPORTS_SOURCE" || -L "$BUILD_FIRMWARE_BACKPORTS_SOURCE" ]] ||
     grep -R -E '^[[:space:]]*Suites:.*trixie-backports|^[[:space:]]*deb .*trixie-backports' \
-        "$BUILD_ROOT/etc/apt/sources.list" "$BUILD_ROOT/etc/apt/sources.list.d" 2>/dev/null; then
+        "$BUILD_ROOT/etc/apt" 2>/dev/null; then
     echo "ERRO: Trixie Backports permaneceu configurado no sistema live." >&2
     exit 1
 fi
