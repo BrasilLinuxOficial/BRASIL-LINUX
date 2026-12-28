@@ -103,8 +103,8 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 4 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente quatro pacotes BRASIL." >&2
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 5 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente cinco pacotes BRASIL." >&2
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
@@ -231,9 +231,9 @@ fi
 # repository every time it enters chroot_archives install. Its pin priority
 # (1001) makes the later binary phase attempt to reinstall the same packages
 # from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
-# The four packages have already been installed into the live root above, so
+# The five packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
-echo "Verificando os quatro pacotes BRASIL instalados antes de remover os arquivos temporários..."
+echo "Verificando os cinco pacotes BRASIL instalados antes de remover os arquivos temporários..."
 for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
