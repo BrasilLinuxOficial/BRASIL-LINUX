@@ -53,6 +53,8 @@ A versão dos pacotes não é fixada manualmente: o APT usa somente os repositó
 
 ## Integração na única build
 
+O atalho **Instalar BRASIL Linux** é instalado tanto no menu de aplicativos quanto em `/etc/skel/Desktop`, com permissão de execução. O usuário Live é criado na inicialização; por isso, o arquivo presente em `/etc/skel` é copiado para o diretório pessoal da sessão Live e aparece como ícone na área de trabalho. O atalho mantém um aviso claro de que o instalador é experimental e deve ser usado somente em um disco de teste sem dados importantes.
+
 - O script `scripts/build-base-iso.sh` fixa Calamares como parte da ISO única; não há variável de ambiente para alternar o instalador.
 - O perfil usa `calamares`, `calamares-settings-debian` e `x11-xserver-utils`, sem repositórios de terceiros. O último pacote fornece o `xhost` invocado pelo helper oficial Debian e faz parte da ISO única.
 - A opção live-build `--debian-installer false` permanece inalterada; Calamares é uma aplicação da sessão live, não o Debian Installer.

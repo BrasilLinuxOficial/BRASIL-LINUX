@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Instalar BRASIL Linux (protótipo)
-GenericName=Instalador gráfico experimental
+Name=Instalar BRASIL Linux
+GenericName=Instalador do sistema
 Exec=calamares-install-debian
 TryExec=calamares-install-debian
-Comment=Protótipo experimental. Use apenas em disco virtual descartável.
+Comment=Instala o BRASIL Linux no disco selecionado. Versão experimental: use um disco de teste sem dados importantes.
 Keywords=calamares;system;install;brasil;installer
 Icon=install-debian
 Terminal=false

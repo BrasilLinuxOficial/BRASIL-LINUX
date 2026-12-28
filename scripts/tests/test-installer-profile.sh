@@ -108,6 +108,10 @@ for grub_snapshot_guard in \
 done
 
 launcher="build/includes.chroot/usr/share/applications/calamares-install-debian.desktop"
+grep -Fq 'Name=Instalar BRASIL Linux' "$launcher" || fail "Nome do atalho de instalação incorreto."
+grep -Fq 'Exec=calamares-install-debian' "$launcher" || fail "Comando do atalho de instalação incorreto."
+grep -Fq 'Versão experimental: use um disco de teste sem dados importantes.' "$launcher" || fail "Aviso de segurança do instalador ausente."
+grep -Fq 'install -D -m 0755 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/etc/skel/Desktop/calamares-install-debian.desktop' "$build_script" || fail "O atalho Calamares não é instalado na Área de trabalho do usuário Live."
 for launcher_guard in \
     "Exec=calamares-install-debian" \
     "TryExec=calamares-install-debian" \
