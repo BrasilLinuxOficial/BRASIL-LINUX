@@ -21,7 +21,7 @@ MAX_JOURNAL_LINES = 1200
 
 COMPONENTS = {
     "boot": "Inicialização / GRUB / Secure Boot",
-    "plasma": "KDE Plasma / área de trabalho",
+    "plasma": "Ambiente gráfico / sessão (KDE Plasma ou Xfce)",
     "graphics": "Vídeo / GPU / drivers",
     "audio": "Áudio / microfone",
     "network": "Rede / Wi-Fi / Bluetooth",
