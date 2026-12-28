@@ -5,7 +5,6 @@ ROOT="${BRASIL_XFCE_ROOT:-}"
 APT_GET="${BRASIL_XFCE_APT_GET:-/usr/bin/apt-get}"
 DPKG_QUERY="${BRASIL_XFCE_DPKG_QUERY:-/usr/bin/dpkg-query}"
 APT_MARK="${BRASIL_XFCE_APT_MARK:-/usr/bin/apt-mark}"
-SYSTEMCTL="${BRASIL_XFCE_SYSTEMCTL:-/usr/bin/systemctl}"
 
 target_path() {
     case "$ROOT" in
@@ -135,10 +134,27 @@ user-background=false
 EOF
 chmod 0644 "$GREETER_CONFIG_DIR/50-brasil-linux.conf"
 
-# Package scripts usually handle the manager switch; these explicit operations
-# make the selected profile deterministic in the installed target system.
-"$SYSTEMCTL" --root=/ disable sddm.service >/dev/null 2>&1 || true
-"$SYSTEMCTL" --root=/ enable lightdm.service >/dev/null
+# Debian Trixie's LightDM maintainer script uses this same mechanism:
+# /etc/X11/default-display-manager selects the daemon, and the
+# display-manager.service symlink points at its systemd unit. Display-manager
+# units are intentionally not selected with systemctl enable.
+LIGHTDM_SERVICE="$(target_path lib/systemd/system/lightdm.service)"
+DISPLAY_MANAGER_LINK="$(target_path etc/systemd/system/display-manager.service)"
+[ -s "$LIGHTDM_SERVICE" ] || {
+    echo "ERRO: a unidade systemd do LightDM está ausente: $LIGHTDM_SERVICE" >&2
+    exit 1
+}
+install -d -m 0755 "$(dirname "$DISPLAY_MANAGER_LINK")"
+if [ -e "$DISPLAY_MANAGER_LINK" ] && [ ! -L "$DISPLAY_MANAGER_LINK" ]; then
+    echo "ERRO: o link display-manager.service existe como arquivo regular." >&2
+    exit 1
+fi
+ln -sfn /lib/systemd/system/lightdm.service "$DISPLAY_MANAGER_LINK"
+[ -L "$DISPLAY_MANAGER_LINK" ] &&
+    [ "$(readlink "$DISPLAY_MANAGER_LINK")" = "/lib/systemd/system/lightdm.service" ] || {
+        echo "ERRO: não foi possível selecionar o LightDM como gerenciador padrão." >&2
+        exit 1
+    }
 
 # Verify the profile is exclusive, rather than merely hiding KDE from the menu.
 for package in \
