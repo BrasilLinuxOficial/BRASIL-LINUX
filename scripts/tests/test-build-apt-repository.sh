@@ -134,11 +134,13 @@ apt-get -c "$APT_CONFIG" update
 
 for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring \
     linux-image-6.18.71-brasil linux-headers-6.18.71-brasil linux-brasil-6.18 brasil-linux-kernel-mok; do
-    apt-cache -c "$APT_CONFIG" show "$package_name" |
-        grep -Fqx "Package: $package_name"
+    package_metadata="$TMP/package-$package_name.txt"
+    apt-cache -c "$APT_CONFIG" show "$package_name" >"$package_metadata"
+    grep -Fqx "Package: $package_name" "$package_metadata"
 done
-apt-cache -c "$APT_CONFIG" show linux-brasil-6.18 |
-    grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.0)'
+KERNEL_METADATA="$TMP/linux-brasil-6.18-metadata.txt"
+apt-cache -c "$APT_CONFIG" show linux-brasil-6.18 >"$KERNEL_METADATA"
+grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.1.0)' "$KERNEL_METADATA"
 
 # A changed index must fail APT's Release SHA256 verification.
 printf 'tamper' >>"$DIST/main/binary-amd64/Packages.gz"
