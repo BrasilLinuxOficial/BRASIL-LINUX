@@ -344,11 +344,13 @@ if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
     exit 1
 fi
-if grep -Eq '(^|[^[:alnum:]_.+-])linux-brasil-6\.18([^[:alnum:]_.+-]|$)' "$CALAMARES_PACKAGES_CONFIG"; then
-    echo "ERRO: a lista de remoção do Calamares inclui o metapacote do kernel BRASIL 6.18." >&2
-    exit 1
-fi
-echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após copiar o filesystem live."
+for protected_calamares_package in linux-brasil-6.18 brasil-linux-kernel-mok linux-image-amd64; do
+    if grep -Eq "(^|[^[:alnum:]_.+-])${protected_calamares_package}([^[:alnum:]_.+-]|$)" "$CALAMARES_PACKAGES_CONFIG"; then
+        echo "ERRO: a configuração de remoção do Calamares inclui pacote necessário ao Secure Boot: $protected_calamares_package." >&2
+        exit 1
+    fi
+done
+echo "Configuração do Calamares preserva kernel BRASIL, certificado/assistente MOK e fallback Debian."
 
 BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
 if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
