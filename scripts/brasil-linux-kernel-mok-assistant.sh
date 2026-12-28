@@ -36,6 +36,15 @@ if [[ ! -s "$CERT" || -L "$CERT" ]]; then
     exit 1
 fi
 
+# The package is also present in the Live system. Only request enrollment
+# after Calamares has installed the OS onto the computer.
+if grep -qw 'boot=live' /proc/cmdline 2>/dev/null; then
+    if [[ "$AUTOSTART" == false ]]; then
+        show_info "O cadastro do kernel 6.18 será oferecido depois que você instalar o BRASIL Linux no computador e iniciar o sistema instalado."
+    fi
+    exit 0
+fi
+
 if ! command -v mokutil >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 ||
     ! command -v pkexec >/dev/null 2>&1; then
     if [[ "$AUTOSTART" == false ]]; then
@@ -120,7 +129,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-SALT="$(openssl rand -hex 12)"
+SALT="$(openssl rand -hex 8)"
 PASSWORD_HASH="$(printf '%s' "$PASSWORD" | openssl passwd -6 -salt "$SALT" -stdin)"
 unset PASSWORD
 
