@@ -56,4 +56,8 @@ grep -Fq 'kdialog' "$PACKAGE_BUILDER"
 grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
 
+if [[ "${1:-}" == "--apt-simulate" ]]; then
+    apt-get -s --no-install-recommends install mokutil openssl kdialog pkexec grub2-common >/dev/null
+fi
+
 echo "Assistente gráfico MOK: scripts, fluxo de confirmação, proteção da senha e integração ao pacote verificados."
