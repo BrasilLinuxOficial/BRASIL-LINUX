@@ -507,6 +507,7 @@ echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
+bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$LIVE_ROOT"
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
