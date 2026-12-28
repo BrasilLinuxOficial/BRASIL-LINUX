@@ -19,3 +19,5 @@ plasma-discover-backend-fwupd
 # Flatpak application support in the existing KDE Discover software center
 flatpak
 plasma-discover-backend-flatpak
+# Official KDE Plasma Welcome Center for first-login onboarding
+plasma-welcome
