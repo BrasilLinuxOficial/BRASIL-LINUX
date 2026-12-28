@@ -96,6 +96,9 @@ grep -Fq '  - unpackfs' "$SETTINGS" ||
     fail "O unpackfs não foi mantido."
 grep -Fq '  - packages' "$SETTINGS" ||
     fail "A limpeza dos pacotes exclusivos do Live não foi configurada."
+if ! grep -Fq 'update_db: false' "$PACKAGES_CONF"; then
+    fail "A limpeza local do KDE não pode exigir atualização APT/rede."
+fi
 if grep -Eiq 'netinstall|contextualprocess@|install-xfce-profile|select-rootfs' "$SETTINGS"; then
     fail "O fluxo antigo de instalação pós-purge/netinstall permaneceu no Calamares."
 fi
@@ -106,9 +109,11 @@ from pathlib import Path
 content = Path(sys.argv[1]).read_text()
 prepare = content.index("  - shellprocess@prepare-target\n")
 unpack = content.index("  - unpackfs\n")
+bootloader = content.index("  - bootloader\n")
 packages = content.index("  - packages\n")
-if not prepare < unpack < packages:
-    raise SystemExit("Ordem incorreta: prepare-target deve ocorrer antes de unpackfs e packages.")
+umount = content.index("  - umount\n")
+if not prepare < unpack < bootloader < packages < umount:
+    raise SystemExit("Ordem incorreta: prepare-target, unpackfs, bootloader, packages e umount.")
 if content.count("  - shellprocess@prepare-target\n") != 1:
     raise SystemExit("A preparação online do destino deve aparecer uma única vez.")
 if content.count("  - packages\n") != 1:
@@ -206,7 +211,12 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
     apt-get update
+    mapfile -t COMMON_DEBIAN_PACKAGES < <(
+        sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$COMMON" |
+            grep -Ev '^(brasil-|linux-brasil-)'
+    )
     apt-get install --simulate --no-install-recommends \
+        "${COMMON_DEBIAN_PACKAGES[@]}" \
         xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager \
         xfce4-pulseaudio-plugin network-manager-gnome \
         breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze \
@@ -216,4 +226,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "Calamares: KDE Live intacto; destino Xfce via debootstrap/APT sem KDE; limpeza Live só no perfil KDE."
+echo "Calamares: KDE Live intacto; destino Xfce via debootstrap/APT sem KDE; limpeza Live offline depois do bootloader."
