@@ -733,8 +733,13 @@ keyring_fingerprint = Path("build/apt/brasil-linux-archive-keyring.fingerprint")
 package_builder_test = Path("scripts/tests/test-build-brasil-packages.sh").read_text()
 apt_repository_test = Path("scripts/tests/test-build-apt-repository.sh").read_text()
 wallpaper_test = Path("scripts/tests/test-brasil-wallpaper-package.sh").read_text()
-if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, plasma-workspace" not in wallpaper_control:
-    raise SystemExit("O pacote de papel de parede deve depender do desktop-base e do Plasma.")
+if "Package: brasil-wallpaper" not in wallpaper_control or "Depends: desktop-base, python3" not in wallpaper_control:
+    raise SystemExit("O pacote de papel de parede compartilhado deve depender apenas de desktop-base e python3.")
+if "plasma-workspace" in wallpaper_control:
+    raise SystemExit("O pacote de wallpaper compartilhado não pode puxar o KDE para o perfil Xfce.")
+wallpaper_autostart = Path("build/brasil-wallpaper/brasil-wallpaper-sync.desktop").read_text()
+if "OnlyShowIn=KDE;" not in wallpaper_autostart:
+    raise SystemExit("A sincronização automática de cores deve permanecer exclusiva do KDE.")
 if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
