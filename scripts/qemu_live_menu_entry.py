@@ -2,8 +2,9 @@
 """Find the Debian-signed default kernel row in GRUB OCR output.
 
 Whitespace is removed for matching while row counting continues to use the
-original Live system lines. Fail-safe entries and the custom BRASIL kernel
-are never selected here.
+original menu-entry lines. Some OCR engines omit the leading word "Live" from
+each GRUB row; the stable "system (amd64)" label is accepted as well. Fail-safe
+entries and the custom BRASIL kernel are never selected here.
 """
 
 from __future__ import annotations
