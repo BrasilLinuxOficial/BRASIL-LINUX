@@ -69,8 +69,8 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [ ] Gerar a primeira ISO pelo fluxo consolidado e validar o artefato, o boot e a instalação da versão atual.
 - [ ] Validar login e sessão Plasma Wayland em VM.
 - [ ] Avaliar X11 para compatibilidade.
-- [ ] Implementar e validar a opção exclusiva BRASIL Linux Leve — Xfce via Calamares netinstall, sem KDE/Discover/SDDM no sistema instalado; preservar a base Debian, kernel, Secure Boot e personalizações BRASIL.
-- [ ] Validar o perfil Xfce em instalação online/offline, primeiro boot com LightDM GTK Greeter, som PipeWire, rede, atualizações e recuperação em hardware físico.
+- [ ] Implementar e validar a opção exclusiva BRASIL Linux Leve — Xfce preparada no destino por debootstrap e APT, sem instalar KDE/Discover/SDDM; manter KDE na sessão Live e preservar a base Debian, kernel, Secure Boot e personalizações BRASIL.
+- [ ] Validar o perfil Xfce em instalação online, primeiro boot com LightDM GTK Greeter, som PipeWire, rede, atualizações e recuperação em hardware físico.
 - [ ] Medir consumo e responsividade.
 - [x] Consolidar o Calamares como instalador único da ISO principal, usando os pacotes oficiais Debian Trixie e sem variantes paralelas de ISO.
 - [x] Normalizar as fontes APT finais do protótipo para um único `debian.sources` Deb822 assinado, mantendo os repositórios HTTPS oficiais e sem ativar backports automaticamente; incluir teste do helper.
