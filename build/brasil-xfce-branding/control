@@ -1,11 +1,11 @@
 Package: brasil-xfce-branding
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: x11
 Priority: optional
-Depends: brasil-wallpaper, sddm
-Description: Shared BRASIL Linux identity for the Xfce desktop
- Provides the BRASIL Linux wallpaper, Breeze GTK and window-manager
- defaults, and safe Calamares netinstall helpers for an optional Xfce
- session while preserving SDDM and KDE Plasma.
+Depends: brasil-wallpaper, xfce4, xfce4-whiskermenu-plugin, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-gtk-theme, breeze-icon-theme, xfwm4-theme-breeze, lightdm, lightdm-gtk-greeter, zenity
+Description: BRASIL Linux branding and exclusive Xfce desktop profile
+ Provides the Xfce desktop, LightDM GTK greeter, Breeze themes, shared
+ BRASIL Linux wallpapers and the Calamares helper that removes KDE Plasma
+ and SDDM from the installed Xfce profile.
