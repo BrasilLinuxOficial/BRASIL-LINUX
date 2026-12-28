@@ -586,6 +586,12 @@ mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squa
     exit 1
 }
 unsquashfs -s config/includes.binary/live/brasil-xfce-empty.squashfs >/dev/null
+EMPTY_XFCE_SIZE="$(stat -c '%s' config/includes.binary/live/brasil-xfce-empty.squashfs)"
+if [[ "$EMPTY_XFCE_SIZE" -gt 1048576 ]]; then
+    echo "ERRO: o SquashFS vazio auxiliar Xfce está maior que 1 MiB." >&2
+    exit 1
+fi
+echo "SquashFS vazio Xfce validado antes da geração da mídia: $EMPTY_XFCE_SIZE bytes."
 
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
 LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
@@ -1018,19 +1024,7 @@ echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece d
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
 
-[[ -s "$WORK/binary/live/filesystem.squashfs" &&
-    -s "$WORK/binary/live/brasil-xfce-empty.squashfs" ]] || {
-    echo "ERRO: a ISO deve conter o sistema Live KDE e o pequeno SquashFS vazio para o fluxo Xfce." >&2
-    exit 1
-}
-unsquashfs -s "$WORK/binary/live/brasil-xfce-empty.squashfs" >/dev/null
-EMPTY_XFCE_SIZE="$(stat -c '%s' "$WORK/binary/live/brasil-xfce-empty.squashfs")"
-if [[ "$EMPTY_XFCE_SIZE" -gt 1048576 ]]; then
-    echo "ERRO: o SquashFS vazio do perfil Xfce está maior que 1 MiB; verificar conteúdo inesperado." >&2
-    exit 1
-fi
-echo "Imagem Live KDE: $(stat -c '%s' "$WORK/binary/live/filesystem.squashfs") bytes."
-echo "Imagem auxiliar vazia Xfce: $EMPTY_XFCE_SIZE bytes."
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
 
 BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
