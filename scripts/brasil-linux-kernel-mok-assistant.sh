@@ -39,15 +39,15 @@ format_message() {
 
 show_error() {
     case "$DIALOG_BACKEND" in
-        kdialog) kdialog --error "$1" --title "$TITLE" || true ;;
-        zenity) zenity --error --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
+    kdialog) kdialog --error "$1" --title "$TITLE" || true ;;
+    zenity) zenity --error --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
     esac
 }
 
 show_info() {
     case "$DIALOG_BACKEND" in
-        kdialog) kdialog --msgbox "$1" --title "$TITLE" || true ;;
-        zenity) zenity --info --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
+    kdialog) kdialog --msgbox "$1" --title "$TITLE" || true ;;
+    zenity) zenity --info --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
     esac
 }
 
@@ -58,20 +58,20 @@ ask_yes_no() {
     local title="$4"
 
     case "$DIALOG_BACKEND" in
-        kdialog)
-            kdialog --yesno "$message" --yes-label "$yes_label" --no-label "$no_label" --title "$title"
-            ;;
-        zenity)
-            zenity --question --text="$(format_message "$message")" \
-                --ok-label="$yes_label" --cancel-label="$no_label" --title="$title" >/dev/null 2>&1
-            ;;
+    kdialog)
+        kdialog --yesno "$message" --yes-label "$yes_label" --no-label "$no_label" --title "$title"
+        ;;
+    zenity)
+        zenity --question --text="$(format_message "$message")" \
+            --ok-label="$yes_label" --cancel-label="$no_label" --title="$title" >/dev/null 2>&1
+        ;;
     esac
 }
 
 ask_password() {
     case "$DIALOG_BACKEND" in
-        kdialog) kdialog --password "$1" --title "$2" ;;
-        zenity) zenity --password --text="$(format_message "$1")" --title="$2" ;;
+    kdialog) kdialog --password "$1" --title "$2" ;;
+    zenity) zenity --password --text="$(format_message "$1")" --title="$2" ;;
     esac
 }
 
