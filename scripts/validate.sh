@@ -416,12 +416,12 @@ for forbidden_network in ("urllib.request", "requests.", "urlopen(", "http.clien
         raise SystemExit(f"Envio de rede direto não permitido no relator: {forbidden_network}")
 installer_launcher = Path("build/includes.chroot/usr/share/applications/calamares-install-debian.desktop").read_text()
 for launcher_guard in (
-    "Name=Instalar BRASIL Linux (protótipo)",
+    "Name=Instalar BRASIL Linux",
     "Exec=calamares-install-debian",
     "TryExec=calamares-install-debian",
-    "GenericName=Instalador gráfico experimental",
+    "GenericName=Instalador do sistema",
     "Icon=install-debian",
-    "disco virtual descartável",
+    "disco de teste sem dados importantes",
 ):
     if launcher_guard not in installer_launcher:
         raise SystemExit(f"Launcher experimental do instalador inválido: {launcher_guard}")
