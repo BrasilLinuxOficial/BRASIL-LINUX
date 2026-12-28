@@ -147,10 +147,10 @@ for target_guard in \
     brasil-linux.sources \
     configure-flathub-remote \
     configure-ptbr-defaults \
-    mountpoint -q \"\$TARGET_ROOT\" \
-    BOOTSTRAP_ROOT= \
-    rsync -aHAX \
-    mv -- \"\$source_path\" \"\$destination_path\"; do
+    'mountpoint -q "$TARGET_ROOT"' \
+    'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"' \
+    'rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"' \
+    'mv -- "$source_path" "$destination_path"'; do
     grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
         fail "O destino Xfce não é preparado por debootstrap/APT como esperado: $target_guard"
 done
