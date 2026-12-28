@@ -50,6 +50,15 @@ for workflow_guard in \
     'name: brasil-linux-calamares-amd64-experimental' \
     'path: build-output-calamares' \
     'reuse_iso_run_id:' \
+    'workflow_run:' \
+    'Publish upstream Linux 6.18 LTS APT repository' \
+    'needs: route' \
+    'needs.route.outputs.should_build' \
+    'github.event.workflow_run.head_sha || github.sha' \
+    'PUBLISH_CONCLUSION' \
+    'PUBLISH_EVENT' \
+    'scripts/build-upstream-kernel-deb.sh' \
+    'build/brasil-kernel-mok/*' \
     'installer_profile=calamares' \
     'qemu_diagnostic=false' \
     'boot_test uefi'; do
