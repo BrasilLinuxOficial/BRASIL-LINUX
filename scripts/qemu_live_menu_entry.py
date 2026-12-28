@@ -2,8 +2,9 @@
 """Find the Debian-signed default kernel row in GRUB OCR output.
 
 Whitespace is removed for matching while row counting continues to use the
-original Live system lines. Fail-safe entries and the custom BRASIL kernel
-are never selected here.
+original menu-entry lines. Some OCR engines omit the leading word "Live" from
+each GRUB row; the stable "system (amd64)" label is accepted as well. Fail-safe
+entries and the custom BRASIL kernel are never selected here.
 """
 
 from __future__ import annotations
@@ -13,8 +14,8 @@ import sys
 from pathlib import Path
 
 
-LIVE_ROW = re.compile(r"\blive\s+system\b", re.IGNORECASE)
-DEBIAN_DEFAULT_ENTRY = re.compile(r"livesystem\(amd64\)", re.IGNORECASE)
+LIVE_ROW = re.compile(r"\b(?:live\s+)?system\b", re.IGNORECASE)
+DEBIAN_DEFAULT_ENTRY = re.compile(r"(?:live)?system\(amd64\)", re.IGNORECASE)
 FAIL_SAFE = re.compile(r"fail-?safe", re.IGNORECASE)
 UTILITIES_ROW = re.compile(r"^\s*utilities\b", re.IGNORECASE)
 
