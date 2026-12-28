@@ -19,20 +19,34 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-t495-power_*
     echo "Pacote brasil-t495-power não foi produzido pelo construtor compartilhado." >&2
     exit 1
 }
-PACKAGE_ROOT="$TMP/package"
-dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
+BASE_ROOT="$TMP/base-package"
+dpkg-deb --raw-extract "$PACKAGE" "$BASE_ROOT"
 
 [[ "$(dpkg-deb -f "$PACKAGE" Package)" == "brasil-t495-power" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.1" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.2" ]]
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "power-profiles-daemon (>= 0.30)"
-dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
-dpkg-deb -f "$PACKAGE" Depends | grep -Fq "kdialog"
+BASE_DEPENDS="$(dpkg-deb -f "$PACKAGE" Depends)"
+if printf '%s\n' "$BASE_DEPENDS" | grep -Eiq 'plasma-workspace|kdialog'; then
+    echo "O serviço T495 compartilhado não pode depender de componentes KDE." >&2
+    exit 1
+fi
 dpkg-deb -c "$PACKAGE" | grep -Fq "./usr/libexec/brasil-t495-power"
 dpkg-deb -c "$PACKAGE" | grep -Fq "./usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
-dpkg-deb -c "$PACKAGE" | grep -Fq "./usr/share/applications/blackstar-t495-power.desktop"
+if dpkg-deb -c "$PACKAGE" | grep -Fq "./usr/share/applications/blackstar-t495-power.desktop"; then
+    echo "O lançador KDE deve ficar em um pacote separado." >&2
+    exit 1
+fi
 
-SERVICE="$PACKAGE_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
+KDE_PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-t495-power-kde_*.deb' -print -quit)"
+[[ -s "$KDE_PACKAGE" ]]
+KDE_ROOT="$TMP/kde-package"
+dpkg-deb --raw-extract "$KDE_PACKAGE" "$KDE_ROOT"
+[[ "$(dpkg-deb -f "$KDE_PACKAGE" Depends)" == *"plasma-workspace"* ]]
+[[ "$(dpkg-deb -f "$KDE_PACKAGE" Depends)" == *"kdialog"* ]]
+dpkg-deb -c "$KDE_PACKAGE" | grep -Fq "./usr/share/applications/blackstar-t495-power.desktop"
+
+SERVICE="$BASE_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
 grep -Fq 'Wants=power-profiles-daemon.service' "$SERVICE"
 grep -Fq 'After=power-profiles-daemon.service' "$SERVICE"
 grep -Fq 'ConditionPathExists=!/var/lib/brasil-linux/t495-amdgpu-dpm-default-applied' "$SERVICE"
@@ -44,7 +58,7 @@ if grep -Fq 'WantedBy=multi-user.target' "$SERVICE"; then
 fi
 
 grep -Fq 'Exec=/usr/libexec/brasil-t495-power' \
-    "$PACKAGE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
+    "$KDE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
 
 # Exercise Debian's service-registration hooks using harmless test doubles.
 FAKE_BIN="$TMP/fake-bin"
@@ -71,4 +85,4 @@ grep -Fq 'invoke stop brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEM
 grep -Fq 'helper disable brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
 grep -Fq 'helper purge brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
 
-echo "Pacote T495: conteúdo, integração KDE, serviço de primeira inicialização e remoção aprovados."
+echo "Pacotes T495: serviço compartilhado sem KDE e lançador KDE opcional aprovados."
