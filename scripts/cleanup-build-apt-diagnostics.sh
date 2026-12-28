@@ -55,13 +55,13 @@ while IFS= read -r -d '' candidate; do
     fi
 done <"$SCAN_LIST"
 
-if (${#matches[@]} > 1); then
+if ((${#matches[@]} > 1)); then
     printf 'ERRO: mais de um arquivo contém o hook de diagnóstico APT:\n' >&2
     printf ' - %s\n' "${matches[@]}" >&2
     fail "não foi possível identificar um único arquivo para remoção segura."
 fi
 
-if (${#matches[@]} == 1); then
+if ((${#matches[@]} == 1)); then
     DIAGNOSTIC_FILE="${matches[0]}"
     grep -Fq 'APT::Update::Post-Invoke-Success' "$DIAGNOSTIC_FILE" ||
         fail "o marcador foi encontrado em um arquivo sem o hook APT esperado: $DIAGNOSTIC_FILE"
