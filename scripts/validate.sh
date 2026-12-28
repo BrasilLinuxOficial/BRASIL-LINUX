@@ -518,6 +518,9 @@ for insecure in (
 if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
+release_control = Path("build/brasil-release/control").read_text()
+if "Version: 1.0.1" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+    raise SystemExit("brasil-release deve recomendar a política OBEX para atualizar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
@@ -572,7 +575,7 @@ if "VERSION_ID=" in release_metadata:
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
 if 'cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os quatro pacotes compartilhados precisam ser entregues ao live-build.")
+    raise SystemExit("Os cinco pacotes compartilhados precisam ser entregues ao live-build.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
