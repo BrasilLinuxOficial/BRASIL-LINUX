@@ -130,9 +130,8 @@ if mok_key_is_enrolled; then
         exit 0
     fi
 
-    if kdialog --yesno "A chave do BRASIL Linux já foi confirmada no firmware.\n\nA versão mais recente instalada, $LATEST_KERNEL_RELEASE, pode iniciar com o Secure Boot ativo. Deseja torná-la o padrão do GRUB?\n\nO kernel Debian assinado continuará instalado e disponível para recuperação." \
-        --yes-label "Usar kernel 6.18" --no-label "Manter configuração atual" \
-        --title "BRASIL Linux — Atualizar kernel padrão"; then
+    if ask_yes_no "A chave do BRASIL Linux já foi confirmada no firmware.\n\nA versão mais recente instalada, $LATEST_KERNEL_RELEASE, pode iniciar com o Secure Boot ativo. Deseja torná-la o padrão do GRUB?\n\nO kernel Debian assinado continuará instalado e disponível para recuperação." \
+        "Usar kernel 6.18" "Manter configuração atual" "BRASIL Linux — Atualizar kernel padrão"; then
         if pkexec "$ROOT_HELPER" activate; then
             mkdir -p "$STATE_DIR"
             printf '%s\n' "$LATEST_KERNEL_IMAGE" >"$ACTIVATION_DISMISSED"
@@ -151,9 +150,8 @@ if [[ "$AUTOSTART" == true && -e "$ENROLL_OFFERED" ]]; then
     exit 0
 fi
 
-if ! kdialog --yesno "O computador está protegido pelo Secure Boot e iniciou usando o kernel Debian assinado.\n\nPara autorizar o kernel BRASIL Linux 6.18, você precisa cadastrar uma chave pública do projeto. O processo é gratuito e exige uma confirmação na tela azul do MokManager durante a próxima reinicialização.\n\nO kernel Debian será mantido como alternativa. O Secure Boot não será desativado.\n\nDeseja preparar o cadastro agora?" \
-    --yes-label "Preparar cadastro" --no-label "Agora não" \
-    --title "BRASIL Linux — Configurar kernel 6.18"; then
+if ! ask_yes_no "O computador está protegido pelo Secure Boot e iniciou usando o kernel Debian assinado.\n\nPara autorizar o kernel BRASIL Linux 6.18, você precisa cadastrar uma chave pública do projeto. O processo é gratuito e exige uma confirmação na tela azul do MokManager durante a próxima reinicialização.\n\nO kernel Debian será mantido como alternativa. O Secure Boot não será desativado.\n\nDeseja preparar o cadastro agora?" \
+    "Preparar cadastro" "Agora não" "BRASIL Linux — Configurar kernel 6.18"; then
     if [[ "$AUTOSTART" == true ]]; then
         mkdir -p "$STATE_DIR"
         : >"$ENROLL_OFFERED"
@@ -161,8 +159,8 @@ if ! kdialog --yesno "O computador está protegido pelo Secure Boot e iniciou us
     exit 0
 fi
 
-PASSWORD="$(kdialog --password "Crie uma senha temporária de 8 a 16 caracteres, usando somente letras e números.\n\nVocê precisará digitá-la uma única vez na tela azul do MokManager após reiniciar." \
-    --title "BRASIL Linux — Senha temporária")" || exit 0
+PASSWORD="$(ask_password "Crie uma senha temporária de 8 a 16 caracteres, usando somente letras e números.\n\nVocê precisará digitá-la uma única vez na tela azul do MokManager após reiniciar." \
+    "BRASIL Linux — Senha temporária")" || exit 0
 
 if [[ ! "$PASSWORD" =~ ^[A-Za-z0-9]{8,16}$ ]]; then
     unset PASSWORD
