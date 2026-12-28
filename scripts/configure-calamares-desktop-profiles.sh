@@ -75,16 +75,18 @@ if content.count("  - shellprocess@prepare-target\n") == 0:
 elif content.count("  - shellprocess@prepare-target\n") != 1:
     raise SystemExit("ERRO: shellprocess de preparação do destino aparece mais de uma vez.")
 
-if content.count("  - packages\n") == 0:
-    if content.count("  - unpackfs\n") != 1:
-        raise SystemExit("ERRO: módulo unpackfs deveria aparecer exatamente uma vez.")
-    content = content.replace("  - unpackfs\n", "  - unpackfs\n  - packages\n", 1)
-elif content.count("  - packages\n") != 1:
-    raise SystemExit("ERRO: o módulo packages precisa aparecer exatamente uma vez.")
-if content.index("  - shellprocess@prepare-target\n") > content.index("  - unpackfs\n"):
-    raise SystemExit("ERRO: o sistema de destino precisa ser preparado antes do unpackfs.")
-if content.index("  - unpackfs\n") > content.index("  - packages\n"):
-    raise SystemExit("ERRO: a limpeza de pacotes Live precisa ocorrer depois do unpackfs.")
+# Run the packages module only after bootloader installation. Its removal
+# operations are local and must not turn the offline KDE profile into an
+# Internet-dependent installation.
+if content.count("  - packages\n") > 1:
+    raise SystemExit("ERRO: o módulo packages aparece mais de uma vez.")
+content = content.replace("  - packages\n", "")
+if content.count("  - bootloader\n") != 1 or content.count("  - umount\n") != 1:
+    raise SystemExit("ERRO: sequência exec não contém bootloader/umount exatamente uma vez.")
+content = content.replace("  - umount\n", "  - packages\n  - umount\n", 1)
+
+if not content.index("  - shellprocess@prepare-target\n") < content.index("  - unpackfs\n") < content.index("  - bootloader\n") < content.index("  - packages\n") < content.index("  - umount\n"):
+    raise SystemExit("ERRO: ordem Calamares incorreta; prepare-target, unpackfs, bootloader, packages, umount são obrigatórios.")
 
 for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target"):
     if content.count(item) != 1:
@@ -96,6 +98,13 @@ for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target"):
 package_content = packages_config.read_text(encoding="utf-8")
 if not re.search(r"(?m)^backend:\s*apt\s*$", package_content):
     raise SystemExit("ERRO: packages.conf não utiliza o backend APT oficial.")
+# Removing Live-only packages must work offline for the default KDE install.
+# APT remove uses the local dpkg status database and does not need fresh lists.
+package_content, update_db_replacements = re.subn(r"(?m)^update_db:\s*true\s*$", "update_db: false", package_content)
+if update_db_replacements > 1:
+    raise SystemExit("ERRO: packages.conf contém mais de uma definição update_db.")
+if update_db_replacements == 0 and not re.search(r"(?m)^update_db:\s*false\s*$", package_content):
+    package_content = package_content.replace("backend: apt", "backend: apt\nupdate_db: false", 1)
 remove_match = re.search(r"(?m)^(\s*)-\s*remove:\s*$", package_content)
 if not remove_match:
     raise SystemExit("ERRO: packages.conf Debian não contém uma operação remove.")
