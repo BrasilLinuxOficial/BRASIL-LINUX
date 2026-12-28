@@ -125,7 +125,7 @@ A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários
 
 O manifesto da sessão live mantém os pacotes Debian de firmware da suite estável Trixie. Durante a montagem da raiz live, o construtor habilita temporariamente a suite oficial assinada `trixie-backports` e atualiza **somente** `firmware-intel-graphics` e `firmware-realtek`, que fornecem arquivos solicitados por drivers de GPUs Intel mais recentes e controladores Realtek RTL8127.
 
-O build seleciona dinamicamente as versões candidatas publicadas em Trixie Backports, sem congelar números de versão, e verifica a presença de `i915/xe3lpd_3002_dmc.bin` e `rtl_nic/rtl8127a-1.fw`. Em seguida, remove a fonte temporária e atualiza novamente os índices APT antes de gerar o snapshot. Portanto, Backports não fica habilitado por padrão no sistema live nem no sistema instalado pelo Calamares; os demais pacotes continuam seguindo Debian Stable Trixie. O teste de firmware baixa os dois pacotes assinados e confere o conteúdo real deles.
+O build seleciona dinamicamente as versões candidatas publicadas em Trixie Backports, sem congelar números de versão, e verifica a presença de `i915/xe3lpd_3002_dmc.bin` e `rtl_nic/rtl8127a-1.fw`. A atualização dos índices APT tem três tentativas completas para tolerar falhas transitórias de DNS/rede. Ao terminar, a fonte e os índices locais de Backports são removidos antes do snapshot, sem uma segunda atualização de rede desnecessária. Portanto, Backports não fica habilitado por padrão no sistema live nem no sistema instalado pelo Calamares; os demais pacotes continuam seguindo Debian Stable Trixie. O teste de firmware baixa os dois pacotes assinados e confere o conteúdo real deles.
 
 ## Flatpak e Flathub
 

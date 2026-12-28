@@ -81,7 +81,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     for source in "${sources[@]}"; do
         sed -i -E 's/^Components:.*/Components: main contrib non-free non-free-firmware/' "$source"
     done
-    apt-get update
+    apt-get -o Acquire::Retries=5 update
     apt-get install --simulate "${required[@]}"
 
     # Exercise the two files using Debian's signed Backports archive.
@@ -102,7 +102,7 @@ Architectures: amd64
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
     chmod 0644 "$BACKPORTS_SOURCE"
-    apt-get update
+    apt-get -o Acquire::Retries=5 update
     apt-get install --simulate -t trixie-backports firmware-intel-graphics firmware-realtek
     (
         cd "$DOWNLOAD_DIR"
@@ -127,7 +127,7 @@ EOF
         exit 1
     }
     rm -f "$BACKPORTS_SOURCE"
-    apt-get update
+    find /var/lib/apt/lists -type f -name '*trixie-backports*' -delete
     rm -rf "$DOWNLOAD_DIR"
     trap - EXIT
 elif [[ $# -gt 0 ]]; then
@@ -141,12 +141,22 @@ for firmware_backports_guard in \
     'firmware-intel-graphics firmware-realtek' \
     'xe3lpd_3002_dmc.bin' \
     'rtl8127a-1.fw' \
+    'BACKPORTS_UPDATE_SUCCEEDED=false' \
+    'for attempt in 1 2 3; do' \
+    'sleep 20' \
     'rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"' \
-    'Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido'; do
+    "find \"\$BUILD_ROOT/var/lib/apt/lists\" -type f -name '*trixie-backports*' -delete" \
+    'Firmware Intel Xe3 e Realtek RTL8127 presentes; fonte e índices Backports removidos'; do
     grep -Fq -- "$firmware_backports_guard" "$BUILD_SCRIPT" || {
         echo "A integração temporária de firmware Backports está incompleta: $firmware_backports_guard" >&2
         exit 1
     }
 done
+
+backports_cleanup_block="$(sed -n '/^echo "Removendo a fonte temporária Trixie Backports e seus índices antes do snapshot..."/,/^echo "Firmware Intel Xe3 e Realtek RTL8127 presentes/p' "$BUILD_SCRIPT")"
+if grep -Fq 'apt-get' <<<"$backports_cleanup_block"; then
+    echo "A limpeza da fonte Backports não deve depender de uma segunda atualização de rede." >&2
+    exit 1
+fi
 
 echo "Debian Trixie multi-vendor firmware manifest and targeted temporary Backports refresh are complete."
