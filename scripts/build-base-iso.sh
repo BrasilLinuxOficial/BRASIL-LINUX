@@ -112,8 +112,8 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 5 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente cinco pacotes BRASIL." >&2
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 6 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente seis pacotes BRASIL." >&2
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
@@ -456,6 +456,16 @@ if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
+echo "Adicionando a seleção opcional Xfce ao Calamares, sem alterar o ambiente KDE padrão..."
+bash "$ROOT/scripts/configure-calamares-netinstall.sh" \
+    "$BUILD_ROOT" "$ROOT/build/installer/calamares-netinstall.conf"
+CALAMARES_NETINSTALL_CONFIG="$BUILD_ROOT/etc/calamares/modules/netinstall.conf"
+if [[ ! -s "$CALAMARES_NETINSTALL_CONFIG" || -L "$CALAMARES_NETINSTALL_CONFIG" ]] ||
+    ! grep -Fq 'Xfce leve — BRASIL Linux' "$CALAMARES_NETINSTALL_CONFIG" ||
+    [[ "$(grep -Fc '  - netinstall' "$BUILD_ROOT/etc/calamares/settings.conf")" -ne 1 ]]; then
+    echo "ERRO: a seleção opcional Xfce não foi integrada ao Calamares." >&2
+    exit 1
+fi
 CALAMARES_PACKAGES_CONFIG="$BUILD_ROOT/etc/calamares/modules/packages.conf"
 if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
@@ -508,6 +518,15 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+LIVE_NETINSTALL_CONFIG="$LIVE_ROOT/etc/calamares/modules/netinstall.conf"
+if [[ ! -s "$LIVE_NETINSTALL_CONFIG" || -L "$LIVE_NETINSTALL_CONFIG" ]] ||
+    ! grep -Fq 'Xfce leve — BRASIL Linux' "$LIVE_NETINSTALL_CONFIG" ||
+    [[ "$(grep -Fc '  - netinstall' "$LIVE_ROOT/etc/calamares/settings.conf")" -ne 1 ]] ||
+    ! find "$LIVE_ROOT/usr/lib" -type f -path '*/calamares/modules/netinstall/module.desc' -print -quit | grep -q .; then
+    echo "ERRO: a seleção Xfce ou o módulo netinstall não está presente no snapshot final." >&2
+    exit 1
+fi
+echo "Calamares live contém a opção Xfce opcional e mantém o fluxo padrão KDE."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
