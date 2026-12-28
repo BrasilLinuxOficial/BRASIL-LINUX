@@ -109,6 +109,7 @@ required = [
     "build/brasil-t495-power/postrm",
     "build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service",
     "build/brasil-t495-power/desktop/blackstar-t495-power.desktop",
+    "build/brasil-t495-power-kde/control",
     "build/brasil-bluez-obex-policy/control",
     "build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf",
     "build/brasil-bluez-obex-policy/brasil-bluez-obexd",
