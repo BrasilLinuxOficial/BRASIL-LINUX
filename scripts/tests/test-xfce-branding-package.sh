@@ -81,9 +81,10 @@ fi
 
 # Exercise the finalizer with fake dpkg-query, apt-get and systemctl.
 TEST_ROOT="$TMP/target"
-mkdir -p "$TEST_ROOT/usr/share/xsessions" "$TEST_ROOT/usr/share/plasma/plasma-welcome" "$TEST_ROOT/etc" "$TMP/fake-bin"
+mkdir -p "$TEST_ROOT/usr/share/xsessions" "$TEST_ROOT/usr/share/plasma/plasma-welcome" "$TEST_ROOT/lib/systemd/system" "$TEST_ROOT/etc" "$TMP/fake-bin"
 : >"$TEST_ROOT/usr/share/xsessions/xfce.desktop"
 : >"$TEST_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+: >"$TEST_ROOT/lib/systemd/system/lightdm.service"
 STATUS_FILE="$TMP/installed-packages"
 cat >"$STATUS_FILE" <<'EOF'
 brasil-xfce-branding
@@ -131,10 +132,6 @@ for argument in "$@"; do
     fi
 done
 SH
-cat >"$TMP/fake-bin/systemctl" <<'SH'
-#!/bin/sh
-printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
-SH
 cat >"$TMP/fake-bin/apt-mark" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_APT_MARK_LOG"
@@ -142,12 +139,10 @@ SH
 chmod 0755 "$TMP/fake-bin/"*
 export BRASIL_XFCE_TEST_STATUS="$STATUS_FILE"
 export BRASIL_XFCE_TEST_APT_LOG="$TMP/apt.log"
-export BRASIL_XFCE_TEST_SYSTEMCTL_LOG="$TMP/systemctl.log"
 export BRASIL_XFCE_TEST_APT_MARK_LOG="$TMP/apt-mark.log"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
     BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
     BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
-    BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
     BRASIL_XFCE_APT_MARK="$TMP/fake-bin/apt-mark" \
     PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
@@ -171,8 +166,7 @@ grep -Fq 'theme-name=Breeze' "$TEST_ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$TEST_ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
 grep -Fq 'purge' "$BRASIL_XFCE_TEST_APT_LOG"
 grep -Fq 'autoremove --purge' "$BRASIL_XFCE_TEST_APT_LOG"
-grep -Fqx -- '--root=/ disable sddm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
-grep -Fqx -- '--root=/ enable lightdm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
+[[ "$(readlink "$TEST_ROOT/etc/systemd/system/display-manager.service")" == "/lib/systemd/system/lightdm.service" ]]
 grep -Fq 'manual linux-image-amd64' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
 grep -Fq 'manual linux-brasil-6.18' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
 grep -Fq 'manual brasil-linux-kernel-mok' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
@@ -180,7 +174,6 @@ grep -Fq 'manual brasil-linux-kernel-mok' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
 
 # The helper must be idempotent once it has finalized the installed profile.
 APT_LINES="$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")"
-SYSTEMCTL_LINES="$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
     BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
     BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
@@ -188,6 +181,5 @@ BRASIL_XFCE_ROOT="$TEST_ROOT" \
     PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 [[ "$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")" -eq "$APT_LINES" ]]
-[[ "$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")" -eq "$SYSTEMCTL_LINES" ]]
 
 echo "Identidade Xfce: wallpapers compartilhados, Breeze, LightDM, remoção do KDE e preservação de serviços comuns aprovados."
