@@ -162,8 +162,8 @@ install -m 0644 "$ROOT/build/brasil-xfce-branding/xfwm4.xml" \
     "$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 install -m 0755 "$ROOT/build/brasil-xfce-branding/netinstall-apt-update.sh" \
     "$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-apt-update"
-install -m 0755 "$ROOT/build/brasil-xfce-branding/netinstall-set-xfce-default.sh" \
-    "$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-set-xfce-default"
+install -m 0755 "$ROOT/build/brasil-xfce-branding/netinstall-finalize-xfce-profile.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-finalize-xfce-profile"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
