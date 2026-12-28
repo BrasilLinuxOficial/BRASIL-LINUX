@@ -145,11 +145,11 @@ export BRASIL_XFCE_TEST_APT_LOG="$TMP/apt.log"
 export BRASIL_XFCE_TEST_SYSTEMCTL_LOG="$TMP/systemctl.log"
 export BRASIL_XFCE_TEST_APT_MARK_LOG="$TMP/apt-mark.log"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
-BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
-BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
-BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
-BRASIL_XFCE_APT_MARK="$TMP/fake-bin/apt-mark" \
-PATH="$TMP/fake-bin:$PATH" \
+    BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
+    BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
+    BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
+    BRASIL_XFCE_APT_MARK="$TMP/fake-bin/apt-mark" \
+    PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 
 for removed_package in task-kde-desktop plasma-desktop plasma-workspace kwin-wayland plasma-welcome plasma-discover kdialog sddm brasil-t495-power-kde; do
@@ -182,10 +182,10 @@ grep -Fq 'manual brasil-linux-kernel-mok' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
 APT_LINES="$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")"
 SYSTEMCTL_LINES="$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
-BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
-BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
-BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
-PATH="$TMP/fake-bin:$PATH" \
+    BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
+    BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
+    BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
+    PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 [[ "$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")" -eq "$APT_LINES" ]]
 [[ "$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")" -eq "$SYSTEMCTL_LINES" ]]
