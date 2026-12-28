@@ -740,11 +740,10 @@ test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 
-# The chroot/package stages must use flavour 6.18 to install the
-# linux-brasil-6.18 metapackage. The Debian live-build GRUB generator then
-# matches that value as a filename suffix; our upstream image ends in
-# -brasil. Switch only after binary_chroot has copied the installed system,
-# immediately before the binary stage generates the bootloader configuration.
+# The chroot/package stages use flavour 6.18 to resolve the project's
+# linux-brasil-6.18 package. Only after binary_chroot has created the
+# snapshot, configure the Live GRUB menu with Debian amd64 first and the
+# custom BRASIL suffix second, so Secure Boot works before MOK enrollment.
 echo "Configurando GRUB: Debian assinado como padrão do Live, BRASIL 6.18 como opção..."
 lb config noauto --ignore-system-defaults \
     --bootloaders "grub-pc grub-efi" \
@@ -796,7 +795,7 @@ if grep -R -Fq 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR"; then
     grep -R -n -F 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR" >&2 || true
     exit 1
 fi
-echo "Entrada GRUB padrão confirmada: /live/vmlinuz-$BUILD_KERNEL_RELEASE e /live/initrd.img-$BUILD_KERNEL_RELEASE."
+echo "Entrada Live padrão confirmada: Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE; BRASIL 6.18 permanece selecionável."
 
 lb source
 
