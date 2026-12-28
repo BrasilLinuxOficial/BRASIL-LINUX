@@ -12,6 +12,12 @@ fail() {
     exit 1
 }
 
+mok_key_is_enrolled() {
+    local result
+    result="$(mokutil --test-key "$CERT" 2>&1)" || return 1
+    grep -Fq 'is already enrolled' <<<"$result"
+}
+
 [[ "$EUID" -eq 0 ]] || fail "Esta operação precisa de autorização administrativa."
 [[ -s "$CERT" && -f "$CERT" && ! -L "$CERT" ]] || fail "Certificado público MOK ausente ou inválido."
 openssl x509 -inform DER -in "$CERT" -noout >/dev/null 2>&1 || fail "O certificado público MOK não é um X.509 DER válido."
@@ -28,7 +34,7 @@ enroll)
     [[ "$PASSWORD_HASH" =~ ^\$6\$[A-Za-z0-9./]{1,16}\$[A-Za-z0-9./]{86}$ ]] ||
         fail "O hash recebido não está no formato SHA-512 crypt esperado."
 
-    if mokutil --test-key "$CERT" >/dev/null 2>&1; then
+    if mok_key_is_enrolled; then
         fail "A chave do BRASIL Linux já está cadastrada."
     fi
 
@@ -48,7 +54,7 @@ enroll)
 
 activate)
     [[ "$#" -eq 1 ]] || fail "Argumentos inválidos para ativar o kernel."
-    mokutil --test-key "$CERT" >/dev/null 2>&1 ||
+    mok_key_is_enrolled ||
         fail "O firmware ainda não confirmou a chave BRASIL Linux. O kernel Debian continuará como padrão."
 
     [[ -f "$GRUB_DEFAULT" && ! -L "$GRUB_DEFAULT" ]] ||
