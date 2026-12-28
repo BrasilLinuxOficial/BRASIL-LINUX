@@ -36,7 +36,12 @@ for build_guard in \
     'cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot' \
     'calamares-install-debian.desktop' \
     'installer_profile=calamares' \
-    'qemu_diagnostic=false'; do
+    'qemu_diagnostic=false' \
+    'scripts/prepare-calamares-target.sh' \
+    'scripts/configure-calamares-desktop-profiles.sh' \
+    'build/packages/target-common.list' \
+    'config/includes.binary/live/brasil-xfce-empty.squashfs' \
+    'mksquashfs "$EMPTY_XFCE_ROOT"'; do
     grep -Fq "$build_guard" "$build_script" || fail "Build principal sem configuração obrigatória: $build_guard"
 done
 for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
@@ -117,6 +122,31 @@ for launcher_guard in \
     "TryExec=calamares-install-debian" \
     "Icon=install-debian"; do
     grep -Fq "$launcher_guard" "$launcher" || fail "Integração gráfica do Calamares incompleta: $launcher_guard"
+done
+
+grep -Fq 'linux-image-amd64' build/packages/target-common.list ||
+    fail "Perfil Xfce deve instalar o kernel Debian assinado."
+grep -Fq 'linux-brasil-6.18' build/packages/target-common.list ||
+    fail "Perfil Xfce deve instalar o kernel BRASIL 6.18."
+grep -Fq 'brasil-linux-kernel-mok' build/packages/target-common.list ||
+    fail "Perfil Xfce deve instalar a integração Secure Boot/MOK."
+grep -Fq 'task-kde-desktop' build/packages/desktop.list.chroot ||
+    fail "O KDE deve continuar no Live Boot."
+if grep -Eq '^[[:space:]]*(task-kde-desktop|plasma-workspace|plasma-desktop|sddm|kdialog|plasma-discover-backend-flatpak)[[:space:]]*
+ build/packages/target-common.list; then
+    fail "O perfil Xfce contém pacotes KDE no manifesto de destino."
+fi
+if grep -Eq 'create-xfce-target-rootfs|brasil-xfce-base.squashfs|apt-get[^[:cn:]]*purge' "$build_script"; then
+    fail "O build ainda cria uma segunda imagem completa ou remove KDE depois de instalar."
+fi
+for target_guard in \
+    'debootstrap' \
+    'apt-get' \
+    'brasil-xfce-branding' \
+    'debian.sources' \
+    'brasil-linux.sources'; do
+    grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
+        fail "O alvo Xfce não é preparado diretamente por APT/debootstrap: $target_guard"
 done
 
 echo "Uma única build/ISO principal com Calamares e um smoke UEFI: aprovado estruturalmente."
