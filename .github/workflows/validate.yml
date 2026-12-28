@@ -28,6 +28,8 @@ jobs:
           find scripts -type f -name "*.sh" -print0 | xargs -0 shfmt -d -i 4
           shfmt -d -i 4 -ln posix build/installer/calamares-sources-final
           shfmt -d -i 4 build/installer/calamares-bootloader-config
+          shfmt -d -i 4 scripts/configure-calamares-netinstall.sh
+          shfmt -d -i 4 build/brasil-xfce-branding/netinstall-apt-update.sh build/brasil-xfce-branding/netinstall-set-xfce-default.sh
       - name: Check GitHub Actions and Dependabot YAML formatting
         run: npx --yes prettier@3.5.3 --check ".github/workflows/*.yml" ".github/dependabot.yml"
       - name: Validate shell syntax, profiles and project structure
@@ -67,3 +69,5 @@ jobs:
         run: bash scripts/tests/test-ptbr-localization.sh --apt-simulate
       - name: Verify KDE Welcome Center resolves from Debian Trixie
         run: bash scripts/tests/test-plasma-welcome.sh --apt-simulate
+      - name: Verify optional Xfce packages resolve from Debian Trixie
+        run: bash scripts/tests/test-calamares-netinstall.sh --apt-simulate
