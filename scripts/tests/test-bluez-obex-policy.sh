@@ -76,7 +76,7 @@ printf '%s\n' "$*" >>"$SYSTEMCTL_TEST_LOG"
 case "$*" in
     "--user daemon-reload") exit 0 ;;
     "--user is-active --quiet obex.service")
-        [[ "$OBEX_TEST_ACTIVE" == "true" ]]
+        [ "$OBEX_TEST_ACTIVE" = "true" ]
         exit
         ;;
     "--user try-restart obex.service") exit 0 ;;
