@@ -683,10 +683,12 @@ for service_guard in (
     "After=power-profiles-daemon.service",
     "ConditionPathExists=!/var/lib/brasil-linux/t495-amdgpu-dpm-default-applied",
     "ExecStart=/usr/libexec/brasil-t495-power --enable-default-if-eligible",
-    "WantedBy=multi-user.target",
+    "WantedBy=graphical.target",
 ):
     if service_guard not in t495_power_service:
         raise SystemExit(f"Serviço do padrão de energia T495 incompleto: {service_guard}")
+if "WantedBy=multi-user.target" in t495_power_service:
+    raise SystemExit("O serviço de energia T495 não pode ser habilitado em multi-user.target: isso cria ciclo com power-profiles-daemon.")
 for firstboot_guard in (
     'def enable_default_if_eligible(',
     'marker = state_dir / "t495-amdgpu-dpm-default-applied"',
