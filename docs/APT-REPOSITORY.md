@@ -39,6 +39,7 @@ pool/
     ├── brasil-release_*.deb
     ├── brasil-wallpaper_*.deb
     ├── brasil-t495-power_*.deb
+    ├── brasil-bluez-obex-policy_*.deb
     └── brasil-linux-archive-keyring_*.deb
 brasil-linux-archive-keyring.gpg
 index.html
@@ -48,7 +49,7 @@ O arquivo **InRelease** contém a assinatura clara do arquivo **Release**; **Rel
 
 ## Gerar e verificar localmente
 
-A receita compartilhada produz quatro pacotes Debian. Além dos pacotes de identidade, wallpaper e integração de energia, ela gera **brasil-linux-archive-keyring**, que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote do chaveiro instala somente a chave pública; a ISO e o helper do
+A receita compartilhada produz cinco pacotes Debian: identidade da distribuição, wallpapers, integração de energia T495, política de compatibilidade OBEX Bluetooth e chaveiro público. O pacote **brasil-linux-archive-keyring** que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote do chaveiro instala somente a chave pública; a ISO e o helper do
 Calamares são responsáveis por configurar a fonte Deb822 assinada.
 
 ~~~bash
@@ -68,7 +69,7 @@ GNUPGHOME=/caminho/para/gpg-home \
 
 O construtor:
 
-- aceita somente os quatro pacotes BRASIL esperados, um por nome, com arquitetura **all**;
+- aceita somente os cinco pacotes BRASIL esperados, um por nome, com arquitetura **all**;
 - verifica o **SHA256SUMS** emitido pelo construtor compartilhado;
 - exige que a fingerprint completa corresponda à chave privada disponível no GNUPGHOME e à chave pública exportada;
 - gera Packages, Packages.gz, Release, InRelease e Release.gpg;
