@@ -132,14 +132,20 @@ cat >"$TMP/fake-bin/systemctl" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
 SH
+cat >"$TMP/fake-bin/apt-mark" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_APT_MARK_LOG"
+SH
 chmod 0755 "$TMP/fake-bin/"*
 export BRASIL_XFCE_TEST_STATUS="$STATUS_FILE"
 export BRASIL_XFCE_TEST_APT_LOG="$TMP/apt.log"
 export BRASIL_XFCE_TEST_SYSTEMCTL_LOG="$TMP/systemctl.log"
+export BRASIL_XFCE_TEST_APT_MARK_LOG="$TMP/apt-mark.log"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
 BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
 BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
 BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
+BRASIL_XFCE_APT_MARK="$TMP/fake-bin/apt-mark" \
 PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 
@@ -164,6 +170,10 @@ grep -Fq 'purge' "$BRASIL_XFCE_TEST_APT_LOG"
 grep -Fq 'autoremove --purge' "$BRASIL_XFCE_TEST_APT_LOG"
 grep -Fqx 'disable sddm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
 grep -Fqx 'enable lightdm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
+grep -Fq 'manual linux-image-amd64' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
+grep -Fq 'manual linux-brasil-6.18' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
+grep -Fq 'manual brasil-linux-kernel-mok' "$BRASIL_XFCE_TEST_APT_MARK_LOG"
+[[ ! -e "$TEST_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop" ]]
 
 # The helper must be idempotent once it has finalized the installed profile.
 APT_LINES="$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")"
