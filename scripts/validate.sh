@@ -306,7 +306,10 @@ if "apt-get purge" in prepare_script or "apt-get remove" in prepare_script:
 for prepare_guard in (
     'mountpoint -q "$TARGET_ROOT"',
     'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"',
-    'rsync -aHAX --numeric-ids "$BOOTSTRAP_ROOT/" "$TARGET_ROOT/"',
+    'rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"',
+    'mv -- "$source_path" "$destination_path"',
+    'mapfile -t TARGET_SUBMOUNTS',
+    'mountpoint -q "$TARGET_ROOT"',
 ):
     if prepare_guard not in prepare_script:
         raise SystemExit(f"O bootstrap não respeita a montagem do destino: {prepare_guard}.")
