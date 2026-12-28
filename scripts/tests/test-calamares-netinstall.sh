@@ -79,23 +79,3 @@ elif [[ $# -gt 0 ]]; then
 fi
 
 echo "Calamares netinstall Xfce: perfil exclusivo, APT assinado e dependências Debian conferidos."
- "$NETINSTALL_CONFIG"; then
-    fail "O grupo não pode instalar metatarefa de desktop, SDDM ou KDialog diretamente."
-fi
-
-if [[ "${1:-}" == "--apt-simulate" ]]; then
-    if [[ $EUID -ne 0 ]] || ! command -v apt-get >/dev/null 2>&1; then
-        fail "A simulação APT deve rodar como root dentro do Debian Trixie."
-    fi
-    apt-get update
-    apt-get install --simulate --no-install-recommends \
-        xfce4 xfce4-whiskermenu-plugin xfce4-power-manager \
-        xfce4-pulseaudio-plugin network-manager-gnome \
-        breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze \
-        lightdm lightdm-gtk-greeter zenity pipewire-audio
-elif [[ $# -gt 0 ]]; then
-    echo "Uso: $0 [--apt-simulate]" >&2
-    exit 2
-fi
-
-echo "Calamares netinstall Xfce: perfil exclusivo, APT assinado e dependências Debian conferidos."
