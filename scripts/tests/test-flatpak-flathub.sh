@@ -54,7 +54,7 @@ for guard in \
     grep -Fq -- "$guard" "$CONFIGURE" || fail "Configuração segura do Flathub incompleta: $guard"
 done
 
-grep -Fq 'O pacote Flatpak precisa estar instalado no destino' "$CONFIGURE" ||
+grep -Fq 'o pacote Flatpak precisa estar instalado no destino' "$CONFIGURE" ||
     fail "Configuração Flathub deve exigir apenas o pacote base Flatpak no destino."
 grep -Fq 'Perfil sem KDE Discover; configurando o remoto Flatpak sem adicionar uma loja gráfica.' "$CONFIGURE" ||
     fail "O helper Flathub deve aceitar o perfil Xfce sem Discover."
