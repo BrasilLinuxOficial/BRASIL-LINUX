@@ -118,6 +118,9 @@ required = [
     "scripts/tests/test-installer-apt-sources.sh",
     "scripts/tests/test-calamares-helper-diversion.sh",
     "build/installer/calamares-sources-final",
+    "build/installer/calamares-bootloader-config",
+    "build/installer/calamares-bootloader.conf",
+    "scripts/tests/test-calamares-secure-boot.sh",
     "scripts/tests/test-system-defaults.sh",
     "scripts/configure-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
@@ -1090,6 +1093,7 @@ bash scripts/tests/test-installer-profile.sh
 bash scripts/tests/test-system-defaults.sh
 bash scripts/tests/test-installer-apt-sources.sh
 bash scripts/tests/test-calamares-helper-diversion.sh
+bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
