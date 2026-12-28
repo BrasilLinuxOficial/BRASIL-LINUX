@@ -19,11 +19,22 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.de
     echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
     exit 1
 }
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.1" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.2" ]]
 dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
 
 TEST_ROOT="$TMP/root"
-mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg"
+mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg" "$TEST_ROOT/etc/apt/apt.conf.d"
+cat >"$TEST_ROOT/etc/apt/apt.conf.d/90brasil-build-policy.conf" <<'APT_HOOK'
+APT::Update::Post-Invoke-Success {
+    "echo BRASIL_BINARY_APT_POLICY_BEGIN";
+    "apt-get -s -V -o Debug::pkgProblemResolver=true dist-upgrade 2>&1 || true";
+};
+Debug::pkgPolicy "true";
+APT_HOOK
+cat >"$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf" <<'APT_OTHER'
+Acquire::Retries "3";
+APT_OTHER
+
 cat >"$TEST_ROOT/usr/lib/os-release" <<'EOF'
 NAME="Debian GNU/Linux"
 PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
@@ -39,6 +50,13 @@ DPKG_ROOT="$TEST_ROOT" dpkg --force-not-root --log="$TMP/dpkg.log" --root="$TEST
     cat "$TMP/install.log" >&2
     exit 1
 }
+
+[[ ! -e "$TEST_ROOT/etc/apt/apt.conf.d/90brasil-build-policy.conf" ]] ||
+    { echo "O hook APT antigo permaneceu após atualizar brasil-release." >&2; exit 1; }
+[[ -s "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf" ]] ||
+    { echo "A atualização removeu configuração APT não relacionada." >&2; exit 1; }
+grep -Fq 'Acquire::Retries "3";' "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf"
+[[ -x "$TEST_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics" ]]
 
 [[ -L "$TEST_ROOT/etc/os-release" ]]
 [[ "$(readlink "$TEST_ROOT/etc/os-release")" == "../usr/lib/os-release" ]]
