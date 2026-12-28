@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 
-LIVE_ROW = re.compile(r"\blive\s+system\b", re.IGNORECASE)
-DEBIAN_DEFAULT_ENTRY = re.compile(r"livesystem\(amd64\)", re.IGNORECASE)
+LIVE_ROW = re.compile(r"\b(?:live\s+)?system\b", re.IGNORECASE)
+DEBIAN_DEFAULT_ENTRY = re.compile(r"(?:live)?system\(amd64\)", re.IGNORECASE)
 FAIL_SAFE = re.compile(r"fail-?safe", re.IGNORECASE)
 UTILITIES_ROW = re.compile(r"^\s*utilities\b", re.IGNORECASE)
 
