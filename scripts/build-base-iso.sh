@@ -35,6 +35,8 @@ lb config noauto --ignore-system-defaults \
     --distribution trixie \
     --architectures amd64 \
     --binary-images iso-hybrid \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
     --debian-installer false \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends true \
@@ -527,11 +529,34 @@ fi
 echo "Chave pública APT instalada e idêntica ao arquivo versionado."
 
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
-if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
-    ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como fallback da mídia live." >&2
+LIVE_DEBIAN_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
+if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
+    -z "$LIVE_DEBIAN_KERNEL_IMAGE" || ! -s "$LIVE_DEBIAN_KERNEL_IMAGE" ]]; then
+    echo "ERRO: o kernel Debian amd64 não foi preservado na mídia live." >&2
     exit 1
 fi
+LIVE_DEBIAN_KERNEL_RELEASE="$(basename "$LIVE_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+LIVE_DEBIAN_KERNEL_INITRAMFS="$LIVE_ROOT/boot/initrd.img-$LIVE_DEBIAN_KERNEL_RELEASE"
+if [[ ! -s "$LIVE_DEBIAN_KERNEL_INITRAMFS" ]]; then
+    echo "ERRO: o initramfs do kernel Debian $LIVE_DEBIAN_KERNEL_RELEASE não foi preservado." >&2
+    exit 1
+fi
+
+# Calamares generates GRUB from the installed target. Keep the Debian-signed
+# kernel as default until the user explicitly enrolls the BRASIL MOK key.
+LIVE_GRUB_DEFAULT="$LIVE_ROOT/etc/default/grub"
+if [[ -L "$LIVE_GRUB_DEFAULT" || ! -f "$LIVE_GRUB_DEFAULT" ]]; then
+    echo "ERRO: /etc/default/grub não é um arquivo regular no snapshot live." >&2
+    exit 1
+fi
+sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$LIVE_GRUB_DEFAULT"
+printf '\n# Keep Debian-signed kernel as default until BRASIL MOK enrollment.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
+    "$LIVE_DEBIAN_KERNEL_RELEASE" >>"$LIVE_GRUB_DEFAULT"
+if ! grep -Fqx "GRUB_TOP_LEVEL=\"/boot/vmlinuz-$LIVE_DEBIAN_KERNEL_RELEASE\"" "$LIVE_GRUB_DEFAULT"; then
+    echo "ERRO: GRUB não foi configurado para iniciar pelo kernel Debian assinado após a instalação." >&2
+    exit 1
+fi
+echo "Primeiro boot instalado preparado para o kernel Debian assinado: $LIVE_DEBIAN_KERNEL_RELEASE."
 
 echo "Aplicando a identidade BRASIL aos metadados da mídia live..."
 sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"
@@ -720,14 +745,17 @@ test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 # matches that value as a filename suffix; our upstream image ends in
 # -brasil. Switch only after binary_chroot has copied the installed system,
 # immediately before the binary stage generates the bootloader configuration.
-echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
-lb config noauto --ignore-system-defaults --linux-flavours brasil
-if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="brasil"' config/chroot; then
-    echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
+echo "Configurando GRUB: Debian assinado como padrão do Live, BRASIL 6.18 como opção..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-flavours "amd64 brasil"
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64 brasil"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para priorizar o kernel Debian e listar o BRASIL 6.18." >&2
     grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
     exit 1
 fi
-echo "O pacote linux-brasil-6.18 permanece instalado; somente a geração do menu usará o sufixo 'brasil'."
+echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece disponível como entrada explícita."
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
