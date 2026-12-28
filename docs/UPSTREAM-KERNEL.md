@@ -124,6 +124,7 @@ Ele não aparece no Live. Com Secure Boot ativo, o assistente:
 4. Informa o usuário para reiniciar e confirmar **Enroll MOK** no MokManager.
 5. Depois da confirmação, verifica a chave com `mokutil --test-key`.
 6. Só então oferece configurar o kernel BRASIL 6.18 como padrão do GRUB.
+7. Compara a versão exata selecionada com a versão 6.18 mais recente instalada e oferece atualizar o padrão novamente após uma nova release, lembrando a decisão por versão.
 
 A senha temporária não é passada em argumentos de processo e o arquivo de
 hash é apagado após a solicitação. O cadastro real só acontece depois da
