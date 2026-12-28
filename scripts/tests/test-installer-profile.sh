@@ -70,8 +70,17 @@ for workflow_guard in \
     'boot_test uefi'; do
     grep -Fq "$workflow_guard" "$workflow" || fail "Workflow principal incompleto: $workflow_guard"
 done
-if [[ "$(grep -Fc 'ref: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow")" -ne 2 ]]; then
-    fail "A build e o smoke QEMU precisam usar o mesmo commit validado/publicado."
+if [[ "$(grep -Fc 'ref: main' "$workflow")" -ne 2 ]]; then
+    fail "A build e o smoke QEMU devem fazer checkout da branch confiável main."
+fi
+if grep -Fq 'ref: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow"; then
+    fail "O SHA recebido pelo evento workflow_run não pode ser usado diretamente como ref do checkout."
+fi
+if [[ "$(grep -Fc 'EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow")" -ne 2 ]]; then
+    fail "Os dois jobs devem comparar a revisão main com o SHA que publicou a ISO."
+fi
+if [[ "$(grep -Fc 'actual_source_sha="$(git rev-parse HEAD)"' "$workflow")" -ne 2 ]]; then
+    fail "Os dois jobs devem verificar a revisão realmente baixada."
 fi
 
 for removed_input in 'installer_profile:' 'qemu_diagnostic:' 'BLACKSTAR_INSTALLER_PROFILE' 'BLACKSTAR_QEMU_DIAGNOSTIC' 'build-output-qemu-diagnostic' 'calamares-qemu-diagnostic-amd64' 'boot_test bios' 'boot_test uefi-secure'; do
