@@ -34,8 +34,8 @@ Criar um workflow ou arquivo não equivale a concluir a validação funcional. O
 A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/decisions/0003-provisional-base-and-architecture.md](docs/decisions/0003-provisional-base-and-architecture.md).
 
 ## Ambientes gráficos
-- **BRASIL Linux KDE:** perfil padrão/offline com KDE Plasma, SDDM e KDE Discover.
-- **BRASIL Linux Leve — Xfce:** perfil opcional via internet; o sistema instalado remove KDE Plasma, Discover e SDDM, usando LightDM GTK Greeter. As personalizações BRASIL e o sistema-base permanecem compartilhados.
+- **BRASIL Linux KDE:** perfil padrão/offline com KDE Plasma, SDDM e KDE Discover. O KDE permanece também na sessão Live.
+- **BRASIL Linux Leve — Xfce:** perfil opcional via internet; o sistema de destino é preparado com debootstrap e APT sem instalar KDE, Plasma, Discover ou SDDM. Usa LightDM GTK Greeter e os mesmos componentes comuns e personalizações BRASIL Linux.
 - Veja [Ambientes gráficos](docs/DESKTOP-ENVIRONMENTS.md) para a arquitetura e os limites de validação.
 
 ## Perfis
