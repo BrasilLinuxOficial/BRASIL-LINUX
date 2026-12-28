@@ -319,7 +319,7 @@ jobs:
     env:
       REUSE_ISO_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.reuse_iso_run_id || '' }}
     steps:
-      - name: Checkout trusted main revision for QEMU validation
+      - name: Checkout QEMU validation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
