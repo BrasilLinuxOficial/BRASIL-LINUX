@@ -127,7 +127,7 @@ EOF
         exit 1
     }
     rm -f "$BACKPORTS_SOURCE"
-    apt-get update
+    find /var/lib/apt/lists -type f -name '*trixie-backports*' -delete
     rm -rf "$DOWNLOAD_DIR"
     trap - EXIT
 elif [[ $# -gt 0 ]]; then
@@ -141,8 +141,12 @@ for firmware_backports_guard in \
     'firmware-intel-graphics firmware-realtek' \
     'xe3lpd_3002_dmc.bin' \
     'rtl8127a-1.fw' \
+    'BACKPORTS_UPDATE_SUCCEEDED=false' \
+    'for attempt in 1 2 3; do' \
+    'sleep 20' \
     'rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"' \
-    'Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido'; do
+    "find \"\$BUILD_ROOT/var/lib/apt/lists\" -type f -name '*trixie-backports*' -delete" \
+    'Firmware Intel Xe3 e Realtek RTL8127 presentes; fonte e índices Backports removidos'; do
     grep -Fq -- "$firmware_backports_guard" "$BUILD_SCRIPT" || {
         echo "A integração temporária de firmware Backports está incompleta: $firmware_backports_guard" >&2
         exit 1
