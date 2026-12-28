@@ -136,8 +136,27 @@ journalctl --boot --no-pager --output=short-monotonic --lines=200 \
 echo '--- system journal (last 300 entries, monotonic timestamps) ---'
 journalctl --boot --no-pager --output=short-monotonic --lines=300 || true
 echo '--- graphics/kernel warnings (monotonic timestamps) ---'
-journalctl --boot --kernel --no-pager --output=short-monotonic |
-    grep -Ei 'segfault|llvmpipe|drm|amdgpu|i915|gpu|general protection|trap|fault' || true
+journalctl --boot -k --no-pager --output=short-monotonic |
+    grep -Ei 'segfault|llvmpipe|drm|amdgpu|i915|bochs|gpu|general protection|trap|fault' || true
+echo '--- kernel configuration for desktop/live features ---'
+kernel_config="/boot/config-$(uname -r)"
+if [ -r "$kernel_config" ]; then
+    grep -E '^(CONFIG_DRM_BOCHS|CONFIG_USER_NS|CONFIG_MEMCG|CONFIG_ZRAM)=' "$kernel_config" || true
+else
+    echo "Kernel config not available: $kernel_config"
+fi
+echo '--- PCI display devices and bound drivers ---'
+if command -v lspci >/dev/null 2>&1; then
+    lspci -nnk | grep -A4 -Ei 'VGA compatible controller|Display controller|3D controller' || true
+else
+    echo 'lspci unavailable'
+fi
+echo '--- DRM device nodes ---'
+if [ -d /dev/dri ]; then
+    ls -la /dev/dri
+else
+    echo '/dev/dri is absent'
+fi
 echo '--- relevant process snapshot ---'
 ps -eo pid,ppid,user,stat,comm --sort=pid |
     grep -Ei '(^[[:space:]]*PID|sddm|Xorg|Xwayland|kwin|plasmashell|llvmpipe)' || true
