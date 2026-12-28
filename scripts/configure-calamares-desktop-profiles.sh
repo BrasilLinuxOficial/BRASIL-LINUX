@@ -51,14 +51,14 @@ instances = """instances:
     module: shellprocess
     config: prepare-target.conf
 """
-if re.search(r"(?m)^instances:\\s*$", content):
+if re.search(r"(?m)^instances:\s*$", content):
     if content.count(instances) != 1:
         raise SystemExit("ERRO: settings.conf já possui uma seção instances diferente; revisar manualmente.")
 else:
-    content = content.replace(modules_anchor, modules_anchor + "\\n" + instances, 1)
+    content = content.replace(modules_anchor, modules_anchor + "\n" + instances, 1)
 
-show_anchor = "  - users\\n  - summary\\n"
-show_replacement = "  - users\\n  - packagechooser@brasil-profile\\n  - summary\\n"
+show_anchor = "  - users\n  - summary\n"
+show_replacement = "  - users\n  - packagechooser@brasil-profile\n  - summary\n"
 if content.count(show_replacement) == 0:
     if content.count(show_anchor) != 1:
         raise SystemExit("ERRO: sequência show do Calamares não corresponde ao fluxo Debian esperado.")
@@ -66,24 +66,24 @@ if content.count(show_replacement) == 0:
 elif content.count(show_replacement) != 1:
     raise SystemExit("ERRO: a opção de perfil aparece mais de uma vez na sequência show.")
 
-exec_anchor = "  - mount\\n  - unpackfs\\n"
-exec_replacement = "  - mount\\n  - shellprocess@prepare-target\\n  - unpackfs\\n"
-if content.count("  - shellprocess@prepare-target\\n") == 0:
+exec_anchor = "  - mount\n  - unpackfs\n"
+exec_replacement = "  - mount\n  - shellprocess@prepare-target\n  - unpackfs\n"
+if content.count("  - shellprocess@prepare-target\n") == 0:
     if content.count(exec_anchor) != 1:
         raise SystemExit("ERRO: sequência exec não contém mount/unpackfs adjacentes; não será alterada.")
     content = content.replace(exec_anchor, exec_replacement, 1)
-elif content.count("  - shellprocess@prepare-target\\n") != 1:
+elif content.count("  - shellprocess@prepare-target\n") != 1:
     raise SystemExit("ERRO: shellprocess de preparação do destino aparece mais de uma vez.")
 
-if content.count("  - packages\\n") == 0:
-    if content.count("  - unpackfs\\n") != 1:
+if content.count("  - packages\n") == 0:
+    if content.count("  - unpackfs\n") != 1:
         raise SystemExit("ERRO: módulo unpackfs deveria aparecer exatamente uma vez.")
-    content = content.replace("  - unpackfs\\n", "  - unpackfs\\n  - packages\\n", 1)
-elif content.count("  - packages\\n") != 1:
+    content = content.replace("  - unpackfs\n", "  - unpackfs\n  - packages\n", 1)
+elif content.count("  - packages\n") != 1:
     raise SystemExit("ERRO: o módulo packages precisa aparecer exatamente uma vez.")
-if content.index("  - shellprocess@prepare-target\\n") > content.index("  - unpackfs\\n"):
+if content.index("  - shellprocess@prepare-target\n") > content.index("  - unpackfs\n"):
     raise SystemExit("ERRO: o sistema de destino precisa ser preparado antes do unpackfs.")
-if content.index("  - unpackfs\\n") > content.index("  - packages\\n"):
+if content.index("  - unpackfs\n") > content.index("  - packages\n"):
     raise SystemExit("ERRO: a limpeza de pacotes Live precisa ocorrer depois do unpackfs.")
 
 for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target"):
@@ -94,16 +94,16 @@ for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target"):
 # filesystem. The Xfce target is bootstrapped from Debian and never installs
 # these Live tools, so this operation is harmless in that profile.
 package_content = packages_config.read_text(encoding="utf-8")
-if not re.search(r"(?m)^backend:\\s*apt\\s*$", package_content):
+if not re.search(r"(?m)^backend:\s*apt\s*$", package_content):
     raise SystemExit("ERRO: packages.conf não utiliza o backend APT oficial.")
-remove_match = re.search(r"(?m)^(\\s*)-\\s*remove:\\s*$", package_content)
+remove_match = re.search(r"(?m)^(\s*)-\s*remove:\s*$", package_content)
 if not remove_match:
     raise SystemExit("ERRO: packages.conf Debian não contém uma operação remove.")
 remove_indent = remove_match.group(1) + "    "
 for package in ("debootstrap", "squashfs-tools", "rsync"):
-    package_pattern = rf"(?m)^\\s*-\\s*['\\\"]?{re.escape(package)}['\\\"]?\\s*$"
+    package_pattern = rf"(?m)^\s*-\s*['\"]?{re.escape(package)}['\"]?\s*$"
     if not re.search(package_pattern, package_content):
-        package_content = package_content[:remove_match.end()] + "\\n" + remove_indent + f"- '{package}'\\n" + package_content[remove_match.end():]
+        package_content = package_content[:remove_match.end()] + "\n" + remove_indent + f"- '{package}'\n" + package_content[remove_match.end():]
 
 package_mode = packages_config.stat().st_mode & 0o777
 with tempfile.NamedTemporaryFile(
