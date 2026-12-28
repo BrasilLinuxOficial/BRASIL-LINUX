@@ -198,6 +198,60 @@ lb chroot
 
 BUILD_ROOT="$WORK/chroot"
 
+# These two kernel firmware blobs post-date the Trixie stable firmware snapshot.
+# Use Debian's signed Backports archive only while assembling the Live root;
+# remove the source again before the final snapshot and installed-system config.
+BUILD_FIRMWARE_BACKPORTS_SOURCE="$BUILD_ROOT/etc/apt/sources.list.d/brasil-firmware-backports.sources"
+if [[ -e "$BUILD_FIRMWARE_BACKPORTS_SOURCE" || -L "$BUILD_FIRMWARE_BACKPORTS_SOURCE" ]]; then
+    echo "ERRO: a fonte temporária de firmware Backports já existe no chroot." >&2
+    exit 1
+fi
+cat >"$BUILD_FIRMWARE_BACKPORTS_SOURCE" <<'EOF'
+Types: deb
+URIs: https://deb.debian.org/debian/
+Suites: trixie-backports
+Components: main non-free-firmware
+Architectures: amd64
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+chmod 0644 "$BUILD_FIRMWARE_BACKPORTS_SOURCE"
+
+echo "Atualizando somente firmware Intel e Realtek pela suite oficial Debian Trixie Backports..."
+chroot "$BUILD_ROOT" /usr/bin/apt-get \
+    -o APT::Update::Error-Mode=any \
+    -o Acquire::Retries=5 \
+    update
+chroot "$BUILD_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get \
+    -y --no-install-recommends -t trixie-backports \
+    install firmware-intel-graphics firmware-realtek
+
+INTEL_XE3_FIRMWARE="$BUILD_ROOT/usr/lib/firmware/i915/xe3lpd_3002_dmc.bin"
+REALTEK_RTL8127_FIRMWARE="$BUILD_ROOT/usr/lib/firmware/rtl_nic/rtl8127a-1.fw"
+if [[ ! -s "$INTEL_XE3_FIRMWARE" && ! -s "$BUILD_ROOT/lib/firmware/i915/xe3lpd_3002_dmc.bin" ]]; then
+    echo "ERRO: firmware Intel xe3lpd_3002_dmc.bin não foi instalado pelo pacote Debian." >&2
+    exit 1
+fi
+if [[ ! -s "$REALTEK_RTL8127_FIRMWARE" && ! -s "$BUILD_ROOT/lib/firmware/rtl_nic/rtl8127a-1.fw" ]]; then
+    echo "ERRO: firmware Realtek rtl8127a-1.fw não foi instalado pelo pacote Debian." >&2
+    exit 1
+fi
+chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package} ${Version}\n' \
+    firmware-intel-graphics firmware-realtek
+
+echo "Removendo a fonte temporária Trixie Backports antes do snapshot e da instalação..."
+rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"
+chroot "$BUILD_ROOT" /usr/bin/apt-get \
+    -o APT::Update::Error-Mode=any \
+    -o Acquire::Retries=5 \
+    update
+if [[ -e "$BUILD_FIRMWARE_BACKPORTS_SOURCE" || -L "$BUILD_FIRMWARE_BACKPORTS_SOURCE" ]] ||
+    grep -R -E '^[[:space:]]*Suites:.*trixie-backports|^[[:space:]]*deb .*trixie-backports' \
+        "$BUILD_ROOT/etc/apt/sources.list" "$BUILD_ROOT/etc/apt/sources.list.d" 2>/dev/null; then
+    echo "ERRO: Trixie Backports permaneceu configurado no sistema live." >&2
+    exit 1
+fi
+echo "Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido da configuração APT."
+
 echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
 
@@ -549,8 +603,15 @@ fi
 # Calamares generates GRUB from the installed target. Keep the Debian-signed
 # kernel as default until the user explicitly enrolls the BRASIL MOK key.
 LIVE_GRUB_DEFAULT="$LIVE_ROOT/etc/default/grub"
-if [[ -L "$LIVE_GRUB_DEFAULT" || ! -f "$LIVE_GRUB_DEFAULT" ]]; then
-    echo "ERRO: /etc/default/grub não é um arquivo regular no snapshot live." >&2
+if [[ -L "$LIVE_GRUB_DEFAULT" || ( -e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT" ) ]]; then
+    echo "ERRO: /etc/default/grub existe, mas não é um arquivo regular no snapshot live." >&2
+    exit 1
+fi
+if [[ ! -e "$LIVE_GRUB_DEFAULT" ]]; then
+    install -D -m 0644 /dev/null "$LIVE_GRUB_DEFAULT"
+fi
+if [[ ! -f "$LIVE_GRUB_DEFAULT" || -L "$LIVE_GRUB_DEFAULT" ]]; then
+    echo "ERRO: não foi possível preparar um arquivo regular /etc/default/grub no snapshot live." >&2
     exit 1
 fi
 sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$LIVE_GRUB_DEFAULT"
