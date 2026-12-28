@@ -128,6 +128,8 @@ scripts/config --enable CONFIG_USER_NS
 scripts/config --enable CONFIG_MEMCG
 # The live base installs zram-tools, so provide its driver as a signed module.
 scripts/config --module CONFIG_ZRAM
+# Flatpak document portals require /dev/fuse for FUSE mounts.
+scripts/config --module CONFIG_FUSE_FS
 scripts/config --set-str CONFIG_MODULE_SIG_HASH "sha512"
 scripts/config --set-str CONFIG_MODULE_SIG_KEY "certs/signing_key.pem"
 scripts/config --disable CONFIG_DEBUG_INFO
@@ -154,7 +156,8 @@ for required_config in \
     CONFIG_DRM_BOCHS=y \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
-    CONFIG_ZRAM=m; do
+    CONFIG_ZRAM=m \
+    CONFIG_FUSE_FS=m; do
     grep -Fqx "$required_config" .config || fail "Configuração obrigatória ausente: $required_config"
 done
 grep -Fqx 'CONFIG_MODULE_SIG_HASH="sha512"' .config ||
@@ -163,12 +166,12 @@ grep -Fqx 'CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"' .config ||
     fail "A chave MOK não está configurada para assinar os módulos."
 
 echo "Kernel release: $KERNEL_RELEASE"
-echo "Configuração: x86_64_defconfig + suporte live, DRM Bochs, user namespaces/MEMCG, ZRAM modular e assinatura Secure Boot."
+echo "Configuração: x86_64_defconfig + suporte live, DRM Bochs, user namespaces/MEMCG, ZRAM/FUSE modulares e assinatura Secure Boot."
 echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="3"
+DEBIAN_PACKAGE_REVISION="4"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -205,10 +208,12 @@ install -d -m 0755 "$IMAGE_STAGE"
 dpkg-deb --raw-extract "$IMAGE_PACKAGE" "$IMAGE_STAGE"
 MODULE_DIR="$IMAGE_STAGE/lib/modules/$KERNEL_RELEASE"
 ZRAM_MODULE="$(find "$MODULE_DIR" -type f -name 'zram.ko*' -print -quit)"
+FUSE_MODULE="$(find "$MODULE_DIR" -type f -name 'fuse.ko*' -print -quit)"
 KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
 [[ -d "$MODULE_DIR" ]] || fail "Diretório de módulos ausente no pacote de imagem."
 [[ -s "$ZRAM_MODULE" ]] || fail "Módulo zram ausente do pacote de kernel, embora zram-tools faça parte da imagem live."
+[[ -s "$FUSE_MODULE" ]] || fail "Módulo FUSE ausente do pacote de kernel; o portal de documentos do Flatpak precisa de /dev/fuse."
 [[ -s "$KERNEL_IMAGE" && -s "$KERNEL_CONFIG" ]] || fail "Imagem EFI ou configuração do kernel ausente."
 for required_live_config in \
     CONFIG_BLK_DEV_LOOP=y \
@@ -220,7 +225,8 @@ for required_live_config in \
     CONFIG_DRM_BOCHS=y \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
-    CONFIG_ZRAM=m; do
+    CONFIG_ZRAM=m \
+    CONFIG_FUSE_FS=m; do
     grep -Fqx "$required_live_config" "$KERNEL_CONFIG" ||
         fail "Pacote de kernel não preservou suporte ao sistema live: $required_live_config"
 done
