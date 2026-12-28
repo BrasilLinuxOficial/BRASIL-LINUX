@@ -56,10 +56,10 @@ make_dummy_kernel_package() {
 }
 
 mkdir -p "$KERNEL_PACKAGES"
-make_dummy_kernel_package "linux-image-6.18.71-brasil" "6.18.71-4" "amd64"
-make_dummy_kernel_package "linux-headers-6.18.71-brasil" "6.18.71-4" "amd64"
-make_dummy_kernel_package "linux-brasil-6.18" "6.18.71-4" "amd64" \
-    "linux-image-6.18.71-brasil (= 6.18.71-4), linux-headers-6.18.71-brasil (= 6.18.71-4), brasil-linux-kernel-mok (= 1.0.0)"
+make_dummy_kernel_package "linux-image-6.18.71-brasil" "6.18.71-5" "amd64"
+make_dummy_kernel_package "linux-headers-6.18.71-brasil" "6.18.71-5" "amd64"
+make_dummy_kernel_package "linux-brasil-6.18" "6.18.71-5" "amd64" \
+    "linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.0.0)"
 make_dummy_kernel_package "brasil-linux-kernel-mok" "1.0.0" "all"
 (
     cd "$KERNEL_PACKAGES"
@@ -138,7 +138,7 @@ for package_name in brasil-release brasil-wallpaper brasil-t495-power brasil-blu
         grep -Fqx "Package: $package_name"
 done
 apt-cache -c "$APT_CONFIG" show linux-brasil-6.18 |
-    grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-4), linux-headers-6.18.71-brasil (= 6.18.71-4), brasil-linux-kernel-mok (= 1.0.0)'
+    grep -Fq 'Depends: linux-image-6.18.71-brasil (= 6.18.71-5), linux-headers-6.18.71-brasil (= 6.18.71-5), brasil-linux-kernel-mok (= 1.0.0)'
 
 # A changed index must fail APT's Release SHA256 verification.
 printf 'tamper' >>"$DIST/main/binary-amd64/Packages.gz"
