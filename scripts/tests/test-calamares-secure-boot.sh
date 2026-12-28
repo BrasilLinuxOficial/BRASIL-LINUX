@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HELPER="$ROOT/build/installer/calamares-bootloader-config"
 BOOTLOADER_CONF="$ROOT/build/installer/calamares-bootloader.conf"
 BUILD="$ROOT/scripts/build-base-iso.sh"
@@ -30,7 +30,7 @@ grep -Fq 'build/installer/calamares-bootloader-config' "$BUILD"
 grep -Fq 'dpkg-divert --local --add --rename' "$BUILD"
 grep -Fq 'grub-efi-amd64-signed' "$HELPER"
 
-if [[ "\${1:-}" == "--apt-simulate" ]]; then
+if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get -s --no-install-recommends install grub-efi shim-signed grub-efi-amd64-signed >/dev/null
     apt-get -s --no-install-recommends install grub-pc >/dev/null
 fi
