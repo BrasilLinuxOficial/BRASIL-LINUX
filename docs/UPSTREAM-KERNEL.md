@@ -94,45 +94,69 @@ O workflow consulta `https://www.kernel.org/releases.json` quando a configuraç�
 
 ## Secure Boot e fallback
 
-Antes de iniciar o kernel com Secure Boot ativado, instale o certificado público e solicite sua inscrição:
+A ISO exige a cadeia UEFI assinada do Debian: o live-build é configurado com
+`--bootloaders "grub-pc grub-efi"` e `--uefi-secure-boot enable`. A opção
+`enable` é intencionalmente estrita: a construção deve falhar caso não consiga
+instalar os componentes assinados de shim e GRUB.
+
+A inicialização Live usa como padrão o kernel oficial Debian `amd64`, cuja
+assinatura já é confiável pela cadeia Debian. O BRASIL Linux 6.18 permanece
+como entrada separada no menu, mas não deve ser selecionado antes da
+inscrição da chave MOK do projeto.
+
+O Calamares instala os dois kernels. O sistema instalado recebe
+`GRUB_TOP_LEVEL` apontando para a imagem Debian assinada, garantindo que o
+primeiro boot após a instalação continue funcionando com Secure Boot ativo.
+O kernel Debian permanece instalado como recuperação mesmo depois de
+autorizar o kernel BRASIL.
+
+Até que o assistente gráfico de primeiro uso esteja integrado, a inscrição
+MOK ainda exige o procedimento manual abaixo:
 
 ```bash
 sudo apt install brasil-linux-kernel-mok
 sudo mokutil --import /usr/share/keyrings/brasil-linux-kernel-mok.der
 ```
 
-Reinicie, selecione **Enroll MOK** no MokManager e confirme o certificado. Verifique depois:
+Reinicie, selecione **Enroll MOK** no MokManager e confirme o certificado.
+Depois, verifique:
 
 ```bash
 mokutil --sb-state
 sudo mokutil --test-key /usr/share/keyrings/brasil-linux-kernel-mok.der
 ```
 
-Mantenha o kernel oficial Debian instalado como fallback. Não desative Secure Boot para contornar falhas de assinatura.
+Não desative Secure Boot para contornar falhas de assinatura. A inscrição
+MOK só deve ocorrer com autorização explícita do usuário e confirmação no
+MokManager.
 
 ## Validação física e Secure Boot
 
 A assinatura upstream e a geração do pacote não certificam compatibilidade
-de hardware. O kernel 6.18 é instalado junto com a ISO e fica disponível como
-kernel principal; o kernel Debian permanece instalado como fallback. Antes
-de considerar uma nova ISO validada, testar fisicamente em pelo menos o
-ThinkPad T495:
-- boot UEFI com Secure Boot ativado;
-- carregamento dos módulos e drivers;
+de hardware. Com esta configuração, o kernel Debian é o padrão do Live e do
+primeiro boot instalado; o kernel BRASIL 6.18 fica disponível como opção
+separada até a inscrição MOK. O kernel Debian não deve ser removido.
+
+Antes de considerar uma nova ISO validada, testar fisicamente em pelo menos
+o ThinkPad T495:
+- boot UEFI com Secure Boot ativado, tanto pelo pendrive quanto após a instalação;
+- carregamento dos módulos e drivers do Debian 6.12 e BRASIL 6.18;
+- inscrição MOK, confirmação no MokManager e validação com `mokutil --test-key`;
 - APT, rede, vídeo, áudio e USB;
 - CPUFreq, limites térmicos e comportamento sob carga;
 - Wi-Fi, Bluetooth, suspensão/retomada e reinicialização;
-- instalação/atualização do pacote por APT e retorno ao kernel Debian.
+- atualização do pacote por APT e retorno ao kernel Debian.
 
 ## Estado de implementação
 
 O GitHub Pages já está habilitado com a origem **GitHub Actions**, e o repositório assinado está publicado em `https://brasillinuxoficial.github.io/BRASIL-LINUX/`. O workflow verifica diariamente novas revisões 6.18.y e também republica o conjunto de pacotes BRASIL quando um push altera seus arquivos de origem.
 
-A ISO principal ativa a fonte APT do BRASIL Linux com `Signed-By`, consulta
-o repositório usando a verificação nativa do APT e instala
-`linux-brasil-6.18` antes da criação do filesystem live. O Calamares cria ou
-preserva a mesma fonte no sistema instalado. O kernel Debian
-`linux-image-amd64` continua instalado como fallback. O certificado MOK é
-distribuído, mas a inscrição no firmware continua exigindo confirmação
-explícita do usuário no MokManager. A presença do pacote na ISO não substitui
-o teste de boot físico nem comprova que o Secure Boot está configurado.
+A ISO instala `linux-brasil-6.18` e `linux-image-amd64`, solicita
+explicitamente os componentes UEFI assinados do Debian e define o kernel
+Debian como padrão do menu Live e do primeiro boot instalado. O workflow
+executa um único smoke UEFI com OVMF Secure Boot habilitado e valida tanto
+`mokutil --sb-state` quanto o kernel realmente iniciado. A inscrição MOK
+continua dependendo da confirmação explícita do usuário no MokManager; o
+assistente gráfico e a promoção automática do kernel 6.18 após a inscrição
+ainda são etapas de implementação separadas. Nenhum resultado QEMU substitui
+a validação física do Secure Boot no ThinkPad T495.
