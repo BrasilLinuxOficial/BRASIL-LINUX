@@ -9,8 +9,8 @@ SYSTEMCTL="${BRASIL_XFCE_SYSTEMCTL:-/usr/bin/systemctl}"
 
 target_path() {
     case "$ROOT" in
-        ""|/) printf '/%s\n' "$1" ;;
-        *) printf '%s/%s\n' "${ROOT%/}" "$1" ;;
+    "" | /) printf '/%s\n' "$1" ;;
+    *) printf '%s/%s\n' "${ROOT%/}" "$1" ;;
     esac
 }
 
