@@ -2,45 +2,45 @@
 
 ## Identidade compartilhada
 
-O BRASIL Linux mantém uma única identidade visual para seus ambientes gráficos. O pacote `brasil-wallpaper` fornece as duas imagens oficiais em **1920 × 1080 (16:9)**:
+O BRASIL Linux mantém uma identidade visual comum aos perfis KDE e Xfce. O pacote brasil-wallpaper fornece as duas imagens oficiais em **1920 × 1080 (16:9)**:
 
-- `wallpapers/brasil-wallpaper-claro.jpg`;
-- `wallpapers/brasil-wallpaper-escuro.jpg`.
+- wallpapers/brasil-wallpaper-claro.jpg;
+- wallpapers/brasil-wallpaper-escuro.jpg.
 
-Além das integrações de papel de parede próprias do Plasma, as imagens são instaladas em caminhos compartilhados:
+As imagens são instaladas em caminhos compartilhados:
 
-- `/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg`;
-- `/usr/share/backgrounds/brasil-linux/brasil-wallpaper-escuro.jpg`.
+- /usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg;
+- /usr/share/backgrounds/brasil-linux/brasil-wallpaper-escuro.jpg.
 
-Assim, KDE Plasma e Xfce usam os mesmos arquivos de arte sem que o pacote de wallpapers dependa do Plasma.
+O pacote não depende do Plasma; por isso o perfil Xfce pode usar os mesmos arquivos sem carregar o KDE.
 
 ## KDE Plasma
 
-O pacote registra a imagem clara por meio da alternativa Debian `desktop-plasma5-wallpaper`. A imagem escura é instalada separadamente. O sincronizador da sessão Plasma acompanha o esquema de cores e altera a imagem somente quando o usuário selecionou uma das imagens BRASIL; papéis de parede pessoais não são substituídos.
+O pacote registra a imagem clara por meio da alternativa Debian desktop-plasma5-wallpaper. A imagem escura é instalada separadamente. O sincronizador da sessão Plasma acompanha o esquema de cores e altera a imagem somente quando o usuário selecionou uma das imagens BRASIL; papéis de parede pessoais não são substituídos.
 
 A integração segue os mecanismos do Debian Trixie:
 
-- a opção clara é instalada em `/usr/share/desktop-base/brasil-theme/wallpaper`;
-- a escura fica em `/usr/share/wallpapers/BRASIL-Linux-Dark`;
-- a alternativa `desktop-plasma5-wallpaper` mantém prioridade 60, acima da alternativa Debian de prioridade 50 em modo automático;
-- escolhas manuais feitas pelo administrador via `update-alternatives` são preservadas;
+- a opção clara é instalada em /usr/share/desktop-base/brasil-theme/wallpaper;
+- a escura fica em /usr/share/wallpapers/BRASIL-Linux-Dark;
+- a alternativa desktop-plasma5-wallpaper mantém prioridade 60, acima da alternativa Debian de prioridade 50 em modo automático;
+- escolhas manuais feitas pelo administrador via update-alternatives são preservadas;
 - ao remover o pacote, a alternativa BRASIL é retirada e o Debian volta a selecionar uma alternativa ainda instalada.
 
-O sincronizador continua restrito à sessão KDE por `OnlyShowIn=KDE;`. Ele não modifica a configuração Xfce nem grava preferências em `~/.config` por conta própria.
+O sincronizador continua restrito à sessão KDE por OnlyShowIn=KDE;. Ele não modifica a configuração Xfce. A sincronização automática entre imagem clara/escura continua uma função específica do Plasma nesta primeira implementação.
 
 ## Xfce
 
-O pacote `brasil-xfce-branding` aplica configurações Xfconf nativas:
+O pacote brasil-xfce-branding aplica configurações Xfconf nativas:
 
 - papel de parede BRASIL claro como padrão inicial;
 - Breeze como tema GTK e decoração de janelas;
 - ícones Breeze.
 
-As duas imagens partilhadas ficam disponíveis em `/usr/share/backgrounds/brasil-linux`, podendo o usuário escolher a versão escura nas configurações de área de trabalho do Xfce. A sincronização automática entre esquema claro/escuro permanece uma função específica do Plasma nesta primeira implementação.
+As duas imagens permanecem disponíveis em /usr/share/backgrounds/brasil-linux, podendo o usuário escolher a versão escura nas configurações de área de trabalho do Xfce. O LightDM GTK Greeter também recebe Breeze, ícones Breeze e o fundo BRASIL claro.
 
 ## Alterações pelo usuário
 
-A marca não bloqueia personalizações. O usuário pode escolher outro papel de parede, tema ou conjunto de ícones pelas ferramentas do ambiente utilizado.
+A marca não bloqueia personalizações. O usuário pode escolher outro papel de parede, tema ou conjunto de ícones pelas ferramentas do ambiente instalado.
 
 ## Licença da arte
 
