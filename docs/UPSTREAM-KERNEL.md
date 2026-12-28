@@ -104,11 +104,14 @@ assinatura já é confiável pela cadeia Debian. O BRASIL Linux 6.18 permanece
 como entrada separada no menu, mas não deve ser selecionado antes da
 inscrição da chave MOK do projeto.
 
-O Calamares instala os dois kernels. O sistema instalado recebe
-`GRUB_TOP_LEVEL` apontando para a imagem Debian assinada, garantindo que o
-primeiro boot após a instalação continue funcionando com Secure Boot ativo.
-O kernel Debian permanece instalado como recuperação mesmo depois de
-autorizar o kernel BRASIL.
+O Calamares instala os dois kernels. No sistema de destino, o helper
+`calamares-bootloader-config` instala explicitamente `grub-efi`,
+`shim-signed` e `grub-efi-amd64-signed` em UEFI (ou `grub-pc` em BIOS),
+sem depender de recomendações do APT. A configuração do módulo Calamares
+mantém `efiBootloaderId: debian`, pois o GRUB EFI assinado do Debian espera
+sua configuração e seus arquivos em `EFI/debian`. O primeiro boot instalado
+usa o kernel Debian assinado; o kernel Debian permanece como recuperação
+mesmo depois de autorizar o kernel BRASIL.
 
 O pacote `brasil-linux-kernel-mok` instala um assistente gráfico do KDE,
 disponível no menu do sistema e executado no primeiro login após a instalação.
