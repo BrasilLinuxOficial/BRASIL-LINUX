@@ -35,6 +35,7 @@ for live_kernel_config in \
     'CONFIG_ISO9660_FS=y' \
     'CONFIG_SQUASHFS=y' \
     'CONFIG_SQUASHFS_XZ=y' \
+    'CONFIG_XZ_DEC=y' \
     'CONFIG_OVERLAY_FS=y'; do
     grep -Fq "$live_kernel_config" "$BUILDER" || {
         echo "Configuração obrigatória do kernel live ausente: $live_kernel_config" >&2
