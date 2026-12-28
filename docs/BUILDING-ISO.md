@@ -121,6 +121,12 @@ Referências oficiais:
 
 A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários básicos, o metapacote Debian Live `live-task-non-free-firmware-pc` para firmwares comuns de PCs, firmwares adicionais selecionados para rede/GPU/áudio, microcodes Intel/AMD, Mesa/RADV e KDE Plasma com SDDM, Wayland e Xorg. O componente APT `non-free-firmware` permanece habilitado na sessão live e nas fontes Deb822 do sistema instalado pelo Calamares. Assim, todo o catálogo Debian desse componente fica disponível para instalar outros firmwares conforme o hardware; a ISO não tenta pré-instalar todos os pacotes especializados de servidores e dispositivos incomuns.
 
+## Firmware adicional para kernels recentes
+
+O manifesto da sessão live mantém os pacotes Debian de firmware da suite estável Trixie. Durante a montagem da raiz live, o construtor habilita temporariamente a suite oficial assinada `trixie-backports` e atualiza **somente** `firmware-intel-graphics` e `firmware-realtek`, que fornecem arquivos solicitados por drivers de GPUs Intel mais recentes e controladores Realtek RTL8127.
+
+O build seleciona dinamicamente as versões candidatas publicadas em Trixie Backports, sem congelar números de versão, e verifica a presença de `i915/xe3lpd_3002_dmc.bin` e `rtl_nic/rtl8127a-1.fw`. Em seguida, remove a fonte temporária e atualiza novamente os índices APT antes de gerar o snapshot. Portanto, Backports não fica habilitado por padrão no sistema live nem no sistema instalado pelo Calamares; os demais pacotes continuam seguindo Debian Stable Trixie. O teste de firmware baixa os dois pacotes assinados e confere o conteúdo real deles.
+
 ## Flatpak e Flathub
 
 A ISO instala `flatpak` e o backend `plasma-discover-backend-flatpak` no **KDE Discover já existente**. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO. Não é instalado um segundo centro de aplicativos.

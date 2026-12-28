@@ -21,6 +21,18 @@ if grep -Eq '00:11:22:33:44:55|192\.0\.2\.44|2001:db8::1|123e4567-e89b-12d3-a456
     exit 1
 fi
 
+# The report pipelines must finish before callers inspect their files.
+for report_script in \
+    blackstar-test.sh \
+    blackstar-hw-audit.sh \
+    blackstar-mr9a-audit.sh; do
+    grep -Fq 'wait "$REPORT_REDACTOR_PID"' "$ROOT/scripts/$report_script" ||
+        {
+            echo "Report redaction pipeline is not synchronized: $report_script" >&2
+            exit 1
+        }
+done
+
 # Exercise the production report writers, not only the redactor fixture.
 mkdir -p "$TMP/bin"
 cat >"$TMP/bin/lspci" <<'MOCK'

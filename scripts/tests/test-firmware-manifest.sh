@@ -83,9 +83,70 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     done
     apt-get update
     apt-get install --simulate "${required[@]}"
+
+    # Exercise the two files using Debian's signed Backports archive.
+    BACKPORTS_SOURCE="$(mktemp /etc/apt/sources.list.d/brasil-firmware-backports.XXXXXX.sources)"
+    DOWNLOAD_DIR="$(mktemp -d)"
+    chmod 0755 "$DOWNLOAD_DIR"
+    cleanup_backports_test() {
+        rm -f "$BACKPORTS_SOURCE"
+        rm -rf "$DOWNLOAD_DIR"
+    }
+    trap cleanup_backports_test EXIT
+    cat >"$BACKPORTS_SOURCE" <<'EOF'
+Types: deb
+URIs: https://deb.debian.org/debian/
+Suites: trixie-backports
+Components: main non-free-firmware
+Architectures: amd64
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+    chmod 0644 "$BACKPORTS_SOURCE"
+    apt-get update
+    apt-get install --simulate -t trixie-backports firmware-intel-graphics firmware-realtek
+    (
+        cd "$DOWNLOAD_DIR"
+        apt-get download -t trixie-backports firmware-intel-graphics firmware-realtek
+    )
+    INTEL_DEB="$(find "$DOWNLOAD_DIR" -maxdepth 1 -type f -name 'firmware-intel-graphics_*.deb' -print -quit)"
+    REALTEK_DEB="$(find "$DOWNLOAD_DIR" -maxdepth 1 -type f -name 'firmware-realtek_*.deb' -print -quit)"
+    [[ -s "$INTEL_DEB" ]] || {
+        echo "O pacote firmware-intel-graphics não foi baixado de Trixie Backports." >&2
+        exit 1
+    }
+    [[ -s "$REALTEK_DEB" ]] || {
+        echo "O pacote firmware-realtek não foi baixado de Trixie Backports." >&2
+        exit 1
+    }
+    dpkg-deb --contents "$INTEL_DEB" | grep -F './usr/lib/firmware/i915/xe3lpd_3002_dmc.bin' >/dev/null || {
+        echo "O pacote Backports Intel não contém xe3lpd_3002_dmc.bin." >&2
+        exit 1
+    }
+    dpkg-deb --contents "$REALTEK_DEB" | grep -F './usr/lib/firmware/rtl_nic/rtl8127a-1.fw' >/dev/null || {
+        echo "O pacote Backports Realtek não contém rtl8127a-1.fw." >&2
+        exit 1
+    }
+    rm -f "$BACKPORTS_SOURCE"
+    apt-get update
+    rm -rf "$DOWNLOAD_DIR"
+    trap - EXIT
 elif [[ $# -gt 0 ]]; then
     echo "Usage: $0 [--apt-simulate]" >&2
     exit 2
 fi
 
-echo "Debian Trixie multi-vendor firmware manifest is complete."
+for firmware_backports_guard in \
+    'Suites: trixie-backports' \
+    '-t trixie-backports' \
+    'firmware-intel-graphics firmware-realtek' \
+    'xe3lpd_3002_dmc.bin' \
+    'rtl8127a-1.fw' \
+    'rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"' \
+    'Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido'; do
+    grep -Fq -- "$firmware_backports_guard" "$BUILD_SCRIPT" || {
+        echo "A integração temporária de firmware Backports está incompleta: $firmware_backports_guard" >&2
+        exit 1
+    }
+done
+
+echo "Debian Trixie multi-vendor firmware manifest and targeted temporary Backports refresh are complete."

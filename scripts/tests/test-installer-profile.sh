@@ -99,6 +99,13 @@ grep -Fq 'shim-signed grub-efi-amd64-signed' "$secure_boot_helper" ||
     fail "O helper Calamares não instala shim e GRUB EFI assinados."
 grep -Fq 'efiBootloaderId: "debian"' "$secure_boot_config" ||
     fail "O ID EFI deve permanecer Debian para a compatibilidade do GRUB assinado."
+for grub_snapshot_guard in \
+    '[[ -L "$LIVE_GRUB_DEFAULT" || (-e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT") ]]' \
+    'install -D -m 0644 /dev/null "$LIVE_GRUB_DEFAULT"' \
+    '[[ ! -f "$LIVE_GRUB_DEFAULT" || -L "$LIVE_GRUB_DEFAULT" ]]'; do
+    grep -Fq "$grub_snapshot_guard" "$build_script" ||
+        fail "Preparação segura do /etc/default/grub no snapshot ausente: $grub_snapshot_guard"
+done
 
 launcher="build/includes.chroot/usr/share/applications/calamares-install-debian.desktop"
 for launcher_guard in \

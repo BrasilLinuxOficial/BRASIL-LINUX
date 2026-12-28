@@ -41,6 +41,16 @@ fi
 set +o noclobber
 exec > >(python3 "$REDACTOR" | tee "/proc/$BASHPID/fd/$REPORT_FD") 2>&1
 
+REPORT_REDACTOR_PID=$!
+finish_redacted_report() {
+    local exit_status=$?
+    trap - EXIT
+    exec 1>&- 2>&-
+    wait "$REPORT_REDACTOR_PID" || exit_status=1
+    exit "$exit_status"
+}
+trap finish_redacted_report EXIT
+
 has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n===== %s =====\n' "$1"; }
 value() {
