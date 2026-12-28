@@ -72,6 +72,12 @@ EOF
 
 bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$ROOTFS" "$CONFIG_DIR"
 
+BEFORE_SETTINGS="$(sha256sum "$ROOTFS/etc/calamares/settings.conf" "$MODULES/packages.conf" | sha256sum | awk '{print $1}')"
+bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$ROOTFS" "$CONFIG_DIR"
+AFTER_SETTINGS="$(sha256sum "$ROOTFS/etc/calamares/settings.conf" "$MODULES/packages.conf" | sha256sum | awk '{print $1}')"
+[[ "$BEFORE_SETTINGS" == "$AFTER_SETTINGS" ]] ||
+    fail "A configuração Calamares não é idempotente."
+
 SETTINGS="$ROOTFS/etc/calamares/settings.conf"
 PACKAGES_CONF="$MODULES/packages.conf"
 PROFILE_CONF="$MODULES/brasil-profile.conf"
