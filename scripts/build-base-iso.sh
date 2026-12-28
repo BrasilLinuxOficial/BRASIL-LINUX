@@ -649,10 +649,18 @@ if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
     exit 1
 fi
 GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (brasil)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
+GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
 if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
     ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
     echo "ERRO: a entrada GRUB padrão não aponta para a imagem e o initramfs exatos do kernel BRASIL $BUILD_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+if [[ -z "$GRUB_EXPLICIT_ENTRY" ]] ||
+    ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY" ||
+    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY"; then
+    echo "ERRO: a entrada versionada do kernel BRASIL não aponta para a imagem e o initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_EXPLICIT_ENTRY" >&2
     exit 1
 fi
 if grep -R -Fq 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR"; then
