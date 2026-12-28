@@ -100,7 +100,7 @@ grep -Fq 'shim-signed grub-efi-amd64-signed' "$secure_boot_helper" ||
 grep -Fq 'efiBootloaderId: "debian"' "$secure_boot_config" ||
     fail "O ID EFI deve permanecer Debian para a compatibilidade do GRUB assinado."
 for grub_snapshot_guard in \
-    '[[ -L "$LIVE_GRUB_DEFAULT" || ( -e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT" ) ]]' \
+    '[[ -L "$LIVE_GRUB_DEFAULT" || (-e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT") ]]' \
     'install -D -m 0644 /dev/null "$LIVE_GRUB_DEFAULT"' \
     '[[ ! -f "$LIVE_GRUB_DEFAULT" || -L "$LIVE_GRUB_DEFAULT" ]]'; do
     grep -Fq "$grub_snapshot_guard" "$build_script" ||
