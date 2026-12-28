@@ -22,6 +22,13 @@ grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_REVISION="5"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
+grep -Fq 'Version: 1.1.0' "$BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.0"' "$BUILDER"
+grep -Fq 'Depends: mokutil, openssl, kdialog, pkexec, grub2-common' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-root.sh' "$BUILDER"
+grep -Fq 'assistant.desktop' "$BUILDER"
+grep -Fq 'autostart.desktop' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
 # The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
 # These features must be built into the BRASIL kernel, not left at x86_64_defconfig's unset defaults.
