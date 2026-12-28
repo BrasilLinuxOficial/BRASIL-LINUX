@@ -15,17 +15,17 @@ TARGET_ROOT="${2%/}"
 [[ -n "$TARGET_ROOT" ]] || TARGET_ROOT="/"
 
 case "$MODE" in
-    --live-root)
-        [[ "$TARGET_ROOT" != "/" && "$TARGET_ROOT" == /* && ! -L "$TARGET_ROOT" ]] ||
-            fail "a raiz da sessão live deve ser um diretório absoluto próprio, diferente de /: $2"
-        ;;
-    --system-root)
-        [[ "$TARGET_ROOT" == "/" || ( "$TARGET_ROOT" == /* && ! -L "$TARGET_ROOT" ) ]] ||
-            fail "a raiz do sistema instalado deve ser / ou um diretório absoluto próprio: $2"
-        ;;
-    *)
-        fail "modo desconhecido: $MODE"
-        ;;
+--live-root)
+    [[ "$TARGET_ROOT" != "/" && "$TARGET_ROOT" == /* && ! -L "$TARGET_ROOT" ]] ||
+        fail "a raiz da sessão live deve ser um diretório absoluto próprio, diferente de /: $2"
+    ;;
+--system-root)
+    [[ "$TARGET_ROOT" == "/" || ("$TARGET_ROOT" == /* && ! -L "$TARGET_ROOT") ]] ||
+        fail "a raiz do sistema instalado deve ser / ou um diretório absoluto próprio: $2"
+    ;;
+*)
+    fail "modo desconhecido: $MODE"
+    ;;
 esac
 
 if [[ "$TARGET_ROOT" == "/" ]]; then
