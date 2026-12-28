@@ -276,10 +276,10 @@ Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
 Priority: optional
-Depends: mokutil, openssl, kdialog, pkexec, grub2-common
+Depends: mokutil, openssl, kdialog | zenity, pkexec, grub2-common
 Description: Secure Boot enrollment assistant for BRASIL Linux upstream kernel
- Installs the public kernel signing certificate and a KDE first-login
- assistant to request MOK enrollment and activate the signed BRASIL kernel.
+ Installs the public kernel signing certificate and a first-login assistant
+ for KDE Plasma or Xfce to request MOK enrollment and activate the signed kernel.
  The user must explicitly approve the key in UEFI MokManager.
 EOF
 openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER \
