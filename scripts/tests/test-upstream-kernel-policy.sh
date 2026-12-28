@@ -134,8 +134,8 @@ grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
 grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-3"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-3"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-4"' "$ISO_BUILDER"
 for required_live_config in \
     'CONFIG_BLK_DEV_LOOP=y' \
     'CONFIG_ISO9660_FS=y' \
@@ -146,7 +146,8 @@ for required_live_config in \
     'CONFIG_DRM_BOCHS=y' \
     'CONFIG_USER_NS=y' \
     'CONFIG_MEMCG=y' \
-    'CONFIG_ZRAM=m'; do
+    'CONFIG_ZRAM=m' \
+    'CONFIG_FUSE_FS=m'; do
     grep -Fq "$required_live_config" "$ISO_BUILDER" || {
         echo "A validação da ISO não exige suporte completo ao kernel live: $required_live_config" >&2
         exit 1
