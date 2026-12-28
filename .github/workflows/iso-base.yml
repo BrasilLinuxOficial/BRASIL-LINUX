@@ -114,11 +114,11 @@ jobs:
           : "${BEFORE_SHA:?O evento push não forneceu o SHA anterior.}"
           : "${AFTER_SHA:?O evento push não forneceu o SHA atual.}"
           compare_file="$RUNNER_TEMP/push-compare.json"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors \\
-            --header "Accept: application/vnd.github+json" \\
-            --header "Authorization: Bearer $GITHUB_TOKEN" \\
-            --header "X-GitHub-Api-Version: 2022-11-28" \\
-            "$API_URL/repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$AFTER_SHA" \\
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$API_URL/repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$AFTER_SHA" \
             --output "$compare_file"
 
           package_changes=()
@@ -130,7 +130,7 @@ jobs:
             esac
           done < <(jq -r '.files[]?.filename' "$compare_file")
 
-          if (("${#package_changes[@]}" > 0)); then
+          if ((${#package_changes[@]} > 0)); then
             printf 'Alterações que exigem publicação APT antes da ISO:\n'
             printf ' - %s\n' "${package_changes[@]}"
             echo "should_build=false" >>"$GITHUB_OUTPUT"
