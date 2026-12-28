@@ -760,7 +760,14 @@ for guard in (
 ):
     if guard not in bluez_obex_control:
         raise SystemExit(f"Metadado do pacote de compatibilidade OBEX ausente: {guard}")
-if any(term in bluez_obex_control.casefold() for term in ("evolution-data-server", "gnome", "blueman")):
+bluez_obex_dependencies = next(
+    (line.partition(":")[2].strip() for line in bluez_obex_control.splitlines() if line.startswith("Depends:")),
+    "",
+)
+if not bluez_obex_dependencies or any(
+    term in bluez_obex_dependencies.casefold()
+    for term in ("evolution-data-server", "gnome", "blueman")
+):
     raise SystemExit("O pacote de compatibilidade OBEX não pode introduzir dependências GNOME/Evolution.")
 for wrapper_guard in (
     'OBEXD="/usr/libexec/bluetooth/obexd"',
