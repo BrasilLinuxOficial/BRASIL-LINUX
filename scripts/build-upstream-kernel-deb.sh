@@ -113,6 +113,14 @@ scripts/config --enable CONFIG_EFI_STUB
 scripts/config --enable CONFIG_MODULES
 scripts/config --enable CONFIG_MODULE_SIG
 scripts/config --enable CONFIG_MODULE_SIG_ALL
+# Debian live-boot needs the ISO media and its compressed live root available
+# before the real root filesystem can be mounted. Build these core filesystems
+# into the kernel so the initramfs does not depend on loading them as modules.
+scripts/config --enable CONFIG_BLK_DEV_LOOP
+scripts/config --enable CONFIG_ISO9660_FS
+scripts/config --enable CONFIG_SQUASHFS
+scripts/config --enable CONFIG_SQUASHFS_XZ
+scripts/config --enable CONFIG_OVERLAY_FS
 scripts/config --set-str CONFIG_MODULE_SIG_HASH "sha512"
 scripts/config --set-str CONFIG_MODULE_SIG_KEY "certs/signing_key.pem"
 scripts/config --disable CONFIG_DEBUG_INFO
@@ -124,7 +132,18 @@ EXPECTED_KERNEL_RELEASE="$VERSION-brasil"
 [[ "$KERNEL_RELEASE" == "$EXPECTED_KERNEL_RELEASE" ]] ||
     fail "Kernel release inesperada: $KERNEL_RELEASE (esperada $EXPECTED_KERNEL_RELEASE)"
 
-for required_config in CONFIG_EFI=y CONFIG_EFI_STUB=y CONFIG_MODULES=y CONFIG_MODULE_SIG=y CONFIG_MODULE_SIG_ALL=y; do
+for required_config in \
+    CONFIG_EFI=y \
+    CONFIG_EFI_STUB=y \
+    CONFIG_MODULES=y \
+    CONFIG_MODULE_SIG=y \
+    CONFIG_MODULE_SIG_ALL=y \
+    CONFIG_BLK_DEV_LOOP=y \
+    CONFIG_ISO9660_FS=y \
+    CONFIG_SQUASHFS=y \
+    CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
+    CONFIG_OVERLAY_FS=y; do
     grep -Fqx "$required_config" .config || fail "Configuração obrigatória ausente: $required_config"
 done
 grep -Fqx 'CONFIG_MODULE_SIG_HASH="sha512"' .config ||
@@ -133,12 +152,13 @@ grep -Fqx 'CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"' .config ||
     fail "A chave MOK não está configurada para assinar os módulos."
 
 echo "Kernel release: $KERNEL_RELEASE"
-echo "Configuração: x86_64_defconfig upstream com opções de assinatura e Secure Boot."
+echo "Configuração: x86_64_defconfig + ISO9660/loop + SquashFS-XZ/OverlayFS integrados + assinatura e Secure Boot."
 echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_VERSION="$VERSION-1"
+DEBIAN_PACKAGE_REVISION="2"
+DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
 
@@ -177,6 +197,16 @@ KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
 [[ -d "$MODULE_DIR" ]] || fail "Diretório de módulos ausente no pacote de imagem."
 [[ -s "$KERNEL_IMAGE" && -s "$KERNEL_CONFIG" ]] || fail "Imagem EFI ou configuração do kernel ausente."
+for required_live_config in \
+    CONFIG_BLK_DEV_LOOP=y \
+    CONFIG_ISO9660_FS=y \
+    CONFIG_SQUASHFS=y \
+    CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
+    CONFIG_OVERLAY_FS=y; do
+    grep -Fqx "$required_live_config" "$KERNEL_CONFIG" ||
+        fail "Pacote de kernel não preservou suporte ao sistema live: $required_live_config"
+done
 module_count=0
 while IFS= read -r -d '' module_file; do
     signer="$(modinfo -F signer "$module_file" 2>/dev/null || true)"
@@ -275,7 +305,7 @@ Kernel.org release-signing key fingerprint: $EXPECTED_KERNEL_SIGNER_FINGERPRINT
 Kernel version: $VERSION
 Kernel release: $KERNEL_RELEASE
 Kernel source changes: none; no patches are applied
-Kernel configuration: upstream x86_64_defconfig plus LOCALVERSION and Secure Boot/module-signing options
+Kernel configuration: upstream x86_64_defconfig plus ISO9660/loop, built-in SquashFS-XZ and OverlayFS, LOCALVERSION, Secure Boot and module-signing options
 Architecture: $EXPECTED_ARCH
 Debian package version: $DEBIAN_PACKAGE_VERSION
 Image package: $(basename "$FINAL_IMAGE_PACKAGE")

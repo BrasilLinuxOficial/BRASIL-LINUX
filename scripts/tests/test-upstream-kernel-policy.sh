@@ -20,7 +20,28 @@ grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="2"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
+# The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
+# These features must be built into the BRASIL kernel, not left at x86_64_defconfig's unset defaults.
+for live_kernel_config in \
+    'scripts/config --enable CONFIG_BLK_DEV_LOOP' \
+    'scripts/config --enable CONFIG_ISO9660_FS' \
+    'scripts/config --enable CONFIG_SQUASHFS' \
+    'scripts/config --enable CONFIG_SQUASHFS_XZ' \
+    'scripts/config --enable CONFIG_OVERLAY_FS' \
+    'CONFIG_BLK_DEV_LOOP=y' \
+    'CONFIG_ISO9660_FS=y' \
+    'CONFIG_SQUASHFS=y' \
+    'CONFIG_SQUASHFS_XZ=y' \
+    'CONFIG_XZ_DEC=y' \
+    'CONFIG_OVERLAY_FS=y'; do
+    grep -Fq "$live_kernel_config" "$BUILDER" || {
+        echo "Configuração obrigatória do kernel live ausente: $live_kernel_config" >&2
+        exit 1
+    }
+done
 grep -Fq 'sbsign --key' "$BUILDER"
 grep -Fq 'sbverify --cert' "$BUILDER"
 grep -Fq 'linux-brasil-6.18' "$BUILDER"
@@ -42,6 +63,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-2"' "$WORKFLOW"
 grep -Fq 'KERNEL_MOK_SIGNING_PEM' "$WORKFLOW"
 grep -Fq 'APT_REPO_SIGNING_PRIVATE_KEY' "$WORKFLOW"
 grep -Fq 'APT_REPO_SIGNING_PASSPHRASE' "$WORKFLOW"
