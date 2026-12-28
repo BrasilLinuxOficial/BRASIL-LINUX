@@ -197,6 +197,18 @@ echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
 
 BUILD_ROOT="$WORK/chroot"
+BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
+BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"
+
+restore_build_root_resolver() {
+    if [[ -e "$BUILD_ROOT_RESOLV_BACKUP" || -L "$BUILD_ROOT_RESOLV_BACKUP" ]]; then
+        rm -f "$BUILD_ROOT_RESOLV_CONF"
+        cp -a "$BUILD_ROOT_RESOLV_BACKUP" "$BUILD_ROOT_RESOLV_CONF"
+        rm -f "$BUILD_ROOT_RESOLV_BACKUP"
+        echo "Configuração original de /etc/resolv.conf restaurada no chroot."
+    fi
+}
+trap restore_build_root_resolver EXIT
 
 # These two kernel firmware blobs post-date the Trixie stable firmware snapshot.
 # Use Debian's signed Backports archive only while assembling the Live root;
@@ -215,6 +227,38 @@ Architectures: amd64
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
 chmod 0644 "$BUILD_FIRMWARE_BACKPORTS_SOURCE"
+
+# live-build restores the chroot's original resolv.conf when its chroot stage
+# ends. That may be a systemd-resolved stub symlink whose /run target is not
+# mounted in this nested build chroot. Reuse the active outer-chroot resolver
+# only for this signed APT transaction, then restore the original file/link.
+if [[ ! -s /etc/resolv.conf ]] ||
+    ! grep -Eq '^[[:space:]]*nameserver[[:space:]]+' /etc/resolv.conf; then
+    echo "ERRO: o resolver ativo do ambiente de build está ausente ou inválido." >&2
+    exit 1
+fi
+if [[ ! -e "$BUILD_ROOT_RESOLV_CONF" && ! -L "$BUILD_ROOT_RESOLV_CONF" ]]; then
+    echo "ERRO: /etc/resolv.conf original do chroot não existe para restauração segura." >&2
+    exit 1
+fi
+if [[ -e "$BUILD_ROOT_RESOLV_BACKUP" || -L "$BUILD_ROOT_RESOLV_BACKUP" ]]; then
+    echo "ERRO: já existe um backup inesperado do resolver do chroot." >&2
+    exit 1
+fi
+cp -a "$BUILD_ROOT_RESOLV_CONF" "$BUILD_ROOT_RESOLV_BACKUP"
+rm -f "$BUILD_ROOT_RESOLV_CONF"
+install -m 0644 /etc/resolv.conf "$BUILD_ROOT_RESOLV_CONF"
+if [[ ! -f "$BUILD_ROOT_RESOLV_CONF" || -L "$BUILD_ROOT_RESOLV_CONF" ]]; then
+    echo "ERRO: não foi possível preparar um resolv.conf regular e temporário no chroot." >&2
+    exit 1
+fi
+for resolver_host in deb.debian.org cloudfront.debian.net; do
+    if ! chroot "$BUILD_ROOT" /usr/bin/getent ahostsv4 "$resolver_host" >/dev/null; then
+        echo "ERRO: o chroot não consegue resolver $resolver_host usando o resolver ativo do runner." >&2
+        exit 1
+    fi
+    echo "DNS do chroot validado: $resolver_host."
+done
 
 echo "Atualizando somente firmware Intel e Realtek pela suite oficial Debian Trixie Backports..."
 BACKPORTS_UPDATE_SUCCEEDED=false
@@ -267,6 +311,7 @@ if [[ -e "$BUILD_FIRMWARE_BACKPORTS_SOURCE" || -L "$BUILD_FIRMWARE_BACKPORTS_SOU
     exit 1
 fi
 echo "Firmware Intel Xe3 e Realtek RTL8127 presentes; fonte e índices Backports removidos sem uma segunda atualização APT."
+restore_build_root_resolver
 
 echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
