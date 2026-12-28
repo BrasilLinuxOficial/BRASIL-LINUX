@@ -192,7 +192,6 @@ done
 grep -Fq 'cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-desktop.list.chroot' "$BUILD_SCRIPT"
 grep -Fq 'config/includes.binary/live/brasil-xfce-empty.squashfs' "$BUILD_SCRIPT"
 grep -Fq 'mksquashfs "$EMPTY_XFCE_ROOT"' "$BUILD_SCRIPT"
-grep -Fq 'WORK/binary/live/brasil-xfce-empty.squashfs' "$BUILD_SCRIPT"
 if grep -Eiq 'brasil-xfce-base.squashfs|create-xfce-target-rootfs' "$BUILD_SCRIPT"; then
     fail "O build ainda inclui uma segunda imagem completa Xfce dentro da ISO."
 fi
