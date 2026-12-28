@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-PROFILE="\${1:-}"
-TARGET_ROOT_INPUT="\${2:-}"
+PROFILE="${1:-}"
+TARGET_ROOT_INPUT="${2:-}"
 COMMON_PACKAGE_LIST="/usr/share/brasil-linux/target-common.list"
 BRASIL_KEYRING="/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 DEBIAN_KEYRING="/usr/share/keyrings/debian-archive-keyring.pgp"
@@ -94,8 +94,8 @@ POLICY_RC_D_CREATED=false
 
 cleanup_mounts() {
     local index
-    for ((index=\${#MOUNTED_PATHS[@]}-1; index>=0; index--)); do
-        umount -R "\${MOUNTED_PATHS[index]}" 2>/dev/null || true
+    for ((index=${#MOUNTED_PATHS[@]}-1; index>=0; index--)); do
+        umount -R "${MOUNTED_PATHS[index]}" 2>/dev/null || true
     done
     MOUNTED_PATHS=()
 }
@@ -233,8 +233,8 @@ chroot "$BOOTSTRAP_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
 mapfile -t TARGET_PACKAGES < <(
     sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$COMMON_PACKAGE_LIST"
 )
-[[ "\${#TARGET_PACKAGES[@]}" -gt 0 ]] || fail "Lista de pacotes comuns vazia."
-for package in "\${TARGET_PACKAGES[@]}"; do
+[[ "${#TARGET_PACKAGES[@]}" -gt 0 ]] || fail "Lista de pacotes comuns vazia."
+for package in "${TARGET_PACKAGES[@]}"; do
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail "Nome de pacote inválido na lista comum: $package."
     case "$package" in
         *plasma*|*sddm*|*kdialog*|*kde-*|task-kde-*)
@@ -249,7 +249,7 @@ chroot "$BOOTSTRAP_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
     -y \
     --no-install-recommends \
     -o APT::Install-Recommends=false \
-    install "\${TARGET_PACKAGES[@]}" brasil-xfce-branding
+    install "${TARGET_PACKAGES[@]}" brasil-xfce-branding
 
 # Copy the same privacy-aware BRASIL diagnostics and launchers exposed in the
 # KDE Live image. The desktop launchers use the environment's default terminal.
@@ -282,11 +282,11 @@ chroot "$BOOTSTRAP_ROOT" /usr/bin/systemctl --root=/ enable NetworkManager.servi
 
 # Verify packages in the bootstrap dpkg database before copying the completed
 # target filesystem. No KDE packages are requested or removed in this flow.
-for package in "\${TARGET_PACKAGES[@]}" brasil-xfce-branding; do
-    status="$(chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='\${db:Status-Abbrev}' "$package" 2>/dev/null || true)"
+for package in "${TARGET_PACKAGES[@]}" brasil-xfce-branding; do
+    status="$(chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='${db:Status-Abbrev}' "$package" 2>/dev/null || true)"
     [[ "$status" == "ii " ]] || fail "Pacote comum/Xfce ausente no destino: $package ($status)."
 done
-if chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='\${db:Status-Abbrev}' \
+if chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='${db:Status-Abbrev}' \
     'plasma-*' 'kwin-*' 'sddm' 'kdialog' 'task-kde-*' 2>/dev/null |
     grep -E '^ii[[:space:]]'; then
     fail "O banco dpkg do destino Xfce contém pacotes exclusivos do KDE."
