@@ -20,7 +20,7 @@ grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
-grep -Fq 'DEBIAN_PACKAGE_REVISION="3"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="4"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
 # The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
@@ -48,10 +48,12 @@ for desktop_kernel_config in \
     'scripts/config --enable CONFIG_USER_NS' \
     'scripts/config --enable CONFIG_MEMCG' \
     'scripts/config --module CONFIG_ZRAM' \
+    'scripts/config --module CONFIG_FUSE_FS' \
     'CONFIG_DRM_BOCHS=y' \
     'CONFIG_USER_NS=y' \
     'CONFIG_MEMCG=y' \
-    'CONFIG_ZRAM=m'; do
+    'CONFIG_ZRAM=m' \
+    'CONFIG_FUSE_FS=m'; do
     grep -Fq "$desktop_kernel_config" "$BUILDER" || {
         echo "Configuração de desktop/serviços ausente do kernel: $desktop_kernel_config" >&2
         exit 1
@@ -59,6 +61,8 @@ for desktop_kernel_config in \
 done
 grep -Fq 'ZRAM_MODULE=' "$BUILDER"
 grep -Fq "Módulo zram ausente do pacote de kernel" "$BUILDER"
+grep -Fq 'FUSE_MODULE=' "$BUILDER"
+grep -Fq "Módulo FUSE ausente do pacote de kernel" "$BUILDER"
 grep -Fq 'sbsign --key' "$BUILDER"
 grep -Fq 'sbverify --cert' "$BUILDER"
 grep -Fq 'linux-brasil-6.18' "$BUILDER"
@@ -80,7 +84,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
-grep -Fq 'EXPECTED_VERSION="${VERSION}-3"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-4"' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
 # image, headers and metapackage pinned to the exact same package version.
 for kernel_revision_guard in \
