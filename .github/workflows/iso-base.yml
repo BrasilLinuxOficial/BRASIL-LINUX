@@ -87,6 +87,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PUBLISH_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           PUBLISH_EVENT: ${{ github.event.workflow_run.event || '' }}
+          BEFORE_SHA: ${{ github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+          API_URL: ${{ github.api_url }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
 
@@ -106,6 +110,17 @@ jobs:
             exit 0
           fi
 
+          # Push payloads omit per-commit file lists; compare the before/after commits through the GitHub API.
+          : "${BEFORE_SHA:?O evento push não forneceu o SHA anterior.}"
+          : "${AFTER_SHA:?O evento push não forneceu o SHA atual.}"
+          compare_file="$RUNNER_TEMP/push-compare.json"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \\
+            --header "Accept: application/vnd.github+json" \\
+            --header "Authorization: Bearer $GITHUB_TOKEN" \\
+            --header "X-GitHub-Api-Version: 2022-11-28" \\
+            "$API_URL/repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$AFTER_SHA" \\
+            --output "$compare_file"
+
           package_changes=()
           while IFS= read -r changed_path; do
             case "$changed_path" in
@@ -113,7 +128,7 @@ jobs:
                 package_changes+=("$changed_path")
                 ;;
             esac
-          done < <(jq -r '.commits[]? | (.added[]?, .modified[]?, .removed[]?)' "$GITHUB_EVENT_PATH")
+          done < <(jq -r '.files[]?.filename' "$compare_file")
 
           if (("${#package_changes[@]}" > 0)); then
             printf 'Alterações que exigem publicação APT antes da ISO:\n'
