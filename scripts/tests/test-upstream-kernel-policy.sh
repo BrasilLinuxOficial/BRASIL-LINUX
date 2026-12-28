@@ -149,6 +149,8 @@ grep -Fq -- '--linux-flavours "amd64 brasil"' "$ISO_BUILDER"
 grep -Fq 'LIVE_DEBIAN_KERNEL_RELEASE=' "$ISO_BUILDER"
 grep -Fq 'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"' "$ISO_BUILDER"
 grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
+grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"' "$ISO_BUILDER"
+grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
 for required_live_config in \
