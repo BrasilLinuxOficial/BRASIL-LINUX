@@ -103,6 +103,9 @@ required = [
     "build/includes.chroot/usr/share/applications/blackstar-test.desktop",
     "build/packages/base-live.list.chroot",
     "build/packages/desktop.list.chroot",
+    "build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop",
+    "scripts/tests/test-plasma-welcome.sh",
+    "docs/PLASMA-WELCOME.md",
     "build/packages/amd.list.chroot",
     "build/packages/installer-calamares.list.chroot",
     "build/includes.chroot/usr/share/applications/calamares-install-debian.desktop",
@@ -142,7 +145,7 @@ def packages(path):
     }
 
 desktop = packages("build/packages/desktop.list.chroot")
-expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop", "task-brazilian-portuguese-kde-desktop"}
+expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop", "task-brazilian-portuguese-kde-desktop", "plasma-welcome"}
 missing_desktop = expected_desktop - desktop
 if missing_desktop:
     raise SystemExit("Pacotes KDE ausentes: " + ", ".join(sorted(missing_desktop)))
@@ -1078,6 +1081,7 @@ bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-ptbr-localization.sh
+bash scripts/tests/test-plasma-welcome.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
