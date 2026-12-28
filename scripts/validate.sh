@@ -291,7 +291,7 @@ for forbidden_package in (
 prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
 for prepare_guard in (
     "debootstrap", "apt-get", "debian.sources", "brasil-linux.sources",
-    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
+    "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg",
     'install "${TARGET_PACKAGES[@]}" brasil-xfce-branding',
     "configure-flathub-remote",
     "configure-ptbr-defaults",
