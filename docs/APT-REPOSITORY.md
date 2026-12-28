@@ -49,8 +49,7 @@ O arquivo **InRelease** contém a assinatura clara do arquivo **Release**; **Rel
 
 ## Gerar e verificar localmente
 
-A receita compartilhada produz cinco pacotes Debian: identidade da distribuição, wallpapers, integração de energia T495, política de compatibilidade OBEX Bluetooth e chaveiro público. O pacote **brasil-linux-archive-keyring** que instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote do chaveiro instala somente a chave pública; a ISO e o helper do
-Calamares são responsáveis por configurar a fonte Deb822 assinada.
+A receita compartilhada produz cinco pacotes Debian: identidade da distribuição, wallpapers, integração de energia T495, política de compatibilidade OBEX Bluetooth e chaveiro público. O pacote **brasil-linux-archive-keyring** instala a chave pública em `/usr/share/keyrings/brasil-linux-archive-keyring.gpg`. A chave e a fingerprint são conferidas antes da criação do pacote. O pacote do chaveiro instala somente a chave pública; a ISO e o helper do Calamares são responsáveis por configurar a fonte Deb822 assinada. O pacote **brasil-release 1.0.1** recomenda **brasil-bluez-obex-policy**, de modo que instalações existentes recebam a compatibilidade OBEX na atualização normal quando as recomendações estiverem habilitadas.
 
 ~~~bash
 bash scripts/build-brasil-packages.sh build-output-packages
