@@ -62,7 +62,7 @@ jobs:
             ')"
           fi
 
-          EXPECTED_VERSION="${VERSION}-4"
+          EXPECTED_VERSION="${VERSION}-5"
           SHOULD_PUBLISH=false
           # A qualifying push also republishes BRASIL package changes, even when
           # the upstream kernel version is unchanged. The daily schedule remains
