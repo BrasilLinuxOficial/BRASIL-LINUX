@@ -57,6 +57,11 @@ for workflow_guard in \
     'github.event.workflow_run.head_sha || github.sha' \
     'PUBLISH_CONCLUSION' \
     'PUBLISH_EVENT' \
+    'github.event.before' \
+    'github.api_url' \
+    'repos/$GITHUB_REPOSITORY/compare/' \
+    '.files[]?.filename' \
+    'Push payloads omit per-commit file lists' \
     'scripts/build-upstream-kernel-deb.sh' \
     'build/brasil-kernel-mok/*' \
     'installer_profile=calamares' \
