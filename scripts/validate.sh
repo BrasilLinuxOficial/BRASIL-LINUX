@@ -46,8 +46,6 @@ required = [
     "build/installer/prepare-target.conf",
     "build/installer/unpackfs-profiles.conf",
     "build/brasil-t495-power-kde/control",
-    "scripts/configure-calamares-desktop-profiles.sh",
-    "scripts/tests/test-calamares-desktop-profiles.sh",
     "scripts/tests/test-xfce-branding-package.sh",
     "docs/DESKTOP-ENVIRONMENTS.md",
     "build/brasil-wallpaper/wallpaper/contents/images/1920x1080.svg",
@@ -1260,7 +1258,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
-bash scripts/tests/test-calamares-netinstall.sh
+bash scripts/tests/test-calamares-desktop-profiles.sh
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh
