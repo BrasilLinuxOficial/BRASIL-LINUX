@@ -215,6 +215,25 @@ fi
 echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
 
+echo "Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado..."
+XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
+XFCE_PACKAGE_APT_POLICY="$(chroot "$WORK/chroot" /usr/bin/apt-cache policy brasil-xfce-branding 2>/dev/null || true)"
+XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
+if [[ -z "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" ]]; then
+    echo "ERRO: brasil-xfce-branding não está disponível na versão esperada pelo APT BRASIL assinado." >&2
+    printf 'Versão esperada: %s\nCandidato APT: %s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "$XFCE_PACKAGE_APT_CANDIDATE" >&2
+    printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" >&2
+    exit 1
+fi
+BUILD_XFCE_BRANDING_STATUS="$(chroot "$WORK/chroot" /usr/bin/dpkg-query -W -f='${Status}' brasil-xfce-branding 2>/dev/null || true)"
+if [[ "$BUILD_XFCE_BRANDING_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: o pacote opcional Xfce foi instalado na sessão Live." >&2
+    exit 1
+fi
+echo "Perfil Xfce disponível somente pelo APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
+
 BUILD_ROOT="$WORK/chroot"
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
 BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"
