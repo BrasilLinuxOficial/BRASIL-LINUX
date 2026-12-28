@@ -265,6 +265,25 @@ rmdir config/packages.chroot
 echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será recriado nas fases binary."
 
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+BUILD_KERNEL_PACKAGE_VERSION="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
+EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-2"
+if [[ "$BUILD_KERNEL_PACKAGE_VERSION" != "$EXPECTED_BUILD_KERNEL_PACKAGE_VERSION" ]]; then
+    echo "ERRO: a ISO exige a revisão Debian corrigida do kernel BRASIL: $EXPECTED_BUILD_KERNEL_PACKAGE_VERSION; encontrada: $BUILD_KERNEL_PACKAGE_VERSION." >&2
+    exit 1
+fi
+BUILD_KERNEL_CONFIG="$BUILD_ROOT/boot/config-$BUILD_KERNEL_RELEASE"
+for required_live_config in \
+    CONFIG_BLK_DEV_LOOP=y \
+    CONFIG_ISO9660_FS=y \
+    CONFIG_SQUASHFS=y \
+    CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
+    CONFIG_OVERLAY_FS=y; do
+    if ! grep -Fqx "$required_live_config" "$BUILD_KERNEL_CONFIG"; then
+        echo "ERRO: o kernel BRASIL instalado não contém suporte ao sistema live: $required_live_config" >&2
+        exit 1
+    fi
+done
 
 # live-build can configure the upstream image before initramfs-tools has
 # installed its kernel hook. Create/update this exact kernel's initramfs now,
@@ -409,6 +428,25 @@ if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
     exit 1
 fi
 LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+LIVE_BRASIL_PACKAGE_VERSION="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
+EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-2"
+if [[ "$LIVE_BRASIL_PACKAGE_VERSION" != "$EXPECTED_LIVE_KERNEL_PACKAGE_VERSION" ]]; then
+    echo "ERRO: o snapshot live não preservou a revisão corrigida do kernel: $EXPECTED_LIVE_KERNEL_PACKAGE_VERSION; encontrada: $LIVE_BRASIL_PACKAGE_VERSION." >&2
+    exit 1
+fi
+LIVE_KERNEL_CONFIG="$LIVE_ROOT/boot/config-$LIVE_BRASIL_KERNEL_RELEASE"
+for required_live_config in \
+    CONFIG_BLK_DEV_LOOP=y \
+    CONFIG_ISO9660_FS=y \
+    CONFIG_SQUASHFS=y \
+    CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
+    CONFIG_OVERLAY_FS=y; do
+    if ! grep -Fqx "$required_live_config" "$LIVE_KERNEL_CONFIG"; then
+        echo "ERRO: o snapshot live não preservou suporte ao sistema live: $required_live_config" >&2
+        exit 1
+    fi
+done
 if [[ ! -d "$LIVE_ROOT/lib/modules/$LIVE_BRASIL_KERNEL_RELEASE" ||
     ! -s "$LIVE_ROOT/boot/initrd.img-$LIVE_BRASIL_KERNEL_RELEASE" ]]; then
     echo "ERRO: módulos ou initramfs do kernel 6.18 ausentes no snapshot live." >&2
