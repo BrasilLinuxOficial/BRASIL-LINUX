@@ -49,7 +49,7 @@ grep -Fq 'update-grub' "$ROOT_HELPER"
 grep -Fq 'Debian foi mantido como fallback' "$ROOT_HELPER"
 grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant' "$DESKTOP"
 grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart' "$AUTOSTART"
-grep -Fq 'OnlyShowIn=KDE;' "$AUTOSTART"
+grep -Fq 'OnlyShowIn=KDE;XFCE;' "$AUTOSTART"
 
 if grep -Eq 'if mokutil --test-key|mokutil --test-key "\$CERT" >/dev/null 2>&1' "$ASSISTANT" "$ROOT_HELPER"; then
     fail "A verificação MOK não pode depender apenas do código de saída de mokutil."
@@ -62,12 +62,17 @@ fi
 grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok-root.sh' "$PACKAGE_BUILDER"
 grep -Fq 'pkexec' "$PACKAGE_BUILDER"
-grep -Fq 'kdialog' "$PACKAGE_BUILDER"
+grep -Fq 'kdialog | zenity' "$PACKAGE_BUILDER"
+grep -Fq 'DIALOG_BACKEND=kdialog' "$ASSISTANT"
+grep -Fq 'DIALOG_BACKEND=zenity' "$ASSISTANT"
+grep -Fq 'zenity --question' "$ASSISTANT"
+grep -Fq 'zenity --password' "$ASSISTANT"
 grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get -s --no-install-recommends install mokutil openssl kdialog pkexec grub2-common >/dev/null
+    apt-get -s --no-install-recommends install mokutil openssl zenity pkexec grub2-common >/dev/null
 fi
 
 echo "Assistente gráfico MOK: verificação textual do estado de cadastro, fluxo de confirmação, proteção da senha e integração ao pacote verificados."
