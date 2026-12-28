@@ -27,7 +27,10 @@ for report_script in \
     blackstar-hw-audit.sh \
     blackstar-mr9a-audit.sh; do
     grep -Fq 'wait "$REPORT_REDACTOR_PID"' "$ROOT/scripts/$report_script" ||
-        { echo "Report redaction pipeline is not synchronized: $report_script" >&2; exit 1; }
+        {
+            echo "Report redaction pipeline is not synchronized: $report_script" >&2
+            exit 1
+        }
 done
 
 # Exercise the production report writers, not only the redactor fixture.
