@@ -91,6 +91,10 @@ For audio, confirm the live codec and subsystem independently: ALC257 / 10EC:025
 
 For optional devices, use PCI/USB IDs and driver binding (lspci -nnk, lsusb, rfkill) rather than guessing from marketing specifications. Redact sensitive identifiers before sharing reports.
 
+## T495 AMDGPU DPM one-time service ordering
+
+The optional `brasil-t495-power` first-boot unit is enabled by `graphical.target`, not `multi-user.target`. Debian Trixie's `power-profiles-daemon.service` is itself ordered after `multi-user.target` and `display-manager.target`, and is enabled by `graphical.target`. Keeping the T495 unit after the daemon while pulling it in from `multi-user.target` creates a systemd ordering cycle. The package's 1.0.1 revision moves the one-shot unit to the graphical target and retains the explicit `After=power-profiles-daemon.service` ordering.
+
 ## KDE power profiles unavailable — observation 24/12/2026
 
 A screenshot of the installed T495 system shows the KDE battery/energy panel with **Power profile: Not available**. The panel also displayed 75% battery health; that battery-health reading is separate from the power-profile backend and is not evidence of a CPU-frequency problem.

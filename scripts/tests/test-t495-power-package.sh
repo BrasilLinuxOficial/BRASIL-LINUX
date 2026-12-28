@@ -24,6 +24,7 @@ dpkg-deb --raw-extract "$PACKAGE" "$PACKAGE_ROOT"
 
 [[ "$(dpkg-deb -f "$PACKAGE" Package)" == "brasil-t495-power" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Architecture)" == "all" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.1" ]]
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "power-profiles-daemon (>= 0.30)"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "plasma-workspace"
 dpkg-deb -f "$PACKAGE" Depends | grep -Fq "kdialog"
@@ -36,7 +37,11 @@ grep -Fq 'Wants=power-profiles-daemon.service' "$SERVICE"
 grep -Fq 'After=power-profiles-daemon.service' "$SERVICE"
 grep -Fq 'ConditionPathExists=!/var/lib/brasil-linux/t495-amdgpu-dpm-default-applied' "$SERVICE"
 grep -Fq 'ExecStart=/usr/libexec/brasil-t495-power --enable-default-if-eligible' "$SERVICE"
-grep -Fq 'WantedBy=multi-user.target' "$SERVICE"
+grep -Fq 'WantedBy=graphical.target' "$SERVICE"
+if grep -Fq 'WantedBy=multi-user.target' "$SERVICE"; then
+    echo "O serviço T495 não pode ser iniciado por multi-user.target: isso cria ciclo com o After=multi-user.target do PPD." >&2
+    exit 1
+fi
 
 grep -Fq 'Exec=/usr/libexec/brasil-t495-power' \
     "$PACKAGE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
