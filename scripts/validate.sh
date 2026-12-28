@@ -60,6 +60,7 @@ required = [
     "docs/UPSTREAM-KERNEL.md",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
+    "build/brasil-release/postinst",
     "build/brasil-release/postrm",
     "scripts/tests/test-brasil-release-package.sh",
     "scripts/configure-brasil-live-os-release.sh",
