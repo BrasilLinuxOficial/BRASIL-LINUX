@@ -67,7 +67,7 @@ fi
 echo "Preparando Debian Trixie mínimo diretamente na partição de destino."
 echo "Este perfil baixa a base comum, o kernel e o Xfce pela internet; KDE não será instalado."
 
-debootstrap     --arch=amd64     --variant=minbase     --components=main,contrib,non-free,non-free-firmware     --include=apt-transport-https,ca-certificates,debian-archive-keyring,debconf,gnupg,systemd-sysv,locales,console-setup,keyboard-configuration,xkb-data,rsync,initramfs-tools,python3     trixie "$TARGET_ROOT" "$DEBIAN_MIRROR"
+debootstrap     --arch=amd64     --variant=minbase     --components=main,contrib,non-free,non-free-firmware     --include=apt-transport-https,ca-certificates,debian-archive-keyring,debconf,gnupg,systemd-sysv,locales,console-setup,keyboard-configuration,xkb-data,initramfs-tools,python3     trixie "$TARGET_ROOT" "$DEBIAN_MIRROR"
 
 declare -a MOUNTED_PATHS=()
 cleanup_mounts() {
@@ -152,7 +152,13 @@ printf '%s\n' 'shared/default-x-display-manager select lightdm' |
 # are being configured in the mounted target.
 POLICY_RC_D="$TARGET_ROOT/usr/sbin/policy-rc.d"
 POLICY_RC_D_BACKUP="$TARGET_ROOT/usr/sbin/policy-rc.d.brasil-installer-backup"
-if [[ -e "$POLICY_RC_D" || -L "$POLICY_RC_D" ]]; then
+if [[ -L "$POLICY_RC_D" || ( -e "$POLICY_RC_D" && ! -f "$POLICY_RC_D" ) ]]; then
+    fail "policy-rc.d existente não é um arquivo regular."
+fi
+if [[ -e "$POLICY_RC_D_BACKUP" || -L "$POLICY_RC_D_BACKUP" ]]; then
+    fail "Arquivo de backup policy-rc.d já existe; recusando sobrescrita."
+fi
+if [[ -f "$POLICY_RC_D" ]]; then
     cp -a "$POLICY_RC_D" "$POLICY_RC_D_BACKUP"
 fi
 cat >"$POLICY_RC_D" <<'EOF'
@@ -214,11 +220,11 @@ for desktop_file in \
     install -m 0644 "$source_file" "$TARGET_ROOT/usr/share/applications/$desktop_file"
 done
 
-# Preserve the official Flathub remote descriptor without installing KDE Discover.
-if [[ -s "$LIVE_FLATHUB_DESCRIPTOR" && ! -L "$LIVE_FLATHUB_DESCRIPTOR" ]]; then
-    install -D -m 0644 "$LIVE_FLATHUB_DESCRIPTOR" \
-        "$TARGET_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
-fi
+# Configure the official Flatpak remote in both profiles. This does not
+# install or add a graphical software center in the Xfce profile.
+[[ -x /usr/local/libexec/brasil-linux/configure-flathub-remote ]] ||
+    fail "Auxiliar oficial de configuração Flathub ausente na sessão Live."
+/usr/local/libexec/brasil-linux/configure-flathub-remote "$TARGET_ROOT"
 
 echo "Aplicando idioma português do Brasil e teclado ABNT2..."
 /usr/local/libexec/brasil-linux/configure-ptbr-defaults "$TARGET_ROOT"
