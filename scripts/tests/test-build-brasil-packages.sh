@@ -58,7 +58,7 @@ if printf '%s\\n' "$OBEX_DEPENDS" | grep -Eiq 'evolution-data-server|gnome|bluem
 fi
 grep -Fqx 'ExecStart=' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
 grep -Fqx 'ExecStart=/usr/libexec/brasil-bluez-obexd' "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
-grep -Fq 'ge "5.88-1"' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
+grep -Fq 'ge "5.88"' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
 grep -Fq '"$OBEXD" -P pbap,irmc' "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
 grep -Fq 'systemctl --user daemon-reload' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
 grep -Fq 'systemctl --user try-restart obex.service' "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
