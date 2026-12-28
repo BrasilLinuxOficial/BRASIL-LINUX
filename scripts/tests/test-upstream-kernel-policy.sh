@@ -20,8 +20,18 @@ grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
-grep -Fq 'DEBIAN_PACKAGE_REVISION="4"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="5"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.0"' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok (= 1.1.0)' "$APT_BUILDER"
+grep -Fq '1.1.0' "$APT_BUILDER"
+grep -Fq 'Version: 1.1.0' "$BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.0"' "$BUILDER"
+grep -Fq 'Depends: mokutil, openssl, kdialog, pkexec, grub2-common' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-root.sh' "$BUILDER"
+grep -Fq 'assistant.desktop' "$BUILDER"
+grep -Fq 'autostart.desktop' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
 # The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
 # These features must be built into the BRASIL kernel, not left at x86_64_defconfig's unset defaults.
@@ -84,7 +94,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
-grep -Fq 'EXPECTED_VERSION="${VERSION}-4"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-5"' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
 # image, headers and metapackage pinned to the exact same package version.
 for kernel_revision_guard in \
@@ -134,8 +144,18 @@ grep -Fq 'kernel-apt-policy.txt' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq '9900-verify-brasil-kernel-apt-origin.hook.chroot' "$ISO_BUILDER"
 grep -Fq 'BUILD_KERNEL_APT_POLICY=' "$ISO_BUILDER"
 grep -Fq 'kernel-apt-policy.txt' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-3"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-3"' "$ISO_BUILDER"
+# The image and the installed target must use Debian's signed UEFI chain
+# and keep the Debian kernel first until the project's MOK is enrolled.
+grep -Fq -- '--bootloaders "grub-pc grub-efi"' "$ISO_BUILDER"
+grep -Fq -- '--uefi-secure-boot enable' "$ISO_BUILDER"
+grep -Fq -- '--linux-flavours "amd64 brasil"' "$ISO_BUILDER"
+grep -Fq 'LIVE_DEBIAN_KERNEL_RELEASE=' "$ISO_BUILDER"
+grep -Fq 'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"' "$ISO_BUILDER"
+grep -Fq 'menuentry "Live system (amd64)"' "$ISO_BUILDER"
+grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"' "$ISO_BUILDER"
+grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
 for required_live_config in \
     'CONFIG_BLK_DEV_LOOP=y' \
     'CONFIG_ISO9660_FS=y' \
@@ -146,7 +166,8 @@ for required_live_config in \
     'CONFIG_DRM_BOCHS=y' \
     'CONFIG_USER_NS=y' \
     'CONFIG_MEMCG=y' \
-    'CONFIG_ZRAM=m'; do
+    'CONFIG_ZRAM=m' \
+    'CONFIG_FUSE_FS=m'; do
     grep -Fq "$required_live_config" "$ISO_BUILDER" || {
         echo "A validação da ISO não exige suporte completo ao kernel live: $required_live_config" >&2
         exit 1

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Find and validate the BRASIL Linux 6.18 row in GRUB OCR output.
+"""Find the Debian-signed default kernel row in GRUB OCR output.
 
-Tesseract may insert spaces into version strings (for example,
-"6.18. 71-brasil"). Whitespace is removed for matching while row counting
-continues to use the original Live system lines. Fail-safe entries are never
-selected.
+Whitespace is removed for matching while row counting continues to use the
+original Live system lines. Fail-safe entries and the custom BRASIL kernel
+are never selected here.
 """
 
 from __future__ import annotations
@@ -15,12 +14,12 @@ from pathlib import Path
 
 
 LIVE_ROW = re.compile(r"\blive\s+system\b", re.IGNORECASE)
-BRASIL_KERNEL = re.compile(r"kernel6\.18\.[0-9]+-brasil", re.IGNORECASE)
+DEBIAN_DEFAULT_ENTRY = re.compile(r"livesystem\(amd64\)", re.IGNORECASE)
 FAIL_SAFE = re.compile(r"fail-?safe", re.IGNORECASE)
 UTILITIES_ROW = re.compile(r"^\s*utilities\b", re.IGNORECASE)
 
 
-def find_brasil_kernel_row(text: str) -> int | None:
+def find_debian_kernel_row(text: str) -> int | None:
     row = 0
     for line in text.splitlines():
         if not LIVE_ROW.search(line):
@@ -29,7 +28,7 @@ def find_brasil_kernel_row(text: str) -> int | None:
         normalized = re.sub(r"\s+", "", line).lower()
         if FAIL_SAFE.search(normalized):
             continue
-        if BRASIL_KERNEL.search(normalized):
+        if DEBIAN_DEFAULT_ENTRY.search(normalized):
             return row
     return None
 
@@ -66,7 +65,7 @@ def main() -> int:
     if menu_visibility_mode:
         return 0 if has_boot_menu_entries(ocr_text) else 1
 
-    row = find_brasil_kernel_row(ocr_text)
+    row = find_debian_kernel_row(ocr_text)
     if row is None:
         return 1
     print(row)

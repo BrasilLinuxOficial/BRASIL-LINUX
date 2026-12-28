@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ASSISTANT="$ROOT/scripts/brasil-linux-kernel-mok-assistant.sh"
+ROOT_HELPER="$ROOT/scripts/brasil-linux-kernel-mok-root.sh"
+PACKAGE_BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
+ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
+DESKTOP="$ROOT/build/brasil-kernel-mok/assistant.desktop"
+AUTOSTART="$ROOT/build/brasil-kernel-mok/autostart.desktop"
+
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
+
+for file in "$ASSISTANT" "$ROOT_HELPER" "$PACKAGE_BUILDER" "$ISO_BUILDER" "$DESKTOP" "$AUTOSTART"; do
+    [[ -s "$file" ]] || fail "Arquivo necessário ao assistente MOK ausente: $file"
+done
+
+bash -n "$ASSISTANT"
+bash -n "$ROOT_HELPER"
+grep -Fq 'mokutil --sb-state' "$ASSISTANT"
+grep -Fq 'mokutil --test-key "$CERT"' "$ASSISTANT"
+grep -Fq 'openssl passwd -6 -salt "$SALT" -stdin' "$ASSISTANT"
+grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
+grep -Fq 'printf' "$ASSISTANT"
+grep -Fq 'pkexec "$ROOT_HELPER" enroll' "$ASSISTANT"
+grep -Fq 'pkexec "$ROOT_HELPER" activate' "$ASSISTANT"
+grep -Fq 'PASSWORD_HASH="$(cat)"' "$ROOT_HELPER"
+grep -Fq 'SecureBoot enabled' "$ASSISTANT"
+grep -Fq "grep -qw 'boot=live' /proc/cmdline" "$ASSISTANT"
+grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
+grep -Fq 'Enroll MOK' "$ASSISTANT"
+grep -Fq 'Continue' "$ASSISTANT"
+grep -Fq 'MokManager' "$ASSISTANT"
+grep -Fq '8 a 16' "$ASSISTANT"
+grep -Fq 'mokutil --import "$CERT" --hash-file "$ROOT_HASH"' "$ROOT_HELPER"
+grep -Fq 'PKEXEC_UID' "$ROOT_HELPER"
+grep -Fq 'mokutil --test-key "$CERT"' "$ROOT_HELPER"
+grep -Fq 'GRUB_TOP_LEVEL="%s"' "$ROOT_HELPER"
+grep -Fq 'LATEST_KERNEL_IMAGE="$(find /boot' "$ASSISTANT"
+grep -Fq '[[ "$CURRENT_TOP_LEVEL" == "$LATEST_KERNEL_IMAGE" ]]' "$ASSISTANT"
+grep -Fq 'cat "$ACTIVATION_DISMISSED"' "$ASSISTANT"
+grep -Fq '"$LATEST_KERNEL_IMAGE" >"$ACTIVATION_DISMISSED"' "$ASSISTANT"
+grep -Fq 'update-grub' "$ROOT_HELPER"
+grep -Fq 'Debian foi mantido como fallback' "$ROOT_HELPER"
+grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant' "$DESKTOP"
+grep -Fq 'Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart' "$AUTOSTART"
+grep -Fq 'OnlyShowIn=KDE;' "$AUTOSTART"
+
+if grep -Eq 'mokutil .*PASSWORD|openssl passwd .*PASSWORD|ROOT_HELPER.*HASH_FILE|HASH_FILE=|mktemp.*brasil-linux-mok' "$ASSISTANT"; then
+    fail "A senha/hash não pode passar por arquivo pertencente ao usuário nem aparecer nos argumentos dos processos."
+fi
+
+grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-linux-kernel-mok-root.sh' "$PACKAGE_BUILDER"
+grep -Fq 'pkexec' "$PACKAGE_BUILDER"
+grep -Fq 'kdialog' "$PACKAGE_BUILDER"
+grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
+
+if [[ "${1:-}" == "--apt-simulate" ]]; then
+    apt-get -s --no-install-recommends install mokutil openssl kdialog pkexec grub2-common >/dev/null
+fi
+
+echo "Assistente gráfico MOK: scripts, fluxo de confirmação, proteção da senha e integração ao pacote verificados."

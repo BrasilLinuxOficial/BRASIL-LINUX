@@ -128,6 +128,12 @@ cat /proc/uptime
 echo '--- kernel and boot command line ---'
 uname -a
 cat /proc/cmdline
+echo '--- Secure Boot firmware status ---'
+if command -v mokutil >/dev/null 2>&1; then
+    LC_ALL=C mokutil --sb-state || true
+else
+    echo 'mokutil unavailable'
+fi
 echo '--- failed systemd units ---'
 systemctl --failed --no-pager --full || true
 echo '--- display manager journal (SDDM/display-manager, monotonic timestamps) ---'

@@ -13,6 +13,14 @@ on:
     paths:
       - ".github/workflows/iso-base.yml"
       - "scripts/build-base-iso.sh"
+      - "build/installer/calamares-bootloader-config"
+      - "build/installer/calamares-bootloader.conf"
+      - "scripts/tests/test-calamares-secure-boot.sh"
+      - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/brasil-linux-kernel-mok-assistant.sh"
+      - "scripts/brasil-linux-kernel-mok-root.sh"
+      - "scripts/tests/test-kernel-mok-assistant.sh"
+      - "build/brasil-kernel-mok/**"
       - "scripts/configure-flathub-remote.sh"
       - "scripts/configure-ptbr-defaults.sh"
       - "scripts/tests/test-ptbr-localization.sh"
@@ -49,6 +57,13 @@ on:
       - "build/brasil-wallpaper/**"
       - "scripts/tests/test-brasil-wallpaper-package.sh"
       - "scripts/validate.sh"
+  workflow_run:
+    workflows:
+      - Publish upstream Linux 6.18 LTS APT repository
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   actions: read
@@ -59,15 +74,108 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  route:
+    name: Route ISO build after signed APT publication
+    runs-on: ubuntu-24.04
+    outputs:
+      should_build: ${{ steps.route.outputs.should_build }}
+    steps:
+      - name: Decide whether APT publication must complete first
+        id: route
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+          PUBLISH_EVENT: ${{ github.event.workflow_run.event || '' }}
+          BEFORE_SHA: ${{ github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+          API_URL: ${{ github.api_url }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            if [[ "$PUBLISH_CONCLUSION" == "success" && "$PUBLISH_EVENT" == "push" ]]; then
+              echo "Publicação assinada concluída; a ISO pode usar os pacotes atualizados."
+              echo "should_build=true" >>"$GITHUB_OUTPUT"
+            else
+              echo "A publicação APT não foi concluída com sucesso em um push; a ISO não será construída."
+              echo "should_build=false" >>"$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" != "push" ]]; then
+            echo "should_build=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Push payloads omit per-commit file lists; compare the before/after commits through the GitHub API.
+          : "${BEFORE_SHA:?O evento push não forneceu o SHA anterior.}"
+          : "${AFTER_SHA:?O evento push não forneceu o SHA atual.}"
+          compare_file="$RUNNER_TEMP/push-compare.json"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$API_URL/repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$AFTER_SHA" \
+            --output "$compare_file"
+
+          package_changes=()
+          while IFS= read -r changed_path; do
+            case "$changed_path" in
+              .github/workflows/publish-upstream-kernel-apt.yml|\
+              scripts/build-upstream-kernel-deb.sh|\
+              scripts/brasil-linux-kernel-mok-assistant.sh|\
+              scripts/brasil-linux-kernel-mok-root.sh|\
+              build/brasil-kernel-mok/*|\
+              scripts/build-apt-repository.sh|\
+              scripts/build-brasil-packages.sh|\
+              build/apt/*|\
+              build/brasil-linux-archive-keyring/*|\
+              build/brasil-release/*|\
+              build/brasil-wallpaper/*|\
+              build/brasil-t495-power/*|\
+              build/brasil-bluez-obex-policy/*|\
+              scripts/blackstar-t495-power.py)
+                package_changes+=("$changed_path")
+                ;;
+            esac
+          done < <(jq -r '.files[]?.filename' "$compare_file")
+
+          if ((${#package_changes[@]} > 0)); then
+            printf 'Alterações que exigem publicação APT antes da ISO:\n'
+            printf ' - %s\n' "${package_changes[@]}"
+            echo "should_build=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "Nenhum arquivo que altere os pacotes publicados foi modificado."
+            echo "should_build=true" >>"$GITHUB_OUTPUT"
+          fi
+
   build:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || github.event.inputs.reuse_iso_run_id == '')
+    needs: route
+    if: needs.route.outputs.should_build == 'true' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || github.event.inputs.reuse_iso_run_id == '')
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
-      - name: Checkout source
+      - name: Checkout trusted main revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           persist-credentials: false
+
+      - name: Verify the ISO source matches the APT publication
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -Eeuo pipefail
+          actual_source_sha="$(git rev-parse HEAD)"
+          if [[ -z "$EXPECTED_SOURCE_SHA" || "$actual_source_sha" != "$EXPECTED_SOURCE_SHA" ]]; then
+            echo "::error::A branch main avançou entre a publicação APT e a construção da ISO. Nenhum pacote diferente será misturado; execute novamente a publicação para o commit atual."
+            exit 1
+          fi
+          echo "ISO source commit confirmed: $actual_source_sha"
 
       - name: Install host chroot tooling
         run: |
@@ -84,7 +192,8 @@ jobs:
           set -Eeuo pipefail
           OUTPUT_DIR="build-output-calamares"
           mkdir -p "$OUTPUT_DIR/provenance"
-          printf "commit=%s\nref=%s\nrun_id=%s\nrun_attempt=%s\ninstaller_profile=calamares\nqemu_diagnostic=false\n" "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$OUTPUT_DIR/provenance/source-revision.txt"
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          printf "commit=%s\nref=%s\nrun_id=%s\nrun_attempt=%s\ninstaller_profile=calamares\nqemu_diagnostic=false\n" "$SOURCE_SHA" "$GITHUB_REF" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$OUTPUT_DIR/provenance/source-revision.txt"
           exec > >(tee -a "$GITHUB_WORKSPACE/$OUTPUT_DIR/bootstrap-and-build.log") 2>&1
           CHROOT="${RUNNER_TEMP}/blackstar-debian-trixie"
 
@@ -213,7 +322,21 @@ jobs:
       - name: Checkout QEMU validation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           persist-credentials: false
+
+      - name: Verify QEMU scripts match the ISO source
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -Eeuo pipefail
+          actual_source_sha="$(git rev-parse HEAD)"
+          if [[ -z "$EXPECTED_SOURCE_SHA" || "$actual_source_sha" != "$EXPECTED_SOURCE_SHA" ]]; then
+            echo "::error::Os scripts QEMU não correspondem ao commit da ISO. O teste foi interrompido para evitar validar a versão errada."
+            exit 1
+          fi
+          echo "QEMU validation source commit confirmed: $actual_source_sha"
 
       - name: Verify QEMU screen checker is available
         run: test -x scripts/qemu-screen-check.py
@@ -321,9 +444,9 @@ jobs:
 
             finish_confirmed_session() {
               local reason="$1"
-              echo "${mode}: PLASMA_SESSION_REACHED (${reason})."
-              if ! grep -Eq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6\.18\.[0-9]+-brasil' "$serial_log"; then
-                echo "${mode}: Plasma started with a kernel other than the BRASIL Linux 6.18 LTS kernel." >&2
+              echo "${mode}: SECURE_BOOT_PLASMA_SESSION_REACHED (${reason})."
+              if ! grep -Eq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=[^[:space:]]+-amd64' "$serial_log"; then
+                echo "${mode}: Live session did not start with the Debian amd64 kernel." >&2
                 grep -F 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null || true
                 capture_final_screen || true
                 record_outcome "$mode" "WRONG_LIVE_KERNEL_BOOTED"
@@ -331,8 +454,17 @@ jobs:
                 wait "$pid" 2>/dev/null || true
                 return 1
               fi
+              if ! grep -Fq 'SecureBoot enabled' "$serial_log"; then
+                echo "${mode}: firmware did not report Secure Boot enabled inside the guest." >&2
+                grep -Ei 'SecureBoot|Secure Boot' "$serial_log" 2>/dev/null || true
+                capture_final_screen || true
+                record_outcome "$mode" "SECURE_BOOT_NOT_ACTIVE"
+                kill "$pid" 2>/dev/null || true
+                wait "$pid" 2>/dev/null || true
+                return 1
+              fi
               if ! capture_final_screen; then
-                echo "${mode}: Plasma marker was confirmed, but the VGA frame remained blank or unavailable." >&2
+                echo "${mode}: Debian kernel and Secure Boot were confirmed, but the VGA frame remained blank or unavailable." >&2
                 record_outcome "$mode" "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA"
                 kill "$pid" 2>/dev/null || true
                 wait "$pid" 2>/dev/null || true
@@ -349,8 +481,9 @@ jobs:
             echo "Starting ${mode} live-ISO boot test with serial and VGA capture..."
 
             qemu-system-x86_64 \
-              -machine accel=tcg \
+              -machine q35,smm=on,accel=tcg \
               -cpu max -m 2048 -smp 2 \
+              -global driver=cfi.pflash01,property=secure,value=on \
               -vga std \
               -cdrom "$ISO" -boot order=d \
               -vnc 127.0.0.1:1 \
@@ -370,7 +503,7 @@ jobs:
               echo "QEMU monitor socket did not appear for ${mode}."
             fi
 
-            select_brasil_live_menu_entry() {
+            select_debian_live_menu_entry() {
               local selected_mode="$1"
               local selected_monitor="$2"
               local menu_screenshot="$LOGDIR/qemu-${selected_mode}.menu-screen.ppm"
@@ -417,18 +550,18 @@ jobs:
                   timeout 10s tesseract "$menu_screenshot" stdout 2>/dev/null >"$menu_ocr" || true
                   if grep -Eqi 'l?ive system' "$menu_ocr"; then
                     target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")" || {
-                      echo "${selected_mode}: UEFI menu does not list the BRASIL Linux 6.18 kernel."
+                      echo "${selected_mode}: UEFI menu does not contain the Debian amd64 default entry."
                       cat "$menu_ocr"
                       return 2
                     }
                     if [[ ! "$target_row" =~ ^[1-9][0-9]*$ ]]; then
-                      echo "${selected_mode}: Could not determine the BRASIL Linux 6.18 menu position."
+                      echo "${selected_mode}: Could not determine the Debian default kernel menu position."
                       cat "$menu_ocr"
                       return 2
                     fi
 
                     down_count=$((target_row - 1))
-                    echo "${selected_mode}: Live menu confirmed; selecting explicit BRASIL Linux 6.18 entry (item ${target_row})."
+                    echo "${selected_mode}: Live menu confirmed; selecting Debian-signed amd64 default entry (item ${target_row})."
                     : >"$menu_key_log"
                     sleep 2
                     if ! send_menu_selection; then
@@ -450,7 +583,7 @@ jobs:
                           menu_visibility_status=$?
                           if [[ "$menu_visibility_status" -eq 1 ]] &&
                             grep -Eqi 'Debian GNU/Linux|amd64' "$post_ocr"; then
-                            echo "${selected_mode}: UEFI boot-menu entries disappeared after selecting BRASIL Linux 6.18."
+                            echo "${selected_mode}: UEFI boot-menu entries disappeared after selecting the Debian amd64 entry."
                             echo "${selected_mode}: Waiting for strict Plasma readiness marker and VGA confirmation."
                             return 0
                           fi
@@ -465,7 +598,7 @@ jobs:
                       fi
                     done
 
-                    echo "${selected_mode}: UEFI menu did not advance after selecting the BRASIL Linux 6.18 entry."
+                    echo "${selected_mode}: UEFI menu did not advance after selecting the Debian amd64 entry."
                     return 2
                   fi
                 fi
@@ -476,8 +609,8 @@ jobs:
               return 1
             }
 
-            # Select the explicit BRASIL Linux 6.18 entry only after OCR confirms it.
-            if select_brasil_live_menu_entry "$mode" "$monitor"; then
+            # Select the Debian-signed amd64 default only after OCR confirms the entry.
+            if select_debian_live_menu_entry "$mode" "$monitor"; then
               menu_confirmed=true
             else
               menu_selection_status=$?
@@ -553,21 +686,22 @@ jobs:
 
           failures=0
 
-          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_CODE*.fd' ! -iname '*secboot*' | sort | head -n 1)"
-          OVMF_VARS="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_VARS*.fd' ! -iname '*ms*' | sort | head -n 1)"
-          if [[ -z "$OVMF_CODE" || -z "$OVMF_VARS" ]]; then
-            echo "OVMF firmware files not found; the required UEFI smoke test cannot run." >&2
+          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_CODE_4M.secboot.fd' -print -quit)"
+          OVMF_VARS="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_VARS_4M.ms.fd' -print -quit)"
+          if [[ -z "$OVMF_CODE" || ! -s "$OVMF_CODE" || -z "$OVMF_VARS" || ! -s "$OVMF_VARS" ]]; then
+            echo "Secure-Boot OVMF firmware/templates not found; the required Secure Boot test cannot run." >&2
+            find /usr/share/OVMF -maxdepth 1 -type f -printf '%f\n' | sort >&2 || true
             exit 1
           fi
-          cp "$OVMF_VARS" "$LOGDIR/OVMF_VARS.fd"
+          cp "$OVMF_VARS" "$LOGDIR/OVMF_VARS_SECUREBOOT.fd"
           if ! boot_test uefi \
-            -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
-            -drive "if=pflash,format=raw,file=$LOGDIR/OVMF_VARS.fd"; then
-            echo "Required UEFI live-session readiness smoke test failed." >&2
+            -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE" \
+            -drive "if=pflash,format=raw,unit=1,file=$LOGDIR/OVMF_VARS_SECUREBOOT.fd"; then
+            echo "Required Secure Boot UEFI live-session readiness smoke test failed." >&2
             failures=$((failures + 1))
           fi
 
-          # One recurring UEFI smoke test only; no parallel BIOS/Secure Boot matrix.
+          # One recurring Secure Boot UEFI smoke test only; no parallel firmware matrix.
 
           if [[ "$failures" -gt 0 ]]; then
             echo "QEMU verification gate failed: $failures required/selected mode(s) did not confirm the Plasma session marker and visible VGA."

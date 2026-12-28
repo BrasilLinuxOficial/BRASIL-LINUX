@@ -27,6 +27,7 @@ jobs:
         run: |
           find scripts -type f -name "*.sh" -print0 | xargs -0 shfmt -d -i 4
           shfmt -d -i 4 -ln posix build/installer/calamares-sources-final
+          shfmt -d -i 4 build/installer/calamares-bootloader-config
       - name: Check GitHub Actions and Dependabot YAML formatting
         run: npx --yes prettier@3.5.3 --check ".github/workflows/*.yml" ".github/dependabot.yml"
       - name: Validate shell syntax, profiles and project structure
@@ -52,6 +53,10 @@ jobs:
         run: bash scripts/tests/test-installer-apt-sources.sh
       - name: Test local Calamares helper diversion on Debian Trixie
         run: bash scripts/tests/test-calamares-helper-diversion.sh
+      - name: Verify Secure Boot packages resolve from Debian Trixie
+        run: bash scripts/tests/test-calamares-secure-boot.sh --apt-simulate
+      - name: Verify MOK assistant dependencies resolve from Debian Trixie
+        run: bash scripts/tests/test-kernel-mok-assistant.sh --apt-simulate
       - name: Verify firmware packages resolve from Debian Trixie
         run: bash scripts/tests/test-firmware-manifest.sh --apt-simulate
       - name: Verify KDE Discover firmware updates resolve from Debian Trixie

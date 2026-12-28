@@ -50,16 +50,55 @@ for workflow_guard in \
     'name: brasil-linux-calamares-amd64-experimental' \
     'path: build-output-calamares' \
     'reuse_iso_run_id:' \
+    'workflow_run:' \
+    'Publish upstream Linux 6.18 LTS APT repository' \
+    'needs: route' \
+    'needs.route.outputs.should_build' \
+    'github.event.workflow_run.head_sha || github.sha' \
+    'SOURCE_SHA="$(git rev-parse HEAD)"' \
+    'PUBLISH_CONCLUSION' \
+    'PUBLISH_EVENT' \
+    'github.event.before' \
+    'github.api_url' \
+    'repos/$GITHUB_REPOSITORY/compare/' \
+    '.files[]?.filename' \
+    'Push payloads omit per-commit file lists' \
+    'scripts/build-upstream-kernel-deb.sh' \
+    'build/brasil-kernel-mok/*' \
     'installer_profile=calamares' \
     'qemu_diagnostic=false' \
     'boot_test uefi'; do
     grep -Fq "$workflow_guard" "$workflow" || fail "Workflow principal incompleto: $workflow_guard"
 done
+if [[ "$(grep -Fc 'ref: main' "$workflow")" -ne 2 ]]; then
+    fail "A build e o smoke QEMU devem fazer checkout da branch confiável main."
+fi
+if grep -Fq 'ref: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow"; then
+    fail "O SHA recebido pelo evento workflow_run não pode ser usado diretamente como ref do checkout."
+fi
+if [[ "$(grep -Fc 'EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}' "$workflow")" -ne 2 ]]; then
+    fail "Os dois jobs devem comparar a revisão main com o SHA que publicou a ISO."
+fi
+if [[ "$(grep -Fc 'actual_source_sha="$(git rev-parse HEAD)"' "$workflow")" -ne 2 ]]; then
+    fail "Os dois jobs devem verificar a revisão realmente baixada."
+fi
+
 for removed_input in 'installer_profile:' 'qemu_diagnostic:' 'BLACKSTAR_INSTALLER_PROFILE' 'BLACKSTAR_QEMU_DIAGNOSTIC' 'build-output-qemu-diagnostic' 'calamares-qemu-diagnostic-amd64' 'boot_test bios' 'boot_test uefi-secure'; do
     if grep -Fq "$removed_input" "$workflow"; then
         fail "Workflow ainda possui variante ou build paralela: $removed_input"
     fi
 done
+
+secure_boot_helper="build/installer/calamares-bootloader-config"
+secure_boot_config="build/installer/calamares-bootloader.conf"
+grep -Fq 'for protected_calamares_package in linux-brasil-6.18 brasil-linux-kernel-mok linux-image-amd64; do' "$build_script" ||
+    fail "A ISO deve proteger kernel BRASIL, certificado MOK e fallback Debian contra a limpeza do Calamares."
+[[ -s "$secure_boot_helper" ]] || fail "Helper assinado do bootloader Calamares ausente."
+[[ -s "$secure_boot_config" ]] || fail "Configuração UEFI Debian do Calamares ausente."
+grep -Fq 'shim-signed grub-efi-amd64-signed' "$secure_boot_helper" ||
+    fail "O helper Calamares não instala shim e GRUB EFI assinados."
+grep -Fq 'efiBootloaderId: "debian"' "$secure_boot_config" ||
+    fail "O ID EFI deve permanecer Debian para a compatibilidade do GRUB assinado."
 
 launcher="build/includes.chroot/usr/share/applications/calamares-install-debian.desktop"
 for launcher_guard in \

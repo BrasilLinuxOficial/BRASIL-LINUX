@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Configurar kernel BRASIL Linux 6.18
+Name[pt_BR]=Configurar kernel BRASIL Linux 6.18
+GenericName=Secure Boot configuration
+GenericName[pt_BR]=Configuração do Secure Boot
+Comment=Autorizar o kernel BRASIL Linux 6.18 com Secure Boot ativo
+Exec=/usr/bin/brasil-linux-kernel-mok-assistant
+TryExec=/usr/bin/brasil-linux-kernel-mok-assistant
+Icon=security-high
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

@@ -8,6 +8,9 @@ on:
     paths:
       - ".github/workflows/publish-upstream-kernel-apt.yml"
       - "scripts/build-upstream-kernel-deb.sh"
+      - "scripts/brasil-linux-kernel-mok-assistant.sh"
+      - "scripts/brasil-linux-kernel-mok-root.sh"
+      - "build/brasil-kernel-mok/**"
       - "scripts/build-apt-repository.sh"
       - "scripts/build-brasil-packages.sh"
       - "build/apt/**"
@@ -62,7 +65,7 @@ jobs:
             ')"
           fi
 
-          EXPECTED_VERSION="${VERSION}-4"
+          EXPECTED_VERSION="${VERSION}-5"
           SHOULD_PUBLISH=false
           # A qualifying push also republishes BRASIL package changes, even when
           # the upstream kernel version is unchanged. The daily schedule remains

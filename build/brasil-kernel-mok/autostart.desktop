@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BRASIL Linux Secure Boot assistant
+Name[pt_BR]=Assistente de Secure Boot do BRASIL Linux
+Comment=Verifica a autorização do kernel BRASIL Linux 6.18 após a instalação
+Exec=/usr/bin/brasil-linux-kernel-mok-assistant --autostart
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

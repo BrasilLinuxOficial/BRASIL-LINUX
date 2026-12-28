@@ -45,6 +45,11 @@ required = [
     "scripts/tests/test-build-brasil-packages.sh",
     "scripts/build-apt-repository.sh",
     "scripts/build-upstream-kernel-deb.sh",
+    "scripts/brasil-linux-kernel-mok-assistant.sh",
+    "scripts/brasil-linux-kernel-mok-root.sh",
+    "scripts/tests/test-kernel-mok-assistant.sh",
+    "build/brasil-kernel-mok/assistant.desktop",
+    "build/brasil-kernel-mok/autostart.desktop",
     "scripts/tests/test-build-apt-repository.sh",
     "scripts/tests/test-upstream-kernel-policy.sh",
     "scripts/create-apt-signing-key.sh",
@@ -113,6 +118,9 @@ required = [
     "scripts/tests/test-installer-apt-sources.sh",
     "scripts/tests/test-calamares-helper-diversion.sh",
     "build/installer/calamares-sources-final",
+    "build/installer/calamares-bootloader-config",
+    "build/installer/calamares-bootloader.conf",
+    "scripts/tests/test-calamares-secure-boot.sh",
     "scripts/tests/test-system-defaults.sh",
     "scripts/configure-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
@@ -491,19 +499,22 @@ if not (
     < build_script.index("lb binary_chroot")
     < build_script.index('LIVE_ROOT="$WORK/chroot/chroot"')
     < build_script.index("Configurando as fontes APT Deb822 diretamente no snapshot final")
-    < build_script.index("lb config noauto --ignore-system-defaults --linux-flavours brasil")
+    < build_script.index('--linux-flavours "amd64 brasil"')
     < build_script.index("lb binary\n")
 ):
-    raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; o flavor 'brasil' deve ser aplicado somente depois do snapshot e antes do GRUB binário.")
+    raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; os flavors amd64/brasil devem ser aplicados somente depois do snapshot e antes do GRUB binário.")
 for grub_guard in (
-    'LB_LINUX_FLAVOURS_WITH_ARCH="brasil"',
+    'LB_LINUX_FLAVOURS_WITH_ARCH="amd64 brasil"',
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
-    'menuentry "Live system (brasil)"',
+    'menuentry "Live system (amd64)"',
     'GRUB_DEFAULT_ENTRY="$(sed -n',
     'GRUB_EXPLICIT_ENTRY="$(sed -n',
     'Live system, kernel $BUILD_KERNEL_RELEASE',
+    'linux[[:space:]]+/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE',
+    'initrd[[:space:]]+/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE',
     'linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE',
     'initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE',
+    'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"',
     "vmlinuz-*6.18",
 ):
     if grub_guard not in build_script:
@@ -951,9 +962,13 @@ for qemu_screen_guard in (
 
 for boot_guard in (
     "boot_test uefi ",
-    "-machine accel=tcg",
+    "-machine q35,smm=on,accel=tcg",
+    "-global driver=cfi.pflash01,property=secure,value=on",
+    "OVMF_CODE_4M.secboot.fd",
+    "OVMF_VARS_4M.ms.fd",
+    "SecureBoot enabled",
     "-vga std",
-    "select_brasil_live_menu_entry",
+    "select_debian_live_menu_entry",
     "l?ive system",
     "qemu_live_menu_entry.py",
     "send_menu_selection() {",
@@ -995,7 +1010,7 @@ for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prep
     if forbidden_zabbly_reference in iso_build_script:
         raise SystemExit(f"Obsolete Zabbly bundle remains in ISO builder: {forbidden_zabbly_reference}")
 if "linux-image-amd64" not in iso_build_script:
-    raise SystemExit("The Debian kernel must remain installed as the live ISO kernel fallback.")
+    raise SystemExit("The Debian kernel must remain installed as the Live and first-install default.")
 for kernel_apt_guard in (
     "--linux-packages linux-brasil",
     "--linux-flavours 6.18",
@@ -1040,8 +1055,10 @@ if 'config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archi
     raise SystemExit("The BRASIL APT keyring must not rely on late includes.chroot_before_packages staging.")
 if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
     raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
-if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=6" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
-    raise SystemExit("The UEFI smoke test must reject a live boot that uses another kernel.")
+if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=[^[:space:]]+-amd64" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
+    raise SystemExit("The Secure Boot UEFI smoke test must verify that the Debian kernel actually booted.")
+if "SECURE_BOOT_NOT_ACTIVE" not in iso_build_workflow or "SecureBoot enabled" not in iso_build_workflow:
+    raise SystemExit("The Secure Boot UEFI smoke test must fail when Secure Boot is not active.")
 if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
     raise SystemExit("The live and installed systems must contain both signed APT sources.")
 for obsolete_zabbly_path in (
@@ -1076,6 +1093,7 @@ bash scripts/tests/test-installer-profile.sh
 bash scripts/tests/test-system-defaults.sh
 bash scripts/tests/test-installer-apt-sources.sh
 bash scripts/tests/test-calamares-helper-diversion.sh
+bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
@@ -1088,6 +1106,7 @@ python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
 bash scripts/tests/test-upstream-kernel-policy.sh
+bash scripts/tests/test-kernel-mok-assistant.sh
 python3 scripts/tests/test-qemu-screen-check.py
 python3 scripts/tests/test-qemu-live-menu-entry.py
 bash scripts/blackstar-apply-profile.sh universal

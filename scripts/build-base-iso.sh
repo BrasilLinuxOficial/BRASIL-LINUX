@@ -35,6 +35,8 @@ lb config noauto --ignore-system-defaults \
     --distribution trixie \
     --architectures amd64 \
     --binary-images iso-hybrid \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
     --debian-installer false \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends true \
@@ -80,7 +82,9 @@ install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/ar
 mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
-mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
+mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
+install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
+    config/includes.chroot/etc/calamares/modules/bootloader.conf
 install -D -m 0644 \
     "$ROOT/build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop" \
     config/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop
@@ -286,7 +290,7 @@ echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será r
 
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 BUILD_KERNEL_PACKAGE_VERSION="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-3"
+EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"
 if [[ "$BUILD_KERNEL_PACKAGE_VERSION" != "$EXPECTED_BUILD_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: a ISO exige a revisão Debian corrigida do kernel BRASIL: $EXPECTED_BUILD_KERNEL_PACKAGE_VERSION; encontrada: $BUILD_KERNEL_PACKAGE_VERSION." >&2
     exit 1
@@ -302,7 +306,8 @@ for required_live_config in \
     CONFIG_DRM_BOCHS=y \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
-    CONFIG_ZRAM=m; do
+    CONFIG_ZRAM=m \
+    CONFIG_FUSE_FS=m; do
     if ! grep -Fqx "$required_live_config" "$BUILD_KERNEL_CONFIG"; then
         echo "ERRO: o kernel BRASIL instalado não contém suporte ao sistema live: $required_live_config" >&2
         exit 1
@@ -339,11 +344,13 @@ if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
     exit 1
 fi
-if grep -Eq '(^|[^[:alnum:]_.+-])linux-brasil-6\.18([^[:alnum:]_.+-]|$)' "$CALAMARES_PACKAGES_CONFIG"; then
-    echo "ERRO: a lista de remoção do Calamares inclui o metapacote do kernel BRASIL 6.18." >&2
-    exit 1
-fi
-echo "Configuração oficial do Calamares não remove linux-brasil-6.18 após copiar o filesystem live."
+for protected_calamares_package in linux-brasil-6.18 brasil-linux-kernel-mok linux-image-amd64; do
+    if grep -Eq "(^|[^[:alnum:]_.+-])${protected_calamares_package}([^[:alnum:]_.+-]|$)" "$CALAMARES_PACKAGES_CONFIG"; then
+        echo "ERRO: a configuração de remoção do Calamares inclui pacote necessário ao Secure Boot: $protected_calamares_package." >&2
+        exit 1
+    fi
+done
+echo "Configuração do Calamares preserva kernel BRASIL, certificado/assistente MOK e fallback Debian."
 
 BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
 if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
@@ -482,7 +489,7 @@ if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
 fi
 LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 LIVE_BRASIL_PACKAGE_VERSION="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-3"
+EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-5"
 if [[ "$LIVE_BRASIL_PACKAGE_VERSION" != "$EXPECTED_LIVE_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: o snapshot live não preservou a revisão corrigida do kernel: $EXPECTED_LIVE_KERNEL_PACKAGE_VERSION; encontrada: $LIVE_BRASIL_PACKAGE_VERSION." >&2
     exit 1
@@ -498,7 +505,8 @@ for required_live_config in \
     CONFIG_DRM_BOCHS=y \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
-    CONFIG_ZRAM=m; do
+    CONFIG_ZRAM=m \
+    CONFIG_FUSE_FS=m; do
     if ! grep -Fqx "$required_live_config" "$LIVE_KERNEL_CONFIG"; then
         echo "ERRO: o snapshot live não preservou suporte ao sistema live: $required_live_config" >&2
         exit 1
@@ -525,11 +533,34 @@ fi
 echo "Chave pública APT instalada e idêntica ao arquivo versionado."
 
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
-if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ]] ||
-    ! find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit | grep -q .; then
-    echo "ERRO: o kernel Debian amd64 não foi preservado como fallback da mídia live." >&2
+LIVE_DEBIAN_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
+if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
+    -z "$LIVE_DEBIAN_KERNEL_IMAGE" || ! -s "$LIVE_DEBIAN_KERNEL_IMAGE" ]]; then
+    echo "ERRO: o kernel Debian amd64 não foi preservado na mídia live." >&2
     exit 1
 fi
+LIVE_DEBIAN_KERNEL_RELEASE="$(basename "$LIVE_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+LIVE_DEBIAN_KERNEL_INITRAMFS="$LIVE_ROOT/boot/initrd.img-$LIVE_DEBIAN_KERNEL_RELEASE"
+if [[ ! -s "$LIVE_DEBIAN_KERNEL_INITRAMFS" ]]; then
+    echo "ERRO: o initramfs do kernel Debian $LIVE_DEBIAN_KERNEL_RELEASE não foi preservado." >&2
+    exit 1
+fi
+
+# Calamares generates GRUB from the installed target. Keep the Debian-signed
+# kernel as default until the user explicitly enrolls the BRASIL MOK key.
+LIVE_GRUB_DEFAULT="$LIVE_ROOT/etc/default/grub"
+if [[ -L "$LIVE_GRUB_DEFAULT" || ! -f "$LIVE_GRUB_DEFAULT" ]]; then
+    echo "ERRO: /etc/default/grub não é um arquivo regular no snapshot live." >&2
+    exit 1
+fi
+sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$LIVE_GRUB_DEFAULT"
+printf '\n# Keep Debian-signed kernel as default until BRASIL MOK enrollment.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
+    "$LIVE_DEBIAN_KERNEL_RELEASE" >>"$LIVE_GRUB_DEFAULT"
+if ! grep -Fqx "GRUB_TOP_LEVEL=\"/boot/vmlinuz-$LIVE_DEBIAN_KERNEL_RELEASE\"" "$LIVE_GRUB_DEFAULT"; then
+    echo "ERRO: GRUB não foi configurado para iniciar pelo kernel Debian assinado após a instalação." >&2
+    exit 1
+fi
+echo "Primeiro boot instalado preparado para o kernel Debian assinado: $LIVE_DEBIAN_KERNEL_RELEASE."
 
 echo "Aplicando a identidade BRASIL aos metadados da mídia live..."
 sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"
@@ -600,6 +631,26 @@ if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
         [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
         ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
         echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
         exit 1
     fi
 fi
@@ -713,48 +764,53 @@ test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 
-# The chroot/package stages must use flavour 6.18 to install the
-# linux-brasil-6.18 metapackage. The Debian live-build GRUB generator then
-# matches that value as a filename suffix; our upstream image ends in
-# -brasil. Switch only after binary_chroot has copied the installed system,
-# immediately before the binary stage generates the bootloader configuration.
-echo "Configurando o GRUB para usar o kernel live BRASIL como padrão..."
-lb config noauto --ignore-system-defaults --linux-flavours brasil
-if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="brasil"' config/chroot; then
-    echo "ERRO: o flavor de bootloader não foi atualizado para o sufixo real do kernel BRASIL." >&2
+# The chroot/package stages use flavour 6.18 to resolve the project's
+# linux-brasil-6.18 package. Only after binary_chroot has created the
+# snapshot, configure the Live GRUB menu with Debian amd64 first and the
+# custom BRASIL suffix second, so Secure Boot works before MOK enrollment.
+echo "Configurando GRUB: Debian assinado como padrão do Live, BRASIL 6.18 como opção..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-flavours "amd64 brasil"
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64 brasil"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para priorizar o kernel Debian e listar o BRASIL 6.18." >&2
     grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
     exit 1
 fi
-echo "O pacote linux-brasil-6.18 permanece instalado; somente a geração do menu usará o sufixo 'brasil'."
+echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece disponível como entrada explícita."
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
 
-echo "Conferindo a entrada GRUB padrão para o kernel BRASIL 6.18..."
+BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
 GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
 GRUB_DEFAULT_ENTRY_FILE=""
 if [[ -d "$GRUB_CONFIG_DIR" ]]; then
-    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (brasil)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
 fi
 if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ||
     ! -s "$WORK/binary/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
     ! -s "$WORK/binary/live/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
-    echo "ERRO: a mídia não contém o kernel/initramfs BRASIL ou a entrada GRUB padrão esperada." >&2
+    echo "ERRO: a mídia não contém os dois kernels/initramfs ou a entrada Debian padrão esperada." >&2
     find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
     exit 1
 fi
-GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (brasil)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
-GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
-if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
-    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
-    echo "ERRO: a entrada GRUB padrão não aponta para a imagem e o initramfs exatos do kernel BRASIL $BUILD_KERNEL_RELEASE." >&2
+GRUB_DEFAULT_ENTRY="$(sed -n '/menuentry "Live system (amd64)"/,/^[[:space:]]*}/p' "$GRUB_DEFAULT_ENTRY_FILE")"
+GRUB_EXPLICIT_ENTRY="$(sed -n "/menuentry \\"Live system, kernel $BUILD_KERNEL_RELEASE\\"/,/^[[:space:]]*}/p" "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
+    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
     exit 1
 fi
 if [[ -z "$GRUB_EXPLICIT_ENTRY" ]] ||
     ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY" ||
     ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY"; then
-    echo "ERRO: a entrada versionada do kernel BRASIL não aponta para a imagem e o initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
+    echo "ERRO: a entrada explícita do BRASIL 6.18 não aponta para a imagem/initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_EXPLICIT_ENTRY" >&2
     exit 1
 fi
@@ -763,7 +819,7 @@ if grep -R -Fq 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR"; then
     grep -R -n -F 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR" >&2 || true
     exit 1
 fi
-echo "Entrada GRUB padrão confirmada: /live/vmlinuz-$BUILD_KERNEL_RELEASE e /live/initrd.img-$BUILD_KERNEL_RELEASE."
+echo "Entrada Live padrão confirmada: Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE; BRASIL 6.18 permanece selecionável."
 
 lb source
 
