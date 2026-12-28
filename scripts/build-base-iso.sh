@@ -219,9 +219,10 @@ echo "Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado..."
 XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
 XFCE_PACKAGE_APT_POLICY="$(chroot "$WORK/chroot" /usr/bin/apt-cache policy brasil-xfce-branding 2>/dev/null || true)"
 XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
+XFCE_PACKAGE_APT_ORIGIN_MATCH="$(grep -F 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" || true)"
 if [[ -z "$XFCE_PACKAGE_EXPECTED_VERSION" ||
     "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
-    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" ]]; then
+    -z "$XFCE_PACKAGE_APT_ORIGIN_MATCH" ]]; then
     echo "ERRO: brasil-xfce-branding não está disponível na versão esperada pelo APT BRASIL assinado." >&2
     printf 'Versão esperada: %s\nCandidato APT: %s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "$XFCE_PACKAGE_APT_CANDIDATE" >&2
     printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" >&2
