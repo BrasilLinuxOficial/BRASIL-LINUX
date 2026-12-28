@@ -529,8 +529,8 @@ if "scripts/blackstar-bug-report.py" not in workflow:
     raise SystemExit("Workflow da ISO não aciona rebuild quando o relator de bugs muda.")
 
 mr9a_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop").read_text()
-if "Exec=konsole -e sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher:
-    raise SystemExit("Launcher KDE da auditoria MR9A inválido.")
+if "Exec=sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher or "Terminal=true" not in mr9a_launcher or "konsole" in mr9a_launcher.lower():
+    raise SystemExit("Launcher da auditoria MR9A deve usar o terminal padrão, sem depender do Konsole.")
 if "blackstar-mr9a-audit.desktop" not in build_script:
     raise SystemExit("Launcher KDE da auditoria MR9A não está integrado à ISO.")
 
@@ -538,8 +538,8 @@ bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackst
 if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
     raise SystemExit("Atalho KDE do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
-if "Exec=konsole -e /usr/local/bin/blackstar-test" not in desktop_entry:
-    raise SystemExit("Launcher gráfico do teste automático inválido.")
+if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():
+    raise SystemExit("Launcher gráfico do teste automático deve usar o terminal padrão, sem depender do Konsole.")
 test_script = Path("scripts/blackstar-test.sh").read_text()
 for diagnostic_script in (
     "scripts/blackstar-test.sh",
