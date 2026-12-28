@@ -21,22 +21,12 @@ grep -Fq "SecureBoot enabled" <<<"$SB_STATE" || fail "O Secure Boot não está a
 
 case "${1:-}" in
 enroll)
-    [[ "$#" -eq 2 ]] || fail "Argumentos inválidos para o cadastro da chave."
+    [[ "$#" -eq 1 ]] || fail "Argumentos inválidos para o cadastro da chave."
     [[ "${PKEXEC_UID:-}" =~ ^[0-9]+$ ]] || fail "Não foi possível identificar o usuário que autorizou a operação."
 
-    HASH_FILE="$2"
-    [[ -f "$HASH_FILE" && ! -L "$HASH_FILE" ]] || fail "Arquivo temporário de senha ausente ou inválido."
-    HASH_FILE="$(readlink -f -- "$HASH_FILE")"
-    case "$HASH_FILE" in
-        "/run/user/$PKEXEC_UID/"*) ;;
-        *) fail "O arquivo temporário não está na pasta privada da sessão do usuário." ;;
-    esac
-    [[ "$(stat -c '%u' "$HASH_FILE")" == "$PKEXEC_UID" ]] || fail "O arquivo temporário não pertence ao usuário autorizado."
-    [[ "$(stat -c '%a' "$HASH_FILE")" == "600" ]] || fail "O arquivo temporário precisa ter permissão 600."
-
-    PASSWORD_HASH="$(cat -- "$HASH_FILE")"
+    PASSWORD_HASH="$(cat)"
     [[ "$PASSWORD_HASH" =~ ^\$6\$[A-Za-z0-9./]{1,16}\$[A-Za-z0-9./]{86}$ ]] ||
-        fail "O hash da senha temporária não está no formato SHA-512 crypt esperado."
+        fail "O hash recebido não está no formato SHA-512 crypt esperado."
 
     if mokutil --test-key "$CERT" >/dev/null 2>&1; then
         fail "A chave do BRASIL Linux já está cadastrada."
