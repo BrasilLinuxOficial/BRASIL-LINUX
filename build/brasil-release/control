@@ -1,9 +1,10 @@
 Package: brasil-release
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: base
 Priority: optional
 Depends: base-files
+Recommends: brasil-bluez-obex-policy
 Description: Operating system identification for BRASIL Linux
  BRASIL Linux system identity and Debian compatibility metadata.
