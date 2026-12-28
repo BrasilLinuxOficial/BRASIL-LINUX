@@ -3,6 +3,9 @@
 systemd-sysv
 systemd-timesyncd
 network-manager
+bluez-obexd
+bluez
+mokutil
 sudo
 ca-certificates
 debian-archive-keyring
