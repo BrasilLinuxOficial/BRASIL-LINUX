@@ -29,7 +29,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 1. **Boot:** UEFI como alvo prioritário; suporte a BIOS legado será validado e documentado. Bootloader e parâmetros devem ser testados em VM e hardware.
 2. **Sistema-base:** Debian, APT, systemd, bibliotecas, certificados e ferramentas essenciais.
 3. **Hardware:** kernel, microcódigo Intel/AMD quando aplicável, firmware, AMDGPU, Mesa, RADV, áudio e rede.
-4. **Desktop:** KDE Plasma, Wayland como sessão preferencial quando suportada e X11 quando necessário para compatibilidade.
+4. **Desktop:** KDE Plasma com SDDM como perfil padrão; perfil alternativo exclusivo Xfce com LightDM GTK Greeter, instalado sob demanda pela internet. Cada instalação contém apenas um dos ambientes; ambos compartilham a mesma base Debian, kernel, drivers, firmware, idioma, identidade e serviços.
 5. **Aplicações:** navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
 6. **Operação:** atualização, segurança, diagnóstico, recuperação e documentação.
 7. **Engenharia:** build, testes, SBOM/proveniência, checksums, assinatura e releases.
@@ -90,6 +90,7 @@ A primeira ISO é uma imagem live mínima para validar a cadeia de construção.
 - Base definitiva após protótipos comparáveis.
 - Política e cadência de kernel/Mesa/firmware.
 - Versão do KDE disponível e suportada.
+- Perfil Xfce exclusivo, consumo medido em hardware de 4 GB e estratégia de atualização.
 - Suporte final a BIOS legado.
 - Instalador (Calamares ou alternativa) e integração.
 - Política de Secure Boot e assinatura.
