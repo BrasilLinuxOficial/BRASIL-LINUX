@@ -131,8 +131,8 @@ done
 grep -Fq 'task-kde-desktop' build/packages/desktop.list.chroot ||
     fail "O KDE deve continuar instalado na sessão Live e no perfil KDE."
 for kde_package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak; do
-    if grep -Eq "^[[:space:]]*\${kde_package}[[:space:]]*$" build/packages/target-common.list; then
-        fail "O manifesto do destino Xfce não pode instalar pacotes KDE: \${kde_package}"
+    if grep -Eq "^[[:space:]]*${kde_package}[[:space:]]*$" build/packages/target-common.list; then
+        fail "O manifesto do destino Xfce não pode instalar pacotes KDE: ${kde_package}"
     fi
 done
 for installer_tool in debootstrap squashfs-tools rsync; do
