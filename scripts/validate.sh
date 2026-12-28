@@ -949,6 +949,7 @@ for qemu_screen_guard in (
 for boot_guard in (
     "boot_test uefi ",
     "-machine accel=tcg",
+    "-vga std",
     "select_brasil_live_menu_entry",
     "l?ive system",
     "qemu_live_menu_entry.py",
