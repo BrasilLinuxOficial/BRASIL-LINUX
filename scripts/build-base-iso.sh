@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/scripts/grub-entry-validation.sh"
 INSTALLER_PROFILE="calamares"
 LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"
 WORK="$ROOT/.build-calamares-work"
@@ -929,15 +930,15 @@ GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
 GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
 GRUB_EXPLICIT_ENTRY_TITLE="menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\""
 GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
-if ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY" ||
-    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_DEFAULT_ENTRY"; then
+if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
     echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
     exit 1
 fi
 if [[ -z "$GRUB_EXPLICIT_ENTRY" ]] ||
-    ! grep -Eq "^[[:space:]]*linux[[:space:]]+/live/vmlinuz-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY" ||
-    ! grep -Eq "^[[:space:]]*initrd[[:space:]]+/live/initrd.img-$BUILD_KERNEL_RELEASE([[:space:]]|$)" <<<"$GRUB_EXPLICIT_ENTRY"; then
+    ! brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" linux "/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" initrd "/live/initrd.img-$BUILD_KERNEL_RELEASE"; then
     echo "ERRO: a entrada explícita do BRASIL 6.18 não aponta para a imagem/initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_EXPLICIT_ENTRY" >&2
     exit 1
