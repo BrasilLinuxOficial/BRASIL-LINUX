@@ -85,6 +85,8 @@ for package in \
     brasil-t495-power \
     brasil-xfce-branding \
     mokutil \
+    bluez \
+    bluez-obexd \
     network-manager \
     systemd-timesyncd \
     zram-tools \
