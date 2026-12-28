@@ -4,6 +4,7 @@ set -eu
 ROOT="${BRASIL_XFCE_ROOT:-}"
 APT_GET="${BRASIL_XFCE_APT_GET:-/usr/bin/apt-get}"
 DPKG_QUERY="${BRASIL_XFCE_DPKG_QUERY:-/usr/bin/dpkg-query}"
+APT_MARK="${BRASIL_XFCE_APT_MARK:-/usr/bin/apt-mark}"
 SYSTEMCTL="${BRASIL_XFCE_SYSTEMCTL:-/usr/bin/systemctl}"
 
 target_path() {
@@ -66,7 +67,47 @@ if [ -n "$KDE_PACKAGES" ]; then
     # shellcheck disable=SC2086
     "$APT_GET" -y --no-install-recommends purge $KDE_PACKAGES
 fi
+
+# Protect the kernels, signed MOK path and common hardware/system services
+# before autoremove cleans up libraries orphaned by the removed Plasma stack.
+[ -x "$APT_MARK" ] || {
+    echo "ERRO: apt-mark não está disponível para proteger os pacotes-base." >&2
+    exit 1
+}
+for package in \
+    linux-image-amd64 \
+    linux-brasil-6.18 \
+    brasil-linux-kernel-mok \
+    brasil-release \
+    brasil-wallpaper \
+    brasil-bluez-obex-policy \
+    brasil-linux-archive-keyring \
+    brasil-t495-power \
+    brasil-xfce-branding \
+    mokutil \
+    network-manager \
+    systemd-timesyncd \
+    zram-tools \
+    power-profiles-daemon \
+    pipewire-audio \
+    locales \
+    console-setup \
+    keyboard-configuration \
+    task-brazilian-portuguese \
+    task-brazilian-portuguese-desktop \
+    live-task-non-free-firmware-pc \
+    intel-microcode \
+    amd64-microcode \
+    fwupd; do
+    if installed "$package"; then
+        "$APT_MARK" manual "$package"
+    fi
+done
 "$APT_GET" -y --no-install-recommends autoremove --purge
+
+# Remove the one custom KDE Welcome Center file copied into the Live skeleton.
+# It is not owned by plasma-welcome, so APT cannot remove it automatically.
+rm -f -- "$(target_path usr/share/plasma/plasma-welcome/intro-customization.desktop)"
 
 # Make LightDM the only display manager and select the Xfce session by default.
 DISPLAY_MANAGER_FILE="$(target_path etc/X11/default-display-manager)"
