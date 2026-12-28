@@ -603,7 +603,7 @@ fi
 # Calamares generates GRUB from the installed target. Keep the Debian-signed
 # kernel as default until the user explicitly enrolls the BRASIL MOK key.
 LIVE_GRUB_DEFAULT="$LIVE_ROOT/etc/default/grub"
-if [[ -L "$LIVE_GRUB_DEFAULT" || ( -e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT" ) ]]; then
+if [[ -L "$LIVE_GRUB_DEFAULT" || (-e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT") ]]; then
     echo "ERRO: /etc/default/grub existe, mas não é um arquivo regular no snapshot live." >&2
     exit 1
 fi
