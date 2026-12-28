@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+OBEXD="/usr/libexec/bluetooth/obexd"
+BLUEZ_VERSION="$(dpkg-query -W -f='${Version}' bluez-obexd 2>/dev/null)" || {
+    echo "Não foi possível identificar a versão instalada de bluez-obexd." >&2
+    exit 1
+}
+
+# Debian Trixie's BlueZ 5.82 has an OBEX initialization-order bug when
+# Evolution Data Server is absent. The fix is included upstream in BlueZ 5.88.
+# Keep PBAP/IrMC enabled again once a fixed upstream version is installed.
+if dpkg --compare-versions "$BLUEZ_VERSION" ge "5.88-1"; then
+    exec "$OBEXD" "$@"
+fi
+
+exec "$OBEXD" -P pbap,irmc "$@"
