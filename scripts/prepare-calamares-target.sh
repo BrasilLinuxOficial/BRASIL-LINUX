@@ -21,6 +21,7 @@ fail() {
 TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 [[ "$TARGET_ROOT" != "/" ]] || fail "O destino não pode ser a raiz do sistema Live."
 command -v mountpoint >/dev/null 2>&1 || fail "mountpoint não está disponível na sessão Live."
+command -v findmnt >/dev/null 2>&1 || fail "findmnt não está disponível na sessão Live."
 mountpoint -q "$TARGET_ROOT" || fail "A partição raiz escolhida no Calamares não está montada."
 [[ -s "$COMMON_PACKAGE_LIST" && ! -L "$COMMON_PACKAGE_LIST" ]] ||
     fail "Lista de pacotes compartilhados do BRASIL Linux ausente."
@@ -67,6 +68,14 @@ SOURCE_IMAGE="$MEDIA_ROOT/live/brasil-xfce-empty.squashfs"
 if [[ -s "$TARGET_ROOT/var/lib/dpkg/status" || -e "$TARGET_ROOT/etc/os-release" ]]; then
     fail "A partição raiz ainda contém um sistema instalado. Formate-a no particionador ou escolha outra partição."
 fi
+
+# Keep a record of nested Calamares mounts such as /boot/efi or /home.
+# The temporary root is staged on the root filesystem, then its files are
+# moved into place or synchronized across the selected target mountpoints.
+mapfile -t TARGET_SUBMOUNTS < <(
+    findmnt -rn -o TARGET |
+        awk -v root="$TARGET_ROOT/" 'index($0, root) == 1'
+)
 
 BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"
 [[ ! -e "$BOOTSTRAP_ROOT" && ! -L "$BOOTSTRAP_ROOT" ]] ||
@@ -287,11 +296,41 @@ restore_policy_rc_d
 restore_resolver
 cleanup_mounts
 
-echo "Copiando o sistema Xfce preparado para a raiz e os pontos de montagem selecionados..."
-rsync -aHAX --numeric-ids "$BOOTSTRAP_ROOT/" "$TARGET_ROOT/"
+echo "Instalando o sistema Xfce preparado na raiz e nos pontos de montagem selecionados..."
+for source_path in "$BOOTSTRAP_ROOT"/* "$BOOTSTRAP_ROOT"/.[!.]* "$BOOTSTRAP_ROOT"/..?*; do
+    [[ -e "$source_path" || -L "$source_path" ]] || continue
+    entry_name="${source_path##*/}"
+    destination_path="$TARGET_ROOT/$entry_name"
+    has_nested_mount=false
 
-# The temporary bootstrap directory is on the target root filesystem, separate
-# from /boot, /home, /usr or /var mounts. Remove only this installer-owned path.
+    for mount_target in "${TARGET_SUBMOUNTS[@]}"; do
+        case "$mount_target" in
+            "$destination_path"|"$destination_path"/*)
+                has_nested_mount=true
+                break
+                ;;
+        esac
+    done
+
+    if [[ "$has_nested_mount" == true ]] ||
+        { [[ -d "$destination_path" ]] && mountpoint -q "$destination_path"; }; then
+        [[ -d "$source_path" && ! -L "$source_path" ]] ||
+            fail "Ponto de montagem inesperado para um arquivo do sistema: $destination_path."
+        install -d -m 0755 "$destination_path"
+        rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"
+        rm -rf --one-file-system "$source_path"
+    elif [[ ! -e "$destination_path" && ! -L "$destination_path" ]]; then
+        mv -- "$source_path" "$destination_path"
+    elif [[ -d "$source_path" && -d "$destination_path" &&
+        -z "$(find "$destination_path" -mindepth 1 -print -quit)" ]]; then
+        rmdir -- "$destination_path"
+        mv -- "$source_path" "$destination_path"
+    else
+        fail "O destino contém um caminho não vazio que não é um ponto de montagem: $destination_path."
+    fi
+done
+
+# Only the installer-owned staging directory remains on the target root.
 cleanup_bootstrap
 BOOTSTRAP_CREATED=false
 
