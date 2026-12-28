@@ -890,17 +890,21 @@ test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 # linux-brasil-6.18 package. Only after binary_chroot has created the
 # snapshot, configure the Live GRUB menu with Debian amd64 first and the
 # custom BRASIL suffix second, so Secure Boot works before MOK enrollment.
+# live-build copies every installed vmlinuz/initrd into the image and emits
+# per-version alternate entries. Keep only amd64 as the menu flavour selector:
+# this makes the default title and default kernel both describe Debian, while
+# the already-installed BRASIL 6.18 remains available as an explicit entry.
 echo "Configurando GRUB: Debian assinado como padrão do Live, BRASIL 6.18 como opção..."
 lb config noauto --ignore-system-defaults \
     --bootloaders "grub-pc grub-efi" \
     --uefi-secure-boot enable \
-    --linux-flavours "amd64 brasil"
-if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64 brasil"' config/chroot; then
-    echo "ERRO: o GRUB não foi configurado para priorizar o kernel Debian e listar o BRASIL 6.18." >&2
+    --linux-flavours amd64
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para priorizar o kernel Debian amd64 assinado." >&2
     grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
     exit 1
 fi
-echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece disponível como entrada explícita."
+echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece disponível como entrada explícita por versão."
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary

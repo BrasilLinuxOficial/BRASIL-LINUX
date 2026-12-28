@@ -510,12 +510,12 @@ if not (
     < build_script.index("lb binary_chroot")
     < build_script.index('LIVE_ROOT="$WORK/chroot/chroot"')
     < build_script.index("Configurando as fontes APT Deb822 diretamente no snapshot final")
-    < build_script.index('--linux-flavours "amd64 brasil"')
+    < build_script.index("--linux-flavours amd64")
     < build_script.index("lb binary\n")
 ):
-    raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; os flavors amd64/brasil devem ser aplicados somente depois do snapshot e antes do GRUB binário.")
+    raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; o flavor amd64 deve selecionar o Debian assinado como padrão somente depois do snapshot e antes do GRUB binário.")
 for grub_guard in (
-    'LB_LINUX_FLAVOURS_WITH_ARCH="amd64 brasil"',
+    'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"',
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
     'menuentry "Live system (amd64)"',
     'GRUB_DEFAULT_ENTRY="$(sed -n',
