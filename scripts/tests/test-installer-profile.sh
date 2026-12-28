@@ -63,6 +63,11 @@ done
 
 secure_boot_helper="build/installer/calamares-bootloader-config"
 secure_boot_config="build/installer/calamares-bootloader.conf"
+for protected_package in linux-brasil-6.18 brasil-linux-kernel-mok linux-image-amd64; do
+    if grep -Eq "(^|[^[:alnum:]_.+-])${protected_package}([^[:alnum:]_.+-]|$)" "$build_script"; then
+        fail "O construtor da ISO deve proteger o pacote $protected_package contra a limpeza do Calamares."
+    fi
+done
 [[ -s "$secure_boot_helper" ]] || fail "Helper assinado do bootloader Calamares ausente."
 [[ -s "$secure_boot_config" ]] || fail "Configuração UEFI Debian do Calamares ausente."
 grep -Fq 'shim-signed grub-efi-amd64-signed' "$secure_boot_helper" ||
