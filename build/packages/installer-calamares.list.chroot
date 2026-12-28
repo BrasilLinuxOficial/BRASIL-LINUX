@@ -3,3 +3,6 @@
 calamares
 calamares-settings-debian
 x11-xserver-utils
+debootstrap
+squashfs-tools
+rsync
