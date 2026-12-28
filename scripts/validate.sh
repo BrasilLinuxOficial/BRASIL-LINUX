@@ -37,7 +37,8 @@ required = [
     "build/brasil-xfce-branding/xsettings.xml",
     "build/brasil-xfce-branding/xfwm4.xml",
     "build/brasil-xfce-branding/netinstall-apt-update.sh",
-    "build/brasil-xfce-branding/netinstall-set-xfce-default.sh",
+    "build/brasil-xfce-branding/netinstall-finalize-xfce-profile.sh",
+    "build/brasil-t495-power-kde/control",
     "build/installer/calamares-netinstall.conf",
     "scripts/configure-calamares-netinstall.sh",
     "scripts/tests/test-calamares-netinstall.sh",
@@ -221,26 +222,41 @@ if installer & (base | desktop | amd):
     raise SystemExit("Calamares deve permanecer fora dos manifestos padrão.")
 
 xfce_branding = Path("build/brasil-xfce-branding/control").read_text()
-for required_dependency in ("brasil-wallpaper", "sddm"):
-    if required_dependency not in xfce_branding:
-        raise SystemExit(f"O pacote de identidade Xfce exige a dependência compartilhada {required_dependency}.")
-netinstall = Path("build/installer/calamares-netinstall.conf").read_text()
-for package in (
+for required_dependency in (
+    "brasil-wallpaper",
     "xfce4",
-    "xfce4-whiskermenu-plugin",
-    "xfce4-power-manager",
-    "xfce4-pulseaudio-plugin",
-    "network-manager-gnome",
+    "lightdm",
+    "lightdm-gtk-greeter",
+    "zenity",
     "breeze-gtk-theme",
     "breeze-icon-theme",
     "xfwm4-theme-breeze",
 ):
-    if f"      - {package}" not in netinstall:
-        raise SystemExit(f"Pacote Xfce ausente da seleção opcional Calamares: {package}")
+    if required_dependency not in xfce_branding:
+        raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
+for forbidden_dependency in ("sddm", "plasma-workspace", "kdialog", "task-xfce-desktop", "task-kde-desktop"):
+    if forbidden_dependency in xfce_branding:
+        raise SystemExit(f"O perfil Xfce não pode depender de: {forbidden_dependency}.")
+t495_power = Path("build/brasil-t495-power/control").read_text()
+if "plasma-workspace" in t495_power or "kdialog" in t495_power:
+    raise SystemExit("O serviço de energia T495 compartilhado não pode depender do KDE.")
+t495_kde = Path("build/brasil-t495-power-kde/control").read_text()
+for dependency in ("brasil-t495-power", "plasma-workspace", "kdialog"):
+    if dependency not in t495_kde:
+        raise SystemExit(f"O lançador T495 do KDE está sem dependência: {dependency}.")
+netinstall = Path("build/installer/calamares-netinstall.conf").read_text()
+if netinstall.count("      - ") != 1 or "      - brasil-xfce-branding" not in netinstall:
+    raise SystemExit("O Calamares deve instalar o perfil Xfce como um único pacote de seleção.")
 if "selected: false" not in netinstall or "critical: true" not in netinstall:
     raise SystemExit("O grupo Xfce deve ser opcional e falhar claramente em caso de erro de instalação.")
-if "task-xfce-desktop" in netinstall or "lightdm" in netinstall.lower():
-    raise SystemExit("A seleção Xfce não pode instalar a tarefa Debian que substitui o SDDM.")
+for required_helper in (
+    "pre-install: /usr/libexec/brasil-linux/netinstall-apt-update",
+    "post-install: /usr/libexec/brasil-linux/netinstall-finalize-xfce-profile",
+):
+    if required_helper not in netinstall:
+        raise SystemExit(f"O grupo Xfce não chama um auxiliar necessário: {required_helper}")
+if any(forbidden in netinstall for forbidden in ("task-xfce-desktop", "task-kde-desktop", "sddm", "kdialog")):
+    raise SystemExit("A seleção exclusiva Xfce não pode incluir tarefas ou componentes KDE/SDDM.")
 for config_path in (
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
