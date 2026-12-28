@@ -23,17 +23,57 @@ elif [[ "$#" -gt 0 ]]; then
     exit 2
 fi
 
+TITLE="BRASIL Linux — Secure Boot"
+
+if command -v kdialog >/dev/null 2>&1; then
+    DIALOG_BACKEND=kdialog
+elif command -v zenity >/dev/null 2>&1; then
+    DIALOG_BACKEND=zenity
+else
+    exit 0
+fi
+
+format_message() {
+    printf '%b' "$1"
+}
+
 show_error() {
-    kdialog --error "$1" --title "BRASIL Linux — Secure Boot" || true
+    case "$DIALOG_BACKEND" in
+        kdialog) kdialog --error "$1" --title "$TITLE" || true ;;
+        zenity) zenity --error --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
+    esac
 }
 
 show_info() {
-    kdialog --msgbox "$1" --title "BRASIL Linux — Secure Boot" || true
+    case "$DIALOG_BACKEND" in
+        kdialog) kdialog --msgbox "$1" --title "$TITLE" || true ;;
+        zenity) zenity --info --text="$(format_message "$1")" --title="$TITLE" >/dev/null 2>&1 || true ;;
+    esac
 }
 
-if ! command -v kdialog >/dev/null 2>&1; then
-    exit 0
-fi
+ask_yes_no() {
+    local message="$1"
+    local yes_label="$2"
+    local no_label="$3"
+    local title="$4"
+
+    case "$DIALOG_BACKEND" in
+        kdialog)
+            kdialog --yesno "$message" --yes-label "$yes_label" --no-label "$no_label" --title "$title"
+            ;;
+        zenity)
+            zenity --question --text="$(format_message "$message")" \
+                --ok-label="$yes_label" --cancel-label="$no_label" --title="$title" >/dev/null 2>&1
+            ;;
+    esac
+}
+
+ask_password() {
+    case "$DIALOG_BACKEND" in
+        kdialog) kdialog --password "$1" --title "$2" ;;
+        zenity) zenity --password --text="$(format_message "$1")" --title="$2" ;;
+    esac
+}
 
 if [[ ! -s "$CERT" || -L "$CERT" ]]; then
     if [[ "$AUTOSTART" == false ]]; then
