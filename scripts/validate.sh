@@ -253,7 +253,7 @@ for debug_parameter in ("earlycon=", "systemd.show_status=1", "loglevel=7"):
         raise SystemExit(f"Parâmetro não autorizado no boot Live: {debug_parameter}")
 if "console=ttyS0,115200" in build_script or "console=tty0" in build_script:
     raise SystemExit("A ISO principal não deve carregar consoles de diagnóstico no boot padrão.")
-apt_diagnostics_cleanup = 'bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$LIVE_ROOT"'
+apt_diagnostics_cleanup = 'bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"'
 if build_script.count(apt_diagnostics_cleanup) != 1:
     raise SystemExit("Hook de diagnóstico APT não é removido do snapshot final da ISO.")
 apt_diagnostics_cleanup_index = build_script.find(apt_diagnostics_cleanup)
