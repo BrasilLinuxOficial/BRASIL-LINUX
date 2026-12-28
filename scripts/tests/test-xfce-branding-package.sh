@@ -184,7 +184,6 @@ APT_LINES="$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
     BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
     BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
-    BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
     PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 [[ "$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")" -eq "$APT_LINES" ]]
