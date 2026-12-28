@@ -23,6 +23,36 @@ Utilities...
 """
         self.assertEqual(find_debian_kernel_row(menu), 1)
 
+    def test_ocr_missing_leading_live_word_still_selects_debian_default(self) -> None:
+        # Captured Tesseract output from the QEMU #312 screenshot: the GUI
+        # clearly shows "Live system (amd64)", but OCR drops "Live" in rows.
+        menu = """Live
+Live
+Live
+Live
+Live
+Live
+
+Debian GNU/Linux none (trixie)
+amd64
+
+linux: 6.18.71-5 6.12.122-1
+
+system (amd64)
+system (amd64 fail-safe mode)
+system, kernel 6.12.122+deb13-amdo4
+system, kernel 6.12.122+deb13-amdé4 (fail-safe mode)
+system, kernel 6.18.71-brasil
+system, kernel 6.18.71-brasil (fail-safe mode)
+Utilities...
+enter: boot
+"""
+        self.assertEqual(find_debian_kernel_row(menu), 1)
+        self.assertTrue(has_boot_menu_entries(menu))
+
+    def test_ocr_missing_live_word_does_not_select_fail_safe_default(self) -> None:
+        self.assertIsNone(find_debian_kernel_row("system (amd64 fail-safe mode)\\n"))
+
     def test_debian_fail_safe_entry_is_not_selected(self) -> None:
         self.assertIsNone(
             find_debian_kernel_row("Live system (amd64 fail-safe mode)\n")
