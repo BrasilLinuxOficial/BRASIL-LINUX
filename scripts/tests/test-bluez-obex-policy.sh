@@ -50,7 +50,9 @@ chmod 0755 "$FAKE_BIN/dpkg-query"
 FAKE_OBEXD="$TMP/fake-obexd"
 cat >"$FAKE_OBEXD" <<'SH'
 #!/bin/sh
-printf '%s\n' "$*" >>"$OBEX_TEST_LOG"
+if [ "$#" -gt 0 ]; then
+    printf '%s\n' "$*" >>"$OBEX_TEST_LOG"
+fi
 SH
 chmod 0755 "$FAKE_OBEXD"
 TEST_WRAPPER="$TMP/brasil-bluez-obexd"
