@@ -112,8 +112,8 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 6 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente seis pacotes BRASIL." >&2
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
+    echo "ERRO: a receita compartilhada deve produzir exatamente sete pacotes BRASIL." >&2
     exit 1
 fi
 cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
