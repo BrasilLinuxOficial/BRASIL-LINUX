@@ -142,6 +142,7 @@ for required_config in \
     CONFIG_ISO9660_FS=y \
     CONFIG_SQUASHFS=y \
     CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y; do
     grep -Fqx "$required_config" .config || fail "Configuração obrigatória ausente: $required_config"
 done
@@ -201,6 +202,7 @@ for required_live_config in \
     CONFIG_ISO9660_FS=y \
     CONFIG_SQUASHFS=y \
     CONFIG_SQUASHFS_XZ=y \
+    CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y; do
     grep -Fqx "$required_live_config" "$KERNEL_CONFIG" ||
         fail "Pacote de kernel não preservou suporte ao sistema live: $required_live_config"
