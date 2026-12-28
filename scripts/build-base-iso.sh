@@ -372,7 +372,7 @@ fi
 # repository every time it enters chroot_archives install. Its pin priority
 # (1001) makes the later binary phase attempt to reinstall the same packages
 # from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
-# The five packages have already been installed into the live root above, so
+# The seven packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
 echo "Verificando os cinco pacotes BRASIL instalados antes de remover os arquivos temporários..."
 for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
