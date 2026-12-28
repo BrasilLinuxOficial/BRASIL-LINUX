@@ -136,14 +136,20 @@ cat >"$TMP/fake-bin/apt-mark" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_APT_MARK_LOG"
 SH
+cat >"$TMP/fake-bin/debconf-set-selections" <<'SH'
+#!/bin/sh
+cat >>"$BRASIL_XFCE_TEST_DEBCONF_LOG"
+SH
 chmod 0755 "$TMP/fake-bin/"*
 export BRASIL_XFCE_TEST_STATUS="$STATUS_FILE"
 export BRASIL_XFCE_TEST_APT_LOG="$TMP/apt.log"
 export BRASIL_XFCE_TEST_APT_MARK_LOG="$TMP/apt-mark.log"
+export BRASIL_XFCE_TEST_DEBCONF_LOG="$TMP/debconf.log"
 BRASIL_XFCE_ROOT="$TEST_ROOT" \
     BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
     BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
     BRASIL_XFCE_APT_MARK="$TMP/fake-bin/apt-mark" \
+    BRASIL_XFCE_DEBCONF_SET_SELECTIONS="$TMP/fake-bin/debconf-set-selections" \
     PATH="$TMP/fake-bin:$PATH" \
     sh "$PROFILE_HELPER"
 
@@ -160,6 +166,7 @@ for kept_package in brasil-xfce-branding brasil-wallpaper brasil-t495-power bras
     }
 done
 grep -Fqx '/usr/sbin/lightdm' "$TEST_ROOT/etc/X11/default-display-manager"
+grep -Fqx 'lightdm shared/default-x-display-manager select lightdm' "$BRASIL_XFCE_TEST_DEBCONF_LOG"
 grep -Fq 'user-session=xfce' "$TEST_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$TEST_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 grep -Fq 'theme-name=Breeze' "$TEST_ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
