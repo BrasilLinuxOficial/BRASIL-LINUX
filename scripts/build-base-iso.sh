@@ -82,7 +82,9 @@ install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/ar
 mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
-mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications
+mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
+install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
+    config/includes.chroot/etc/calamares/modules/bootloader.conf
 install -D -m 0644 \
     "$ROOT/build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop" \
     config/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop
@@ -627,6 +629,26 @@ if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
         [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
         ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
         echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+            grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
         exit 1
     fi
 fi
