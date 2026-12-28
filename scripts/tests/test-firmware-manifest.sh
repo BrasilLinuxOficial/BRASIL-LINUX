@@ -87,6 +87,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     # Exercise the two files using Debian's signed Backports archive.
     BACKPORTS_SOURCE="$(mktemp /etc/apt/sources.list.d/brasil-firmware-backports.XXXXXX.sources)"
     DOWNLOAD_DIR="$(mktemp -d)"
+    chmod 0755 "$DOWNLOAD_DIR"
     cleanup_backports_test() {
         rm -f "$BACKPORTS_SOURCE"
         rm -rf "$DOWNLOAD_DIR"
@@ -142,7 +143,7 @@ for firmware_backports_guard in \
     'rtl8127a-1.fw' \
     'rm -f "$BUILD_FIRMWARE_BACKPORTS_SOURCE"' \
     'Firmware Intel Xe3 e Realtek RTL8127 presentes; Trixie Backports removido'; do
-    grep -Fq "$firmware_backports_guard" "$BUILD_SCRIPT" || {
+    grep -Fq -- "$firmware_backports_guard" "$BUILD_SCRIPT" || {
         echo "A integração temporária de firmware Backports está incompleta: $firmware_backports_guard" >&2
         exit 1
     }
