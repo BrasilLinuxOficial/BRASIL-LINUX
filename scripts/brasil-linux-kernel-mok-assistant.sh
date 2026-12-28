@@ -11,6 +11,12 @@ ENROLL_OFFERED="$STATE_DIR/kernel-mok-enrollment-offered"
 ACTIVATION_DISMISSED="$STATE_DIR/kernel-mok-activation-dismissed"
 AUTOSTART=false
 
+mok_key_is_enrolled() {
+    local result
+    result="$(mokutil --test-key "$CERT" 2>&1)" || return 1
+    grep -Fq 'is already enrolled' <<<"$result"
+}
+
 if [[ "${1:-}" == "--autostart" ]]; then
     AUTOSTART=true
 elif [[ "$#" -gt 0 ]]; then
@@ -61,7 +67,7 @@ if ! grep -Fq "SecureBoot enabled" <<<"$SB_STATE"; then
     exit 0
 fi
 
-if mokutil --test-key "$CERT" >/dev/null 2>&1; then
+if mok_key_is_enrolled; then
     LATEST_KERNEL_IMAGE="$(find /boot -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print | sort -V | tail -n 1)"
     if [[ -z "$LATEST_KERNEL_IMAGE" || ! -s "$LATEST_KERNEL_IMAGE" ]]; then
         if [[ "$AUTOSTART" == false ]]; then
