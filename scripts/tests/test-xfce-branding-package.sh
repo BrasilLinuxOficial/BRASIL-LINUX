@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb sha256sum bash; do
+for command in dpkg-deb sha256sum bash grep; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para testar a personalização Xfce: $command" >&2
         exit 1
@@ -30,9 +30,14 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
     exit 1
 fi
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-[[ "$XFCE_DEPENDS" == *"brasil-wallpaper"* && "$XFCE_DEPENDS" == *"sddm"* ]]
-if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|lightdm|plasma-workspace'; then
-    echo "A personalização Xfce não pode exigir LightDM nem Plasma." >&2
+for dependency in brasil-wallpaper xfce4 lightdm lightdm-gtk-greeter zenity breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze; do
+    [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
+        echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
+        exit 1
+    }
+done
+if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-workspace|kdialog'; then
+    echo "O perfil Xfce não pode depender de LightDM task metapackages, SDDM nem componentes KDE." >&2
     exit 1
 fi
 
@@ -64,15 +69,112 @@ grep -Fq 'value="breeze"' "$XSETTINGS_XML"
 grep -Fq 'value="Breeze"' "$XFWM_XML"
 
 APT_HELPER="$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-apt-update"
-SESSION_HELPER="$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-set-xfce-default"
-[[ -x "$APT_HELPER" && -x "$SESSION_HELPER" ]]
+PROFILE_HELPER="$XFCE_ROOT/usr/libexec/brasil-linux/netinstall-finalize-xfce-profile"
+[[ -x "$APT_HELPER" && -x "$PROFILE_HELPER" ]]
 bash -n "$APT_HELPER"
-bash -n "$SESSION_HELPER"
-grep -Fq 'Session=xfce.desktop' "$SESSION_HELPER"
+sh -n "$PROFILE_HELPER"
 grep -Fq 'Acquire::Retries=3' "$APT_HELPER"
 if grep -Eiq -- '--allow-unauthenticated|trusted=yes|allow-insecure' "$APT_HELPER"; then
     echo "A instalação Xfce não pode desativar a validação de assinaturas APT." >&2
     exit 1
 fi
 
-echo "Identidade compartilhada Xfce: wallpaper, Breeze GTK/ícones, Breeze para xfwm4, SDDM e APT seguro aprovados."
+# Exercise the finalizer with fake dpkg-query, apt-get and systemctl.
+TEST_ROOT="$TMP/target"
+mkdir -p "$TEST_ROOT/usr/share/xsessions" "$TEST_ROOT/etc" "$TMP/fake-bin"
+: >"$TEST_ROOT/usr/share/xsessions/xfce.desktop"
+STATUS_FILE="$TMP/installed-packages"
+cat >"$STATUS_FILE" <<'EOF'
+brasil-xfce-branding
+brasil-wallpaper
+brasil-t495-power
+brasil-linux-kernel-mok
+xfce4
+lightdm
+lightdm-gtk-greeter
+zenity
+task-kde-desktop
+task-brazilian-portuguese-kde-desktop
+plasma-desktop
+plasma-workspace
+kwin-wayland
+plasma-welcome
+plasma-discover
+plasma-discover-backend-fwupd
+plasma-discover-backend-flatpak
+konsole
+kdialog
+sddm
+brasil-t495-power-kde
+EOF
+cat >"$TMP/fake-bin/dpkg-query" <<'SH'
+#!/bin/bash
+package="${!#}"
+grep -Fxq "$package" "$BRASIL_XFCE_TEST_STATUS" || exit 1
+printf 'ii '
+SH
+cat >"$TMP/fake-bin/apt-get" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_APT_LOG"
+action=""
+for argument in "$@"; do
+    if [ "$argument" = purge ]; then
+        action=purge
+        continue
+    fi
+    if [ "$action" = purge ]; then
+        grep -Fxv "$argument" "$BRASIL_XFCE_TEST_STATUS" >"$BRASIL_XFCE_TEST_STATUS.tmp" || true
+        mv "$BRASIL_XFCE_TEST_STATUS.tmp" "$BRASIL_XFCE_TEST_STATUS"
+    fi
+done
+SH
+cat >"$TMP/fake-bin/systemctl" <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >>"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
+SH
+chmod 0755 "$TMP/fake-bin/"*
+export BRASIL_XFCE_TEST_STATUS="$STATUS_FILE"
+export BRASIL_XFCE_TEST_APT_LOG="$TMP/apt.log"
+export BRASIL_XFCE_TEST_SYSTEMCTL_LOG="$TMP/systemctl.log"
+BRASIL_XFCE_ROOT="$TEST_ROOT" \
+BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
+BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
+BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
+PATH="$TMP/fake-bin:$PATH" \
+    sh "$PROFILE_HELPER"
+
+for removed_package in task-kde-desktop plasma-desktop plasma-workspace kwin-wayland plasma-welcome plasma-discover kdialog sddm brasil-t495-power-kde; do
+    if grep -Fxq "$removed_package" "$STATUS_FILE"; then
+        echo "Pacote KDE permaneceu no perfil Xfce: $removed_package" >&2
+        exit 1
+    fi
+done
+for kept_package in brasil-xfce-branding brasil-wallpaper brasil-t495-power brasil-linux-kernel-mok xfce4 lightdm lightdm-gtk-greeter zenity; do
+    grep -Fxq "$kept_package" "$STATUS_FILE" || {
+        echo "Pacote compartilhado/Xfce removido incorretamente: $kept_package" >&2
+        exit 1
+    }
+done
+grep -Fqx '/usr/sbin/lightdm' "$TEST_ROOT/etc/X11/default-display-manager"
+grep -Fq 'user-session=xfce' "$TEST_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
+grep -Fq 'greeter-session=lightdm-gtk-greeter' "$TEST_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
+grep -Fq 'theme-name=Breeze' "$TEST_ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
+grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$TEST_ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
+grep -Fq 'purge' "$BRASIL_XFCE_TEST_APT_LOG"
+grep -Fq 'autoremove --purge' "$BRASIL_XFCE_TEST_APT_LOG"
+grep -Fqx 'disable sddm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
+grep -Fqx 'enable lightdm.service' "$BRASIL_XFCE_TEST_SYSTEMCTL_LOG"
+
+# The helper must be idempotent once it has finalized the installed profile.
+APT_LINES="$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")"
+SYSTEMCTL_LINES="$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")"
+BRASIL_XFCE_ROOT="$TEST_ROOT" \
+BRASIL_XFCE_APT_GET="$TMP/fake-bin/apt-get" \
+BRASIL_XFCE_DPKG_QUERY="$TMP/fake-bin/dpkg-query" \
+BRASIL_XFCE_SYSTEMCTL="$TMP/fake-bin/systemctl" \
+PATH="$TMP/fake-bin:$PATH" \
+    sh "$PROFILE_HELPER"
+[[ "$(wc -l <"$BRASIL_XFCE_TEST_APT_LOG")" -eq "$APT_LINES" ]]
+[[ "$(wc -l <"$BRASIL_XFCE_TEST_SYSTEMCTL_LOG")" -eq "$SYSTEMCTL_LINES" ]]
+
+echo "Identidade Xfce: wallpapers compartilhados, Breeze, LightDM, remoção do KDE e preservação de serviços comuns aprovados."
