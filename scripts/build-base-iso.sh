@@ -116,7 +116,24 @@ if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
     echo "ERRO: a receita compartilhada deve produzir exatamente sete pacotes BRASIL." >&2
     exit 1
 fi
-cp "${BRASIL_PACKAGE_FILES[@]}" config/packages.chroot/
+
+# The Xfce profile is an optional network-only install. Publish its .deb
+# through the signed BRASIL APT repository, but never install it in the Live
+# root or copy it into the default KDE target system.
+BRASIL_LIVE_PACKAGE_FILES=()
+for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+    package_name="$(dpkg-deb -f "$package_file" Package)"
+    if [[ "$package_name" == "brasil-xfce-branding" ]]; then
+        echo "Mantendo brasil-xfce-branding apenas no repositório APT; não instalar na sessão Live."
+        continue
+    fi
+    BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
+done
+if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then
+    echo "ERRO: a sessão Live deve receber exatamente seis pacotes BRASIL compartilhados, sem o perfil Xfce." >&2
+    exit 1
+fi
+cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/
 
 echo "Validando configuração persistida do live-build..."
 grep -Eq '^LB_SECURITY="true"$' config/chroot || {
@@ -375,7 +392,7 @@ fi
 # The seven packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
 echo "Verificando os cinco pacotes BRASIL instalados antes de remover os arquivos temporários..."
-for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
     if [[ "$package_status" != "install ok installed" ]]; then
@@ -385,7 +402,7 @@ for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
 done
 
 echo "Removendo os arquivos .deb temporários para impedir que o live-build recrie file:/packages..."
-for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     target_package="config/packages.chroot/$(basename "$package_file")"
     [[ -s "$target_package" ]] || {
         echo "ERRO: pacote local esperado ausente antes da limpeza: $target_package." >&2
