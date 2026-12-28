@@ -168,7 +168,8 @@ grep -Fq 'awk -v directive="$directive" -v expected_path="$expected_path"' "$GRU
 
 # Debian kernel releases include a literal plus sign; the GRUB validator must
 # compare parsed fields, not reinterpret the release as an extended regex.
-GRUB_FIXTURE=$(cat <<'EOF'
+GRUB_FIXTURE=$(
+    cat <<'EOF'
 menuentry "Live system (amd64)" {
     linux /live/vmlinuz-6.12.122+deb13-amd64 boot=live
     initrd /live/initrd.img-6.12.122+deb13-amd64
