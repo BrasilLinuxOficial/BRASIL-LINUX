@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BRASIL Linux desktop appearance update
+Comment=Applies safe BRASIL Clássico defaults after an APT upgrade
+Exec=/usr/libexec/brasil-linux/xfce-branding-migrate
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

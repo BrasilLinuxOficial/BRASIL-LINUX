@@ -32,6 +32,9 @@ required = [
     "build/brasil-wallpaper/sync-wallpaper.py",
     "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
     "build/brasil-xfce-branding/control",
+    "build/brasil-xfce-branding/xfce-branding-migrate.desktop",
+    "scripts/brasil-xfce-branding-migrate.sh",
+    "scripts/tests/test-xfce-branding-migration.sh",
     "build/brasil-xfce-branding/copyright",
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
@@ -1341,6 +1344,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-xfce-branding-migration.sh
 bash scripts/tests/test-calamares-desktop-profiles.sh
 python3 scripts/tests/test-xfce-offline-iso.py
 bash scripts/tests/test-privacy-redaction.sh

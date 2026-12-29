@@ -292,3 +292,151 @@ levelbar block.filled {
   background-image: linear-gradient(to bottom, alpha(#eaf8ff, 0.58), alpha(#67b3df, 0.42));
   box-shadow: inset 0 1px 4px alpha(#0b3554, 0.34);
 }
+
+/*
+ * BRASIL Clássico 1.0.9 — Aero-inspired refinements.
+ * The palette, launcher emblem and window artwork are original BRASIL assets.
+ * These rules are system-wide, so existing users receive them through APT.
+ */
+
+/* A brighter glass-like panel with a clear edge and inner highlight. */
+.xfce4-panel,
+#XfcePanelWindow {
+  background-image: linear-gradient(
+    to bottom,
+    alpha(#a4ddf7, 0.98) 0%,
+    alpha(#63b7e3, 0.98) 13%,
+    alpha(#2e83b8, 0.98) 48%,
+    alpha(#175b8c, 0.99) 82%,
+    alpha(#0c3e68, 0.99) 100%
+  );
+  border-top: 1px solid #e3f8ff;
+  border-bottom: 1px solid #082e4d;
+  box-shadow:
+    inset 0 1px alpha(#ffffff, 0.72),
+    inset 0 2px 4px alpha(#ffffff, 0.16);
+}
+
+.xfce4-panel button,
+#XfcePanelWindow button {
+  border-radius: 4px;
+  text-shadow: 0 1px alpha(#062b48, 0.82);
+}
+
+/* Original round BRASIL launcher emblem. */
+#whiskermenu-button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid #d9f5ff;
+  border-radius: 22px;
+  background-image: linear-gradient(to bottom, #d9f5ff 0%, #6fc1e8 18%, #267eb5 58%, #10466f 100%);
+  box-shadow:
+    inset 0 1px 2px alpha(#ffffff, 0.86),
+    inset 0 -2px 3px alpha(#062c4a, 0.55),
+    0 1px 3px alpha(#061f34, 0.7);
+}
+#whiskermenu-button image {
+  -gtk-icon-shadow: 0 1px 2px alpha(#062c4a, 0.65);
+}
+#whiskermenu-button:hover {
+  border-color: #ffffff;
+  background-image: linear-gradient(to bottom, #f4fdff 0%, #a2e1fb 20%, #399bd1 60%, #155d91 100%);
+  box-shadow:
+    inset 0 1px 3px alpha(#ffffff, 0.92),
+    0 0 8px alpha(#bdeaff, 0.9);
+}
+#whiskermenu-button:checked,
+#whiskermenu-button:active {
+  background-image: linear-gradient(to bottom, #15517d 0%, #2c82b4 55%, #8ed4f2 100%);
+  box-shadow: inset 0 2px 5px alpha(#062b49, 0.65);
+}
+
+/* Grouped task buttons with labels and a clear active-window glow. */
+.tasklist button {
+  min-width: 76px;
+  min-height: 38px;
+  margin: 2px 2px;
+  padding: 2px 10px;
+  border: 1px solid alpha(#e3f8ff, 0.45);
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.22), alpha(#b8e5fa, 0.08));
+  color: #ffffff;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.28);
+}
+.tasklist button:hover {
+  border-color: #effbff;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.48), alpha(#8fd3f4, 0.26));
+  box-shadow:
+    inset 0 1px alpha(#ffffff, 0.72),
+    0 0 7px alpha(#b4e7ff, 0.5);
+}
+.tasklist button:checked,
+.tasklist button:active {
+  border-color: #f2fcff;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.62), alpha(#6ebbe4, 0.38));
+  box-shadow:
+    inset 0 1px alpha(#ffffff, 0.8),
+    inset 0 -2px 4px alpha(#0a3c62, 0.36),
+    0 0 5px alpha(#c7efff, 0.45);
+}
+
+/* Keep the notification area and two-line clock visually distinct. */
+#clock-button,
+#pulseaudio-button,
+#power-manager-button,
+.xfce4-panel .systray {
+  border-left: 1px solid alpha(#e4f8ff, 0.24);
+  padding-left: 7px;
+  padding-right: 7px;
+}
+#clock-button label {
+  color: #ffffff;
+  text-shadow: 0 1px 2px #082d49;
+}
+
+/* A wider, shorter start menu: application list at left, categories at right. */
+#whiskermenu-window {
+  border: 1px solid #0b3c63;
+  border-radius: 5px;
+  box-shadow:
+    0 9px 24px alpha(#061f35, 0.48),
+    inset 0 1px alpha(#ffffff, 0.75);
+}
+#whiskermenu-window .title-area {
+  background-image: linear-gradient(to bottom, #9ad8f4 0%, #408fbd 44%, #14527f 100%);
+  border-bottom: 1px solid #0c4169;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.65);
+}
+#whiskermenu-window .categories.right {
+  min-width: 178px;
+  background-image: linear-gradient(to right, #f0f6fb 0%, #d9e8f2 100%);
+  border-left: 1px solid #b6cbd9;
+}
+#whiskermenu-window .categories.right button {
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 3px;
+}
+#whiskermenu-window .categories.right button:hover,
+#whiskermenu-window .categories.right button:checked {
+  border-color: #8bb9d5;
+  background-image: linear-gradient(to bottom, #ffffff, #d3ebf9);
+}
+
+/* Explorer-like GTK file lists and navigation surfaces. */
+.sidebar,
+.sidebar view {
+  background-image: linear-gradient(to right, #eef5fa, #e0edf5);
+  border-right: 1px solid #c3d5e1;
+}
+treeview.view:selected,
+.view:selected {
+  background-image: linear-gradient(to bottom, #dff2fc, #b6def2);
+  color: #123f60;
+}
+toolbar,
+.toolbar {
+  background-image: linear-gradient(to bottom, #fbfdff, #e5eef5);
+  border-bottom: 1px solid #c3d5e1;
+}

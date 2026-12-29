@@ -66,6 +66,8 @@ on:
       - "scripts/tests/test-brasil-wallpaper-package.sh"
       - "scripts/tests/test-calamares-desktop-profiles.sh"
       - "scripts/tests/test-xfce-branding-package.sh"
+      - "scripts/tests/test-xfce-branding-migration.sh"
+      - "scripts/brasil-xfce-branding-migrate.sh"
       - "scripts/generate-brasil-xfwm-theme.py"
       - "scripts/tests/test-installer-profile.sh"
       - "scripts/tests/test-fwupd-package.sh"

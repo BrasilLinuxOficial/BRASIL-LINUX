@@ -31,14 +31,14 @@ PALETTE = {
 
 COLORS = {
     ".": "None",
-    "A": "#123f62",
-    "B": "#c4edff",
-    "C": "#81c5e9",
-    "D": "#3b8bb9",
-    "E": "#1b5c8a",
-    "F": "#d8e7f0",
-    "G": "#9cb8c9",
-    "H": "#657f93",
+    "A": "#0b3d63",
+    "B": "#e3f8ff",
+    "C": "#a1dcf7",
+    "D": "#398fbd",
+    "E": "#15527f",
+    "F": "#e9f2f8",
+    "G": "#acc5d5",
+    "H": "#71899b",
     "I": "#ffffff",
     "J": "#ff9a9a",
     "K": "#dc3434",
@@ -166,8 +166,8 @@ def generate(output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     for state, active in (("active", True), ("inactive", False)):
         for shape, width, height in (
-            ("top-left", 10, 26),
-            ("top-right", 10, 26),
+            ("top-left", 10, 28),
+            ("top-right", 10, 28),
             ("left", 5, 22),
             ("right", 5, 22),
             ("bottom", 18, 5),
@@ -176,7 +176,7 @@ def generate(output: Path) -> None:
         ):
             write_xpm(output / f"{shape}-{state}.xpm", frame_piece(width, height, active, shape))
         for index, width in enumerate((28, 10, 10, 10, 10), start=1):
-            write_xpm(output / f"title-{index}-{state}.xpm", frame_piece(width, 26, active, "title"))
+            write_xpm(output / f"title-{index}-{state}.xpm", frame_piece(width, 28, active, "title"))
 
     for kind in ("close", "hide", "maximize", "maximize-toggled", "menu"):
         states = ("active", "inactive", "pressed")
@@ -198,8 +198,8 @@ full_width_title=true
 maximized_offset=2
 show_app_icon=true
 title_horizontal_offset=7
-title_vertical_offset_active=1
-title_vertical_offset_inactive=1
+title_vertical_offset_active=2
+title_vertical_offset_inactive=2
 show_frame_shadow=true
 show_popup_shadow=true
 shadow_delta_height=4

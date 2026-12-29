@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.8" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.9" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -114,7 +114,7 @@ def prop(parent, name):
 expected = {
     "position": "p=10;x=0;y=0",
     "size": "48",
-    "icon-size": "24",
+    "icon-size": "32",
 }
 for name, value in expected.items():
     if prop(panel, name).get("value") != value:
@@ -165,12 +165,15 @@ for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4
 done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
 grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
-grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
+grep -Fq 'show-labels" type="bool" value="true"' "$PANEL_XML"
 grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
 grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
 grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
 grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
+grep -Fq 'show-button-title=false' "$WHISKER_RC"
+grep -Fq 'menu-width=700' "$WHISKER_RC"
+grep -Fq 'menu-height=560' "$WHISKER_RC"
 grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
 grep -Fq 'button-single-row=true' "$WHISKER_RC"
 grep -Fq 'position-search-alternate=true' "$WHISKER_RC"
@@ -191,6 +194,12 @@ for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.rig
 done
 grep -Fq 'box-shadow: 0 8px 20px' "$GTK_THEME/gtk-3.0/gtk.css"
 grep -Fq '<svg ' "$MENU_ICON"
+grep -Fq '<circle cx="32" cy="30" r="29"' "$MENU_ICON"
+MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
+AUTOSTART="$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
+[[ -x "$MIGRATION" && -s "$AUTOSTART" ]]
+grep -Fq 'Exec=/usr/libexec/brasil-linux/xfce-branding-migrate' "$AUTOSTART"
+grep -Fq 'OnlyShowIn=XFCE;' "$AUTOSTART"
 if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
     echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
     exit 1
