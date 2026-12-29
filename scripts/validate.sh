@@ -48,9 +48,11 @@ required = [
     "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
     "build/packages/target-common.list",
     "scripts/prepare-calamares-target.sh",
+    "scripts/cleanup-calamares-target.sh",
     "scripts/configure-calamares-desktop-profiles.sh",
     "scripts/tests/test-calamares-desktop-profiles.sh",
     "build/installer/prepare-target.conf",
+    "build/installer/cleanup-target.conf",
     "build/installer/unpackfs-profiles.conf",
     "build/brasil-t495-power-kde/control",
     "scripts/tests/test-xfce-branding-package.sh",
@@ -137,9 +139,6 @@ required = [
     "build/includes.chroot/usr/share/applications/blackstar-test.desktop",
     "build/packages/base-live.list.chroot",
     "build/packages/desktop.list.chroot",
-    "build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop",
-    "scripts/tests/test-plasma-welcome.sh",
-    "docs/PLASMA-WELCOME.md",
     "build/packages/amd.list.chroot",
     "build/packages/installer-calamares.list.chroot",
     "build/includes.chroot/usr/share/applications/calamares-install-debian.desktop",
@@ -159,8 +158,8 @@ required = [
     "scripts/tests/test-video-acceleration-manifest.sh",
     "scripts/tests/test-xfce-apt-origin.sh",
     "docs/VIDEO-ACCELERATION.md",
-    "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
+    "scripts/tests/test-fwupd-package.sh",
     "scripts/configure-flathub-remote.sh",
     "scripts/configure-ptbr-defaults.sh",
     "scripts/tests/test-ptbr-localization.sh",
@@ -464,7 +463,7 @@ for cleanup_guard in (
 
 readiness_install = 'bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"'
 if build_script.count(readiness_install) != 1:
-    raise SystemExit("O marcador de prontidão Plasma deve ser incorporado a toda ISO, uma única vez.")
+    raise SystemExit("O marcador de prontidão XFCE deve ser incorporado a toda ISO, uma única vez.")
 readiness_install_index = build_script.find(readiness_install)
 live_root_index = build_script.find('LIVE_ROOT="$WORK/chroot/chroot"')
 binary_index = build_script.find("\nlb binary\n", live_root_index)
@@ -1039,8 +1038,8 @@ for refresh_guard in (
 ):
     if refresh_guard not in bluez_obex_refresh:
         raise SystemExit(f"Refresh seguro da unidade OBEX de usuário incompleto: {refresh_guard}")
-if "OnlyShowIn=KDE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
-    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão XFCE enquanto a política não for portada.")
+if "OnlyShowIn=XFCE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
+    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão XFCE.")
 if "brasil-bluez-obex-policy" not in package_builder or "brasil-bluez-obex-policy" not in apt_repository_builder:
     raise SystemExit("O pacote OBEX precisa ser gerado e publicado no repositório APT.")
 if "brasil-bluez-obex-policy" not in package_builder_test or "brasil-bluez-obex-policy" not in apt_repository_test:
@@ -1339,10 +1338,9 @@ bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
 bash scripts/tests/test-xfce-apt-origin.sh
-bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
+bash scripts/tests/test-fwupd-package.sh
 bash scripts/tests/test-ptbr-localization.sh
-bash scripts/tests/test-plasma-welcome.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
