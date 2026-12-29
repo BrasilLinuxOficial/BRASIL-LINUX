@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.5" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.6" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -63,6 +63,12 @@ for image in \
 done
 
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
+MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
+
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
@@ -73,13 +79,33 @@ for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETE
         exit 1
     }
 done
+
+for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
+    [[ -s "$file" ]] || {
+        echo "Ativo BRASIL Clássico ausente no pacote: $file" >&2
+        exit 1
+    }
+done
+grep -Fq 'position" type="string" value="p=6;x=0;y=0"' "$PANEL_XML"
+grep -Fq 'value="whiskermenu"' "$PANEL_XML"
+grep -Fq 'value="tasklist"' "$PANEL_XML"
+grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
+grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
+grep -Fq 'gtk-theme-name=BRASIL-Classico' "$GTK_SETTINGS"
+grep -Fq 'background-image: linear-gradient' "$GTK_THEME/gtk-3.0/gtk.css"
+grep -Fq '<svg ' "$MENU_ICON"
+if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
+    echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
+    exit 1
+fi
+
 grep -Fq '/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$DESKTOP_XML"
-grep -Fq 'value="Breeze"' "$XSETTINGS_XML"
+grep -Fq 'value="BRASIL-Classico"' "$XSETTINGS_XML"
 grep -Fq 'value="breeze"' "$XSETTINGS_XML"
 grep -Fq 'value="Breeze"' "$XFWM_XML"
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
-grep -Fq 'theme-name=Breeze' "$GREETER_CONF"
+grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
 grep -Fq 'icon-theme-name=breeze' "$GREETER_CONF"
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"
 
