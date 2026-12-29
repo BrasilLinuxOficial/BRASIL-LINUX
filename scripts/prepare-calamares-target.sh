@@ -157,11 +157,13 @@ AVAILABLE_BYTES="$(df -PB1 "$TARGET_ROOT" | awk 'NR==2 {print $4}')"
 REQUIRED_BYTES=$((EXPECTED_SIZE + EXPANDED_SIZE + 536870912))
 ((AVAILABLE_BYTES >= REQUIRED_BYTES)) || fail "Espaço insuficiente: a partição precisa do tamanho compactado, do sistema expandido e de 512 MiB livres adicionais."
 
-IMAGE_PART="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs.part"
-FINAL_IMAGE="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs"
-for path in "$IMAGE_PART" "$FINAL_IMAGE"; do
+CANDIDATE_IMAGE_PART="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs.part"
+CANDIDATE_FINAL_IMAGE="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs"
+for path in "$CANDIDATE_IMAGE_PART" "$CANDIDATE_FINAL_IMAGE"; do
     [[ ! -L "$path" && ! -d "$path" && ! -e "$path" ]] || fail "Arquivo temporário Xfce já existe ou o caminho é inseguro."
 done
+IMAGE_PART="$CANDIDATE_IMAGE_PART"
+FINAL_IMAGE="$CANDIDATE_FINAL_IMAGE"
 echo "Baixando o SquashFS Xfce pré-construído diretamente para o destino..."
 curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
     --connect-timeout 30 --max-time 7200 --proto '=https' --proto-redir '=https' \
