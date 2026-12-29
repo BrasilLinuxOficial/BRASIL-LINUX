@@ -50,26 +50,3 @@ printf '%s\n' "$XFCE_POLICY" >"$XFCE_POLICY_FILE"
 chmod 0644 "$XFCE_POLICY_FILE"
 echo "Origem APT de brasil-xfce-branding confirmada: $XFCE_CANDIDATE."
 
-# Validate and pin the prebuilt rootfs manifest from the signed APT index. The
-# version is copied into the Live image after lb chroot removes its APT lists.
-ROOTFS_POLICY_FILE="$POLICY_DIR/xfce-rootfs-apt-policy.txt"
-ROOTFS_VERSION_FILE="$POLICY_DIR/xfce-rootfs-version"
-echo "Verificando brasil-xfce-rootfs no repositório APT BRASIL assinado..."
-ROOTFS_POLICY="$(apt-cache policy brasil-xfce-rootfs)"
-printf '%s\n' "$ROOTFS_POLICY"
-ROOTFS_CANDIDATE="$(printf '%s\n' "$ROOTFS_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
-case "$ROOTFS_CANDIDATE" in
-    '' | '(none)' | [!0-9]* | *[!A-Za-z0-9.+~_-]*)
-        echo "ERRO: versão candidata do SquashFS Xfce ausente ou inválida: $ROOTFS_CANDIDATE" >&2
-        exit 1
-        ;;
-esac
-if ! printf '%s\n' "$ROOTFS_POLICY" | grep -Fq "$REPOSITORY_URI"; then
-    echo "ERRO: brasil-xfce-rootfs não vem do repositório APT BRASIL assinado." >&2
-    exit 1
-fi
-printf '%s\n' "$ROOTFS_POLICY" >"$ROOTFS_POLICY_FILE"
-printf '%s\n' "$ROOTFS_CANDIDATE" >"$ROOTFS_VERSION_FILE"
-chmod 0644 "$ROOTFS_POLICY_FILE" "$ROOTFS_VERSION_FILE"
-echo "Versão do SquashFS Xfce fixada na ISO: $ROOTFS_CANDIDATE."
-
