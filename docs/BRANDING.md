@@ -33,7 +33,7 @@ O sincronizador continua restrito à sessão KDE por OnlyShowIn=KDE;. Ele não m
 O pacote brasil-xfce-branding aplica configurações Xfconf nativas:
 
 - papel de parede BRASIL claro como padrão inicial;
-- tema GTK original BRASIL-Classico, com paleta azul, verde e detalhes dourados;
+- tema GTK original BRASIL-Classico com acabamento Aero azul, reflexos e botões com relevo;\n- botão circular do menu com emblema BRASIL original e barra de tarefas agrupada com rótulos;
 - tema Xfwm4 original BRASIL-Classico, com molduras, botões e sombras desenhados pelo projeto;
 - painel inferior com menu Whisker, lista de janelas, área de notificação, áudio, energia e relógio;
 - ícones Breeze, mantidos como conjunto aberto fornecido pelo Debian; o botão do menu usa um emblema SVG original BRASIL Linux.
