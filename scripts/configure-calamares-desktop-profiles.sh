@@ -39,9 +39,36 @@ from pathlib import Path
 settings = Path(sys.argv[1])
 packages_config = Path(sys.argv[2])
 content = settings.read_text(encoding="utf-8")
-modules_anchor = "modules-search: [ local ]\n"
-if content.count(modules_anchor) != 1:
-    raise SystemExit("ERRO: modules-search do Calamares não corresponde ao padrão Debian esperado.")
+modules_search_lines = [
+    line
+    for line in content.splitlines(keepends=True)
+    if line.lstrip().startswith("modules-search:")
+]
+if len(modules_search_lines) != 1:
+    raise SystemExit(
+        "ERRO: settings.conf do Calamares deve conter exatamente uma lista modules-search."
+    )
+modules_search_line = modules_search_lines[0]
+modules_search_value = modules_search_line.split(":", 1)[1].strip()
+if not modules_search_value.startswith("[") or "]" not in modules_search_value:
+    raise SystemExit("ERRO: a lista modules-search do Calamares está malformada.")
+modules_search_close = modules_search_value.find("]")
+modules_search_trailing = modules_search_value[modules_search_close + 1 :].strip()
+if modules_search_trailing and not modules_search_trailing.startswith("#"):
+    raise SystemExit("ERRO: conteúdo inesperado após a lista modules-search do Calamares.")
+modules_search_entries = {
+    entry.strip().strip(chr(34) + chr(39))
+    for entry in modules_search_value[1:modules_search_close].split(",")
+    if entry.strip()
+}
+if "local" not in modules_search_entries:
+    raise SystemExit(
+        "ERRO: modules-search do Calamares deve preservar a entrada local."
+    )
+
+# Debian keeps "local" and may add an explicit module directory. Preserve
+# the complete vendor-supplied line instead of replacing its search paths.
+modules_anchor = modules_search_line
 
 instances = """instances:
   - id: brasil-profile

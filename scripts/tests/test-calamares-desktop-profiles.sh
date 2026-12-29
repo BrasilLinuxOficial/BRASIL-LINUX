@@ -28,7 +28,7 @@ done
 
 cat >"$ROOTFS/etc/calamares/settings.conf" <<'EOF'
 ---
-modules-search: [ local ]
+modules-search: [ local, /usr/lib/calamares/modules ]
 sequence:
 - show:
   - welcome
@@ -82,6 +82,30 @@ AFTER_SETTINGS="$(sha256sum "$ROOTFS/etc/calamares/settings.conf" "$MODULES/pack
 
 SETTINGS="$ROOTFS/etc/calamares/settings.conf"
 PACKAGES_CONF="$MODULES/packages.conf"
+
+grep -Fqx 'modules-search: [ local, /usr/lib/calamares/modules ]' "$SETTINGS" ||
+    fail "O caminho explícito de módulos fornecido pelo Debian não foi preservado."
+
+# Also accept Calamares' shorter local-only form without changing its contents.
+LOCAL_ONLY_ROOTFS="$TMP/rootfs-local-only"
+cp -a "$ROOTFS" "$LOCAL_ONLY_ROOTFS"
+sed -i 's|^modules-search: [[] local, /usr/lib/calamares/modules []]$|modules-search: [ local ]|' \
+    "$LOCAL_ONLY_ROOTFS/etc/calamares/settings.conf"
+bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$LOCAL_ONLY_ROOTFS" "$CONFIG_DIR"
+grep -Fqx 'modules-search: [ local ]' "$LOCAL_ONLY_ROOTFS/etc/calamares/settings.conf" ||
+    fail "O formato modules-search local-only não foi preservado."
+
+# Fail closed when the vendor configuration omits the required local lookup.
+INVALID_ROOTFS="$TMP/rootfs-invalid-modules-search"
+cp -a "$ROOTFS" "$INVALID_ROOTFS"
+sed -i 's|^modules-search: [[] local, /usr/lib/calamares/modules []]$|modules-search: [ /usr/lib/calamares/modules ]|' \
+    "$INVALID_ROOTFS/etc/calamares/settings.conf"
+if bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$INVALID_ROOTFS" "$CONFIG_DIR" \
+    >"$TMP/invalid-modules-search.log" 2>&1; then
+    fail "Uma configuração modules-search sem a entrada local foi aceita."
+fi
+grep -Fq 'deve preservar a entrada local' "$TMP/invalid-modules-search.log" ||
+    fail "A rejeição de modules-search inválido não explicou a entrada local ausente."
 PROFILE_CONF="$MODULES/brasil-profile.conf"
 PREPARE_CONF="$MODULES/prepare-target.conf"
 UNPACK_CONF="$MODULES/unpackfs.conf"
