@@ -129,7 +129,8 @@ dpkg-deb --extract "$MANIFEST_DEB" "$MANIFEST_ROOT"
 MANIFEST_FILE="$MANIFEST_ROOT/usr/share/brasil-linux/xfce-rootfs.manifest"
 [[ -s "$MANIFEST_FILE" && ! -L "$MANIFEST_FILE" ]] || fail "Manifesto da imagem Xfce ausente."
 
-VALUES="$(python3 - "$MANIFEST_FILE" "$EXPECTED_VERSION" <<'PY'
+VALUES="$(
+    python3 - "$MANIFEST_FILE" "$EXPECTED_VERSION" <<'PY'
 import re,sys
 from pathlib import Path
 path,expected=sys.argv[1:]
