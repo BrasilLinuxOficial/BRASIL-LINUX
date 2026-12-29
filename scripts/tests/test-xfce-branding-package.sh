@@ -67,6 +67,7 @@ PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-pa
 WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
+XFWM_THEME="$GTK_THEME/xfwm4"
 MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
@@ -103,6 +104,17 @@ grep -Fq '/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$DESK
 grep -Fq 'value="BRASIL-Classico"' "$XSETTINGS_XML"
 grep -Fq 'value="breeze"' "$XSETTINGS_XML"
 grep -Fq 'value="BRASIL-Classico"' "$XFWM_XML"
+
+[[ -s "$XFWM_THEME/themerc" && -s "$XFWM_THEME/README" ]]
+for frame in top-left-active.xpm top-right-active.xpm title-1-active.xpm title-5-inactive.xpm left-active.xpm right-inactive.xpm bottom-active.xpm bottom-left-active.xpm bottom-right-inactive.xpm close-active.xpm close-pressed.xpm hide-active.xpm maximize-active.xpm maximize-toggled-active.xpm menu-active.xpm; do
+    [[ -s "$XFWM_THEME/$frame" ]] || {
+        echo "Ativo de decoração Xfwm4 ausente: $frame" >&2
+        exit 1
+    }
+    grep -Fq '/* XPM */' "$XFWM_THEME/$frame"
+done
+grep -Fq 'active_text_color=#ffffff' "$XFWM_THEME/themerc"
+
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
 grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
@@ -120,4 +132,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: dependências Debian, wallpapers, Xfconf, LightDM e greeter verificados; sem código de remoção KDE."
+echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."
