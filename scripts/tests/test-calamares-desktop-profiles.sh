@@ -176,7 +176,10 @@ for required_after_kde in (
     if position < 0:
         raise SystemExit(f"Pré-requisito Xfce ausente após o ramo KDE: {required_after_kde}.")
 PY
-if grep -Eq '^skip_if_no_internet:[[:space:]]*true[[:space:]]*if grep -Eiq 'netinstall|contextualprocess@|install-xfce-profile|select-rootfs' "$SETTINGS"; then
+if ! grep -Fq 'skip_if_no_internet: false' "$PACKAGES_CONF"; then
+    fail "O módulo packages deve executar a limpeza local mesmo sem internet."
+fi
+if grep -Eiq 'netinstall|contextualprocess@|install-xfce-profile|select-rootfs' "$SETTINGS"; then
     fail "O fluxo antigo de instalação pós-purge/netinstall permaneceu no Calamares."
 fi
 
