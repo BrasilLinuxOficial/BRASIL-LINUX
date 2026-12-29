@@ -36,7 +36,7 @@ O pacote brasil-xfce-branding aplica configurações Xfconf nativas:
 - Breeze como tema GTK e decoração de janelas;
 - ícones Breeze.
 
-As duas imagens permanecem disponíveis em /usr/share/backgrounds/brasil-linux, podendo o usuário escolher a versão escura nas configurações de área de trabalho do Xfce. O LightDM GTK Greeter também recebe Breeze, ícones Breeze e o fundo BRASIL claro.
+As duas imagens permanecem disponíveis em /usr/share/backgrounds/brasil-linux, podendo o usuário escolher a versão escura nas configurações de área de trabalho do Xfce. O LightDM GTK Greeter recebe o tema GTK BRASIL-Classico, ícones Breeze e o fundo BRASIL claro. Os arquivos de configuração padrão ficam em /etc/skel e não sobrescrevem os arquivos de fábrica pertencentes aos pacotes Debian.
 
 ## Alterações pelo usuário
 
