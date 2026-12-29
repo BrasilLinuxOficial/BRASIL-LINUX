@@ -38,6 +38,21 @@ candidato mais recente.
 O Live Boot continua KDE Plasma. O sistema Xfce de destino usa LightDM e não
 instala Plasma, KDE Discover, SDDM, KDialog ou o pacote de perfil KDE.
 
+## Personalização, arquivos de configuração e firmware com licença
+
+As configurações Xfconf personalizadas do BRASIL são instaladas em
+`/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml`. Assim, são copiadas para
+o perfil de cada novo usuário sem substituir os arquivos padrão de
+`/etc/xdg` pertencentes a pacotes Debian, como o
+`xsettings.xml` fornecido por `xfce4-settings`.
+
+O firmware Intel Pro Wireless 2100/2200/2915 (`firmware-ipw2x00`) exige
+aceitação expressa de uma licença própria. A construção automatizada não
+aceita essa licença em nome do usuário; por isso, esse firmware legado não
+é pré-instalado na raiz Xfce. Ele continua disponível no repositório Debian
+para instalação separada, com a apresentação e aceitação da licença durante
+a instalação do pacote.
+
 ## Requisitos
 
 A instalação Xfce requer internet e espaço livre para armazenar temporariamente

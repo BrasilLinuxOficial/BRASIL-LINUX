@@ -19,6 +19,16 @@ for script in (
     if result.returncode:
         raise SystemExit(f"ERRO: sintaxe Bash inválida em {script}: {result.stderr}")
 
+branding_builder = read("scripts/build-brasil-packages.sh")
+for item in (
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml',
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml',
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml',
+):
+    require(branding_builder, item, "personalização Xfce por usuário novo")
+if '$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml' in branding_builder:
+    raise SystemExit("ERRO: o pacote BRASIL não pode disputar xsettings.xml com xfce4-settings.")
+
 builder = read("scripts/build-xfce-rootfs.sh")
 for item in (
     "debootstrap --arch=amd64 --variant=minbase",
@@ -44,6 +54,16 @@ common = read("build/packages/target-common.list")
 for forbidden in ("task-kde-desktop", "plasma-workspace", "sddm", "kdialog", "plasma-discover"):
     if forbidden in common:
         raise SystemExit(f"ERRO: pacote KDE na lista comum do Xfce: {forbidden}.")
+
+common_packages = {
+    line.split("#", 1)[0].strip()
+    for line in common.splitlines()
+    if line.split("#", 1)[0].strip()
+}
+if "firmware-ipw2x00" in common_packages:
+    raise SystemExit("ERRO: a imagem Xfce não pode aceitar automaticamente a licença do firmware Intel IPW2x00.")
+if "FIRMWARE_IPW2X00_LICENSE_READ_AND_ACCEPTED" in builder:
+    raise SystemExit("ERRO: a compilação Xfce não pode declarar aceita a licença Intel sem consentimento do usuário.")
 
 prepare = read("scripts/prepare-calamares-target.sh")
 kde = prepare.index('if [[ "$PROFILE" == kde ]]; then')
