@@ -279,7 +279,7 @@ grep -Fq 'flatpak' "$COMMON"
 grep -Fq 'mokutil' "$COMMON"
 grep -Fq 'bluez-obexd' "$COMMON"
 
-if grep -Eiq 'apt-get[^\n]*(purge|remove)|aptitude[^\n]*(purge|remove)' "$PREPARE_HELPER"; then
+if grep -Eiq -e 'apt-get.*purge' -e 'apt-get.*remove' -e 'aptitude.*purge' -e 'aptitude.*remove' "$PREPARE_HELPER"; then
     fail "O perfil Xfce não deve instalar e depois remover componentes KDE."
 fi
 if grep -Eiq '^[[:space:]]*(task-kde-desktop|task-brazilian-portuguese-kde-desktop|plasma-[a-z0-9-]*|kwin-[a-z0-9-]*|sddm|kdialog|plasma-discover)' "$COMMON"; then
