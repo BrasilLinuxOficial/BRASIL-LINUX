@@ -150,6 +150,7 @@ required = [
     "scripts/tests/test-qemu-live-menu-entry.py",
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-video-acceleration-manifest.sh",
+    "scripts/tests/test-xfce-apt-origin.sh",
     "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
@@ -379,12 +380,27 @@ for optional_xfce_guard in (
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
     'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
-    'Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado...',
-    'apt-cache policy brasil-xfce-branding',
+    'XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"',
+    'XFCE_PACKAGE_APT_POLICY_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt"',
+    'XFCE_PACKAGE_APT_CANDIDATE',
     'ERRO: o pacote opcional Xfce foi instalado na sessão Live.',
 ):
     if optional_xfce_guard not in build_script:
         raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
+
+xfce_apt_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
+for optional_xfce_hook_guard in (
+    'apt-cache policy brasil-xfce-branding',
+    'xfce-branding-apt-policy.txt',
+    'xfce-branding-expected-version',
+    'Candidate:',
+    'https://brasillinuxoficial.github.io/BRASIL-LINUX',
+):
+    if optional_xfce_hook_guard not in xfce_apt_hook:
+        raise SystemExit(f"Validação APT assinada do Xfce ausente no hook 9900: {optional_xfce_hook_guard}")
+if 'apt-cache policy brasil-xfce-branding' in build_script:
+    raise SystemExit("O builder não pode consultar apt-cache depois que lb chroot limpa as fontes.")
+
 if 'install -m 0644 "$ROOT/scripts/blackstar-nvidia-gpu-report.py" config/includes.chroot/usr/local/bin/blackstar-nvidia-gpu-report.py' not in build_script:
     raise SystemExit("Relatório NVIDIA somente de leitura não está integrado à ISO.")
 if "blackstar-nvidia-gpu-report.py" not in Path("scripts/blackstar-test.sh").read_text():
@@ -1232,7 +1248,7 @@ kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.
 for kernel_origin_guard in (
     "apt-cache policy linux-brasil-6.18",
     "https://brasillinuxoficial.github.io/BRASIL-LINUX",
-    'POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"',
+    'KERNEL_POLICY_FILE="$POLICY_DIR/kernel-apt-policy.txt"',
 ):
     if kernel_origin_guard not in kernel_apt_origin_hook:
         raise SystemExit(f"Hook de origem APT do kernel incompleto: {kernel_origin_guard}")
@@ -1298,6 +1314,7 @@ bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
+bash scripts/tests/test-xfce-apt-origin.sh
 bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-ptbr-localization.sh

@@ -210,7 +210,8 @@ done
 # apt-cache policy imprime a URI base sem a barra final. As fontes APT
 # configuradas no build continuam usando a barra final, como antes.
 APT_POLICY_REPO_URI='https://brasillinuxoficial.github.io/BRASIL-LINUX'
-grep -Fq "grep -Fq '$APT_POLICY_REPO_URI'" "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq "REPOSITORY_URI='$APT_POLICY_REPO_URI'" "$KERNEL_APT_ORIGIN_HOOK"
+grep -Fq 'grep -Fq "$REPOSITORY_URI"' "$KERNEL_APT_ORIGIN_HOOK"
 grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI' \"\$BUILD_KERNEL_APT_POLICY\"" "$ISO_BUILDER"
 if grep -Fq "! grep -Fq '$APT_POLICY_REPO_URI/' \"\$BUILD_KERNEL_APT_POLICY\"" "$ISO_BUILDER"; then
     echo "A verificação da saída apt-cache policy não pode exigir barra final." >&2
