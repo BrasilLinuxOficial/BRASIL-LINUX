@@ -21,7 +21,7 @@ console-setup
 keyboard-configuration
 xkb-data
 bluez-firmware
-firmware-ipw2x00
+# Intel 2100/2200 firmware requires explicit license acceptance; do not pre-accept it in an unattended image build.
 firmware-amd-graphics
 firmware-atheros
 firmware-brcm80211
