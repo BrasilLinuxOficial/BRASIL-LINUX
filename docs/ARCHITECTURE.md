@@ -47,11 +47,11 @@ A versão final deve ser uma combinação validada de kernel, firmware e Mesa. N
 
 ## Aceleração e decodificação de vídeo
 
-A camada comum de vídeo mantém VA-API para GPUs AMD/Intel suportadas, compatibilidade VDPAU via Mesa, integração GStreamer e ferramentas de diagnóstico nos perfis KDE e Xfce. Os drivers livres apropriados são disponibilizados em conjunto; a presença dos pacotes não promete que toda GPU decodifique todos os codecs. NVIDIA proprietária permanece opcional e é tratada separadamente. Consulte [docs/VIDEO-ACCELERATION.md](VIDEO-ACCELERATION.md).
+A camada comum de vídeo mantém VA-API para GPUs AMD/Intel suportadas, compatibilidade VDPAU via Mesa, integração GStreamer e ferramentas de diagnóstico no perfil XFCE único. Os drivers livres apropriados são disponibilizados em conjunto; a presença dos pacotes não promete que toda GPU decodifique todos os codecs. NVIDIA proprietária permanece opcional e é tratada separadamente. Consulte [docs/VIDEO-ACCELERATION.md](VIDEO-ACCELERATION.md).
 
 ## Gerenciamento de energia
 
-A política de perfis, ações AMDGPU, detecção de hardware, defaults conservadores e critérios para futuras integrações KDE está documentada em [docs/POWER-MANAGEMENT.md](POWER-MANAGEMENT.md). PowerDevil e Power Profiles Daemon permanecem a única pilha de perfis suportada; não adicionar gerenciadores concorrentes nem forçar governors ou parâmetros de kernel.
+A política de perfis, ações AMDGPU, detecção de hardware e defaults conservadores está documentada em [docs/POWER-MANAGEMENT.md](POWER-MANAGEMENT.md). No XFCE, o xfce4-power-manager cuida de brilho, suspensão e notificações de energia; o Power Profiles Daemon mantém os perfis de energia suportados pelo kernel/plataforma. PowerDevil não é instalado. Não adicionar gerenciadores concorrentes nem forçar governors ou parâmetros de kernel.
 
 ## Perfis de produto
 
