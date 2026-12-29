@@ -6,7 +6,7 @@ cd "$ROOT"
 
 HOOK="build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 BUILDER="scripts/build-base-iso.sh"
-CONTROL="build/brasil-xfce-branding/control"
+ROOTFS_CONTROL="build/brasil-xfce-rootfs/control"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -15,7 +15,7 @@ fail() {
     exit 1
 }
 
-[[ -s "$HOOK" && -s "$BUILDER" && -s "$CONTROL" ]] ||
+[[ -s "$HOOK" && -s "$BUILDER" && -s "$CONTROL" && -s "$ROOTFS_CONTROL" ]] ||
     fail "Hook APT, builder ou metadados Xfce ausentes."
 
 EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$CONTROL")"
@@ -32,6 +32,14 @@ grep -Fq 'xfce-branding-expected-version' "$BUILDER" ||
     fail "O builder precisa preparar a versão do pacote antes de lb chroot."
 grep -Fq 'xfce-branding-apt-policy.txt' "$BUILDER" ||
     fail "O builder precisa consumir a política registrada pelo hook."
+grep -Fq 'apt-cache policy brasil-xfce-rootfs' "$HOOK" ||
+    fail "O hook precisa validar o manifesto APT da imagem Xfce pré-construída."
+grep -Fq 'xfce-rootfs-apt-policy.txt' "$HOOK" ||
+    fail "O hook precisa preservar a evidência APT do SquashFS."
+grep -Fq 'xfce-rootfs-version' "$HOOK" ||
+    fail "O hook precisa fixar a versão do SquashFS publicada."
+grep -Fq 'xfce-rootfs-version' "$BUILDER" ||
+    fail "O builder da ISO precisa transportar a versão do manifesto para o Live."
 if grep -Fq 'apt-cache policy brasil-xfce-branding' "$BUILDER"; then
     fail "O builder não pode consultar apt-cache após lb chroot limpar as fontes e os índices."
 fi
@@ -62,6 +70,15 @@ brasil-xfce-branding)
         printf '        500 https://example.invalid/debian trixie/main amd64 Packages\n'
     fi
     ;;
+brasil-xfce-rootfs)
+    printf 'brasil-xfce-rootfs:\n  Installed: (none)\n  Candidate: %s\n  Version table:\n' "${FAKE_ROOTFS_CANDIDATE:-1.0.0+build123.attempt1}"
+    printf ' *** %s 500\n' "${FAKE_ROOTFS_CANDIDATE:-1.0.0+build123.attempt1}"
+    if [ "${FAKE_ROOTFS_ORIGIN:-yes}" = yes ]; then
+        printf '        500 https://brasillinuxoficial.github.io/BRASIL-LINUX trixie/main amd64 Packages\n'
+    else
+        printf '        500 https://example.invalid/debian trixie/main amd64 Packages\n'
+    fi
+    ;;
 *)
     exit 2
     ;;
@@ -78,6 +95,8 @@ run_hook() {
         FAKE_XFCE_CANDIDATE="$candidate" \
         FAKE_XFCE_ORIGIN="$origin" \
         /bin/sh "$HOOK"
+        FAKE_ROOTFS_CANDIDATE="${4:-1.0.0+build123.attempt1}" \
+        FAKE_ROOTFS_ORIGIN="${5:-yes}" \
 }
 
 GOOD_ROOT="$TMP/good-root"
@@ -90,6 +109,13 @@ grep -Fq "Candidate: $EXPECTED_VERSION" "$GOOD_ROOT/var/lib/brasil-linux/xfce-br
     fail "A evidência APT gravada não contém a versão esperada."
 grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$GOOD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt" ||
     fail "A evidência APT gravada não contém a origem BRASIL."
+
+grep -Fq 'Candidate: 1.0.0+build123.attempt1' "$GOOD_ROOT/var/lib/brasil-linux/xfce-rootfs-apt-policy.txt" ||
+    fail "A evidência APT do SquashFS não contém a versão publicada."
+grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$GOOD_ROOT/var/lib/brasil-linux/xfce-rootfs-apt-policy.txt" ||
+    fail "A imagem SquashFS não foi confirmada na origem APT BRASIL."
+[[ "$(cat "$GOOD_ROOT/var/lib/brasil-linux/xfce-rootfs-version")" == 1.0.0+build123.attempt1 ]] ||
+    fail "A versão da imagem Xfce não foi fixada pelo hook."
 
 BAD_VERSION_ROOT="$TMP/bad-version-root"
 mkdir -p "$BAD_VERSION_ROOT/usr/share/brasil-linux"
@@ -105,4 +131,5 @@ if run_hook "$BAD_ORIGIN_ROOT" "$EXPECTED_VERSION" no >"$TMP/bad-origin.log" 2>&
     fail "O hook aceitou a versão Xfce sem a origem APT BRASIL assinada."
 fi
 
+echo "Validação APT Xfce: branding e manifesto SquashFS com origem assinada, versão fixada e rejeição de candidatos/origens inválidos aprovados."
 echo "Validação APT Xfce: versão exata, origem assinada e rejeição de versão/origem incorretas aprovadas."
