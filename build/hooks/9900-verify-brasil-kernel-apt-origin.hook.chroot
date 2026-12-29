@@ -23,7 +23,7 @@ chmod 0644 "$KERNEL_POLICY_FILE"
 # live-build removes APT sources and indexes when lb chroot finishes. Verify
 # the Xfce package while the signed index is still available, then persist the
 # verified apt-cache policy for the outer ISO builder to inspect after cleanup.
-if [[ ! -f "$XFCE_EXPECTED_VERSION_FILE" || -L "$XFCE_EXPECTED_VERSION_FILE" || ! -s "$XFCE_EXPECTED_VERSION_FILE" ]]; then
+if [ ! -f "$XFCE_EXPECTED_VERSION_FILE" ] || [ -L "$XFCE_EXPECTED_VERSION_FILE" ] || [ ! -s "$XFCE_EXPECTED_VERSION_FILE" ]; then
     echo "ERRO: a versão esperada de brasil-xfce-branding não foi preparada para o hook APT." >&2
     exit 1
 fi
@@ -39,7 +39,7 @@ echo "Verificando brasil-xfce-branding=$EXPECTED_VERSION no repositório APT BRA
 XFCE_POLICY="$(apt-cache policy brasil-xfce-branding)"
 printf '%s\n' "$XFCE_POLICY"
 XFCE_CANDIDATE="$(printf '%s\n' "$XFCE_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
-if [[ "$XFCE_CANDIDATE" != "$EXPECTED_VERSION" ]] ||
+if [ "$XFCE_CANDIDATE" != "$EXPECTED_VERSION" ] ||
     ! printf '%s\n' "$XFCE_POLICY" | grep -Fq "$REPOSITORY_URI"; then
     echo "ERRO: brasil-xfce-branding não aparece como candidato da versão esperada no repositório BRASIL assinado." >&2
     printf 'Versão esperada: %s\nCandidato APT: %s\n' "$EXPECTED_VERSION" "${XFCE_CANDIDATE:-nenhum}" >&2
