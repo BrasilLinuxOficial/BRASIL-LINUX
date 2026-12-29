@@ -68,6 +68,8 @@ on:
       - "build/brasil-t495-power-kde/**"
       - "scripts/tests/test-t495-power-package.sh"
       - "scripts/validate.sh"
+      - "scripts/tests/test-video-acceleration-manifest.sh"
+      - "docs/VIDEO-ACCELERATION.md"
   workflow_run:
     workflows:
       - Publish upstream Linux 6.18 LTS APT repository
