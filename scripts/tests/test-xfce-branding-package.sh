@@ -63,8 +63,8 @@ for image in \
 done
 
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
-XSETTINGS_XML="$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
-XFWM_XML="$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 GREETER_CONF="$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
 for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
