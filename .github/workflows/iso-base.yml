@@ -147,6 +147,7 @@ jobs:
               scripts/build-apt-repository.sh|\
               scripts/build-brasil-packages.sh|\
               scripts/build-xfce-rootfs.sh|\
+              scripts/retain-xfce-rootfs-manifests.sh|\
               build/brasil-xfce-rootfs/*|\
               build/packages/target-common.list|\
               scripts/configure-ptbr-defaults.sh|\
