@@ -17,8 +17,11 @@ do kernel e também a versão exata de `brasil-xfce-branding` enquanto os índic
 APT ainda estão disponíveis. O hook salva a saída de `apt-cache policy`; o
 `live-build` limpa as fontes ao terminar `lb chroot`, então o builder confere
 a evidência salva e não consulta um cache já removido. O helper final do
-Calamares cria ou preserva a fonte assinada no sistema instalado. **Não
-considerar a imagem apta para distribuição** até a build, o teste UEFI com o
+Calamares cria ou preserva a fonte assinada no sistema instalado. O
+configurador mantém a lista `modules-search` do pacote Debian: exige a
+entrada `local`, mas preserva caminhos absolutos adicionais como
+`/usr/lib/calamares/modules`. **Não considerar a imagem apta para distribuição**
+até a build, o teste UEFI com o
 kernel 6.18 e a verificação dos arquivos de proveniência serem aprovados.
 
 ## Build automatizada
