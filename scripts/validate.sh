@@ -240,9 +240,7 @@ for required_dependency in (
     "lightdm-gtk-greeter",
     "zenity",
     "mate-polkit",
-    "breeze-gtk-theme",
     "breeze-icon-theme",
-    "xfwm4-theme-breeze",
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
