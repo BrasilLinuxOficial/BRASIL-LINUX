@@ -44,6 +44,8 @@ required = [
     "build/brasil-xfce-branding/icons/brasil-linux-menu.svg",
     "scripts/generate-brasil-xfwm-theme.py",
     "docs/XFCE-CLASSIC-DESKTOP.md",
+    "docs/XFCE-OFFLINE-INSTALL.md",
+    "scripts/tests/test-xfce-offline-iso.py",
     "build/brasil-xfce-branding/lightdm.conf",
     "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
     "build/packages/target-common.list",
@@ -323,9 +325,6 @@ for forbidden_package in (
 ):
     if forbidden_package in target_common:
         raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
-retention_script = Path("scripts/retain-xfce-rootfs-manifests.sh")
-if not retention_script.is_file():
-    raise SystemExit("Script de retenção dos manifestos Xfce ausente.")
 prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
 for prepare_guard in (
     'mountpoint -q "$TARGET_ROOT"',
@@ -1343,7 +1342,7 @@ bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
 bash scripts/tests/test-calamares-desktop-profiles.sh
-python3 scripts/tests/test-xfce-rootfs-build.py
+python3 scripts/tests/test-xfce-offline-iso.py
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh
