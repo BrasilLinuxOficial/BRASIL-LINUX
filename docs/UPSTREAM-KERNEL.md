@@ -90,7 +90,11 @@ sudo apt update
 sudo apt upgrade
 ```
 
-O workflow consulta `https://www.kernel.org/releases.json` quando a configuração chega à `main` e depois diariamente. Ele identifica a release 6.18 longterm ativa. Uma revisão upstream nova aciona a compilação automaticamente; além disso, qualquer push que altera o construtor APT, o chaveiro ou os pacotes BRASIL republica o repositório mesmo quando a versão do kernel permanece igual. A execução diária não recompila se a versão upstream não mudou. Não existe etapa de acionamento manual.
+O workflow consulta `https://www.kernel.org/releases.json` quando uma alteração relevante chega à `main` e depois diariamente. Ele identifica a release 6.18 longterm ativa. Uma revisão upstream nova aciona a compilação automaticamente. Atualizações de pacotes BRASIL, do construtor APT ou do chaveiro apenas republicam o repositório quando os arquivos de compilação do kernel permanecem iguais.
+
+Nessas publicações sem mudança no kernel, o workflow configura a fonte APT com o chaveiro público fixado no repositório, exige `InRelease` assinado e baixa os quatro pacotes existentes (`linux-image`, `linux-headers`, metapacote e certificado MOK) pelo próprio APT. O APT verifica os hashes dos arquivos contra o índice autenticado; em seguida, o fluxo confere nomes, versões, quantidade e gera novos checksums locais antes de remontar e assinar o repositório. Se a autenticação ou a integridade falhar, a publicação falha: não aceita pacotes sem assinatura nem substitui a verificação por download direto.
+
+A compilação completa só é executada quando a versão 6.18.y ainda não está publicada ou quando mudam o script construtor do kernel ou os arquivos do pacote MOK. Assim, alterações em papel de parede, painel XFCE, auditorias e outros pacotes próprios não recompilam o kernel. A execução diária permanece silenciosa quando não há release upstream nova. Não existe etapa de acionamento manual.
 
 ## Secure Boot e fallback
 
