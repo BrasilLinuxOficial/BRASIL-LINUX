@@ -245,7 +245,7 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - name: Checkout trusted main revision
+      - name: Checkout the exact trusted revision that triggered publication
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
@@ -294,7 +294,9 @@ jobs:
           BRASIL_BUILD_JOBS: "2"
         run: |
           set -Eeuo pipefail
-          DEBIAN_KEYRING="$(dpkg-query -L debian-archive-keyring | grep -E '/debian-archive-keyring\.(gpg|pgp)$' | head -n 1)"
+          DEBIAN_KEYRING="$(dpkg-query -L debian-archive-keyring |
+            grep -E '/debian-archive-keyring\.(gpg|pgp)$' |
+            sed -n '1p')"
           [[ -s "$DEBIAN_KEYRING" ]]
           sudo env \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
@@ -321,6 +323,7 @@ jobs:
           [[ "$(sha256sum "$ASSET_PATH" | awk '{print $1}')" == "$ROOTFS_SHA256" ]]
           gh release create "$ROOTFS_TAG" "$ASSET_PATH" \
             --repo "$GITHUB_REPOSITORY" \
+            --target "$ROOTFS_SOURCE_COMMIT" \
             --title "BRASIL Linux Xfce rootfs $ROOTFS_VERSION" \
             --notes "Imagem Debian 13/Xfce pré-construída pelo GitHub Actions. SHA-256: $ROOTFS_SHA256. Commit: $ROOTFS_SOURCE_COMMIT."
 
