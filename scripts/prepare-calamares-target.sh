@@ -71,7 +71,7 @@ for entry in "$TARGET_ROOT"/* "$TARGET_ROOT"/.[!.]* "$TARGET_ROOT"/..?*; do
     [[ "$(basename "$entry")" == lost+found ]] && continue
     allowed=false
     for mount_target in "${TARGET_SUBMOUNTS[@]}"; do
-        case "$mount_target" in "$entry"|"$entry"/*) allowed=true ;; esac
+        case "$mount_target" in "$entry" | "$entry"/*) allowed=true ;; esac
     done
     [[ "$allowed" == true ]] || fail "A partição raiz contém dados fora dos pontos de montagem. Formate-a ou escolha outra."
 done
