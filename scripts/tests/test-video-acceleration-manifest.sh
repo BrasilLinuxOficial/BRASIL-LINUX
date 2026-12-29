@@ -87,7 +87,7 @@ done
 
 for package in "${required[@]}"; do
     if ! contains_exactly_once "$package" "${live_packages[@]}" ||
-       ! contains_exactly_once "$package" "${target_packages[@]}"; then
+        ! contains_exactly_once "$package" "${target_packages[@]}"; then
         echo "Os ambientes KDE e Xfce devem receber a mesma camada de vídeo: $package" >&2
         exit 1
     fi
