@@ -1,348 +1,182 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-
 PROFILE="${1:-}"
 TARGET_ROOT_INPUT="${2:-}"
-COMMON_PACKAGE_LIST="/usr/share/brasil-linux/target-common.list"
+BRASIL_REPOSITORY="https://brasillinuxoficial.github.io/BRASIL-LINUX"
 BRASIL_KEYRING="/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
-DEBIAN_KEYRING="/usr/share/keyrings/debian-archive-keyring.pgp"
-DEBIAN_MIRROR="https://deb.debian.org/debian"
-
-fail() {
-    echo "ERRO: $*" >&2
-    exit 1
+VERSION_FILE="/usr/share/brasil-linux/xfce-rootfs-version"
+SELECTED_IMAGE="/run/calamares/selected-rootfs.squashfs"
+TEMP_ROOT="" TEMP_LINK="" IMAGE_PART="" FINAL_IMAGE="" READY=false
+fail() { echo "ERRO: $*" >&2; exit 1; }
+cleanup() {
+    local status=$?
+    trap - EXIT HUP INT TERM
+    [[ -z "$TEMP_LINK" ]] || rm -f -- "$TEMP_LINK"
+    [[ -z "$TEMP_ROOT" ]] || rm -rf --one-file-system "$TEMP_ROOT"
+    [[ -z "$IMAGE_PART" ]] || rm -f -- "$IMAGE_PART"
+    if [[ "$READY" != true && -n "$FINAL_IMAGE" ]]; then rm -f -- "$FINAL_IMAGE"; fi
+    exit "$status"
 }
-
-[[ "$EUID" -eq 0 ]] || fail "O preparo do sistema de destino precisa ser executado como root."
-[[ "$PROFILE" == kde || "$PROFILE" == xfce ]] || fail "Perfil de instalação inválido: $PROFILE."
-[[ -n "$TARGET_ROOT_INPUT" && -d "$TARGET_ROOT_INPUT" && ! -L "$TARGET_ROOT_INPUT" ]] ||
-    fail "Ponto de montagem do sistema de destino inválido."
-
+trap cleanup EXIT HUP INT TERM
+[[ "$EUID" -eq 0 ]] || fail "A preparação do destino precisa ser executada como root."
+[[ "$PROFILE" == kde || "$PROFILE" == xfce ]] || fail "Perfil inválido: $PROFILE."
+[[ -n "$TARGET_ROOT_INPUT" && -d "$TARGET_ROOT_INPUT" && ! -L "$TARGET_ROOT_INPUT" ]] || fail "Raiz do destino inválida."
 TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
-[[ "$TARGET_ROOT" != "/" ]] || fail "O destino não pode ser a raiz do sistema Live."
-command -v mountpoint >/dev/null 2>&1 || fail "mountpoint não está disponível na sessão Live."
-mountpoint -q "$TARGET_ROOT" || fail "A partição raiz escolhida no Calamares não está montada."
+[[ "$TARGET_ROOT" != "/" ]] || fail "O destino não pode ser a raiz do Live."
+command -v mountpoint >/dev/null 2>&1 || fail "mountpoint ausente."
+mountpoint -q "$TARGET_ROOT" || fail "A partição raiz não está montada."
 
-# The KDE target is the complete Live filesystem already present on the ISO.
-# Locate it independently: the offline KDE path must not depend on Xfce files,
-# APT keyrings for the network profile, debootstrap or rsync.
+# KDE is copied from the ISO. This branch must remain independent from APT/network.
 MEDIA_ROOT=""
 for candidate in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
-    if [[ -s "$candidate/live/filesystem.squashfs" ]]; then
-        MEDIA_ROOT="$candidate"
-        break
-    fi
+    if [[ -s "$candidate/live/filesystem.squashfs" ]]; then MEDIA_ROOT="$candidate"; break; fi
 done
-[[ -n "$MEDIA_ROOT" ]] || fail "Não foi possível localizar a imagem Live na mídia de instalação."
-
+[[ -n "$MEDIA_ROOT" ]] || fail "Imagem Live não encontrada na mídia."
 install -d -m 0700 /run/calamares
 TEMP_LINK="/run/calamares/.selected-rootfs.squashfs.$$"
-cleanup_link() {
-    rm -f -- "$TEMP_LINK"
-}
-trap cleanup_link EXIT HUP INT TERM
-
 if [[ "$PROFILE" == kde ]]; then
     SOURCE_IMAGE="$MEDIA_ROOT/live/filesystem.squashfs"
-    [[ -s "$SOURCE_IMAGE" ]] || fail "Imagem Live KDE ausente."
+    [[ -s "$SOURCE_IMAGE" && ! -L "$SOURCE_IMAGE" ]] || fail "Imagem KDE ausente ou inválida."
+    [[ ! -e "$SELECTED_IMAGE" && ! -L "$SELECTED_IMAGE" ]] || fail "Já existe imagem selecionada nesta sessão."
     ln -s "$SOURCE_IMAGE" "$TEMP_LINK"
-    mv -Tf "$TEMP_LINK" /run/calamares/selected-rootfs.squashfs
+    mv -Tf "$TEMP_LINK" "$SELECTED_IMAGE"
+    TEMP_LINK="" READY=true
     trap - EXIT HUP INT TERM
-    echo "Perfil KDE selecionado: instalação offline pela imagem Plasma incluída na ISO."
+    echo "Perfil KDE: instalação offline pela imagem Plasma incluída na ISO."
     exit 0
 fi
 
-# Everything below this point belongs only to the online Xfce bootstrap.
-command -v findmnt >/dev/null 2>&1 || fail "findmnt não está disponível na sessão Live."
-[[ -s "$COMMON_PACKAGE_LIST" && ! -L "$COMMON_PACKAGE_LIST" ]] ||
-    fail "Lista de pacotes compartilhados do BRASIL Linux ausente."
-[[ -s "$BRASIL_KEYRING" && ! -L "$BRASIL_KEYRING" ]] ||
-    fail "Chave pública do repositório BRASIL ausente."
-[[ -s "$DEBIAN_KEYRING" && ! -L "$DEBIAN_KEYRING" ]] ||
-    fail "Chaveiro oficial Debian ausente."
-command -v debootstrap >/dev/null 2>&1 || fail "debootstrap não está instalado na sessão Live."
-command -v rsync >/dev/null 2>&1 || fail "rsync não está instalado na sessão Live."
-
-SOURCE_IMAGE="$MEDIA_ROOT/live/brasil-xfce-empty.squashfs"
-
-[[ -s "$SOURCE_IMAGE" ]] || fail "Imagem vazia do perfil Xfce ausente."
-
-# Calamares can mount separate /boot, /home, /usr or /var filesystems below
-# the root path. Do not require the mounted root directory itself to be empty.
-# Refuse to bootstrap over an existing installed OS without touching user data.
+# Only Xfce needs network utilities, signed APT metadata and its prebuilt image.
+for command in findmnt apt-get apt-cache curl dpkg-deb sha256sum python3 unsquashfs df stat; do
+    command -v "$command" >/dev/null 2>&1 || fail "Ferramenta necessária ao Xfce ausente: $command."
+done
+[[ -s "$BRASIL_KEYRING" && ! -L "$BRASIL_KEYRING" ]] || fail "Chave pública APT BRASIL ausente."
+[[ -s "$VERSION_FILE" && ! -L "$VERSION_FILE" ]] || fail "Versão Xfce não registrada nesta ISO."
+EXPECTED_VERSION="$(tr -d '\r\n' <"$VERSION_FILE")"
+[[ "$EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+~_-]*$ ]] || fail "Versão Xfce inválida."
+[[ "$(dpkg --print-architecture)" == amd64 ]] || fail "SquashFS Xfce disponível somente para amd64."
+[[ ! -e "$SELECTED_IMAGE" && ! -L "$SELECTED_IMAGE" ]] || fail "Já existe imagem selecionada nesta sessão."
 if [[ -s "$TARGET_ROOT/var/lib/dpkg/status" || -e "$TARGET_ROOT/etc/os-release" ]]; then
-    fail "A partição raiz ainda contém um sistema instalado. Formate-a no particionador ou escolha outra partição."
+    fail "O destino contém um sistema instalado. Formate a partição raiz ou escolha outra."
 fi
-
-# Keep a record of nested Calamares mounts such as /boot/efi or /home.
-# The temporary root is staged on the root filesystem, then its files are
-# moved into place or synchronized across the selected target mountpoints.
-mapfile -t TARGET_SUBMOUNTS < <(
-    findmnt -rn -o TARGET |
-        awk -v root="$TARGET_ROOT/" 'index($0, root) == 1'
-)
-
-BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"
-[[ ! -e "$BOOTSTRAP_ROOT" && ! -L "$BOOTSTRAP_ROOT" ]] ||
-    fail "O diretório temporário do bootstrap já existe no destino."
-install -d -m 0700 "$BOOTSTRAP_ROOT"
-BOOTSTRAP_CREATED=true
-
-declare -a MOUNTED_PATHS=()
-RESOLV_CONF="$BOOTSTRAP_ROOT/etc/resolv.conf"
-RESOLV_BACKUP="$BOOTSTRAP_ROOT/etc/.resolv.conf.brasil-installer-backup"
-RESOLV_WAS_SYMLINK=false
-RESOLV_LINK_TARGET=""
-POLICY_RC_D="$BOOTSTRAP_ROOT/usr/sbin/policy-rc.d"
-POLICY_RC_D_BACKUP="$BOOTSTRAP_ROOT/usr/sbin/policy-rc.d.brasil-installer-backup"
-POLICY_RC_D_CREATED=false
-
-cleanup_mounts() {
-    local index
-    for ((index = ${#MOUNTED_PATHS[@]} - 1; index >= 0; index--)); do
-        umount -R "${MOUNTED_PATHS[index]}" 2>/dev/null || true
+mapfile -t TARGET_SUBMOUNTS < <(findmnt -rn -o TARGET | awk -v root="$TARGET_ROOT/" 'index($0,root)==1')
+for entry in "$TARGET_ROOT"/* "$TARGET_ROOT"/.[!.]* "$TARGET_ROOT"/..?*; do
+    [[ -e "$entry" || -L "$entry" ]] || continue
+    [[ "$(basename "$entry")" == lost+found ]] && continue
+    allowed=false
+    for mount_target in "${TARGET_SUBMOUNTS[@]}"; do
+        case "$mount_target" in "$entry"|"$entry"/*) allowed=true ;; esac
     done
-    MOUNTED_PATHS=()
-}
+    [[ "$allowed" == true ]] || fail "A partição raiz contém dados fora dos pontos de montagem. Formate-a ou escolha outra."
+done
 
-restore_resolver() {
-    [[ -n "$RESOLV_CONF" ]] || return 0
-    rm -f -- "$RESOLV_CONF"
-    if [[ "$RESOLV_WAS_SYMLINK" == true ]]; then
-        ln -s "$RESOLV_LINK_TARGET" "$RESOLV_CONF"
-    elif [[ -f "$RESOLV_BACKUP" ]]; then
-        mv -f "$RESOLV_BACKUP" "$RESOLV_CONF"
-    fi
-}
-
-restore_policy_rc_d() {
-    [[ "$POLICY_RC_D_CREATED" == true ]] || return 0
-    rm -f -- "$POLICY_RC_D"
-    if [[ -e "$POLICY_RC_D_BACKUP" || -L "$POLICY_RC_D_BACKUP" ]]; then
-        mv -f "$POLICY_RC_D_BACKUP" "$POLICY_RC_D"
-    fi
-    POLICY_RC_D_CREATED=false
-}
-
-cleanup_bootstrap() {
-    if [[ "$BOOTSTRAP_CREATED" == true && -d "$BOOTSTRAP_ROOT" && ! -L "$BOOTSTRAP_ROOT" ]]; then
-        rm -rf --one-file-system "$BOOTSTRAP_ROOT"
-    fi
-    BOOTSTRAP_CREATED=false
-}
-
-cleanup() {
-    restore_policy_rc_d
-    restore_resolver
-    cleanup_mounts
-    cleanup_link
-    cleanup_bootstrap
-}
-trap cleanup EXIT HUP INT TERM
-
-echo "Preparando Debian Trixie em um diretório temporário vazio no disco de destino."
-echo "O conteúdo será copiado para os pontos de montagem selecionados; KDE não será instalado."
-
-debootstrap \
-    --arch=amd64 \
-    --variant=minbase \
-    --keyring="$DEBIAN_KEYRING" \
-    --components=main,contrib,non-free,non-free-firmware \
-    --include=ca-certificates,debian-archive-keyring,debconf,gnupg,systemd-sysv,locales,console-setup,keyboard-configuration,xkb-data,initramfs-tools,python3 \
-    trixie "$BOOTSTRAP_ROOT" "$DEBIAN_MIRROR"
-
-bind_runtime_path() {
-    local source="$1"
-    local destination="$2"
-    install -d -m 0755 "$destination"
-    mount --rbind "$source" "$destination"
-    mount --make-rslave "$destination"
-    MOUNTED_PATHS+=("$destination")
-}
-
-bind_runtime_path /dev "$BOOTSTRAP_ROOT/dev"
-bind_runtime_path /proc "$BOOTSTRAP_ROOT/proc"
-bind_runtime_path /sys "$BOOTSTRAP_ROOT/sys"
-bind_runtime_path /run "$BOOTSTRAP_ROOT/run"
-
-# Use the Live resolver only for the online installation. Restore the original
-# target resolver configuration before copying the new system into its mounts.
-if [[ -L "$RESOLV_CONF" ]]; then
-    RESOLV_WAS_SYMLINK=true
-    RESOLV_LINK_TARGET="$(readlink -- "$RESOLV_CONF")"
-elif [[ -f "$RESOLV_CONF" ]]; then
-    cp -a "$RESOLV_CONF" "$RESOLV_BACKUP"
-fi
-rm -f -- "$RESOLV_CONF"
-install -m 0644 /etc/resolv.conf "$RESOLV_CONF"
-
-install -D -m 0644 "$DEBIAN_KEYRING" "$BOOTSTRAP_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
-install -D -m 0644 "$BRASIL_KEYRING" "$BOOTSTRAP_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
-rm -f "$BOOTSTRAP_ROOT/etc/apt/sources.list" "$BOOTSTRAP_ROOT/etc/apt/sources.list.d/"*.list "$BOOTSTRAP_ROOT/etc/apt/sources.list.d/"*.sources
-install -d -m 0755 "$BOOTSTRAP_ROOT/etc/apt/sources.list.d"
-cat >"$BOOTSTRAP_ROOT/etc/apt/sources.list.d/debian.sources" <<'EOF'
+TEMP_ROOT="$(mktemp -d /run/calamares/xfce-download.XXXXXX)"
+APT_ROOT="$TEMP_ROOT/apt"
+SOURCE_FILE="$TEMP_ROOT/brasil-linux.sources"
+DOWNLOAD_DIR="$TEMP_ROOT/download"
+MANIFEST_ROOT="$TEMP_ROOT/manifest"
+install -d -m 0755 "$APT_ROOT/lists" "$APT_ROOT/cache/archives" "$MANIFEST_ROOT"
+install -d -m 0700 "$APT_ROOT/lists/partial" "$APT_ROOT/cache/archives/partial"
+install -d -m 1777 "$DOWNLOAD_DIR"
+chown -R _apt:root "$APT_ROOT/lists" "$APT_ROOT/cache"
+chmod 0755 "$APT_ROOT/lists" "$APT_ROOT/cache" "$APT_ROOT/cache/archives"
+cat >"$SOURCE_FILE" <<EOF
 Types: deb
-URIs: https://deb.debian.org/debian
-Suites: trixie trixie-updates
-Components: main contrib non-free non-free-firmware
-Architectures: amd64
-Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
-
-Types: deb
-URIs: https://security.debian.org/debian-security
-Suites: trixie-security
-Components: main contrib non-free non-free-firmware
-Architectures: amd64
-Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
-EOF
-cat >"$BOOTSTRAP_ROOT/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
-Types: deb
-URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+URIs: $BRASIL_REPOSITORY
 Suites: trixie
 Components: main
 Architectures: amd64
-Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+Signed-By: $BRASIL_KEYRING
 EOF
-chmod 0644 "$BOOTSTRAP_ROOT/etc/apt/sources.list.d/"*.sources
-
-printf '%s\n' 'shared/default-x-display-manager select lightdm' |
-    chroot "$BOOTSTRAP_ROOT" /usr/bin/debconf-set-selections
-
-# Prevent daemons from trying to start against the Live session while packages
-# are configured in the temporary target root.
-if [[ -L "$POLICY_RC_D" || (-e "$POLICY_RC_D" && ! -f "$POLICY_RC_D") ]]; then
-    fail "policy-rc.d existente não é um arquivo regular."
-fi
-if [[ -e "$POLICY_RC_D_BACKUP" || -L "$POLICY_RC_D_BACKUP" ]]; then
-    fail "Arquivo de backup policy-rc.d já existe; recusando sobrescrita."
-fi
-if [[ -f "$POLICY_RC_D" ]]; then
-    cp -a "$POLICY_RC_D" "$POLICY_RC_D_BACKUP"
-fi
-cat >"$POLICY_RC_D" <<'EOF'
-#!/bin/sh
-exit 101
-EOF
-chmod 0755 "$POLICY_RC_D"
-POLICY_RC_D_CREATED=true
-
-echo "Atualizando os índices APT assinados do Debian e BRASIL Linux..."
-chroot "$BOOTSTRAP_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
-    /usr/bin/apt-get \
-    -o APT::Update::Error-Mode=any \
-    -o Acquire::Retries=5 \
-    -o Acquire::https::Timeout=30 \
-    -o Acquire::ForceIPv4=true \
-    update
-
-mapfile -t TARGET_PACKAGES < <(
-    sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$COMMON_PACKAGE_LIST"
+chmod 0644 "$SOURCE_FILE"
+APT_OPTIONS=(
+    -o "Dir::Etc::sourcelist=$SOURCE_FILE"
+    -o "Dir::Etc::sourceparts=-"
+    -o "Dir::State::lists=$APT_ROOT/lists"
+    -o "Dir::Cache::archives=$APT_ROOT/cache/archives"
+    -o "APT::Architecture=amd64"
+    -o "APT::Update::Error-Mode=any"
+    -o "Acquire::Retries=5"
+    -o "Acquire::https::Timeout=30"
+    -o "Acquire::ForceIPv4=true"
 )
-[[ "${#TARGET_PACKAGES[@]}" -gt 0 ]] || fail "Lista de pacotes comuns vazia."
-for package in "${TARGET_PACKAGES[@]}"; do
-    [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || fail "Nome de pacote inválido na lista comum: $package."
-    case "$package" in
-    *plasma* | *sddm* | *kdialog* | *kde-* | task-kde-*)
-        fail "Pacote KDE não permitido no perfil Xfce: $package."
-        ;;
-    esac
-done
-
-echo "Instalando a base comum BRASIL Linux e o perfil Xfce pelo APT..."
-chroot "$BOOTSTRAP_ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
-    /usr/bin/apt-get \
-    -y \
-    --no-install-recommends \
-    -o APT::Install-Recommends=false \
-    install "${TARGET_PACKAGES[@]}" brasil-xfce-branding
-
-# Copy the same privacy-aware BRASIL diagnostics and launchers exposed in the
-# KDE Live image. The desktop launchers use the environment's default terminal.
-install -d -m 0755 "$BOOTSTRAP_ROOT/usr/local/bin" "$BOOTSTRAP_ROOT/usr/share/applications"
-for live_tool in /usr/local/bin/blackstar-*; do
-    [[ -f "$live_tool" && ! -L "$live_tool" ]] || continue
-    cp -a -- "$live_tool" "$BOOTSTRAP_ROOT/usr/local/bin/"
-done
-for desktop_file in \
-    blackstar-bug-report.desktop \
-    blackstar-test.desktop \
-    blackstar-mr9a-audit.desktop; do
-    source_file="/usr/share/applications/$desktop_file"
-    [[ -s "$source_file" && ! -L "$source_file" ]] ||
-        fail "Atalho BRASIL compartilhado ausente: $source_file."
-    install -m 0644 "$source_file" "$BOOTSTRAP_ROOT/usr/share/applications/$desktop_file"
-done
-
-# Configure the official Flatpak remote in both profiles. This does not
-# install or add a graphical software center in the Xfce profile.
-[[ -x /usr/local/libexec/brasil-linux/configure-flathub-remote ]] ||
-    fail "Auxiliar oficial de configuração Flathub ausente na sessão Live."
-/usr/local/libexec/brasil-linux/configure-flathub-remote "$BOOTSTRAP_ROOT"
-
-echo "Aplicando idioma português do Brasil e teclado ABNT2..."
-/usr/local/libexec/brasil-linux/configure-ptbr-defaults "$BOOTSTRAP_ROOT"
-
-chroot "$BOOTSTRAP_ROOT" /usr/bin/systemctl --root=/ enable systemd-timesyncd.service >/dev/null
-chroot "$BOOTSTRAP_ROOT" /usr/bin/systemctl --root=/ enable NetworkManager.service >/dev/null
-
-# Verify packages in the bootstrap dpkg database before copying the completed
-# target filesystem. No KDE packages are requested or removed in this flow.
-for package in "${TARGET_PACKAGES[@]}" brasil-xfce-branding; do
-    status="$(chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='${db:Status-Abbrev}' "$package" 2>/dev/null || true)"
-    [[ "$status" == "ii " ]] || fail "Pacote comum/Xfce ausente no destino: $package ($status)."
-done
-if chroot "$BOOTSTRAP_ROOT" /usr/bin/dpkg-query -W -f='${db:Status-Abbrev}' \
-    'plasma-*' 'kwin-*' 'sddm' 'kdialog' 'task-kde-*' 2>/dev/null |
-    grep -E '^ii[[:space:]]'; then
-    fail "O banco dpkg do destino Xfce contém pacotes exclusivos do KDE."
+echo "Consultando o repositório APT BRASIL assinado..."
+apt-get "${APT_OPTIONS[@]}" update || fail "Não foi possível acessar o APT BRASIL. Verifique a conexão."
+POLICY="$(apt-cache "${APT_OPTIONS[@]}" policy brasil-xfce-rootfs 2>&1)" || fail "Falha ao consultar a versão Xfce."
+CANDIDATE="$(printf '%s\n' "$POLICY" | awk '/^[[:space:]]*Candidate:/ {print $2; exit}')"
+if [[ "$CANDIDATE" != "$EXPECTED_VERSION" ]] || ! printf '%s\n' "$POLICY" | grep -Fq "$BRASIL_REPOSITORY"; then
+    printf '%s\n' "$POLICY" >&2
+    fail "A versão Xfce desta ISO não está publicada no APT BRASIL assinado."
 fi
+(
+    cd "$DOWNLOAD_DIR"
+    apt-get "${APT_OPTIONS[@]}" download "brasil-xfce-rootfs=$EXPECTED_VERSION"
+) || fail "Falha ao baixar o manifesto Xfce autenticado pelo APT."
+chmod 0755 "$DOWNLOAD_DIR"
+MANIFEST_DEB="$DOWNLOAD_DIR/brasil-xfce-rootfs_${EXPECTED_VERSION}_all.deb"
+[[ -s "$MANIFEST_DEB" && ! -L "$MANIFEST_DEB" ]] || fail "Pacote-manifest Xfce ausente."
+[[ "$(dpkg-deb -f "$MANIFEST_DEB" Package)" == brasil-xfce-rootfs ]] || fail "Pacote APT inesperado."
+[[ "$(dpkg-deb -f "$MANIFEST_DEB" Version)" == "$EXPECTED_VERSION" ]] || fail "Versão do manifesto diverge da ISO."
+[[ "$(dpkg-deb -f "$MANIFEST_DEB" Architecture)" == all ]] || fail "Manifesto não é Architecture: all."
+dpkg-deb --extract "$MANIFEST_DEB" "$MANIFEST_ROOT"
+MANIFEST_FILE="$MANIFEST_ROOT/usr/share/brasil-linux/xfce-rootfs.manifest"
+[[ -s "$MANIFEST_FILE" && ! -L "$MANIFEST_FILE" ]] || fail "Manifesto da imagem Xfce ausente."
 
-restore_policy_rc_d
-restore_resolver
-cleanup_mounts
+VALUES="$(python3 - "$MANIFEST_FILE" "$EXPECTED_VERSION" <<'PY'
+import re,sys
+from pathlib import Path
+path,expected=sys.argv[1:]
+d={}
+for line in Path(path).read_text(encoding="utf-8").splitlines():
+    if not line or "=" not in line: raise SystemExit("Linha inválida no manifesto.")
+    k,v=line.split("=",1)
+    if k in d: raise SystemExit("Campo duplicado: "+k)
+    d[k]=v
+required={"format","version","architecture","asset","sha256","size","expanded_size","url","source_commit"}
+if set(d)!=required: raise SystemExit("Campos ausentes/inesperados no manifesto.")
+v=d["version"]; asset=f"brasil-xfce-rootfs_{v}_amd64.squashfs"; tag=f"brasil-xfce-rootfs-{v}"
+url=f"https://github.com/BrasilLinuxOficial/BRASIL-LINUX/releases/download/{tag}/{asset}"
+if d["format"]!="1" or v!=expected or d["architecture"]!="amd64": raise SystemExit("Versão/formato/arquitetura incompatível.")
+if d["asset"]!=asset or d["url"]!=url: raise SystemExit("URL/nome do asset fora do padrão.")
+if not re.fullmatch(r"[a-f0-9]{64}",d["sha256"]): raise SystemExit("SHA-256 inválido.")
+if not d["size"].isdigit() or not 0<int(d["size"])<1900000000: raise SystemExit("Tamanho compacto inválido.")
+if not d["expanded_size"].isdigit() or int(d["expanded_size"])<=0: raise SystemExit("Tamanho expandido inválido.")
+if d["source_commit"]!="local" and not re.fullmatch(r"[a-f0-9]{40}",d["source_commit"]): raise SystemExit("Commit de origem inválido.")
+for k in ("url","sha256","size","expanded_size","asset"): print(d[k])
+PY
+)" || fail "Manifesto Xfce não passou na validação."
+ROOTFS_URL="$(printf '%s\n' "$VALUES" | sed -n '1p')"
+EXPECTED_SHA256="$(printf '%s\n' "$VALUES" | sed -n '2p')"
+EXPECTED_SIZE="$(printf '%s\n' "$VALUES" | sed -n '3p')"
+EXPANDED_SIZE="$(printf '%s\n' "$VALUES" | sed -n '4p')"
+ASSET_NAME="$(printf '%s\n' "$VALUES" | sed -n '5p')"
+[[ -n "$ROOTFS_URL" && -n "$EXPECTED_SHA256" && -n "$EXPECTED_SIZE" && -n "$EXPANDED_SIZE" && -n "$ASSET_NAME" ]] || fail "Manifesto incompleto."
 
-echo "Instalando o sistema Xfce preparado na raiz e nos pontos de montagem selecionados..."
-for source_path in "$BOOTSTRAP_ROOT"/* "$BOOTSTRAP_ROOT"/.[!.]* "$BOOTSTRAP_ROOT"/..?*; do
-    [[ -e "$source_path" || -L "$source_path" ]] || continue
-    entry_name="${source_path##*/}"
-    destination_path="$TARGET_ROOT/$entry_name"
-    has_nested_mount=false
+AVAILABLE_BYTES="$(df -PB1 "$TARGET_ROOT" | awk 'NR==2 {print $4}')"
+[[ "$AVAILABLE_BYTES" =~ ^[0-9]+$ ]] || fail "Não foi possível verificar espaço livre."
+REQUIRED_BYTES=$((EXPECTED_SIZE + EXPANDED_SIZE + 536870912))
+((AVAILABLE_BYTES >= REQUIRED_BYTES)) || fail "Espaço insuficiente: a partição precisa do tamanho compactado, do sistema expandido e de 512 MiB livres adicionais."
 
-    for mount_target in "${TARGET_SUBMOUNTS[@]}"; do
-        case "$mount_target" in
-        "$destination_path" | "$destination_path"/*)
-            has_nested_mount=true
-            break
-            ;;
-        esac
-    done
-
-    if [[ "$has_nested_mount" == true ]] ||
-        { [[ -d "$destination_path" ]] && mountpoint -q "$destination_path"; }; then
-        [[ -d "$source_path" && ! -L "$source_path" ]] ||
-            fail "Ponto de montagem inesperado para um arquivo do sistema: $destination_path."
-        install -d -m 0755 "$destination_path"
-        rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"
-        rm -rf --one-file-system "$source_path"
-    elif [[ ! -e "$destination_path" && ! -L "$destination_path" ]]; then
-        mv -- "$source_path" "$destination_path"
-    elif [[ -d "$source_path" && -d "$destination_path" &&
-        -z "$(find "$destination_path" -mindepth 1 -print -quit)" ]]; then
-        rmdir -- "$destination_path"
-        mv -- "$source_path" "$destination_path"
-    else
-        fail "O destino contém um caminho não vazio que não é um ponto de montagem: $destination_path."
-    fi
+IMAGE_PART="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs.part"
+FINAL_IMAGE="$TARGET_ROOT/.brasil-xfce-rootfs-${EXPECTED_VERSION}.squashfs"
+for path in "$IMAGE_PART" "$FINAL_IMAGE"; do
+    [[ ! -L "$path" && ! -d "$path" && ! -e "$path" ]] || fail "Arquivo temporário Xfce já existe ou o caminho é inseguro."
 done
-
-# Only the installer-owned staging directory remains on the target root.
-cleanup_bootstrap
-BOOTSTRAP_CREATED=false
-
-# The small empty squashfs makes the following unpackfs step a safe no-op.
-ln -s "$SOURCE_IMAGE" "$TEMP_LINK"
-mv -Tf "$TEMP_LINK" /run/calamares/selected-rootfs.squashfs
+echo "Baixando o SquashFS Xfce pré-construído diretamente para o destino..."
+curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+    --connect-timeout 30 --max-time 7200 --proto '=https' --proto-redir '=https' \
+    "$ROOTFS_URL" --output "$IMAGE_PART" || fail "Falha no download Xfce. Verifique a conexão."
+ACTUAL_SIZE="$(stat -c '%s' "$IMAGE_PART")"
+[[ "$ACTUAL_SIZE" == "$EXPECTED_SIZE" ]] || fail "Tamanho do SquashFS diverge do manifesto."
+ACTUAL_SHA256="$(sha256sum "$IMAGE_PART" | awk '{print $1}')"
+[[ "$ACTUAL_SHA256" == "$EXPECTED_SHA256" ]] || fail "SHA-256 do SquashFS não confere."
+unsquashfs -s "$IMAGE_PART" >/dev/null || fail "O arquivo baixado não é SquashFS válido."
+mv -- "$IMAGE_PART" "$FINAL_IMAGE"
+IMAGE_PART=""
+ln -s "$FINAL_IMAGE" "$TEMP_LINK"
+mv -Tf "$TEMP_LINK" "$SELECTED_IMAGE"
+TEMP_LINK="" READY=true
+rm -rf --one-file-system "$TEMP_ROOT"
+TEMP_ROOT=""
 trap - EXIT HUP INT TERM
-cleanup_link
-
-echo "Destino Xfce preparado: base Debian/BRASIL e desktop instalados via APT, sem pacotes KDE."
+echo "Imagem Xfce autenticada e pronta. O Calamares fará somente a extração pelo unpackfs."
