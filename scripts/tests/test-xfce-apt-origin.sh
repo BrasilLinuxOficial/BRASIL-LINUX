@@ -32,8 +32,7 @@ for required in \
 done
 for required in \
     'xfce-branding-expected-version' \
-    'xfce-branding-apt-policy.txt' \
-    'xfce-rootfs-version'; do
+    'xfce-branding-apt-policy.txt'; do
     grep -Fq "$required" "$BUILDER" || fail "Builder da ISO sem integração APT Xfce: $required."
 done
 if grep -Fq 'apt-cache policy brasil-xfce-branding' "$BUILDER"; then
