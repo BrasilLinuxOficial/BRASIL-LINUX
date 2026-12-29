@@ -180,9 +180,9 @@ jobs:
               fi
             done < <(jq -r '.files[]?.filename' "$compare_file")
 
-            if ( ${#package_changes[@]} > 0 ); then
-              printf 'Pacotes/entradas da ISO foram alterados e aguardaram a publicação APT:\\n'
-              printf ' - %s\\n' "${package_changes[@]}"
+            if ((${#package_changes[@]} > 0)); then
+              printf 'Pacotes/entradas da ISO foram alterados e aguardaram a publicação APT:\n'
+              printf ' - %s\n' "${package_changes[@]}"
               echo "should_build=true" >>"$GITHUB_OUTPUT"
             else
               echo "A publicação APT foi motivada apenas por alterações de infraestrutura/testes; os pacotes da ISO não mudaram."
@@ -215,7 +215,7 @@ jobs:
           done < <(jq -r '.files[]?.filename' "$compare_file")
 
           if ((${#package_changes[@]} > 0)); then
-            printf 'Alterações que exigem publicação APT antes da ISO:\\n'
+            printf 'Alterações que exigem publicação APT antes da ISO:\n'
             printf ' - %s\\n' "${package_changes[@]}"
             echo "should_build=false" >>"$GITHUB_OUTPUT"
           else
