@@ -39,8 +39,7 @@ HTTP_STATUS="$(curl --silent --show-error --location \
     fail "Não foi possível consultar o repositório APT publicado anteriormente."
 
 case "$HTTP_STATUS" in
-    200)
-        ;;
+    200) ;;
     404 | 410)
         fail "O índice APT anterior não está publicado; não é seguro substituir o histórico de manifestos."
         ;;
