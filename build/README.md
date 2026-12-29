@@ -11,7 +11,7 @@ No Calamares, a pessoa escolhe um dos dois perfis:
 - **KDE Plasma (padrão):** o instalador copia a imagem Live KDE para o destino. É o caminho offline.
 - **Xfce Leve (opcional):** o helper executa debootstrap Debian Trixie na partição de destino e instala a base comum e o Xfce por APT, usando as fontes Deb822 assinadas do Debian e do repositório BRASIL Linux.
 
-O perfil Xfce **não instala KDE no destino e não faz purga posterior de Plasma**. O manifesto build/packages/target-common.list contém a base comum, sem metapacotes KDE. O pacote brasil-xfce-branding adiciona Xfce, LightDM, LightDM GTK Greeter, Breeze, Zenity e a configuração Xfconf. O helper também aplica locale PT-BR/ABNT2 e configura o remoto oficial Flathub; não instala KDE Discover ou outro centro de software gráfico.
+O perfil Xfce **não instala KDE no destino e não faz purga posterior de Plasma**. O manifesto build/packages/target-common.list contém a base comum, sem metapacotes KDE. O pacote brasil-xfce-branding adiciona Xfce, LightDM, LightDM GTK Greeter, Breeze, Zenity, o agente PolicyKit mate-polkit e a configuração Xfconf; mate-polkit é instalado como um componente de autenticação, não como o ambiente MATE. O helper também aplica locale PT-BR/ABNT2 e configura o remoto oficial Flathub; não instala KDE Discover ou outro centro de software gráfico.
 
 A ISO contém apenas um SquashFS vazio muito pequeno para o caminho Xfce, usado pelo módulo unpackfs como operação sem cópia de um sistema completo. Não há uma segunda imagem de sistema Xfce incorporada. O desktop é baixado durante a instalação via APT, somente quando escolhido.
 
