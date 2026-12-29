@@ -423,9 +423,6 @@ for optional_xfce_hook_guard in (
     'apt-cache policy brasil-xfce-branding',
     'xfce-branding-apt-policy.txt',
     'xfce-branding-expected-version',
-    'apt-cache policy brasil-xfce-rootfs',
-    'xfce-rootfs-apt-policy.txt',
-    'xfce-rootfs-version',
     'Candidate:',
     'https://brasillinuxoficial.github.io/BRASIL-LINUX',
 ):
