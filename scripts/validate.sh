@@ -234,6 +234,7 @@ for required_dependency in (
     "lightdm",
     "lightdm-gtk-greeter",
     "zenity",
+    "mate-polkit",
     "breeze-gtk-theme",
     "breeze-icon-theme",
     "xfwm4-theme-breeze",
