@@ -1,23 +1,28 @@
-# KDE Plasma desktop for the experimental live image
-task-kde-desktop
+# BRASIL Linux uses XFCE as its only graphical desktop in both Live and installed systems.
+# Keep this list lean: no KDE Plasma, SDDM, Discover or second desktop session.
+xfce4
+xfce4-whiskermenu-plugin
+xfce4-terminal
+xfce4-screenshooter
+xfce4-notifyd
+xfce4-power-manager
+xfce4-pulseaudio-plugin
+thunar
+thunar-volman
+thunar-archive-plugin
+gvfs
+gvfs-backends
+file-roller
+network-manager-gnome
+lightdm
+lightdm-gtk-greeter
+mate-polkit
+xserver-xorg
+xdg-utils
 # Debian-maintained Brazilian Portuguese language tasks.
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
-task-brazilian-portuguese-kde-desktop
-sddm
-plasma-workspace
-plasma-desktop
-kwin-wayland
-xserver-xorg
-konsole
-kdialog
-xdg-utils
-# Firmware updates in the existing KDE Discover application
+# Firmware updates and Flatpak support remain available in the XFCE session.
 fwupd
 fwupd-amd64-signed
-plasma-discover-backend-fwupd
-# Flatpak application support in the existing KDE Discover software center
 flatpak
-plasma-discover-backend-flatpak
-# Official KDE Plasma Welcome Center for first-login onboarding
-plasma-welcome
