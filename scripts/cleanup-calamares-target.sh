@@ -11,7 +11,7 @@ fail() { echo "ERRO: $*" >&2; exit 1; }
 TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 [[ "$TARGET_ROOT" != "/" ]] || fail "A limpeza não pode atingir a raiz do Live."
 [[ -L "$SELECTED_IMAGE" ]] || fail "A seleção do SquashFS desapareceu antes da limpeza."
-SELECTED_TARGET="$(readlink -f -- "$SELECTED_IMAGE")"
+SELECTED_TARGET="$(readlink -- "$SELECTED_IMAGE")"
 if [[ "$PROFILE" == kde ]]; then
     case "$SELECTED_TARGET" in
         /run/live/medium/live/filesystem.squashfs|/lib/live/mount/medium/live/filesystem.squashfs|/run/initramfs/live/live/filesystem.squashfs) ;;
