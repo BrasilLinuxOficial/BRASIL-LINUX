@@ -291,10 +291,14 @@ done
 # One ISO contains the Plasma Live filesystem. The full Xfce SquashFS is built
 # separately by GitHub Actions and downloaded only when the user selects Xfce.
 grep -Fq 'cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-desktop.list.chroot' "$BUILD_SCRIPT"
-grep -Fq 'config/includes.binary/live/brasil-xfce-empty.squashfs' "$BUILD_SCRIPT"
-grep -Fq 'mksquashfs "$EMPTY_XFCE_ROOT"' "$BUILD_SCRIPT"
+grep -Fq 'cleanup-calamares-target.sh' "$BUILD_SCRIPT"
+grep -Fq 'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"' "$BUILD_SCRIPT"
+grep -Fq 'xfce-rootfs-version' "$BUILD_SCRIPT"
+if grep -Fq 'brasil-xfce-empty.squashfs' "$BUILD_SCRIPT" || grep -Fq 'EMPTY_XFCE_ROOT' "$BUILD_SCRIPT"; then
+    fail "O build ainda cria o SquashFS vazio antigo do Xfce."
+fi
 if grep -Eiq 'brasil-xfce-base.squashfs|create-xfce-target-rootfs' "$BUILD_SCRIPT"; then
-    fail "O build ainda inclui uma segunda imagem completa Xfce dentro da ISO."
+    fail "O build inclui uma segunda imagem completa Xfce dentro da ISO."
 fi
 grep -Fq 'prepare-calamares-target' "$BUILD_SCRIPT"
 grep -Fq 'target-common.list' "$BUILD_SCRIPT"
