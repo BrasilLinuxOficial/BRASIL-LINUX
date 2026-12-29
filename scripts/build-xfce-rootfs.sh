@@ -129,8 +129,8 @@ bind_runtime() {
     local source="$1" destination="$2"
     install -d -m 0755 "$destination"
     mount --rbind "$source" "$destination"
-    mount --make-rslave "$destination"
     MOUNTS+=("$destination")
+    mount --make-rslave "$destination"
 }
 bind_runtime /dev "$ROOTFS/dev"
 bind_runtime /proc "$ROOTFS/proc"
@@ -138,8 +138,8 @@ bind_runtime /sys "$ROOTFS/sys"
 bind_runtime /run "$ROOTFS/run"
 install -d -m 0755 "$ROOTFS/run/brasil-apt-site"
 mount --bind "$APT_SITE" "$ROOTFS/run/brasil-apt-site"
-mount -o remount,bind,ro "$ROOTFS/run/brasil-apt-site"
 MOUNTS+=("$ROOTFS/run/brasil-apt-site")
+mount -o remount,bind,ro "$ROOTFS/run/brasil-apt-site"
 
 RESOLVER="/run/systemd/resolve/resolv.conf"
 [[ -s "$RESOLVER" ]] || RESOLVER="/etc/resolv.conf"
