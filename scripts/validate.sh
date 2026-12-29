@@ -393,18 +393,16 @@ for forbidden in ("sensors-detect", "modprobe", "setpci", "devmem", "wrmsr"):
         raise SystemExit(f"Operação proibida encontrada na auditoria MR9A: {forbidden}")
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
-for optional_xfce_guard in (
-    'if [[ "$package_name" == "brasil-xfce-branding" ]]; then',
-    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+for live_xfce_guard in (
+    'BRASIL_LIVE_PACKAGE_FILES=("${BRASIL_PACKAGE_FILES[@]}")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
-    'XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"',
-    'XFCE_PACKAGE_APT_POLICY_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt"',
-    'XFCE_PACKAGE_APT_CANDIDATE',
-    'ERRO: o pacote opcional Xfce foi instalado na sessão Live.',
+    'BUILD_XFCE_BRANDING_STATUS',
+    'o pacote brasil-xfce-branding não foi instalado na sessão Live',
+    'Verificando os sete pacotes BRASIL compartilhados',
 ):
-    if optional_xfce_guard not in build_script:
-        raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
+    if live_xfce_guard not in build_script:
+        raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
 
 xfce_apt_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
 for optional_xfce_hook_guard in (
@@ -533,7 +531,7 @@ if 'install -m 0644 "$ROOT/scripts/blackstar-redact.py" config/includes.chroot/u
 if 'install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config/includes.chroot/usr/local/bin/blackstar-bug-report' not in build_script:
     raise SystemExit("Relator de bugs não está integrado ao filesystem da ISO.")
 if 'blackstar-bug-report.desktop' not in build_script:
-    raise SystemExit("Atalho KDE do relator de bugs não está integrado à ISO.")
+    raise SystemExit("Atalho gráfico do relator de bugs não está integrado à ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit' not in build_script:
     raise SystemExit("Auditoria MR9A não está integrada ao filesystem da ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-hw-audit.sh" config/includes.chroot/usr/local/bin/blackstar-hw-audit' not in build_script:
@@ -575,11 +573,11 @@ mr9a_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-mr9
 if "Exec=sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher or "Terminal=true" not in mr9a_launcher or "konsole" in mr9a_launcher.lower():
     raise SystemExit("Launcher da auditoria MR9A deve usar o terminal padrão, sem depender do Konsole.")
 if "blackstar-mr9a-audit.desktop" not in build_script:
-    raise SystemExit("Launcher KDE da auditoria MR9A não está integrado à ISO.")
+    raise SystemExit("Launcher gráfico da auditoria MR9A não está integrado à ISO.")
 
 bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
-    raise SystemExit("Atalho KDE do relator de bugs inválido.")
+    raise SystemExit("Atalho gráfico do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():
     raise SystemExit("Launcher gráfico do teste automático deve usar o terminal padrão, sem depender do Konsole.")
@@ -782,7 +780,7 @@ if "plasma-workspace" in wallpaper_control:
     raise SystemExit("O pacote de wallpaper compartilhado não pode puxar o KDE para o perfil Xfce.")
 wallpaper_autostart = Path("build/brasil-wallpaper/brasil-wallpaper-sync.desktop").read_text()
 if "OnlyShowIn=KDE;" not in wallpaper_autostart:
-    raise SystemExit("A sincronização automática de cores deve permanecer exclusiva do KDE.")
+    raise SystemExit("A sincronização automática do wallpaper Plasma deve permanecer desativada no XFCE.")
 if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
@@ -936,7 +934,7 @@ for forbidden_write in (".write_text(", "os.open(", "Path('/sys"):
     if forbidden_write in t495_power:
         raise SystemExit(f"O utilitário T495 não deve escrever diretamente no sysfs: {forbidden_write}")
 if "Exec=/usr/libexec/brasil-t495-power" not in t495_power_desktop:
-    raise SystemExit("Atalho KDE de energia AMDGPU do T495 não está integrado corretamente.")
+    raise SystemExit("Atalho de energia AMDGPU do T495 não está integrado corretamente.")
 t495_power_service = Path("build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service").read_text()
 for service_guard in (
     "Wants=power-profiles-daemon.service",
@@ -1042,7 +1040,7 @@ for refresh_guard in (
     if refresh_guard not in bluez_obex_refresh:
         raise SystemExit(f"Refresh seguro da unidade OBEX de usuário incompleto: {refresh_guard}")
 if "OnlyShowIn=KDE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
-    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão XFCE.")
+    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão XFCE enquanto a política não for portada.")
 if "brasil-bluez-obex-policy" not in package_builder or "brasil-bluez-obex-policy" not in apt_repository_builder:
     raise SystemExit("O pacote OBEX precisa ser gerado e publicado no repositório APT.")
 if "brasil-bluez-obex-policy" not in package_builder_test or "brasil-bluez-obex-policy" not in apt_repository_test:
@@ -1316,7 +1314,7 @@ if Path("scripts/build-vanilla-kernel.sh").exists():
 if Path("docs/VANILLA-KERNEL-BUILD.md").exists():
     raise SystemExit("A documentação do compilador vanilla removida ainda está presente.")
 
-print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, APT estrito, Actions fixadas, firmware multi-vendor, KDE, auditorias e relator de bugs aprovados.")
+print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, APT estrito, Actions fixadas, firmware multi-vendor, XFCE, auditorias e relator de bugs aprovados.")
 PY
 
 bash scripts/tests/test-brasil-release-package.sh
