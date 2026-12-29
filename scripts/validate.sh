@@ -289,22 +289,36 @@ if "${gs[packagechooser_brasil-profile]}" in cleanup_config:
 unpack_config = Path("build/installer/unpackfs-profiles.conf").read_text()
 if "/run/calamares/selected-rootfs.squashfs" not in unpack_config or "sourcefs: squashfs" not in unpack_config:
     raise SystemExit("unpackfs deve utilizar a imagem selecionada antes da instalação.")
-for helper in ("prepare-calamares-target", "cleanup-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote"):
+for helper in ("prepare-calamares-target", "cleanup-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote", "blackstar-qemu-mark-xfce-session", "blackstar-qemu-emit-xfce-session"):
     if helper not in unpack_config:
-        raise SystemExit(f"Helper Live temporário não está excluído do sistema instalado: {helper}.")
+        raise SystemExit(f"Helper exclusivo do Live não está excluído do sistema instalado: {helper}.")
+for live_only_path in (
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service",
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.service",
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer",
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.path",
+    "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf",
+    "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop",
+    "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path",
+    "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer",
+):
+    if live_only_path not in unpack_config:
+        raise SystemExit(f"Instrumentação de CI QEMU não deve chegar ao sistema instalado: {live_only_path}.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
     "linux-image-amd64", "linux-brasil-6.18", "brasil-linux-kernel-mok",
     "brasil-release", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "pipewire-audio",
+    "power-profiles-daemon", "fwupd", "fwupd-amd64-signed",
 ):
     if required_package not in target_common:
         raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
 for forbidden_package in (
     "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
     "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
-    "plasma-discover-backend-flatpak",
+    "plasma-discover-backend-flatpak", "plasma-discover-backend-fwupd",
+    "brasil-t495-power-kde",
 ):
     if forbidden_package in target_common:
         raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
@@ -822,8 +836,14 @@ if "VERSION_ID=" in release_metadata:
     raise SystemExit("Não invente uma versão BRASIL enquanto a política de versões não estiver definida.")
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
-if 'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os seis pacotes selecionados para XFCE precisam ser entregues ao Live; o pacote de interface KDE do T495 permanece excluído.")
+for package_guard in (
+    'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
+    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+):
+    if package_guard not in build_script:
+        raise SystemExit(f"Seleção de pacotes da sessão XFCE incompleta: {package_guard}.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
