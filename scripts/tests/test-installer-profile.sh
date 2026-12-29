@@ -140,6 +140,7 @@ grep -Fqx "squashfs-tools" "$installer_manifest" ||
 for target_guard in \
     'mountpoint -q "$TARGET_ROOT"' \
     'apt-get "${APT_OPTIONS[@]}" update' \
+    'apt-cache "${APT_OPTIONS[@]}" madison brasil-xfce-rootfs' \
     'download "brasil-xfce-rootfs=$EXPECTED_VERSION"' \
     'xfce-rootfs.manifest' \
     'curl --fail --location' \
