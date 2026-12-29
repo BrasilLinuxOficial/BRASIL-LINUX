@@ -122,6 +122,22 @@ if grep -Fq 'Prepare protected signing material and verify archive identity' "$W
 fi
 grep -Fq 'Prepare protected APT signing material and verify archive identity' "$WORKFLOW"
 grep -Fq 'Prepare protected kernel MOK signing key' "$WORKFLOW"
+# Package-only repository updates do not need the kernel compiler/toolchain.
+APT_DEPENDENCY_BLOCK="$(sed -n '/Install Debian APT and BRASIL package dependencies/,/Install Debian kernel compilation dependencies/p' "$WORKFLOW")"
+KERNEL_DEPENDENCY_BLOCK="$(sed -n '/Install Debian kernel compilation dependencies/,/Checkout/p' "$WORKFLOW")"
+grep -Fq 'apt-utils' <<<"$APT_DEPENDENCY_BLOCK"
+grep -Fq 'python3' <<<"$APT_DEPENDENCY_BLOCK"
+for compiler_dependency in build-essential bison flex dwarves fakeroot sbsigntool libssl-dev; do
+    if grep -Fq "$compiler_dependency" <<<"$APT_DEPENDENCY_BLOCK"; then
+        echo "A dependência exclusiva da compilação foi movida para o bloco comum: $compiler_dependency" >&2
+        exit 1
+    fi
+    grep -Fq "$compiler_dependency" <<<"$KERNEL_DEPENDENCY_BLOCK" || {
+        echo "Dependência necessária à compilação do kernel ausente: $compiler_dependency" >&2
+        exit 1
+    }
+done
+grep -Fq "if: needs.resolve.outputs.kernel_rebuild == 'true'" <<<"$KERNEL_DEPENDENCY_BLOCK"
 grep -Fq 'KERNEL_INPUT_CHANGED=true' "$WORKFLOW"
 grep -Fq 'DEBIAN_PACKAGE_REVISION' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
