@@ -106,8 +106,19 @@ grep -Fq '/run/calamares/selected-rootfs.squashfs' "$UNPACK_CONF" ||
     fail "unpackfs não utiliza o SquashFS local."
 grep -Fq 'sourcefs: squashfs' "$UNPACK_CONF" ||
     fail "unpackfs precisa extrair SquashFS."
-for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
-    grep -Fq "$helper" "$UNPACK_CONF" || fail "Helper Live não excluído do destino: $helper"
+for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote blackstar-qemu-mark-xfce-session blackstar-qemu-emit-xfce-session; do
+    grep -Fq "$helper" "$UNPACK_CONF" || fail "Helper exclusivo do Live não excluído do destino: $helper"
+done
+for live_only_path in \
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service" \
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.service" \
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer" \
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.path" \
+    "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf" \
+    "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop" \
+    "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path" \
+    "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer"; do
+    grep -Fq "$live_only_path" "$UNPACK_CONF" || fail "Instrumentação QEMU do Live não excluída: $live_only_path"
 done
 grep -Fq 'update_db: false' "$PACKAGES_CONF" || fail "A limpeza não pode atualizar APT/rede."
 grep -Fq 'skip_if_no_internet: false' "$PACKAGES_CONF" || fail "A limpeza local não pode ser ignorada."
