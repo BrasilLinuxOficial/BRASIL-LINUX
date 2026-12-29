@@ -823,7 +823,7 @@ if "VERSION_ID=" in release_metadata:
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
 if 'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os sete pacotes compartilhados precisam ser entregues ao Live XFCE; o pacote Xfce fica exclusivo do APT.")
+    raise SystemExit("Os seis pacotes selecionados para XFCE precisam ser entregues ao Live; o pacote de interface KDE do T495 permanece excluído.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
