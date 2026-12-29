@@ -16,6 +16,12 @@ Cada execução de publicação gera uma versão Debian única baseada no ID da
 execução. Releases/versões existentes não são sobrescritas: uma divergência de
 tamanho ou digest interrompe a publicação.
 
+Os pacotes-manifest de versões anteriores são preservados no pool APT e
+permanecem no índice assinado. Assim, uma ISO já publicada continua podendo
+baixar exatamente a versão que fixou, mesmo depois de uma atualização do
+perfil Xfce. O Calamares consulta todas as versões disponíveis, não apenas o
+candidato mais recente.
+
 ## Fluxo do Calamares
 
 1. KDE seleciona diretamente `live/filesystem.squashfs` incluído na ISO. Não
