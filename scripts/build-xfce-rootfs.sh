@@ -6,8 +6,9 @@ OUT_ARG="${1:-}"
 BRASIL_ARG="${2:-}"
 KERNEL_ARG="${3:-}"
 KEYRING_ARG="${4:-}"
+APT_SITE_ARG="${5:-}"
 fail() { echo "ERRO: $*" >&2; exit 1; }
-[[ "$#" -eq 4 && "$EUID" -eq 0 ]] || fail "Uso: $0 OUT PACOTES_BRASIL PACOTES_KERNEL CHAVEIRO_DEBIAN.gpg (root)."
+[[ "$#" -eq 5 && "$EUID" -eq 0 ]] || fail "Uso: $0 OUT PACOTES_BRASIL PACOTES_KERNEL CHAVEIRO_DEBIAN.gpg APT_SITE (root)."
 for command in debootstrap chroot apt-get dpkg-deb dpkg-query mount umount mksquashfs unsquashfs sha256sum stat du systemctl find; do
     command -v "$command" >/dev/null 2>&1 || fail "Dependência ausente: $command."
 done
@@ -16,23 +17,27 @@ OUT="$(mkdir -p "$OUT_ARG" && cd "$OUT_ARG" && pwd)"
 BRASIL_DIR="$(cd "$BRASIL_ARG" 2>/dev/null && pwd)" || fail "Diretório de pacotes BRASIL inexistente."
 KERNEL_DIR="$(cd "$KERNEL_ARG" 2>/dev/null && pwd)" || fail "Diretório de pacotes do kernel inexistente."
 KEYRING="$(realpath -- "$KEYRING_ARG" 2>/dev/null)" || fail "Chaveiro Debian Trixie ausente."
+APT_SITE="$(cd "$APT_SITE_ARG" 2>/dev/null && pwd)" || fail "Site APT BRASIL ainda não preparado."
 CONTROL="$ROOT/build/brasil-xfce-rootfs/control"
 COMMON="$ROOT/build/packages/target-common.list"
 BRASIL_KEYRING="$ROOT/build/apt/brasil-linux-archive-keyring.gpg"
 REPOSITORY="$(printenv GITHUB_REPOSITORY || printf '%s' 'BrasilLinuxOficial/BRASIL-LINUX')"
 SOURCE_COMMIT="$(printenv GITHUB_SHA || printf '%s' 'local')"
 BUILD_ID="$(printenv GITHUB_RUN_ID || printf '%s' 'local')"
+BUILD_ATTEMPT="$(printenv GITHUB_RUN_ATTEMPT || printf '%s' '1')"
 JOBS="$(printenv BRASIL_BUILD_JOBS || printf '%s' '2')"
 [[ -s "$CONTROL" && -s "$COMMON" && -s "$KEYRING" && -s "$BRASIL_KEYRING" ]] || fail "Control, manifesto ou chaveiros ausentes."
+[[ -s "$APT_SITE/dists/trixie/InRelease" && -s "$APT_SITE/dists/trixie/main/binary-amd64/Packages.gz" && -s "$APT_SITE/brasil-linux-archive-keyring.gpg" ]] || fail "Site APT assinado ausente ou incompleto."
 [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "GITHUB_REPOSITORY inválido."
 [[ "$SOURCE_COMMIT" == local || "$SOURCE_COMMIT" =~ ^[a-f0-9]{40}$ ]] || fail "GITHUB_SHA inválido."
 [[ "$BUILD_ID" == local || "$BUILD_ID" =~ ^[0-9]+$ ]] || fail "GITHUB_RUN_ID inválido."
+[[ "$BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || fail "GITHUB_RUN_ATTEMPT inválido."
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || fail "BRASIL_BUILD_JOBS inválido."
 
 BASE_VERSION="$(awk -F ': ' '$1 == "Version" {print $2; exit}' "$CONTROL")"
 [[ "$BASE_VERSION" =~ ^[0-9][A-Za-z0-9.+~_-]*$ ]] || fail "Versão base inválida."
 [[ "$(awk -F ': ' '$1 == "Architecture" {print $2; exit}' "$CONTROL")" == all ]] || fail "Manifesto deve ser Architecture: all."
-VERSION="${BASE_VERSION}+build${BUILD_ID}"
+VERSION="${BASE_VERSION}+build${BUILD_ID}.attempt${BUILD_ATTEMPT}"
 TAG="brasil-xfce-rootfs-$VERSION"
 ASSET="brasil-xfce-rootfs_${VERSION}_amd64.squashfs"
 IMAGE="$OUT/$ASSET"
@@ -110,7 +115,7 @@ for package in "${TARGET_PACKAGES[@]}"; do
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || fail "Nome de pacote inválido: $package."
     case "$package" in task-kde-*|task-brazilian-portuguese-kde-desktop|plasma-*|kwin-*|sddm|kdialog|plasma-discover*|kde-*) fail "Pacote KDE proibido no perfil Xfce: $package." ;; esac
     local_found=false
-    for local_name in "${LOCAL_NAMES[@]}"; do [[ "$package" == "$local_name" ]] && local_found=true; done
+    for local_name in "${LOCAL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do [[ "$package" == "$local_name" ]] && local_found=true; done
     [[ "$local_found" == true ]] || APT_PACKAGES+=("$package")
 done
 
@@ -131,6 +136,10 @@ bind_runtime /dev "$ROOTFS/dev"
 bind_runtime /proc "$ROOTFS/proc"
 bind_runtime /sys "$ROOTFS/sys"
 bind_runtime /run "$ROOTFS/run"
+install -d -m 0755 "$ROOTFS/run/brasil-apt-site"
+mount --bind "$APT_SITE" "$ROOTFS/run/brasil-apt-site"
+mount -o remount,bind,ro "$ROOTFS/run/brasil-apt-site"
+MOUNTS+=("$ROOTFS/run/brasil-apt-site")
 
 RESOLVER="/run/systemd/resolve/resolv.conf"
 [[ -s "$RESOLVER" ]] || RESOLVER="/etc/resolv.conf"
@@ -154,7 +163,7 @@ Architectures: amd64
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 
 Types: deb
-URIs: https://security.debian.org/debian-security
+URIs: https://cloudfront.debian.net/debian-security/
 Suites: trixie-security
 Components: main contrib non-free non-free-firmware
 Architectures: amd64
@@ -162,7 +171,7 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
 cat >"$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
 Types: deb
-URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+URIs: file:/run/brasil-apt-site
 Suites: trixie
 Components: main
 Architectures: amd64
