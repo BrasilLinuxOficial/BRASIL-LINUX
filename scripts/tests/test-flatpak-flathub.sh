@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-required=(flatpak plasma-discover-backend-flatpak)
+required=(flatpak)
 packages=()
 while IFS= read -r line; do
     [[ -n "$line" ]] || continue
@@ -27,17 +27,14 @@ for package in "${required[@]}"; do
             break
         fi
     done
-    [[ "$found" == true ]] || fail "Pacote ausente do manifesto do Plasma: $package"
+    [[ "$found" == true ]] || fail "Pacote ausente do manifesto XFCE: $package"
 done
 
 duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
 [[ -z "$duplicates" ]] || fail "Pacotes duplicados no manifesto: $duplicates"
 
 if ! grep -Fqx 'flatpak' "$MANIFEST"; then
-    fail "Flatpak deve permanecer no perfil KDE."
-fi
-if ! grep -Fqx 'plasma-discover-backend-flatpak' "$MANIFEST"; then
-    fail "O backend Flatpak do KDE Discover deve permanecer no manifesto KDE."
+    fail "Flatpak deve permanecer no perfil XFCE."
 fi
 for guard in \
     'FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
@@ -55,7 +52,7 @@ for guard in \
 done
 
 grep -Fq 'o pacote Flatpak precisa estar instalado no destino' "$CONFIGURE" ||
-    fail "Configuração Flathub deve exigir apenas o pacote base Flatpak no destino."
+    fail "Configuração Flathub deve exigir apenas o pacote base Flatpak no destino XFCE."
 grep -Fq 'Perfil sem KDE Discover; configurando o remoto Flatpak sem adicionar uma loja gráfica.' "$CONFIGURE" ||
     fail "O helper Flathub deve aceitar o perfil Xfce sem Discover."
 grep -Fq 'curl --fail --location --silent --show-error' "$CONFIGURE" ||
@@ -108,4 +105,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "Flatpak, backend do KDE Discover e remoto estático oficial do Flathub aprovados."
+echo "Flatpak e remoto estático oficial do Flathub aprovados para XFCE."

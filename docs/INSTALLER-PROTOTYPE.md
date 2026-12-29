@@ -1,3 +1,5 @@
+> **Status atual (29/12/2026):** este documento contém evidências e inventários históricos das ISOs anteriores, que usavam KDE Plasma. A arquitetura vigente foi alterada: BRASIL Linux usa apenas XFCE no Live e no sistema instalado. O Calamares não oferece escolha de ambiente gráfico; extrai offline o mesmo `filesystem.squashfs` da mídia. Referências a login Plasma, Discover, PowerDevil, KDE/Wayland e seleção de perfis abaixo descrevem exclusivamente builds históricos e não são requisitos do produto atual. A nova arquitetura ainda precisa de testes de sessão gráfica e instalação física específicos da ISO XFCE.
+
 # Calamares — integração e validação do BRASIL Linux
 
 ## Estado atual — 26/12/2026

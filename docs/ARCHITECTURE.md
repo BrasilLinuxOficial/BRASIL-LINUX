@@ -20,7 +20,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 - Gerenciamento: APT e pacotes Debian.
 - Repositórios: Debian oficial como fonte padrão; backports somente para componentes selecionados, revisados e testados.
 - Não misturar indiscriminadamente suites Debian nem habilitar repositórios de terceiros sem revisão.
-- Não fixar números de versão de kernel, Mesa ou Plasma na documentação sem registrar a origem e a data de validação.
+- Não fixar números de versão de kernel, Mesa ou componentes gráficos na documentação sem registrar a origem e a data de validação.
 - Reavaliar Debian, Ubuntu LTS e Fedora em protótipos comparáveis antes de declarar a base definitiva.
 - Não manter duas bases de produção em paralelo na primeira geração.
 
@@ -29,7 +29,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 1. **Boot:** UEFI como alvo prioritário; suporte a BIOS legado será validado e documentado. Bootloader e parâmetros devem ser testados em VM e hardware.
 2. **Sistema-base:** Debian, APT, systemd, bibliotecas, certificados e ferramentas essenciais.
 3. **Hardware:** kernel, microcódigo Intel/AMD quando aplicável, firmware, AMDGPU, Mesa, RADV, áudio e rede.
-4. **Desktop:** KDE Plasma com SDDM como perfil padrão; perfil alternativo exclusivo Xfce com LightDM GTK Greeter, preparado diretamente no disco por debootstrap e APT. A sessão Live continua usando KDE; o destino Xfce é instalado a partir de uma base Debian limpa, sem copiar nem purgar o KDE. Ambos compartilham a base Debian, kernel, drivers, firmware, idioma, identidade e serviços.
+4. **Desktop:** XFCE como ambiente gráfico único no Live e no sistema instalado, com LightDM GTK Greeter e pacote de identidade original BRASIL Clássico. O Calamares extrai offline o mesmo SquashFS incluído na ISO; não há seletor entre desktops nem segunda instalação por rede.
 5. **Aplicações:** navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
 6. **Operação:** atualização, segurança, diagnóstico, recuperação e documentação.
 7. **Engenharia:** build, testes, SBOM/proveniência, checksums, assinatura e releases.
@@ -47,11 +47,11 @@ A versão final deve ser uma combinação validada de kernel, firmware e Mesa. N
 
 ## Aceleração e decodificação de vídeo
 
-A camada comum de vídeo mantém VA-API para GPUs AMD/Intel suportadas, compatibilidade VDPAU via Mesa, integração GStreamer e ferramentas de diagnóstico nos perfis KDE e Xfce. Os drivers livres apropriados são disponibilizados em conjunto; a presença dos pacotes não promete que toda GPU decodifique todos os codecs. NVIDIA proprietária permanece opcional e é tratada separadamente. Consulte [docs/VIDEO-ACCELERATION.md](VIDEO-ACCELERATION.md).
+A camada comum de vídeo mantém VA-API para GPUs AMD/Intel suportadas, compatibilidade VDPAU via Mesa, integração GStreamer e ferramentas de diagnóstico no perfil XFCE único. Os drivers livres apropriados são disponibilizados em conjunto; a presença dos pacotes não promete que toda GPU decodifique todos os codecs. NVIDIA proprietária permanece opcional e é tratada separadamente. Consulte [docs/VIDEO-ACCELERATION.md](VIDEO-ACCELERATION.md).
 
 ## Gerenciamento de energia
 
-A política de perfis, ações AMDGPU, detecção de hardware, defaults conservadores e critérios para futuras integrações KDE está documentada em [docs/POWER-MANAGEMENT.md](POWER-MANAGEMENT.md). PowerDevil e Power Profiles Daemon permanecem a única pilha de perfis suportada; não adicionar gerenciadores concorrentes nem forçar governors ou parâmetros de kernel.
+A política de perfis, ações AMDGPU, detecção de hardware e defaults conservadores está documentada em [docs/POWER-MANAGEMENT.md](POWER-MANAGEMENT.md). No XFCE, o xfce4-power-manager cuida de brilho, suspensão e notificações de energia; o Power Profiles Daemon mantém os perfis de energia suportados pelo kernel/plataforma. PowerDevil não é instalado. Não adicionar gerenciadores concorrentes nem forçar governors ou parâmetros de kernel.
 
 ## Perfis de produto
 
@@ -93,8 +93,7 @@ A primeira ISO é uma imagem live mínima para validar a cadeia de construção.
 
 - Base definitiva após protótipos comparáveis.
 - Política e cadência de kernel/Mesa/firmware.
-- Versão do KDE disponível e suportada.
-- Perfil Xfce exclusivo, APT assinado no destino, consumo medido em hardware de 4 GB e estratégia de atualização.
+- Consumo medido do XFCE em hardware modesto, estratégia de atualização e escolha definitiva da loja gráfica APT/Flatpak.
 - Suporte final a BIOS legado.
 - Instalador (Calamares ou alternativa) e integração.
 - Política de Secure Boot e assinatura.

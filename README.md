@@ -3,12 +3,12 @@
 Distribuição Linux comunitária em desenvolvimento, com foco em desempenho mensurável, segurança, compatibilidade e manutenção sustentável.
 
 > **Estado:** ISO experimental com uma única build principal, sempre incluindo Calamares. Ainda não é uma ISO de produção.
-> **Base:** Debian 13 (Trixie), amd64. A atualização Stable mais recente é Debian 13.8 (21/11/2026); o build acompanha as suites Trixie para continuar recebendo correções, sem fixar o número da atualização pontual. A ISO #24 foi instalada e considerada funcional pelo usuário em seu computador; novas compilações ainda precisam repetir a validação.
+> **Base:** Debian 13 (Trixie), amd64. A atualização Stable mais recente é Debian 13.8 (21/11/2026); o build acompanha as suites Trixie para continuar recebendo correções, sem fixar o número da atualização pontual. A ISO de referência anterior foi instalada e considerada funcional pelo usuário em seu computador; a transição para XFCE exige nova validação física.
 
 ## Objetivos
 - Construir uma ISO live x86-64 baseada inicialmente em Debian 13.
 - Manter uma única base, uma única ISO com Calamares e perfis Universal e Performance.
-- Oferecer dois perfis exclusivos de instalação: KDE Plasma com SDDM/Discover e Xfce leve com LightDM, mantendo a mesma base BRASIL Linux.
+- Oferecer XFCE como único ambiente gráfico no Live e no sistema instalado, com identidade visual original BRASIL Clássico e instalação offline.
 - Automatizar builds, testes e publicação pelo GitHub Actions.
 - Documentar otimizações com baseline, resultados e procedimento de reversão.
 - Manter atualizações seguras e rastreáveis.
@@ -21,7 +21,7 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 - [x] Boot BIOS, UEFI e Secure Boot testados na validação da ISO #24; isso não substitui novos testes físicos para cada ISO.
 - [x] Conteúdo do repositório restaurado à árvore da ISO #24 na integração [PR #43](https://github.com/gustavoaraujodemelo2-hue/BRASIL-LINUX/pull/43).
 - [x] Auditoria geral de hardware e auditoria MR9A incluídas na ISO live.
-- [ ] Revalidar a sessão gráfica e os periféricos em cada nova ISO candidata; a validação física da #24 não transfere automaticamente para builds futuras.
+- [ ] Validar a sessão XFCE e os periféricos em uma nova ISO candidata; as validações de ISOs KDE anteriores não se transferem para a nova arquitetura.
 - [x] Instalação experimental pelo Calamares concluída no ThinkPad T495 com a ISO #216, com primeiro boot do sistema instalado e funcionamento básico de APT e sincronização de horário informados pelo usuário; recuperação e ampla compatibilidade do instalador continuam pendentes.
 - [x] Execução #240 gerou uma candidata Calamares no commit `53806b86`; SHA-256 `7445ccfcc9dfe921d21a2137da7068afa0cd30eb485b4e25b8c96418d48aec70`. O usuário confirmou que essa candidata iniciou normalmente no ThinkPad T495 e no computador Machinist. A conferência local do hash, o modo de firmware e a instalação desta geração ainda não foram confirmados.
 - [x] Decisão de produto em 26/12/2026: Calamares passa a estar sempre presente na única build principal; removidos os seletores que geravam ISOs alternativas sem instalador ou com diagnóstico.
@@ -33,10 +33,10 @@ Criar um workflow ou arquivo não equivale a concluir a validação funcional. O
 ## Arquitetura
 A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/decisions/0003-provisional-base-and-architecture.md](docs/decisions/0003-provisional-base-and-architecture.md).
 
-## Ambientes gráficos
-- **BRASIL Linux KDE:** perfil padrão/offline com KDE Plasma, SDDM e KDE Discover. O KDE permanece também na sessão Live.
-- **BRASIL Linux Leve — Xfce:** perfil opcional via internet; o sistema de destino é preparado com debootstrap e APT sem instalar KDE, Plasma, Discover ou SDDM. Usa LightDM GTK Greeter e os mesmos componentes comuns e personalizações BRASIL Linux.
-- Veja [Ambientes gráficos](docs/DESKTOP-ENVIRONMENTS.md) para a arquitetura e os limites de validação.
+## Ambiente gráfico
+- **BRASIL Linux Clássico:** XFCE como ambiente único no Live e no sistema instalado, com painel inferior, menu BRASIL, tema GTK e decoração Xfwm4 originais. O Calamares instala offline a partir do SquashFS incluído na ISO.
+- A loja gráfica será escolhida após avaliação de maturidade, segurança e integração com APT/Flatpak; Discover e Plasma não são dependências do XFCE.
+- Veja [Ambiente gráfico](docs/DESKTOP-ENVIRONMENTS.md) para a arquitetura e os limites de validação.
 
 ## Perfis
 - **Universal:** configuração genérica amd64, compatibilidade ampla e defaults conservadores.

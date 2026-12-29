@@ -86,9 +86,6 @@ install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chr
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
 install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
     config/includes.chroot/etc/calamares/modules/bootloader.conf
-install -D -m 0644 \
-    "$ROOT/build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop" \
-    config/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop
 
 cp "$ROOT/build/packages/installer-calamares.list.chroot" config/package-lists/blackstar-installer.list.chroot
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/calamares-install-debian.desktop" config/includes.chroot/usr/share/applications/calamares-install-debian.desktop
@@ -131,20 +128,19 @@ if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
     exit 1
 fi
 
-# The Xfce profile is an optional network-only install. Publish its .deb
-# through the signed BRASIL APT repository, but never install it in the Live
-# root or copy it into the default KDE target system.
+# Install all desktop-independent BRASIL packages and the XFCE branding
+# into the Live root. Keep the legacy KDE-only T495 launcher out of the image.
 BRASIL_LIVE_PACKAGE_FILES=()
 for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
-    if [[ "$package_name" == "brasil-xfce-branding" ]]; then
-        echo "Mantendo brasil-xfce-branding apenas no repositório APT; não instalar na sessão Live."
+    if [[ "$package_name" == "brasil-t495-power-kde" ]]; then
+        echo "Mantendo brasil-t495-power-kde fora da sessão XFCE única."
         continue
     fi
     BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
 done
 if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then
-    echo "ERRO: a sessão Live deve receber exatamente seis pacotes BRASIL compartilhados, sem o perfil Xfce." >&2
+    echo "ERRO: a sessão XFCE deve receber exatamente seis pacotes BRASIL, sem o launcher KDE." >&2
     exit 1
 fi
 cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/
@@ -263,11 +259,11 @@ if [[ -e "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" || -L "$XFCE_PACKAGE_EXPECTED_VER
     exit 1
 fi
 BUILD_XFCE_BRANDING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-xfce-branding 2>/dev/null || true)"
-if [[ "$BUILD_XFCE_BRANDING_STATUS" == "install ok installed" ]]; then
-    echo "ERRO: o pacote opcional Xfce foi instalado na sessão Live." >&2
+if [[ "$BUILD_XFCE_BRANDING_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: o pacote brasil-xfce-branding não foi instalado na sessão Live." >&2
     exit 1
 fi
-echo "Perfil Xfce disponível somente no APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
+echo "Perfil visual BRASIL Clássico instalado e confirmado no APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
 
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
 BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"
@@ -388,29 +384,46 @@ restore_build_root_resolver
 echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Calamares..."
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
 
-echo "Verificando o KDE Plasma Welcome Center e a apresentação BRASIL..."
-BUILD_PLASMA_WELCOME_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-welcome 2>/dev/null || true)"
-BUILD_PLASMA_WELCOME_BIN="$BUILD_ROOT/usr/bin/plasma-welcome"
-BUILD_PLASMA_WELCOME_PLUGIN="$(find "$BUILD_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
-BUILD_PLASMA_WELCOME_INTRO="$BUILD_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
-BUILD_PLASMA_WELCOME_TRANSLATION="$BUILD_ROOT/usr/share/locale/pt_BR/LC_MESSAGES/plasma-welcome.mo"
-if [[ "$BUILD_PLASMA_WELCOME_STATUS" != "install ok installed" ||
-    ! -x "$BUILD_PLASMA_WELCOME_BIN" ||
-    -z "$BUILD_PLASMA_WELCOME_PLUGIN" || ! -s "$BUILD_PLASMA_WELCOME_PLUGIN" ||
-    ! -s "$BUILD_PLASMA_WELCOME_INTRO" || -L "$BUILD_PLASMA_WELCOME_INTRO" ||
-    ! -s "$BUILD_PLASMA_WELCOME_TRANSLATION" ]]; then
-    echo "ERRO: o KDE Welcome Center, seu módulo de primeiro login ou a apresentação BRASIL não foi instalado." >&2
-    printf 'package=%s\nbinary=%s\nplugin=%s\nintro=%s\n' "$BUILD_PLASMA_WELCOME_STATUS" "$BUILD_PLASMA_WELCOME_BIN" "$BUILD_PLASMA_WELCOME_PLUGIN" "$BUILD_PLASMA_WELCOME_INTRO" >&2
+echo "Verificando a sessão XFCE e a identidade visual BRASIL Clássico..."
+BUILD_T495_KDE_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-t495-power-kde 2>/dev/null || true)"
+if [[ "$BUILD_T495_KDE_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: launcher de energia específico do KDE não pode ser instalado na sessão XFCE." >&2
     exit 1
 fi
-BUILD_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$BUILD_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+    status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
+    [[ "$status" == "install ok installed" ]] || {
+        echo "ERRO: componente obrigatório da sessão XFCE ausente: $package ($status)." >&2
+        exit 1
+    }
+done
+for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
+    status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
+    if [[ "$status" == "install ok installed" ]]; then
+        echo "ERRO: a ISO XFCE única contém componente de desktop KDE: $desktop_package." >&2
+        exit 1
+    fi
+done
+for theme_file in \
+    "$BUILD_ROOT/usr/share/themes/BRASIL-Classico/gtk-3.0/gtk.css" \
+    "$BUILD_ROOT/usr/share/themes/BRASIL-Classico/xfwm4/themerc" \
+    "$BUILD_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg" \
+    "$BUILD_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"; do
+    [[ -s "$theme_file" ]] || {
+        echo "ERRO: ativo obrigatório do BRASIL Clássico não foi instalado: $theme_file." >&2
+        exit 1
+    }
+done
 
-echo "Verificando o Flatpak e o backend oficial do KDE Discover..."
+echo "Verificando a infraestrutura Flatpak no desktop XFCE..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
-BUILD_DISCOVER_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
-if [[ "$BUILD_FLATPAK_STATUS" != "install ok installed" ||
-    "$BUILD_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]]; then
-    echo "ERRO: Flatpak ou o backend Flatpak do KDE Discover não foi instalado." >&2
+BUILD_DISCOVER_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null || true)"
+if [[ "$BUILD_DISCOVER_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: KDE Discover não pode estar instalado no XFCE único." >&2
+    exit 1
+fi
+if [[ "$BUILD_FLATPAK_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: Flatpak não foi instalado no desktop XFCE." >&2
     exit 1
 fi
 
@@ -442,9 +455,9 @@ fi
 # repository every time it enters chroot_archives install. Its pin priority
 # (1001) makes the later binary phase attempt to reinstall the same packages
 # from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
-# The six shared packages have already been installed into the live root above, so
+# The six selected BRASIL packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
-echo "Verificando os seis pacotes BRASIL compartilhados instalados antes de remover os arquivos temporários..."
+echo "Verificando os seis pacotes BRASIL da sessão XFCE antes de remover os arquivos temporários..."
 for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
@@ -526,24 +539,22 @@ if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
     echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
     exit 1
 fi
-echo "Configurando a escolha da imagem de destino KDE ou Xfce no Calamares..."
+echo "Configurando o Calamares para instalar a única sessão XFCE local..."
 bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
     "$BUILD_ROOT" "$ROOT/build/installer"
 CALAMARES_SETTINGS="$BUILD_ROOT/etc/calamares/settings.conf"
-CALAMARES_PROFILE_CONFIG="$BUILD_ROOT/etc/calamares/modules/brasil-profile.conf"
 CALAMARES_PREPARE_CONFIG="$BUILD_ROOT/etc/calamares/modules/prepare-target.conf"
 CALAMARES_CLEANUP_CONFIG="$BUILD_ROOT/etc/calamares/modules/cleanup-target.conf"
 CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
-if [[ ! -s "$CALAMARES_PROFILE_CONFIG" || -L "$CALAMARES_PROFILE_CONFIG" ||
-    ! -s "$CALAMARES_PREPARE_CONFIG" || -L "$CALAMARES_PREPARE_CONFIG" ||
+if [[ ! -s "$CALAMARES_PREPARE_CONFIG" || -L "$CALAMARES_PREPARE_CONFIG" ||
     ! -s "$CALAMARES_CLEANUP_CONFIG" || -L "$CALAMARES_CLEANUP_CONFIG" ||
     ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
-    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@cleanup-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
-    [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
-    echo "ERRO: as etapas de preparar, extrair e limpar a imagem não foram integradas ao Calamares." >&2
+    [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    grep -Eiq 'packagechooser|brasil-profile' "$CALAMARES_SETTINGS"; then
+    echo "ERRO: Calamares não ficou configurado para uma única instalação XFCE offline." >&2
     exit 1
 fi
 for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
@@ -576,23 +587,6 @@ if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
     cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
     exit 1
 fi
-XFCE_ROOTFS_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-apt-policy.txt"
-XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"
-if [[ ! -s "$XFCE_ROOTFS_APT_POLICY" || -L "$XFCE_ROOTFS_APT_POLICY" ||
-    ! -s "$XFCE_ROOTFS_VERSION_FILE" || -L "$XFCE_ROOTFS_VERSION_FILE" ]] ||
-    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$XFCE_ROOTFS_APT_POLICY"; then
-    echo "ERRO: o hook não confirmou a origem APT assinada do SquashFS Xfce." >&2
-    exit 1
-fi
-XFCE_ROOTFS_EXPECTED_VERSION="$(tr -d '\r\n' <"$XFCE_ROOTFS_VERSION_FILE")"
-XFCE_ROOTFS_APT_CANDIDATE="$(awk '/^[[:space:]]*Candidate:/ { print $2; exit }' "$XFCE_ROOTFS_APT_POLICY")"
-if [[ ! "$XFCE_ROOTFS_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+~_-]*$ ||
-    "$XFCE_ROOTFS_APT_CANDIDATE" != "$XFCE_ROOTFS_EXPECTED_VERSION" ]]; then
-    echo "ERRO: versão do SquashFS Xfce não corresponde ao candidato APT assinado." >&2
-    exit 1
-fi
-install -D -m 0644 "$XFCE_ROOTFS_VERSION_FILE" "$BUILD_ROOT/usr/share/brasil-linux/xfce-rootfs-version"
-echo "Versão fixada para o Calamares: $XFCE_ROOTFS_EXPECTED_VERSION."
 echo "Origem do kernel BRASIL confirmada no hook antes da limpeza APT:"
 cat "$BUILD_KERNEL_APT_POLICY"
 echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
@@ -614,33 +608,25 @@ if [[ ! "$BUILD_FLATHUB_REPO_SHA256" =~ ^[a-f0-9]{64}$ ]]; then
 fi
 echo "SHA-256 do descriptor Flathub antes do snapshot: $BUILD_FLATHUB_REPO_SHA256"
 
-BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT="$(sha256sum "$BUILD_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
-if [[ "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256" ]]; then
-    echo "ERRO: a apresentação BRASIL do Welcome Center mudou antes da criação do snapshot." >&2
-    exit 1
-fi
-
 echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
-LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"
 LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
-if [[ ! -s "$LIVE_PROFILE_CONFIG" || -L "$LIVE_PROFILE_CONFIG" ||
-    ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
+if [[ ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     ! -s "$LIVE_CLEANUP_CONFIG" || -L "$LIVE_CLEANUP_CONFIG" ||
     ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
-    [[ "$(grep -Fc 'packagechooser@brasil-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@cleanup-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
-    ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG"; then
-    echo "ERRO: a escolha de perfil e a preparação online do destino não foram preservadas no snapshot." >&2
+    ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG" ||
+    grep -Eiq 'packagechooser|brasil-profile' "$LIVE_SETTINGS"; then
+    echo "ERRO: configuração Calamares XFCE offline não foi preservada no snapshot." >&2
     exit 1
 fi
 for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
@@ -649,17 +635,9 @@ for live_helper in prepare-calamares-target cleanup-calamares-target configure-p
         exit 1
     }
 done
-[[ -s "$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version" && ! -L "$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version" ]] || {
-    echo "ERRO: versão do SquashFS Xfce ausente no snapshot Live." >&2
-    exit 1
-}
-[[ "$(tr -d '\r\n' <"$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version")" == "$XFCE_ROOTFS_EXPECTED_VERSION" ]] || {
-    echo "ERRO: versão Xfce no snapshot diverge da versão APT validada." >&2
-    exit 1
-}
 grep -Fq "prepare-calamares-target" "$LIVE_PREPARE_CONFIG"
 grep -Fq "cleanup-calamares-target" "$LIVE_CLEANUP_CONFIG"
-echo "KDE continua offline; o Xfce será extraído do SquashFS pré-construído e autenticado pelo APT."
+echo "O Calamares extrairá o mesmo SquashFS XFCE local usado no Live, sem download ou escolha de desktop."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"
@@ -670,28 +648,32 @@ LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
-echo "Conferindo o KDE Plasma Welcome Center no snapshot final da ISO..."
-LIVE_PLASMA_WELCOME_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-welcome 2>/dev/null || true)"
-LIVE_PLASMA_WELCOME_BIN="$LIVE_ROOT/usr/bin/plasma-welcome"
-LIVE_PLASMA_WELCOME_PLUGIN="$(find "$LIVE_ROOT/usr/lib" -type f -path '*/kf6/kded/kded_plasma-welcome.so' -print -quit)"
-LIVE_PLASMA_WELCOME_INTRO="$LIVE_ROOT/usr/share/plasma/plasma-welcome/intro-customization.desktop"
-LIVE_PLASMA_WELCOME_TRANSLATION="$LIVE_ROOT/usr/share/locale/pt_BR/LC_MESSAGES/plasma-welcome.mo"
-if [[ "$LIVE_PLASMA_WELCOME_STATUS" != "install ok installed" ||
-    ! -x "$LIVE_PLASMA_WELCOME_BIN" ||
-    -z "$LIVE_PLASMA_WELCOME_PLUGIN" || ! -s "$LIVE_PLASMA_WELCOME_PLUGIN" ||
-    ! -s "$LIVE_PLASMA_WELCOME_INTRO" || -L "$LIVE_PLASMA_WELCOME_INTRO" ||
-    ! -s "$LIVE_PLASMA_WELCOME_TRANSLATION" ]]; then
-    echo "ERRO: o Welcome Center, o módulo KDED ou a apresentação BRASIL não foi preservado no snapshot final." >&2
-    printf 'package=%s\nbinary=%s\nplugin=%s\nintro=%s\n' "$LIVE_PLASMA_WELCOME_STATUS" "$LIVE_PLASMA_WELCOME_BIN" "$LIVE_PLASMA_WELCOME_PLUGIN" "$LIVE_PLASMA_WELCOME_INTRO" >&2
-    exit 1
-fi
-LIVE_PLASMA_WELCOME_INTRO_SHA256="$(sha256sum "$LIVE_PLASMA_WELCOME_INTRO" | awk '{print $1}')"
-if [[ "$LIVE_PLASMA_WELCOME_INTRO_SHA256" != "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" ]]; then
-    echo "ERRO: a apresentação BRASIL do Welcome Center no snapshot difere do arquivo validado antes de lb binary_chroot." >&2
-    printf 'build=%s\nsnapshot=%s\n' "$BUILD_PLASMA_WELCOME_INTRO_SHA256_BEFORE_SNAPSHOT" "$LIVE_PLASMA_WELCOME_INTRO_SHA256" >&2
-    exit 1
-fi
-echo "Welcome Center, módulo KDED, tradução pt_BR e apresentação BRASIL preservados no snapshot final."
+echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+    status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
+    [[ "$status" == "install ok installed" ]] || {
+        echo "ERRO: componente XFCE ausente no snapshot final: $package ($status)." >&2
+        exit 1
+    }
+done
+for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
+    status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
+    if [[ "$status" == "install ok installed" ]]; then
+        echo "ERRO: o snapshot final contém um segundo ambiente KDE: $desktop_package." >&2
+        exit 1
+    fi
+done
+for theme_file in \
+    "$LIVE_ROOT/usr/share/themes/BRASIL-Classico/gtk-3.0/gtk.css" \
+    "$LIVE_ROOT/usr/share/themes/BRASIL-Classico/xfwm4/themerc" \
+    "$LIVE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg" \
+    "$LIVE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"; do
+    [[ -s "$theme_file" ]] || {
+        echo "ERRO: identidade BRASIL Clássico incompleta no snapshot: $theme_file." >&2
+        exit 1
+    }
+done
+echo "XFCE único, LightDM, painel BRASIL, tema GTK/Xfwm4 e menu original presentes; pacotes KDE ausentes."
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
 LIVE_PTBR_LANG="$(sed -n 's/^LANG=//p' "$LIVE_ROOT/etc/locale.conf" 2>/dev/null | tail -n 1)"
@@ -723,15 +705,11 @@ if [[ ! -s "$LIVE_ROOT/etc/locale.conf" ||
 fi
 echo "O snapshot final contém pt_BR.UTF-8 e XKB pc105/br(abnt2); br(thinkpad) permanece disponível para seleção."
 
-echo "Conferindo Flatpak, backend KDE Discover e Flathub no snapshot final da ISO..."
+echo "Conferindo Flatpak e Flathub no snapshot final da ISO..."
 LIVE_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
-LIVE_DISCOVER_FLATPAK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
 LIVE_FLATHUB_REPO_FILE="$LIVE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
-if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ||
-    "$LIVE_DISCOVER_FLATPAK_STATUS" != "install ok installed" ]]; then
-    echo "ERRO: pacotes Flatpak/Discover ausentes no snapshot final." >&2
-    printf 'flatpak=%s\nplasma-discover-backend-flatpak=%s\n' "$LIVE_FLATPAK_STATUS" "$LIVE_DISCOVER_FLATPAK_STATUS" >&2
-    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W flatpak plasma-discover-backend-flatpak 2>&1 || true
+if [[ "$LIVE_FLATPAK_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: Flatpak ausente no snapshot final." >&2
     exit 1
 fi
 if [[ ! -s "$LIVE_FLATHUB_REPO_FILE" || -L "$LIVE_FLATHUB_REPO_FILE" ]]; then
@@ -746,7 +724,7 @@ if [[ "$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256" ]]; then
     printf 'build=%s\nsnapshot=%s\n' "$BUILD_FLATHUB_REPO_SHA256" "$LIVE_FLATHUB_REPO_SHA256" >&2
     exit 1
 fi
-echo "Snapshot final contém Flatpak, backend KDE Discover e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
+echo "Snapshot final contém Flatpak e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
 echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
 LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
 LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
@@ -870,7 +848,7 @@ if [[ "$BRASIL_RELEASE_STATUS" != "install ok installed" ]] ||
     exit 1
 fi
 
-echo "Instalando verificador de prontidão Plasma (inativo em hardware físico)..."
+echo "Instalando verificador de prontidão XFCE (inativo em hardware físico)..."
 bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"
 
 echo "Habilitando a sincronização automática de horário no snapshot final..."

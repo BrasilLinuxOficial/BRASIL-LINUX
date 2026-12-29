@@ -48,10 +48,11 @@ required = [
     "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
     "build/packages/target-common.list",
     "scripts/prepare-calamares-target.sh",
+    "scripts/cleanup-calamares-target.sh",
     "scripts/configure-calamares-desktop-profiles.sh",
     "scripts/tests/test-calamares-desktop-profiles.sh",
-    "build/installer/brasil-profile.conf",
     "build/installer/prepare-target.conf",
+    "build/installer/cleanup-target.conf",
     "build/installer/unpackfs-profiles.conf",
     "build/brasil-t495-power-kde/control",
     "scripts/tests/test-xfce-branding-package.sh",
@@ -138,9 +139,6 @@ required = [
     "build/includes.chroot/usr/share/applications/blackstar-test.desktop",
     "build/packages/base-live.list.chroot",
     "build/packages/desktop.list.chroot",
-    "build/includes.chroot/usr/share/plasma/plasma-welcome/intro-customization.desktop",
-    "scripts/tests/test-plasma-welcome.sh",
-    "docs/PLASMA-WELCOME.md",
     "build/packages/amd.list.chroot",
     "build/packages/installer-calamares.list.chroot",
     "build/includes.chroot/usr/share/applications/calamares-install-debian.desktop",
@@ -160,8 +158,8 @@ required = [
     "scripts/tests/test-video-acceleration-manifest.sh",
     "scripts/tests/test-xfce-apt-origin.sh",
     "docs/VIDEO-ACCELERATION.md",
-    "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
+    "scripts/tests/test-fwupd-package.sh",
     "scripts/configure-flathub-remote.sh",
     "scripts/configure-ptbr-defaults.sh",
     "scripts/tests/test-ptbr-localization.sh",
@@ -186,10 +184,20 @@ def packages(path):
     }
 
 desktop = packages("build/packages/desktop.list.chroot")
-expected_desktop = {"task-kde-desktop", "sddm", "plasma-workspace", "plasma-desktop", "kdialog", "xdg-utils", "flatpak", "plasma-discover-backend-flatpak", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop", "task-brazilian-portuguese-kde-desktop", "plasma-welcome"}
+expected_desktop = {
+    "xfce4", "xfce4-whiskermenu-plugin", "xfce4-terminal", "xfce4-screenshooter",
+    "xfce4-notifyd", "xfce4-power-manager", "xfce4-pulseaudio-plugin",
+    "thunar", "thunar-volman", "thunar-archive-plugin", "gvfs", "gvfs-backends",
+    "file-roller", "network-manager-gnome", "lightdm", "lightdm-gtk-greeter",
+    "mate-polkit", "xserver-xorg", "xdg-utils", "flatpak", "fwupd",
+    "fwupd-amd64-signed", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop",
+}
 missing_desktop = expected_desktop - desktop
 if missing_desktop:
-    raise SystemExit("Pacotes KDE ausentes: " + ", ".join(sorted(missing_desktop)))
+    raise SystemExit("Pacotes XFCE ausentes: " + ", ".join(sorted(missing_desktop)))
+for forbidden_desktop in ("task-kde-desktop", "task-brazilian-portuguese-kde-desktop", "plasma-workspace", "plasma-desktop", "sddm", "kdialog", "plasma-discover-backend-flatpak", "plasma-welcome"):
+    if forbidden_desktop in desktop:
+        raise SystemExit(f"A ISO XFCE única não pode conter {forbidden_desktop}.")
 
 base = packages("build/packages/base-live.list.chroot")
 if "debian-archive-keyring" not in base:
@@ -262,50 +270,55 @@ t495_kde = Path("build/brasil-t495-power-kde/control").read_text()
 for dependency in ("brasil-t495-power", "plasma-workspace", "kdialog"):
     if dependency not in t495_kde:
         raise SystemExit(f"O lançador T495 do KDE está sem dependência: {dependency}.")
-profile_config = Path("build/installer/brasil-profile.conf").read_text()
-if "mode: required" not in profile_config or "default: kde" not in profile_config:
-    raise SystemExit("O seletor Calamares deve exigir uma escolha e manter KDE como padrão.")
-for profile_id in ("id: kde", "id: xfce"):
-    if profile_id not in profile_config:
-        raise SystemExit(f"Perfil de instalação ausente do Calamares: {profile_id}.")
 prepare_config = Path("build/installer/prepare-target.conf").read_text()
 for prepare_guard in (
     "dontChroot: true",
-    "timeout: 7200",
     "prepare-calamares-target",
-    "${gs[packagechooser_brasil-profile]}",
     "${ROOT}",
 ):
     if prepare_guard not in prepare_config:
-        raise SystemExit(f"Preparação do destino Calamares incompleta: {prepare_guard}.")
+        raise SystemExit(f"Preparação local do destino Calamares incompleta: {prepare_guard}.")
+if "${gs[packagechooser_brasil-profile]}" in prepare_config or "timeout: 7200" in prepare_config:
+    raise SystemExit("Calamares não pode selecionar perfil nem baixar uma segunda imagem.")
 cleanup_config = Path("build/installer/cleanup-target.conf").read_text()
-for cleanup_guard in (
-    "dontChroot: true",
-    "cleanup-calamares-target",
-    "${gs[packagechooser_brasil-profile]}",
-    "${ROOT}",
-):
+for cleanup_guard in ("dontChroot: true", "cleanup-calamares-target", "${ROOT}"):
     if cleanup_guard not in cleanup_config:
-        raise SystemExit(f"Limpeza do SquashFS temporário incompleta: {cleanup_guard}.")
+        raise SystemExit(f"Limpeza local do SquashFS temporário incompleta: {cleanup_guard}.")
+if "${gs[packagechooser_brasil-profile]}" in cleanup_config:
+    raise SystemExit("Calamares não pode passar uma escolha de desktop inexistente.")
 unpack_config = Path("build/installer/unpackfs-profiles.conf").read_text()
 if "/run/calamares/selected-rootfs.squashfs" not in unpack_config or "sourcefs: squashfs" not in unpack_config:
     raise SystemExit("unpackfs deve utilizar a imagem selecionada antes da instalação.")
-for helper in ("prepare-calamares-target", "cleanup-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote"):
+for helper in ("prepare-calamares-target", "cleanup-calamares-target", "configure-ptbr-defaults", "configure-flathub-remote", "blackstar-qemu-mark-xfce-session", "blackstar-qemu-emit-xfce-session"):
     if helper not in unpack_config:
-        raise SystemExit(f"Helper Live temporário não está excluído do sistema instalado: {helper}.")
+        raise SystemExit(f"Helper exclusivo do Live não está excluído do sistema instalado: {helper}.")
+for live_only_path in (
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service",
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.service",
+    "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer",
+    "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.path",
+    "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf",
+    "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop",
+    "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path",
+    "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer",
+):
+    if live_only_path not in unpack_config:
+        raise SystemExit(f"Instrumentação de CI QEMU não deve chegar ao sistema instalado: {live_only_path}.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
     "linux-image-amd64", "linux-brasil-6.18", "brasil-linux-kernel-mok",
     "brasil-release", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "pipewire-audio",
+    "power-profiles-daemon", "fwupd", "fwupd-amd64-signed",
 ):
     if required_package not in target_common:
         raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
 for forbidden_package in (
     "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
     "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
-    "plasma-discover-backend-flatpak",
+    "plasma-discover-backend-flatpak", "plasma-discover-backend-fwupd",
+    "brasil-t495-power-kde",
 ):
     if forbidden_package in target_common:
         raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
@@ -314,44 +327,33 @@ if not retention_script.is_file():
     raise SystemExit("Script de retenção dos manifestos Xfce ausente.")
 prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
 for prepare_guard in (
-    'for command in findmnt apt-get apt-cache curl dpkg-deb sha256sum python3 unsquashfs df stat; do',
-    'apt-cache "${APT_OPTIONS[@]}" madison brasil-xfce-rootfs',
-    'download "brasil-xfce-rootfs=$EXPECTED_VERSION"',
-    'xfce-rootfs.manifest',
-    'Signed-By: $BRASIL_KEYRING',
-    'curl --fail --location',
-    'sha256sum "$IMAGE_PART"',
-    'unsquashfs -s "$IMAGE_PART"',
-    'mv -- "$IMAGE_PART" "$FINAL_IMAGE"',
-    'AVAILABLE_BYTES',
+    'mountpoint -q "$TARGET_ROOT"',
+    'filesystem.squashfs',
+    'ln -s "$SOURCE_IMAGE"',
+    'selected-rootfs.squashfs',
+    'sem download',
 ):
     if prepare_guard not in prepare_script:
-        raise SystemExit(f"Download/verificação do SquashFS Xfce incompleto: {prepare_guard}.")
-if "debootstrap" in prepare_script or "rsync" in prepare_script or "apt-get install" in prepare_script:
-    raise SystemExit("Calamares não deve compilar nem instalar pacotes em massa no computador do usuário.")
-if prepare_script.index('if [[ "$PROFILE" == kde ]]; then') > prepare_script.index("for command in findmnt apt-get apt-cache curl"):
-    raise SystemExit("O caminho KDE deve sair antes de qualquer dependência de APT/rede.")
+        raise SystemExit(f"Instalação local/offline incompleta: {prepare_guard}.")
+for forbidden_command in ("apt-get", "apt-cache", "curl", "debootstrap", "rsync", "unsquashfs", "brasil-xfce-rootfs"):
+    if forbidden_command in prepare_script:
+        raise SystemExit(f"Calamares não pode baixar/reconstruir o sistema: {forbidden_command}.")
 cleanup_script = Path("scripts/cleanup-calamares-target.sh").read_text()
-for cleanup_guard in (
-    'if [[ "$PROFILE" == kde ]]; then',
-    'rm -f -- "$SELECTED_IMAGE"',
-    'EXPECTED_IMAGE="$TARGET_ROOT/.brasil-xfce-rootfs-',
-    'rm -f -- "$EXPECTED_IMAGE" "$SELECTED_IMAGE"',
-):
+for cleanup_guard in ('case "$SELECTED_TARGET" in', 'rm -f -- "$SELECTED_IMAGE"'):
     if cleanup_guard not in cleanup_script:
-        raise SystemExit(f"Limpeza segura da imagem temporária incompleta: {cleanup_guard}.")
-
+        raise SystemExit(f"Limpeza segura do link offline incompleta: {cleanup_guard}.")
 build_script = Path("scripts/build-base-iso.sh").read_text()
 for required_helper in (
     'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
     'install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh"',
     'install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh"',
     'install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh"',
-    'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"',
-    'xfce-rootfs-version',
+    'brasil-xfce-branding',
 ):
     if required_helper not in build_script:
-        raise SystemExit(f"Build da ISO não fixa a imagem Xfce pré-construída: {required_helper}.")
+        raise SystemExit(f"Build da ISO sem componente obrigatório XFCE: {required_helper}.")
+if "XFCE_ROOTFS_VERSION_FILE=" in build_script or "xfce-rootfs-version" in build_script:
+    raise SystemExit("A nova ISO não deve depender de uma segunda imagem Xfce pela rede.")
 if "brasil-xfce-empty.squashfs" in build_script or "EMPTY_XFCE_ROOT" in build_script:
     raise SystemExit("A ISO não deve incluir nem gerar um SquashFS auxiliar vazio para Xfce.")
 if "brasil-xfce-base.squashfs" in build_script or "create-xfce-target-rootfs.sh" in build_script:
@@ -363,7 +365,8 @@ for config_guard in (
     "skip_if_no_internet: false",
     "try_remove:",
     "shellprocess@cleanup-target",
-    'content.replace("  - umount\\n", "  - packages\\n  - umount\\n", 1)',
+    "live-boot",
+    "calamares-settings-debian",
 ):
     if config_guard not in configurator:
         raise SystemExit(f"A limpeza Live offline ou pós-extração está incompleta: {config_guard}.")
@@ -403,27 +406,23 @@ for forbidden in ("sensors-detect", "modprobe", "setpci", "devmem", "wrmsr"):
         raise SystemExit(f"Operação proibida encontrada na auditoria MR9A: {forbidden}")
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
-for optional_xfce_guard in (
-    'if [[ "$package_name" == "brasil-xfce-branding" ]]; then',
+for live_xfce_guard in (
+    'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
     'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
-    'XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"',
-    'XFCE_PACKAGE_APT_POLICY_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt"',
-    'XFCE_PACKAGE_APT_CANDIDATE',
-    'ERRO: o pacote opcional Xfce foi instalado na sessão Live.',
+    'BUILD_T495_KDE_STATUS',
+    'BUILD_XFCE_BRANDING_STATUS',
+    'Verificando os seis pacotes BRASIL da sessão XFCE',
 ):
-    if optional_xfce_guard not in build_script:
-        raise SystemExit(f"O pacote opcional Xfce não pode ser instalado na sessão Live: {optional_xfce_guard}")
+    if live_xfce_guard not in build_script:
+        raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
 
 xfce_apt_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
 for optional_xfce_hook_guard in (
     'apt-cache policy brasil-xfce-branding',
     'xfce-branding-apt-policy.txt',
     'xfce-branding-expected-version',
-    'apt-cache policy brasil-xfce-rootfs',
-    'xfce-rootfs-apt-policy.txt',
-    'xfce-rootfs-version',
     'Candidate:',
     'https://brasillinuxoficial.github.io/BRASIL-LINUX',
 ):
@@ -476,7 +475,7 @@ for cleanup_guard in (
 
 readiness_install = 'bash "$ROOT/scripts/configure-qemu-diagnostic-readiness.sh" "$LIVE_ROOT"'
 if build_script.count(readiness_install) != 1:
-    raise SystemExit("O marcador de prontidão Plasma deve ser incorporado a toda ISO, uma única vez.")
+    raise SystemExit("O marcador de prontidão XFCE deve ser incorporado a toda ISO, uma única vez.")
 readiness_install_index = build_script.find(readiness_install)
 live_root_index = build_script.find('LIVE_ROOT="$WORK/chroot/chroot"')
 binary_index = build_script.find("\nlb binary\n", live_root_index)
@@ -490,16 +489,16 @@ for readiness_guard in (
     'ConditionPathExists=/dev/ttyS0',
     'Wants=blackstar-qemu-diagnostics.service',
     'After=blackstar-qemu-diagnostics.service',
-    'ConditionPathExists=!/run/blackstar-qemu/plasma-session-ready',
+    'ConditionPathExists=!/run/blackstar-qemu/xfce-session-ready',
     'RemainAfterExit=yes',
     'OnBootSec=120s',
-    'PathExists=/run/blackstar-qemu/plasma-session-ready',
-    'Unit=blackstar-qemu-plasma-readiness.service',
+    'PathExists=/run/blackstar-qemu/xfce-session-ready',
+    'Unit=blackstar-qemu-xfce-readiness.service',
     'RemainAfterExit=yes',
     'WantedBy=graphical.target',
 ):
     if readiness_guard not in readiness_helper:
-        raise SystemExit(f"Ativação segura do marcador Plasma incompleta: {readiness_guard}")
+        raise SystemExit(f"Ativação segura do marcador XFCE incompleta: {readiness_guard}")
 if 'ConditionKernelCommandLine=console=ttyS0,115200' in readiness_helper:
     raise SystemExit("Readiness QEMU não deve depender de parâmetros extras no boot padrão.")
 if 'WantedBy=graphical.target' in readiness_helper.split('[Service]', 1)[1].split('EOF', 1)[0]:
@@ -543,29 +542,29 @@ if 'install -m 0644 "$ROOT/scripts/blackstar-redact.py" config/includes.chroot/u
 if 'install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config/includes.chroot/usr/local/bin/blackstar-bug-report' not in build_script:
     raise SystemExit("Relator de bugs não está integrado ao filesystem da ISO.")
 if 'blackstar-bug-report.desktop' not in build_script:
-    raise SystemExit("Atalho KDE do relator de bugs não está integrado à ISO.")
+    raise SystemExit("Atalho gráfico do relator de bugs não está integrado à ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit' not in build_script:
     raise SystemExit("Auditoria MR9A não está integrada ao filesystem da ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-hw-audit.sh" config/includes.chroot/usr/local/bin/blackstar-hw-audit' not in build_script:
     raise SystemExit("Auditoria geral de hardware não está integrada ao filesystem da ISO.")
 workflow = Path(".github/workflows/iso-base.yml").read_text()
 # A bootloader banner or screenshot alone is not readiness. Every built ISO
-# must emit the in-session Plasma marker over a VM-only serial port.
+# must emit the in-session XFCE marker over a VM-only serial port.
 for qemu_readiness_guard in (
     'if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then',
     'elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then',
-    "grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' \"$serial_log\"",
+    "grep -Fq 'BLACKSTAR_QEMU_XFCE_SESSION_READY' \"$serial_log\"",
     "capture_final_screen() {",
     "finish_confirmed_session() {",
     'local final_screenshot="$LOGDIR/qemu-${mode}.final-screen.ppm"',
-    "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA",
-    'finish_confirmed_session "Plasma session marker"',
-    'finish_confirmed_session "Plasma session marker at final check"',
+    "XFCE_SESSION_MARKER_NO_VISIBLE_VGA",
+    'finish_confirmed_session "XFCE session marker"',
+    'finish_confirmed_session "XFCE session marker at final check"',
 ):
     if qemu_readiness_guard not in workflow:
         raise SystemExit(f"QEMU boot readiness guard missing: {qemu_readiness_guard}")
 if "grep -Eqi 'Debian GNU/Linux|login:'" in workflow or "grep -Eqi 'login:'" in workflow:
-    raise SystemExit("QEMU readiness must not confuse the bootloader banner or a getty prompt with a Plasma-session marker.")
+    raise SystemExit("QEMU readiness must not confuse the bootloader banner or a getty prompt with a XFCE-session marker.")
 capture_finish_start = workflow.find("finish_confirmed_session() {")
 capture_finish_end = workflow.find("\n            }", capture_finish_start)
 if capture_finish_start < 0 or capture_finish_end < 0:
@@ -574,7 +573,7 @@ capture_finish_body = workflow[capture_finish_start:capture_finish_end]
 capture_call = capture_finish_body.find("capture_final_screen")
 stop_call = capture_finish_body.find('kill "$pid"')
 if capture_call < 0 or stop_call < 0 or capture_call > stop_call:
-    raise SystemExit("A successful Plasma marker must be captured on VGA before QEMU is stopped.")
+    raise SystemExit("A successful XFCE marker must be captured on VGA before QEMU is stopped.")
 for included_audit in ("scripts/blackstar-mr9a-audit.sh", "scripts/blackstar-hw-audit.sh"):
     if included_audit not in workflow:
         raise SystemExit(f"Workflow da ISO não aciona rebuild quando muda: {included_audit}")
@@ -585,11 +584,11 @@ mr9a_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-mr9
 if "Exec=sudo /usr/local/bin/blackstar-mr9a-audit" not in mr9a_launcher or "Terminal=true" not in mr9a_launcher or "konsole" in mr9a_launcher.lower():
     raise SystemExit("Launcher da auditoria MR9A deve usar o terminal padrão, sem depender do Konsole.")
 if "blackstar-mr9a-audit.desktop" not in build_script:
-    raise SystemExit("Launcher KDE da auditoria MR9A não está integrado à ISO.")
+    raise SystemExit("Launcher gráfico da auditoria MR9A não está integrado à ISO.")
 
 bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
-    raise SystemExit("Atalho KDE do relator de bugs inválido.")
+    raise SystemExit("Atalho gráfico do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():
     raise SystemExit("Launcher gráfico do teste automático deve usar o terminal padrão, sem depender do Konsole.")
@@ -792,7 +791,7 @@ if "plasma-workspace" in wallpaper_control:
     raise SystemExit("O pacote de wallpaper compartilhado não pode puxar o KDE para o perfil Xfce.")
 wallpaper_autostart = Path("build/brasil-wallpaper/brasil-wallpaper-sync.desktop").read_text()
 if "OnlyShowIn=KDE;" not in wallpaper_autostart:
-    raise SystemExit("A sincronização automática de cores deve permanecer exclusiva do KDE.")
+    raise SystemExit("A sincronização automática do wallpaper Plasma deve permanecer desativada no XFCE.")
 if 'prepare_package brasil-wallpaper' not in package_builder or 'build_package "$WALLPAPER_ROOT" brasil-wallpaper' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar brasil-wallpaper a partir de seu control Debian.")
 for wallpaper_path in (
@@ -834,8 +833,14 @@ if "VERSION_ID=" in release_metadata:
     raise SystemExit("Não invente uma versão BRASIL enquanto a política de versões não estiver definida.")
 if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not in build_script:
     raise SystemExit("A ISO deve usar o construtor compartilhado dos pacotes BRASIL.")
-if 'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/' not in build_script:
-    raise SystemExit("Os seis pacotes compartilhados precisam ser entregues ao Live KDE; o pacote Xfce fica exclusivo do APT.")
+for package_guard in (
+    'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
+    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+):
+    if package_guard not in build_script:
+        raise SystemExit(f"Seleção de pacotes da sessão XFCE incompleta: {package_guard}.")
 if 'LIVE_BRASIL_APT_KEYRING="$LIVE_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"' not in build_script:
     raise SystemExit("A ISO deve verificar o caminho padrão do chaveiro público APT.")
 if 'cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"' not in build_script:
@@ -946,7 +951,7 @@ for forbidden_write in (".write_text(", "os.open(", "Path('/sys"):
     if forbidden_write in t495_power:
         raise SystemExit(f"O utilitário T495 não deve escrever diretamente no sysfs: {forbidden_write}")
 if "Exec=/usr/libexec/brasil-t495-power" not in t495_power_desktop:
-    raise SystemExit("Atalho KDE de energia AMDGPU do T495 não está integrado corretamente.")
+    raise SystemExit("Atalho de energia AMDGPU do T495 não está integrado corretamente.")
 t495_power_service = Path("build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service").read_text()
 for service_guard in (
     "Wants=power-profiles-daemon.service",
@@ -1051,8 +1056,8 @@ for refresh_guard in (
 ):
     if refresh_guard not in bluez_obex_refresh:
         raise SystemExit(f"Refresh seguro da unidade OBEX de usuário incompleto: {refresh_guard}")
-if "OnlyShowIn=KDE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
-    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão KDE.")
+if "OnlyShowIn=XFCE;" not in bluez_obex_desktop or "NoDisplay=true" not in bluez_obex_desktop:
+    raise SystemExit("O refresh OBEX deve permanecer oculto e restrito à sessão XFCE.")
 if "brasil-bluez-obex-policy" not in package_builder or "brasil-bluez-obex-policy" not in apt_repository_builder:
     raise SystemExit("O pacote OBEX precisa ser gerado e publicado no repositório APT.")
 if "brasil-bluez-obex-policy" not in package_builder_test or "brasil-bluez-obex-policy" not in apt_repository_test:
@@ -1120,8 +1125,8 @@ menu_sender_end = iso_workflow.find("\n              }", menu_sender_index)
 menu_sender = iso_workflow[menu_sender_index:menu_sender_end]
 if menu_sender.count("nc -U") != 1 or "sendkey home 250" not in menu_sender or "sendkey down 250" not in menu_sender or "sendkey ret 500" not in menu_sender:
     raise SystemExit("Home, Down e Enter devem ser enviados em uma única conexão persistente ao monitor QEMU.")
-if "BLACKSTAR_QEMU_PLASMA_SESSION_READY" not in iso_workflow:
-    raise SystemExit("Readiness QEMU diagnóstico precisa do marcador de sessão Plasma via serial.")
+if "BLACKSTAR_QEMU_XFCE_SESSION_READY" not in iso_workflow:
+    raise SystemExit("Readiness QEMU diagnóstico precisa do marcador de sessão XFCE via serial.")
 if "visible" not in iso_workflow or "--minimum-visible-ratio 0.01" not in iso_workflow:
     raise SystemExit("A verificação de conteúdo VGA não pode ser relaxada.")
 if "The standard production ISO is intentionally uninstrumented" in iso_workflow or "observational only" in iso_workflow:
@@ -1200,8 +1205,8 @@ for qemu_screen_guard in (
     "timeout-minutes: 35",
     "timeout 10s nc -U -w 5",
     "qemu-screen-check.py",
-    "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA",
-    "PLASMA_SESSION_REACHED_SERIAL_VISIBLE_VGA",
+    "XFCE_SESSION_MARKER_NO_VISIBLE_VGA",
+    "XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA",
     "for i in $(seq 1 48); do",
     "sendkey shift",
 ):
@@ -1228,7 +1233,7 @@ for boot_guard in (
     "timeout 15s nc -U -w 3",
     "LIVE_MENU_SELECTION_FAILED",
     "--menu-visible",
-    "PLASMA_SESSION_REACHED_SERIAL",
+    "XFCE_SESSION_REACHED_SERIAL",
     "no Enter was sent",
 ):
     if boot_guard not in iso_workflow:
@@ -1302,9 +1307,9 @@ if keyring_install_position < 0 or first_live_chroot_apt_position < 0 or keyring
     raise SystemExit("The signed BRASIL APT keyring must be installed in bootstrap and cache roots before live-build's first chroot APT update.")
 if 'config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg' in iso_build_script:
     raise SystemExit("The BRASIL APT keyring must not rely on late includes.chroot_before_packages staging.")
-if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
+if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
     raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
-if "BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=[^[:space:]]+-amd64" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
+if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=[^[:space:]]+-amd64" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
     raise SystemExit("The Secure Boot UEFI smoke test must verify that the Debian kernel actually booted.")
 if "SECURE_BOOT_NOT_ACTIVE" not in iso_build_workflow or "SecureBoot enabled" not in iso_build_workflow:
     raise SystemExit("The Secure Boot UEFI smoke test must fail when Secure Boot is not active.")
@@ -1326,7 +1331,7 @@ if Path("scripts/build-vanilla-kernel.sh").exists():
 if Path("docs/VANILLA-KERNEL-BUILD.md").exists():
     raise SystemExit("A documentação do compilador vanilla removida ainda está presente.")
 
-print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, APT estrito, Actions fixadas, firmware multi-vendor, KDE, auditorias e relator de bugs aprovados.")
+print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, APT estrito, Actions fixadas, firmware multi-vendor, XFCE, auditorias e relator de bugs aprovados.")
 PY
 
 bash scripts/tests/test-brasil-release-package.sh
@@ -1351,10 +1356,9 @@ bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
 bash scripts/tests/test-xfce-apt-origin.sh
-bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
+bash scripts/tests/test-fwupd-package.sh
 bash scripts/tests/test-ptbr-localization.sh
-bash scripts/tests/test-plasma-welcome.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py

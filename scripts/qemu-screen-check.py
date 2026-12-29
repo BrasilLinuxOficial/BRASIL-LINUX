@@ -82,8 +82,8 @@ def analyze_ppm(
     center_bottom = height - center_top
     center_total_pixels = (center_right - center_left) * (center_bottom - center_top)
 
-    # Plasma can use a completely black desktop background. In that case a
-    # valid panel, with its launcher, task icons and system tray, is stronger
+    # XFCE can use a completely dark desktop background. In that case a
+    # valid XFCE panel, with its menu, task buttons and system tray, is stronger
     # evidence of a rendered graphical session than center-screen brightness.
     # A plain bright strip is not enough: require varied colors and UI details
     # spread across separate horizontal portions of the bottom panel.
