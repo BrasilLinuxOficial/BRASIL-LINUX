@@ -11,6 +11,7 @@ def require(text, item, where):
 
 for script in (
     "scripts/build-xfce-rootfs.sh",
+    "scripts/retain-xfce-rootfs-manifests.sh",
     "scripts/prepare-calamares-target.sh",
     "scripts/cleanup-calamares-target.sh",
 ):
@@ -51,6 +52,7 @@ if kde > apt:
     raise SystemExit("ERRO: KDE precisa sair antes de verificar APT/rede.")
 for item in (
     'apt-get "${APT_OPTIONS[@]}" update',
+    'apt-cache "${APT_OPTIONS[@]}" madison brasil-xfce-rootfs',
     'download "brasil-xfce-rootfs=$EXPECTED_VERSION"',
     "xfce-rootfs.manifest",
     "curl --fail --location",
@@ -79,9 +81,25 @@ for item in ('content.index("  - shellprocess@prepare-target\\n")', 'content.ind
              'content.index("  - shellprocess@cleanup-target\\n")', 'content.index("  - bootloader\\n")'):
     require(configurator, item, "ordem Calamares")
 
+retention = read("scripts/retain-xfce-rootfs-manifests.sh")
+for item in (
+    "apt-get",
+    "apt-cache",
+    "madison brasil-xfce-rootfs",
+    "apt-get",
+    "apt-cache",
+    "APT::Get::AllowUnauthenticated=false",
+    "Signed-By: $KEYRING",
+):
+    require(retention, item, "retenção dos manifestos históricos")
+if retention.index('apt-get "${APT_OPTIONS[@]}" update') > retention.index('apt-cache "${APT_OPTIONS[@]}" madison'):
+    raise SystemExit("ERRO: os manifestos históricos só podem ser obtidos depois da autenticação do índice APT anterior.")
+
 workflow = read(".github/workflows/publish-upstream-kernel-apt.yml")
 for item in ("build_xfce_rootfs:", "actions/upload-artifact@", "actions/download-artifact@",
-             "scripts/build-xfce-rootfs.sh", "gh release create", "APT_REPO_SIGNING_PRIVATE_KEY",
+             "scripts/build-xfce-rootfs.sh", "scripts/retain-xfce-rootfs-manifests.sh",
+             "sudo bash scripts/retain-xfce-rootfs-manifests.sh", "ref: ${{ github.sha }}",
+             "gh release create", "APT_REPO_SIGNING_PRIVATE_KEY",
              "apt-ftparchive packages pool/main", "gpg", "actions/upload-pages-artifact@",
              "needs: [resolve, build_xfce_rootfs]"):
     require(workflow, item, "workflow APT Xfce")
