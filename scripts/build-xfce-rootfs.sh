@@ -301,12 +301,11 @@ find "$ROOTFS/var/log" -type f -exec truncate -s 0 {} + 2>/dev/null || true
 rm -f "$ROOTFS"/var/log/*.gz "$ROOTFS"/var/log/*.1 "$ROOTFS"/etc/ssh/ssh_host_* "$ROOTFS"/var/lib/systemd/random-seed
 : >"$ROOTFS/etc/machine-id"
 chmod 0444 "$ROOTFS/etc/machine-id"
-if [[ -L "$ROOTFS/var/lib/dbus/machine-id" ]]; then
-    [[ "$(readlink "$ROOTFS/var/lib/dbus/machine-id")" == /etc/machine-id ]] || fail "Link machine-id do D-Bus inesperado."
-else
-    install -d -m 0755 "$ROOTFS/var/lib/dbus"
-    ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"
-fi
+# Debian clone/image practice: clear the D-Bus copy too, so first boot creates
+# a fresh machine identity instead of retaining the builder's chroot identity.
+rm -f -- "$ROOTFS/var/lib/dbus/machine-id"
+[[ ! -e "$ROOTFS/var/lib/dbus/machine-id" && ! -L "$ROOTFS/var/lib/dbus/machine-id" ]] ||
+    fail "A identidade temporária do D-Bus permaneceu na imagem Xfce."
 
 echo "Validando pacotes e a ausência de componentes KDE..."
 for package in "${TARGET_PACKAGES[@]}" "${BRASIL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do
