@@ -53,6 +53,24 @@ aceita essa licença em nome do usuário; por isso, esse firmware legado não
 para instalação separada, com a apresentação e aceitação da licença durante
 a instalação do pacote.
 
+
+### Firmware do kernel e initramfs
+
+O kernel BRASIL 6.18 pode solicitar blobs mais novos que o snapshot de
+firmware da versão estável do Debian Trixie. O construtor Xfce instala
+primeiro o firmware e as ferramentas relacionadas ao initramfs, antes de
+configurar qualquer kernel. Somente `firmware-intel-graphics` e
+`firmware-realtek` são selecionados da fonte oficial e assinada
+`trixie-backports`; os demais firmwares continuam vindo do Trixie estável.
+O perfil inclui também `wireless-regdb`, que fornece a base regulatória
+Wi-Fi e sua assinatura, e `zstd`, utilizado na compressão do initramfs.
+
+A fonte e os índices Backports são removidos logo depois da instalação dos
+dois pacotes selecionados. O sistema de destino não permanece configurado
+para Backports nem recebe atualizações gerais dessa suite. A compilação
+interrompe com erro explícito se qualquer um dos quatro arquivos solicitados
+pelo kernel não estiver presente antes de instalar o kernel.
+
 ## Requisitos
 
 A instalação Xfce requer internet e espaço livre para armazenar temporariamente

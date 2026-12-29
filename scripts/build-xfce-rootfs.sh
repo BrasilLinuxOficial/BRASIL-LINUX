@@ -66,7 +66,7 @@ POLICY="$ROOTFS/usr/sbin/policy-rc.d"
 RESOLV_SAVED=false
 POLICY_SAVED=false
 POLICY_ACTIVE=false
-declare -a MOUNTS=() LOCAL_PATHS=() LOCAL_NAMES=() KERNEL_NAMES=() TARGET_PACKAGES=() APT_PACKAGES=()
+declare -a MOUNTS=() LOCAL_PATHS=() LOCAL_NAMES=() KERNEL_NAMES=() TARGET_PACKAGES=() APT_PACKAGES=() APT_FIRMWARE_PACKAGES=()
 
 cleanup() {
     local status=$? index
@@ -119,7 +119,23 @@ for package in "${TARGET_PACKAGES[@]}"; do
     case "$package" in task-kde-* | task-brazilian-portuguese-kde-desktop | plasma-* | kwin-* | sddm | kdialog | plasma-discover* | kde-*) fail "Pacote KDE proibido no perfil Xfce: $package." ;; esac
     local_found=false
     for local_name in "${LOCAL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do [[ "$package" == "$local_name" ]] && local_found=true; done
-    [[ "$local_found" == true ]] || APT_PACKAGES+=("$package")
+    if [[ "$local_found" != true ]]; then
+        case "$package" in
+        bluez-firmware | firmware-* | wireless-regdb | zstd)
+            case "$package" in
+            firmware-intel-graphics | firmware-realtek)
+                APT_FIRMWARE_PACKAGES+=("$package/trixie-backports")
+                ;;
+            *)
+                APT_FIRMWARE_PACKAGES+=("$package")
+                ;;
+            esac
+            ;;
+        *)
+            APT_PACKAGES+=("$package")
+            ;;
+        esac
+    fi
 done
 
 echo "Criando raiz Debian 13 amd64..."
@@ -172,6 +188,17 @@ Components: main contrib non-free non-free-firmware
 Architectures: amd64
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
+BACKPORTS_SOURCE="$ROOTFS/etc/apt/sources.list.d/brasil-firmware-backports.sources"
+[[ ! -e "$BACKPORTS_SOURCE" && ! -L "$BACKPORTS_SOURCE" ]] || fail "Fonte temporária Trixie Backports já existe."
+cat >"$BACKPORTS_SOURCE" <<'EOF'
+Types: deb
+URIs: https://deb.debian.org/debian/
+Suites: trixie-backports
+Components: main non-free-firmware
+Architectures: amd64
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+chmod 0644 "$BACKPORTS_SOURCE"
 cat >"$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
 Types: deb
 URIs: file:/run/brasil-apt-site
@@ -192,15 +219,46 @@ printf '%s\n' '#!/bin/sh' 'exit 101' >"$POLICY"
 chmod 0755 "$POLICY"
 POLICY_ACTIVE=true
 
-echo "Atualizando índices APT Debian e BRASIL assinados..."
+echo "Atualizando índices APT Debian, Backports e BRASIL assinados..."
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get \
     -o APT::Update::Error-Mode=any -o Acquire::Retries=5 -o Acquire::https::Timeout=30 -o Acquire::ForceIPv4=true update
 
-echo "Instalando os pacotes comuns, kernel BRASIL e Xfce..."
+[[ "${#APT_FIRMWARE_PACKAGES[@]}" -gt 0 ]] || fail "O manifesto Xfce não definiu firmware e ferramentas de initramfs."
+echo "Instalando primeiro firmware e suporte ao initramfs; somente Intel/Realtek usam Trixie Backports..."
+chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true \
+    /usr/bin/apt-get -y --no-install-recommends -o APT::Install-Recommends=false \
+    -o Acquire::Retries=5 install "${APT_FIRMWARE_PACKAGES[@]}"
+
+for package in firmware-intel-graphics firmware-realtek; do
+    version="$(chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='${Version}' "$package")"
+    [[ "$version" == *"~bpo13+"* ]] || fail "$package não veio da suite Trixie Backports: $version."
+done
+for firmware in \
+    i915/xe3lpd_3002_dmc.bin \
+    rtl_nic/rtl8127a-1.fw \
+    regulatory.db \
+    regulatory.db.p7s; do
+    [[ -s "$ROOTFS/usr/lib/firmware/$firmware" || -s "$ROOTFS/lib/firmware/$firmware" ]] ||
+        fail "Firmware obrigatório ausente antes da instalação do kernel: $firmware."
+done
+[[ -x "$ROOTFS/usr/bin/zstd" || -x "$ROOTFS/bin/zstd" ]] || fail "zstd não foi instalado antes da geração do initramfs."
+
+echo "Removendo a fonte e os índices temporários Trixie Backports..."
+rm -f -- "$BACKPORTS_SOURCE"
+find "$ROOTFS/var/lib/apt/lists" -type f -name '*trixie-backports*' -delete
+if [[ -e "$BACKPORTS_SOURCE" || -L "$BACKPORTS_SOURCE" ]] ||
+    grep -R -E '^[[:space:]]*Suites:.*trixie-backports|^[[:space:]]*deb .*trixie-backports' \
+        "$ROOTFS/etc/apt" 2>/dev/null ||
+    find "$ROOTFS/var/lib/apt/lists" -type f -name '*trixie-backports*' -print -quit | grep -q .; then
+    fail "Trixie Backports permaneceu configurado após instalar apenas os firmwares selecionados."
+fi
+chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='${binary:Package} ${Version}\\n' \
+    firmware-intel-graphics firmware-realtek wireless-regdb zstd
+
+echo "Instalando os demais pacotes comuns, kernel BRASIL e Xfce..."
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true \
     /usr/bin/apt-get -y --no-install-recommends -o APT::Install-Recommends=false \
     -o Acquire::Retries=5 install "${APT_PACKAGES[@]}" "${LOCAL_PATHS[@]}"
-
 # Replace the build-only file: source with the public HTTPS source in the installed system.
 cat >"$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
 Types: deb
@@ -243,12 +301,11 @@ find "$ROOTFS/var/log" -type f -exec truncate -s 0 {} + 2>/dev/null || true
 rm -f "$ROOTFS"/var/log/*.gz "$ROOTFS"/var/log/*.1 "$ROOTFS"/etc/ssh/ssh_host_* "$ROOTFS"/var/lib/systemd/random-seed
 : >"$ROOTFS/etc/machine-id"
 chmod 0444 "$ROOTFS/etc/machine-id"
-if [[ -L "$ROOTFS/var/lib/dbus/machine-id" ]]; then
-    [[ "$(readlink "$ROOTFS/var/lib/dbus/machine-id")" == /etc/machine-id ]] || fail "Link machine-id do D-Bus inesperado."
-else
-    install -d -m 0755 "$ROOTFS/var/lib/dbus"
-    ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"
-fi
+# Debian clone/image practice: clear the D-Bus copy too, so first boot creates
+# a fresh machine identity instead of retaining the builder's chroot identity.
+rm -f -- "$ROOTFS/var/lib/dbus/machine-id"
+[[ ! -e "$ROOTFS/var/lib/dbus/machine-id" && ! -L "$ROOTFS/var/lib/dbus/machine-id" ]] ||
+    fail "A identidade temporária do D-Bus permaneceu na imagem Xfce."
 
 echo "Validando pacotes e a ausência de componentes KDE..."
 for package in "${TARGET_PACKAGES[@]}" "${BRASIL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do

@@ -35,6 +35,15 @@ for item in (
     "URIs: file:/run/brasil-apt-site",
     "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg",
     "apt-get -y --no-install-recommends",
+    "APT_FIRMWARE_PACKAGES",
+    "Suites: trixie-backports",
+    "firmware-intel-graphics | firmware-realtek",
+    "$package/trixie-backports",
+    "i915/xe3lpd_3002_dmc.bin",
+    "rtl_nic/rtl8127a-1.fw",
+    "regulatory.db.p7s",
+    "wireless-regdb",
+    "zstd",
     "URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/",
     'mksquashfs "$ROOTFS" "$IMAGE"',
     "-comp zstd",
@@ -42,6 +51,8 @@ for item in (
     'sha256sum "$IMAGE"',
     "xfce-rootfs.manifest",
     "release-metadata.env",
+    ': >"$ROOTFS/etc/machine-id"',
+    'rm -f -- "$ROOTFS/var/lib/dbus/machine-id"',
     "brasil-xfce-rootfs_${VERSION}_all.deb",
 ):
     require(builder, item, "builder Xfce")
@@ -49,6 +60,12 @@ if builder.index("URIs: file:/run/brasil-apt-site") > builder.index("apt-get -y 
     raise SystemExit("ERRO: o APT assinado do mesmo build precisa estar disponível antes da instalação.")
 if builder.index("URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/") < builder.index("apt-get -y --no-install-recommends"):
     raise SystemExit("ERRO: a imagem final deve guardar a fonte APT pública, não file:// do runner.")
+if builder.index('install "${APT_FIRMWARE_PACKAGES[@]}"') > builder.index('install "${APT_PACKAGES[@]}"'):
+    raise SystemExit("ERRO: firmware, wireless-regdb e zstd precisam ser instalados antes do kernel.")
+if builder.index('rm -f -- "$BACKPORTS_SOURCE"') > builder.index('install "${APT_PACKAGES[@]}"'):
+    raise SystemExit("ERRO: Trixie Backports precisa ser removido antes da instalação do restante do sistema.")
+if 'ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"' in builder:
+    raise SystemExit("ERRO: a imagem Debian deve limpar o ID temporário do D-Bus, não impor um symlink não padrão.")
 
 common = read("build/packages/target-common.list")
 for forbidden in ("task-kde-desktop", "plasma-workspace", "sddm", "kdialog", "plasma-discover"):
@@ -60,6 +77,9 @@ common_packages = {
     for line in common.splitlines()
     if line.split("#", 1)[0].strip()
 }
+for required_firmware_package in ("wireless-regdb", "zstd", "firmware-intel-graphics", "firmware-realtek"):
+    if required_firmware_package not in common_packages:
+        raise SystemExit(f"ERRO: pacote de firmware/suporte obrigatório ausente: {required_firmware_package}.")
 if "firmware-ipw2x00" in common_packages:
     raise SystemExit("ERRO: a imagem Xfce não pode aceitar automaticamente a licença do firmware Intel IPW2x00.")
 if "FIRMWARE_IPW2X00_LICENSE_READ_AND_ACCEPTED" in builder:
