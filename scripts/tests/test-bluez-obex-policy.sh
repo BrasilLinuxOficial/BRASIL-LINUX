@@ -32,7 +32,7 @@ AUTOSTART="$PACKAGE_ROOT/etc/xdg/autostart/brasil-bluez-obex-policy.desktop"
 [[ -s "$UNIT_DROPIN" && -x "$OBEX_WRAPPER" && -x "$REFRESH_HELPER" && -s "$AUTOSTART" ]]
 grep -Fqx 'ExecStart=' "$UNIT_DROPIN"
 grep -Fqx 'ExecStart=/usr/libexec/brasil-bluez-obexd' "$UNIT_DROPIN"
-grep -Fqx 'OnlyShowIn=KDE;XFCE;' "$AUTOSTART"
+grep -Fqx 'OnlyShowIn=XFCE;' "$AUTOSTART"
 grep -Fqx 'NoDisplay=true' "$AUTOSTART"
 
 # Exercise the wrapper against an isolated fake obexd executable and the real
@@ -120,4 +120,4 @@ PATH="$FAKE_BIN:$PATH" \
 [[ "$(wc -l <"$SYSTEMCTL_TEST_LOG")" -eq 5 ]]
 [[ "$(cat "$STATE_HOME/brasil-linux/bluez-obex-policy-version")" == "1.0.1" ]]
 
-echo "Política OBEX: drop-in KDE, fallback BlueZ vulnerável, restauração em 5.88+ e refresh de usuário aprovados."
+echo "Política OBEX: integração XFCE, fallback BlueZ vulnerável, restauração em 5.88+ e refresh de usuário aprovados."
