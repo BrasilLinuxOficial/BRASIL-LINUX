@@ -1,0 +1,12 @@
+button-title=BRASIL
+button-icon=brasil-linux-menu
+show-button-title=true
+show-button-icon=true
+show-tooltips=true
+launcher-show-name=true
+launcher-show-description=false
+launcher-show-tooltip=true
+category-show-name=true
+favorites-in-recent=true
+menu-width=620
+menu-height=620
