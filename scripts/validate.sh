@@ -351,6 +351,7 @@ configurator = Path("scripts/configure-calamares-desktop-profiles.sh").read_text
 for config_guard in (
     "update_db: false",
     "skip_if_no_internet: false",
+    "try_remove:",
     "shellprocess@cleanup-target",
     'content.replace("  - umount\\n", "  - packages\\n  - umount\\n", 1)',
 ):
