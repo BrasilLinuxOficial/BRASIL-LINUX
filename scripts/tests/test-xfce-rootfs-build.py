@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 def read(name):
@@ -7,6 +8,15 @@ def read(name):
 def require(text, item, where):
     if item not in text:
         raise SystemExit(f"ERRO: {where}: {item}")
+
+for script in (
+    "scripts/build-xfce-rootfs.sh",
+    "scripts/prepare-calamares-target.sh",
+    "scripts/cleanup-calamares-target.sh",
+):
+    result = subprocess.run(["bash", "-n", str(ROOT / script)], capture_output=True, text=True)
+    if result.returncode:
+        raise SystemExit(f"ERRO: sintaxe Bash inválida em {script}: {result.stderr}")
 
 builder = read("scripts/build-xfce-rootfs.sh")
 for item in (
