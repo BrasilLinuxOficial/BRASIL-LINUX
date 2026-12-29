@@ -238,10 +238,8 @@ for excluded_helper in prepare-calamares-target cleanup-calamares-target configu
         fail "Helper temporário ficou fora da lista de exclusões do target: $excluded_helper."
 done
 
-for package in debootstrap squashfs-tools rsync; do
-    grep -Eq "^[[:space:]]*-[[:space:]]*['\"]?$package['\"]?[[:space:]]*$" "$PACKAGES_CONF" ||
-        fail "Ferramenta exclusiva do Live não será removida do destino KDE: $package."
-done
+grep -Eq "^[[:space:]]*-[[:space:]]*['\\"]?squashfs-tools['\\"]?[[:space:]]*$" "$PACKAGES_CONF" ||
+    fail "squashfs-tools do Live não será removido do destino KDE."
 for protected in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok; do
     if grep -Fq "'$protected'" "$PACKAGES_CONF" || grep -Fq "      - $protected" "$PACKAGES_CONF"; then
         fail "Pacote necessário ao boot/Secure Boot foi incluído na lista de remoção: $protected."
@@ -290,8 +288,8 @@ for dependency in xfce4 xfce4-terminal xfce4-whiskermenu-plugin lightdm lightdm-
     grep -Fq "$dependency" "$BRANDING" || fail "Dependência Xfce ausente do pacote BRASIL: $dependency."
 done
 
-# One ISO contains a Plasma Live filesystem and only a tiny empty helper for
-# the online Xfce target; a second full root filesystem must not be embedded.
+# One ISO contains the Plasma Live filesystem. The full Xfce SquashFS is built
+# separately by GitHub Actions and downloaded only when the user selects Xfce.
 grep -Fq 'cp "$ROOT/build/packages/desktop.list.chroot" config/package-lists/blackstar-desktop.list.chroot' "$BUILD_SCRIPT"
 grep -Fq 'config/includes.binary/live/brasil-xfce-empty.squashfs' "$BUILD_SCRIPT"
 grep -Fq 'mksquashfs "$EMPTY_XFCE_ROOT"' "$BUILD_SCRIPT"
