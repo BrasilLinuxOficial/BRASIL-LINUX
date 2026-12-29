@@ -152,7 +152,9 @@ mkdir -p \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml" \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d" \
-    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d"
+    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux" \
+    "$XFCE_ROOT/etc/xdg/autostart"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/copyright" \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding/copyright"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
@@ -178,6 +180,10 @@ install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm-gtk-greeter.conf" \
     "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
+install -m 0755 "$ROOT/scripts/brasil-xfce-branding-migrate.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce-branding-migrate.desktop" \
+    "$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
