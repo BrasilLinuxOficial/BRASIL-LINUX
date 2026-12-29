@@ -16,7 +16,6 @@ required_base=(locales console-setup keyboard-configuration xkb-data)
 required_desktop=(
     task-brazilian-portuguese
     task-brazilian-portuguese-desktop
-    task-brazilian-portuguese-kde-desktop
 )
 
 for package in "${required_base[@]}"; do
@@ -25,7 +24,7 @@ for package in "${required_base[@]}"; do
 done
 for package in "${required_desktop[@]}"; do
     grep -Eq "^[[:space:]]*${package}[[:space:]]*$" "$DESKTOP_MANIFEST" ||
-        fail "Tarefa Debian PT-BR ausente do manifesto KDE: $package"
+        fail "Tarefa Debian PT-BR ausente do manifesto XFCE: $package"
 done
 
 grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"' "$BUILD_SCRIPT" ||
@@ -70,4 +69,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "Pacotes, tasks Debian, ABNT2 genérico e variante XKB ThinkPad aprovados."
+echo "Pacotes, tarefas Debian, ABNT2 genérico e variante XKB ThinkPad aprovados para XFCE."
