@@ -62,4 +62,4 @@ trap - EXIT HUP INT TERM
 
 [[ -L "$SELECTED_IMAGE" && "$(readlink -- "$SELECTED_IMAGE")" == "$SOURCE_IMAGE" ]] ||
     fail "Não foi possível selecionar com segurança a imagem Live."
-echo "BRASIL Linux XFCE: SquashFS local selecionado. A instalação não precisa de internet nem baixa outra imagem."
+echo "BRASIL Linux XFCE: SquashFS local selecionado. Instalação offline, sem download de uma segunda imagem e sem necessidade de internet."
