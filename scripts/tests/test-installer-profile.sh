@@ -38,10 +38,10 @@ for build_guard in \
     'installer_profile=calamares' \
     'qemu_diagnostic=false' \
     'scripts/prepare-calamares-target.sh' \
+    'scripts/cleanup-calamares-target.sh' \
     'scripts/configure-calamares-desktop-profiles.sh' \
     'build/packages/target-common.list' \
-    'config/includes.binary/live/brasil-xfce-empty.squashfs' \
-    'mksquashfs "$EMPTY_XFCE_ROOT"'; do
+    'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"'; do
     grep -Fq "$build_guard" "$build_script" || fail "Build principal sem configuração obrigatória: $build_guard"
 done
 for removed_option in BLACKSTAR_INSTALLER_PROFILE BLACKSTAR_QEMU_DIAGNOSTIC QEMU_DIAGNOSTIC configure-qemu-diagnostic-bootloader; do
@@ -135,42 +135,49 @@ for kde_package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma
         fail "O manifesto do destino Xfce não pode instalar pacotes KDE: ${kde_package}"
     fi
 done
-for installer_tool in debootstrap squashfs-tools rsync; do
-    grep -Fqx "$installer_tool" "$installer_manifest" ||
-        fail "Ferramenta necessária do Live ausente: $installer_tool"
-done
+grep -Fqx "squashfs-tools" "$installer_manifest" ||
+    fail "A ferramenta de extração SquashFS precisa permanecer na sessão Live."
 for target_guard in \
-    debootstrap \
-    apt-get \
-    brasil-xfce-branding \
-    debian.sources \
-    brasil-linux.sources \
-    configure-flathub-remote \
-    configure-ptbr-defaults \
     'mountpoint -q "$TARGET_ROOT"' \
-    'BOOTSTRAP_ROOT="$TARGET_ROOT/.brasil-xfce-bootstrap"' \
-    'rsync -aHAX --numeric-ids "$source_path/" "$destination_path/"' \
-    'mv -- "$source_path" "$destination_path"'; do
+    'apt-get "${APT_OPTIONS[@]}" update' \
+    'download "brasil-xfce-rootfs=$EXPECTED_VERSION"' \
+    'xfce-rootfs.manifest' \
+    'curl --fail --location' \
+    'sha256sum "$IMAGE_PART"' \
+    'unsquashfs -s "$IMAGE_PART"' \
+    'mv -- "$IMAGE_PART" "$FINAL_IMAGE"'; do
     grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
-        fail "O destino Xfce não é preparado por debootstrap/APT como esperado: $target_guard"
+        fail "Preparação do SquashFS Xfce incompleta: $target_guard"
 done
+if grep -Eq 'debootstrap|rsync|apt-get install|apt-get.*(purge|remove)' scripts/prepare-calamares-target.sh; then
+    fail "O Calamares não pode construir, instalar ou remover pacotes em massa no computador do usuário."
+fi
+grep -Fq 'cleanup-calamares-target' build/installer/cleanup-target.conf ||
+    fail "Calamares precisa remover o SquashFS temporário depois da extração."
+grep -Fq 'shellprocess@cleanup-target' "$ROOT/scripts/configure-calamares-desktop-profiles.sh" ||
+    fail "A etapa de limpeza do SquashFS precisa estar integrada à sequência Calamares."
+
 grep -Fq 'mate-polkit' build/brasil-xfce-branding/control ||
     fail "O perfil Xfce deve ter agente gráfico PolicyKit para operações administrativas."
 if grep -Fq 'mate-desktop-environment' build/brasil-xfce-branding/control; then
     fail "O agente PolicyKit não deve puxar o ambiente MATE."
 fi
-if grep -Eq 'apt-get.*(purge|remove)' scripts/prepare-calamares-target.sh; then
+if grep -Eq 'apt-get.*(purge|remove)|aptitude.*(purge|remove)' scripts/prepare-calamares-target.sh; then
     fail "O destino Xfce não pode instalar KDE e removê-lo depois."
 fi
-if grep -Eq 'create-xfce-target-rootfs|brasil-xfce-base\.squashfs|apt-get.*purge' "$build_script"; then
-    fail "O build ainda cria uma segunda imagem completa ou remove KDE depois de instalar."
+if grep -Eq 'create-xfce-target-rootfs|brasil-xfce-base\\.squashfs|apt-get.*purge|EMPTY_XFCE_ROOT' "$build_script"; then
+    fail "O build ainda cria imagens auxiliares/segundas ou remove KDE depois de instalar."
 fi
 for image_guard in \
-    'config/includes.binary/live/brasil-xfce-empty.squashfs' \
-    'mksquashfs "$EMPTY_XFCE_ROOT"' \
-    'brasil-xfce-empty.squashfs'; do
+    'install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh"' \
+    'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"' \
+    'install -D -m 0644 "$XFCE_ROOTFS_VERSION_FILE"' \
+    'xfce-rootfs-version'; do
     grep -Fq "$image_guard" "$build_script" ||
-        fail "A ISO não usa o pequeno SquashFS vazio para o perfil Xfce: $image_guard"
+        fail "A ISO não fixa a imagem SquashFS Xfce publicada: $image_guard"
 done
+if grep -Fq 'brasil-xfce-empty.squashfs' "$build_script"; then
+    fail "A ISO ainda inclui o antigo SquashFS vazio do Xfce."
+fi
 
 echo "Uma única build/ISO principal com Calamares e um smoke UEFI: aprovado estruturalmente."
