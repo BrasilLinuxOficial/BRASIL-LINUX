@@ -34,7 +34,7 @@ O manifesto de pacotes comuns é build/packages/target-common.list. Ele não con
 
 No perfil KDE, o KDE Discover continua sendo o centro de programas existente, com o backend Flatpak e integração fwupd. Não é adicionado outro centro de software.
 
-No perfil Xfce, Flatpak e o remoto Flathub podem estar disponíveis para uso pelo terminal, mas não é instalada uma loja gráfica adicional. O gerenciador de login é LightDM com LightDM GTK Greeter. Breeze, ícones Breeze, papel de parede BRASIL e as configurações Xfconf dão ao Xfce a mesma identidade visual, sem instalar Plasma.
+No perfil Xfce, Flatpak e o remoto Flathub podem estar disponíveis para uso pelo terminal, mas não é instalada uma loja gráfica adicional. O gerenciador de login é LightDM com LightDM GTK Greeter. Breeze, ícones Breeze, papel de parede BRASIL e as configurações Xfconf dão ao Xfce a mesma identidade visual, sem instalar Plasma. O pacote também inclui mate-polkit, o agente gráfico PolicyKit recomendado pelo Debian para Xfce, para que operações administrativas em aplicações gráficas possam solicitar autenticação sem instalar o ambiente MATE.
 
 O pacote de serviço de energia T495 é independente de desktop. Seu lançador de configuração específico do KDE continua separado e não faz parte do sistema Xfce. O assistente Secure Boot usa KDialog no KDE e Zenity no Xfce.
 
