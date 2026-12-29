@@ -215,8 +215,11 @@ iso = read("scripts/build-base-iso.sh")
 for item in (
     'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
     'install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh"',
-    'install -m 0644 "$ROOT/build/installer/prepare-target.conf"',
-    'install -m 0644 "$ROOT/build/installer/cleanup-target.conf"',
+    'bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh"',
+    'CALAMARES_PREPARE_CONFIG="$BUILD_ROOT/etc/calamares/modules/prepare-target.conf"',
+    'CALAMARES_CLEANUP_CONFIG="$BUILD_ROOT/etc/calamares/modules/cleanup-target.conf"',
+    'LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"',
+    'LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"',
     "shellprocess@prepare-target",
     "shellprocess@cleanup-target",
     "/run/calamares/selected-rootfs.squashfs",
