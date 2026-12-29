@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.4" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.5" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -62,7 +62,7 @@ for image in \
     }
 done
 
-DESKTOP_XML="$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 XSETTINGS_XML="$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 XFWM_XML="$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
@@ -82,6 +82,12 @@ grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
 grep -Fq 'theme-name=Breeze' "$GREETER_CONF"
 grep -Fq 'icon-theme-name=breeze' "$GREETER_CONF"
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"
+
+if dpkg-deb --contents "$XFCE_PACKAGE" |
+    grep -Fq './etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml'; then
+    echo "O pacote BRASIL não pode sobrescrever xsettings.xml pertencente ao xfce4-settings." >&2
+    exit 1
+fi
 
 if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-update|sddm|plasma-workspace|plasma-discover'; then
     echo "O pacote Xfce não pode carregar finalizadores de remoção nem componentes KDE." >&2
