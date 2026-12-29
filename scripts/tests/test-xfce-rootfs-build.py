@@ -75,8 +75,8 @@ for item in (
 configurator = read("scripts/configure-calamares-desktop-profiles.sh")
 for item in ("shellprocess@prepare-target", "shellprocess@cleanup-target", "update_db: false", "skip_if_no_internet: false", "try_remove:"):
     require(configurator, item, "configurador Calamares")
-for item in ('content.index("  - shellprocess@prepare-target\n")', 'content.index("  - unpackfs\n")',
-             'content.index("  - shellprocess@cleanup-target\n")', 'content.index("  - bootloader\n")'):
+for item in ('content.index("  - shellprocess@prepare-target\\n")', 'content.index("  - unpackfs\\n")',
+             'content.index("  - shellprocess@cleanup-target\\n")', 'content.index("  - bootloader\\n")'):
     require(configurator, item, "ordem Calamares")
 
 workflow = read(".github/workflows/publish-upstream-kernel-apt.yml")
