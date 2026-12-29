@@ -146,15 +146,23 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Install Debian kernel build and repository dependencies
+      - name: Install Debian APT and BRASIL package dependencies
         shell: sh
         run: |
           set -eu
           apt-get update
           apt-get install -y --no-install-recommends \
-            apt-utils bc bison build-essential ca-certificates cpio curl \
-            debian-archive-keyring debhelper dirmngr dpkg-dev dwarves fakeroot file \
-            flex gpg gpg-agent gpgv gzip jq kmod lz4 make openssl perl python3 \
+            apt-utils ca-certificates curl debian-archive-keyring \
+            gpg gpg-agent gpgv gzip jq python3
+
+      - name: Install Debian kernel compilation dependencies
+        if: needs.resolve.outputs.kernel_rebuild == 'true'
+        shell: sh
+        run: |
+          set -eu
+          apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio debhelper dirmngr dpkg-dev \
+            dwarves fakeroot file flex kmod lz4 make openssl perl \
             rsync sbsigntool tar xz-utils zstd libcap-dev libdw-dev \
             libelf-dev liblz4-dev libncurses-dev libssl-dev libzstd-dev \
             zlib1g-dev
