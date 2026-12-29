@@ -21,7 +21,7 @@ PACKAGES_CONFIG="$MODULES_DIR/packages.conf"
     exit 1
 }
 
-for module in packagechooser shellprocess unpackfs packages; do
+for module in shellprocess unpackfs packages; do
     find "$ROOTFS/usr/lib" -type f -path "*/calamares/modules/$module/module.desc" -print -quit |
         grep -q . || {
         echo "ERRO: módulo Calamares obrigatório ausente: $module." >&2
@@ -39,6 +39,7 @@ from pathlib import Path
 settings = Path(sys.argv[1])
 packages_config = Path(sys.argv[2])
 content = settings.read_text(encoding="utf-8")
+
 modules_search_lines = [
     line
     for line in content.splitlines(keepends=True)
@@ -52,28 +53,26 @@ modules_search_line = modules_search_lines[0]
 modules_search_value = modules_search_line.split(":", 1)[1].strip()
 if not modules_search_value.startswith("[") or "]" not in modules_search_value:
     raise SystemExit("ERRO: a lista modules-search do Calamares está malformada.")
-modules_search_close = modules_search_value.find("]")
-modules_search_trailing = modules_search_value[modules_search_close + 1 :].strip()
-if modules_search_trailing and not modules_search_trailing.startswith("#"):
+close = modules_search_value.find("]")
+trailing = modules_search_value[close + 1 :].strip()
+if trailing and not trailing.startswith("#"):
     raise SystemExit("ERRO: conteúdo inesperado após a lista modules-search do Calamares.")
-modules_search_entries = {
+entries = {
     entry.strip().strip(chr(34) + chr(39))
-    for entry in modules_search_value[1:modules_search_close].split(",")
+    for entry in modules_search_value[1:close].split(",")
     if entry.strip()
 }
-if "local" not in modules_search_entries:
+if "local" not in entries:
     raise SystemExit(
         "ERRO: modules-search do Calamares deve preservar a entrada local."
     )
 
-# Debian keeps "local" and may add an explicit module directory. Preserve
-# the complete vendor-supplied line instead of replacing its search paths.
-modules_anchor = modules_search_line
-
+# The graphical desktop is fixed: the user is not asked to choose an environment.
+if re.search(r"(?m)^\s*-\s*packagechooser@brasil-profile\s*$", content):
+    content = re.sub(
+        r"(?m)^\s*-\s*packagechooser@brasil-profile\s*\n", "", content
+    )
 instances = """instances:
-  - id: brasil-profile
-    module: packagechooser
-    config: brasil-profile.conf
   - id: prepare-target
     module: shellprocess
     config: prepare-target.conf
@@ -82,98 +81,137 @@ instances = """instances:
     config: cleanup-target.conf
 """
 if re.search(r"(?m)^instances:\s*$", content):
-    if content.count(instances) != 1:
-        raise SystemExit("ERRO: settings.conf já possui uma seção instances diferente; revisar manualmente.")
+    existing = re.search(r"(?ms)^instances:\s*\n.*?(?=^[^ \t#]|\Z)", content)
+    if not existing or content.count("id: prepare-target") > 1 or content.count("id: cleanup-target") > 1:
+        raise SystemExit("ERRO: seção instances do Calamares duplicada ou malformada.")
+    for item in ("prepare-target", "cleanup-target"):
+        if f"id: {item}" not in existing.group(0):
+            content = content.replace(
+                existing.group(0), existing.group(0).rstrip() + f"\n  - id: {item}\n    module: shellprocess\n    config: {item}.conf\n",
+                1,
+            )
 else:
-    content = content.replace(modules_anchor, modules_anchor + "\n" + instances, 1)
+    content = content.replace(modules_search_line, modules_search_line + "\n" + instances, 1)
 
-show_anchor = "  - users\n  - summary\n"
-show_replacement = "  - users\n  - packagechooser@brasil-profile\n  - summary\n"
-if content.count(show_replacement) == 0:
-    if content.count(show_anchor) != 1:
-        raise SystemExit("ERRO: sequência show do Calamares não corresponde ao fluxo Debian esperado.")
-    content = content.replace(show_anchor, show_replacement, 1)
-elif content.count(show_replacement) != 1:
-    raise SystemExit("ERRO: a opção de perfil aparece mais de uma vez na sequência show.")
+# Remove the obsolete desktop chooser from the visible pages, preserving the
+# normal Debian sequence and all unrelated steps.
+content = re.sub(
+    r"(?m)^\s*-\s*packagechooser@brasil-profile\s*\n", "", content
+)
 
-exec_anchor = "  - mount\n  - unpackfs\n"
-exec_replacement = "  - mount\n  - shellprocess@prepare-target\n  - unpackfs\n"
-if content.count("  - shellprocess@prepare-target\n") == 0:
-    if content.count(exec_anchor) != 1:
-        raise SystemExit("ERRO: sequência exec não contém mount/unpackfs adjacentes; não será alterada.")
-    content = content.replace(exec_anchor, exec_replacement, 1)
-elif content.count("  - shellprocess@prepare-target\n") != 1:
-    raise SystemExit("ERRO: shellprocess de preparação do destino aparece mais de uma vez.")
-
+prepare_step = "  - shellprocess@prepare-target\n"
 cleanup_step = "  - shellprocess@cleanup-target\n"
+if content.count(prepare_step) == 0:
+    if content.count("  - mount\n  - unpackfs\n") != 1:
+        raise SystemExit("ERRO: sequência exec não contém mount/unpackfs adjacentes.")
+    content = content.replace(
+        "  - mount\n  - unpackfs\n",
+        "  - mount\n" + prepare_step + "  - unpackfs\n",
+        1,
+    )
+elif content.count(prepare_step) != 1:
+    raise SystemExit("ERRO: etapa prepare-target duplicada.")
+
 if content.count(cleanup_step) == 0:
     if content.count("  - unpackfs\n") != 1:
-        raise SystemExit("ERRO: unpackfs deve aparecer exatamente uma vez antes da limpeza da imagem temporária.")
+        raise SystemExit("ERRO: unpackfs deve aparecer exatamente uma vez.")
     content = content.replace("  - unpackfs\n", "  - unpackfs\n" + cleanup_step, 1)
 elif content.count(cleanup_step) != 1:
-    raise SystemExit("ERRO: shellprocess de limpeza do destino aparece mais de uma vez.")
+    raise SystemExit("ERRO: etapa cleanup-target duplicada.")
 
-# Run the packages module only after bootloader installation. Its removal
-# operations are local and must not turn the offline KDE profile into an
-# Internet-dependent installation.
+# packages must execute after bootloader and before umount so that only the
+# Live-only installer/runtime packages are removed from the installed system.
 if content.count("  - packages\n") > 1:
-    raise SystemExit("ERRO: o módulo packages aparece mais de uma vez.")
+    raise SystemExit("ERRO: módulo packages aparece mais de uma vez.")
 content = content.replace("  - packages\n", "")
 if content.count("  - bootloader\n") != 1 or content.count("  - umount\n") != 1:
-    raise SystemExit("ERRO: sequência exec não contém bootloader/umount exatamente uma vez.")
+    raise SystemExit("ERRO: sequência exec sem bootloader/umount únicos.")
 content = content.replace("  - umount\n", "  - packages\n  - umount\n", 1)
-
-if not content.index("  - shellprocess@prepare-target\n") < content.index("  - unpackfs\n") < content.index("  - shellprocess@cleanup-target\n") < content.index("  - bootloader\n") < content.index("  - packages\n") < content.index("  - umount\n"):
-    raise SystemExit("ERRO: ordem Calamares incorreta; prepare-target, unpackfs, cleanup-target, bootloader, packages, umount são obrigatórios.")
-
-for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target", "shellprocess@cleanup-target"):
-    if content.count(item) != 1:
+ordered = [
+    prepare_step,
+    "  - unpackfs\n",
+    cleanup_step,
+    "  - bootloader\n",
+    "  - packages\n",
+    "  - umount\n",
+]
+positions = [content.find(item) for item in ordered]
+if any(position < 0 for position in positions) or positions != sorted(positions):
+    raise SystemExit(
+        "ERRO: ordem Calamares incorreta; prepare-target, unpackfs, cleanup-target, bootloader, packages, umount são obrigatórios."
+    )
+for item in ("prepare-target", "cleanup-target"):
+    if content.count(f"id: {item}") != 1:
         raise SystemExit(f"ERRO: instância Calamares duplicada ou ausente: {item}")
 
-# Remove Live-only packages offline after unpackfs. Xfce is a prebuilt target,
-# so some of these packages are intentionally absent; try_remove tolerates that.
 package_content = packages_config.read_text(encoding="utf-8")
 if not re.search(r"(?m)^backend:\s*apt\s*$", package_content):
     raise SystemExit("ERRO: packages.conf não utiliza o backend APT oficial.")
-# Removing Live-only packages must work offline for the default KDE install.
-# APT remove uses the local dpkg status database and does not need fresh lists.
-package_content, update_db_replacements = re.subn(r"(?m)^update_db:\s*true\s*$", "update_db: false", package_content)
-if update_db_replacements > 1:
+
+# No package lists are refreshed during installation: the local SquashFS is
+# self-contained, and the packages module only removes the Live installer.
+package_content, updates = re.subn(
+    r"(?m)^update_db:\s*true\s*$", "update_db: false", package_content
+)
+if updates > 1:
     raise SystemExit("ERRO: packages.conf contém mais de uma definição update_db.")
-if update_db_replacements == 0 and not re.search(r"(?m)^update_db:\s*false\s*$", package_content):
+if updates == 0 and not re.search(r"(?m)^update_db:\s*false\s*$", package_content):
     package_content = package_content.replace("backend: apt", "backend: apt\nupdate_db: false", 1)
-skip_internet_matches = re.findall(r"(?m)^skip_if_no_internet:\s*(?:true|false)\s*$", package_content)
-if len(skip_internet_matches) > 1:
+
+skip = re.findall(r"(?m)^skip_if_no_internet:\s*(?:true|false)\s*$", package_content)
+if len(skip) > 1:
     raise SystemExit("ERRO: packages.conf contém mais de uma definição skip_if_no_internet.")
 package_content = re.sub(
     r"(?m)^skip_if_no_internet:\s*(?:true|false)\s*$",
     "skip_if_no_internet: false",
     package_content,
 )
-if not skip_internet_matches:
+if not skip:
     package_content = package_content.replace(
-        "backend: apt",
-        "backend: apt\nskip_if_no_internet: false",
-        1,
+        "backend: apt", "backend: apt\nskip_if_no_internet: false", 1
     )
-remove_operations = list(re.finditer(r"(?m)^(\s*)-\s*(remove|try_remove):\s*$", package_content))
-if len(remove_operations) != 1:
+
+operations = list(
+    re.finditer(r"(?m)^([ \t]*)-\s*(remove|try_remove):\s*$", package_content)
+)
+if len(operations) != 1:
     raise SystemExit("ERRO: packages.conf deve conter exatamente uma operação de remoção Live.")
-remove_match = remove_operations[0]
-if remove_match.group(2) == "remove":
-    line_start = package_content.rfind("\n", 0, remove_match.start()) + 1
-    line_end = package_content.find("\n", remove_match.end())
-    if line_end < 0:
-        line_end = len(package_content)
-    package_content = package_content[:line_start] + remove_match.group(1) + "- try_remove:" + package_content[line_end:]
-remove_match = re.search(r"(?m)^(\s*)-\s*try_remove:\s*$", package_content)
-if not remove_match:
+operation = operations[0]
+if operation.group(2) == "remove":
+    start = package_content.rfind("\n", 0, operation.start()) + 1
+    end = package_content.find("\n", operation.end())
+    if end < 0:
+        end = len(package_content)
+    package_content = (
+        package_content[:start]
+        + operation.group(1)
+        + "- try_remove:"
+        + package_content[end:]
+    )
+match = re.search(r"(?m)^([ \t]*)-\s*try_remove:\s*$", package_content)
+if not match:
     raise SystemExit("ERRO: não foi possível ativar try_remove no packages.conf.")
-remove_indent = remove_match.group(1) + "    "
-for package in ("squashfs-tools",):
-    package_pattern = rf"(?m)^\s*-\s*['\"]?{re.escape(package)}['\"]?\s*$"
-    if not re.search(package_pattern, package_content):
-        package_content = package_content[:remove_match.end()] + "\n" + remove_indent + f"- '{package}'\n" + package_content[remove_match.end():]
+indent = match.group(1) + "    "
+live_only = (
+    "live-boot",
+    "live-config",
+    "live-config-systemd",
+    "calamares",
+    "calamares-settings-debian",
+    "squashfs-tools",
+)
+for package in live_only:
+    pattern = rf"(?m)^\s*-\s*['\"]?{re.escape(package)}['\"]?\s*$"
+    if not re.search(pattern, package_content):
+        package_content = (
+            package_content[: match.end()]
+            + "\n"
+            + indent
+            + f"- '{package}'\n"
+            + package_content[match.end() :]
+        )
+        match = re.search(r"(?m)^([ \t]*)-\s*try_remove:\s*$", package_content)
+        indent = match.group(1) + "    "
 
 package_mode = packages_config.stat().st_mode & 0o777
 with tempfile.NamedTemporaryFile(
@@ -185,41 +223,47 @@ with tempfile.NamedTemporaryFile(
 os.chmod(package_temp, package_mode)
 os.replace(package_temp, packages_config)
 
-mode = settings.stat().st_mode & 0o777
+settings_mode = settings.stat().st_mode & 0o777
 with tempfile.NamedTemporaryFile(
     mode="w", encoding="utf-8", dir=settings.parent,
     prefix=".settings.conf.", delete=False
 ) as temporary:
     temporary.write(content)
-    temporary_path = Path(temporary.name)
-os.chmod(temporary_path, mode)
-os.replace(temporary_path, settings)
+    settings_temp = Path(temporary.name)
+os.chmod(settings_temp, settings_mode)
+os.replace(settings_temp, settings)
 PY
 
-install -d -m 0755 "$MODULES_DIR" "$ROOTFS/usr/share/pixmaps/brasil-linux"
-for module_config in brasil-profile.conf prepare-target.conf cleanup-target.conf unpackfs-profiles.conf; do
-    [[ -s "$CONFIG_DIR/$module_config" && ! -L "$CONFIG_DIR/$module_config" ]] || {
-        echo "ERRO: configuração ausente ou inválida: $CONFIG_DIR/$module_config" >&2
+install -d -m 0755 "$MODULES_DIR"
+for file in prepare-target.conf cleanup-target.conf unpackfs-profiles.conf; do
+    [[ -s "$CONFIG_DIR/$file" && ! -L "$CONFIG_DIR/$file" ]] || {
+        echo "ERRO: configuração ausente ou inválida: $CONFIG_DIR/$file" >&2
         exit 1
     }
 done
-install -m 0644 "$CONFIG_DIR/brasil-profile.conf" "$MODULES_DIR/brasil-profile.conf"
 install -m 0644 "$CONFIG_DIR/prepare-target.conf" "$MODULES_DIR/prepare-target.conf"
 install -m 0644 "$CONFIG_DIR/cleanup-target.conf" "$MODULES_DIR/cleanup-target.conf"
 install -m 0644 "$CONFIG_DIR/unpackfs-profiles.conf" "$MODULES_DIR/unpackfs.conf"
-install -m 0644 "$CONFIG_DIR/kde-profile.svg" "$ROOTFS/usr/share/pixmaps/brasil-linux/kde-profile.svg"
-install -m 0644 "$CONFIG_DIR/xfce-profile.svg" "$ROOTFS/usr/share/pixmaps/brasil-linux/xfce-profile.svg"
 
-[[ -s "$MODULES_DIR/unpackfs.conf" && -s "$MODULES_DIR/brasil-profile.conf" ]] || {
-    echo "ERRO: as configurações de perfil e unpackfs não foram instaladas." >&2
+[[ -s "$MODULES_DIR/unpackfs.conf" && -s "$MODULES_DIR/prepare-target.conf" && -s "$MODULES_DIR/cleanup-target.conf" ]] || {
+    echo "ERRO: configurações locais XFCE do Calamares não foram instaladas." >&2
     exit 1
 }
-grep -Fq 'packagechooser@brasil-profile' "$SETTINGS"
+if grep -Eq 'packagechooser|brasil-profile|KDE Plasma|brasil-xfce-rootfs|apt-get|curl' "$SETTINGS" "$MODULES_DIR/prepare-target.conf" "$MODULES_DIR/cleanup-target.conf" "$MODULES_DIR/unpackfs.conf"; then
+    echo "ERRO: a configuração Calamares ainda contém seleção de desktop, download ou dependência da antiga imagem Xfce." >&2
+    exit 1
+fi
 grep -Fq 'shellprocess@prepare-target' "$SETTINGS"
 grep -Fq 'shellprocess@cleanup-target' "$SETTINGS"
 grep -Fq '  - unpackfs' "$SETTINGS"
 grep -Fq '  - packages' "$SETTINGS"
+grep -Fq 'update_db: false' "$PACKAGES_CONFIG"
 grep -Fq 'try_remove:' "$PACKAGES_CONFIG"
-grep -Fq "'squashfs-tools'" "$PACKAGES_CONFIG"
+for package in live-boot live-config calamares calamares-settings-debian squashfs-tools; do
+    grep -Fq "'$package'" "$PACKAGES_CONFIG" || {
+        echo "ERRO: pacote exclusivo do Live não está listado para remoção opcional: $package." >&2
+        exit 1
+    }
+done
 
-echo "Calamares configurado: KDE Live offline; Xfce por SquashFS pré-construído autenticado e limpeza após unpackfs."
+echo "Calamares configurado: XFCE único, SquashFS local offline, sem seletor de desktop ou download."
