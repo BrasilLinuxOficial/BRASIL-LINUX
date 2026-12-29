@@ -656,7 +656,7 @@ for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm
         exit 1
     }
 done
-for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover; do
+for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
     if [[ "$status" == "install ok installed" ]]; then
         echo "ERRO: o snapshot final contém um segundo ambiente KDE: $desktop_package." >&2
