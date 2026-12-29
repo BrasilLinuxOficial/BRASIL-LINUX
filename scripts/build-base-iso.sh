@@ -114,7 +114,7 @@ if [[ ! "$XFCE_PACKAGE_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+:~_-]*$ ]]; then
 fi
 XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"
 install -D -m 0644 /dev/null "$XFCE_PACKAGE_EXPECTED_VERSION_FILE"
-printf '%s\\n' "$XFCE_PACKAGE_EXPECTED_VERSION" >"$XFCE_PACKAGE_EXPECTED_VERSION_FILE"
+printf '%s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" >"$XFCE_PACKAGE_EXPECTED_VERSION_FILE"
 
 echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
 mkdir -p config/packages.chroot
@@ -245,13 +245,13 @@ if [[ ! "$XFCE_PACKAGE_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+:~_-]*$ ||
     exit 1
 fi
 XFCE_PACKAGE_APT_POLICY="$(cat "$XFCE_PACKAGE_APT_POLICY_FILE")"
-XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
+XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
 XFCE_PACKAGE_APT_ORIGIN_MATCH="$(grep -F 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" || true)"
 if [[ "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
     -z "$XFCE_PACKAGE_APT_ORIGIN_MATCH" ]]; then
     echo "ERRO: brasil-xfce-branding não foi confirmado como candidato da versão esperada no APT BRASIL assinado." >&2
-    printf 'Versão esperada: %s\\nCandidato APT: %s\\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "${XFCE_PACKAGE_APT_CANDIDATE:-nenhum}" >&2
-    printf '%s\\n' "$XFCE_PACKAGE_APT_POLICY" >&2
+    printf 'Versão esperada: %s\nCandidato APT: %s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "${XFCE_PACKAGE_APT_CANDIDATE:-nenhum}" >&2
+    printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" >&2
     exit 1
 fi
 rm -f "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" "config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"
