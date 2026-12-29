@@ -28,14 +28,14 @@ for package in xfce4 xfce4-whiskermenu-plugin xfce4-terminal lightdm lightdm-gtk
     grep -Eq "^[[:space:]]*${package}[[:space:]]*$" "$desktop" ||
         fail "Pacote XFCE ausente da sessão Live: $package"
 done
-for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak plasma-welcome; do
+for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak plasma-welcome brasil-t495-power-kde; do
     if grep -Eq "^[[:space:]]*${package}[[:space:]]*$" "$desktop"; then
         fail "A única sessão Live não pode instalar componente KDE: $package"
     fi
 done
 
 build_script="scripts/build-base-iso.sh"
-for guard in 'INSTALLER_PROFILE="calamares"' 'XFCE' 'prepare-calamares-target.sh' 'cleanup-calamares-target.sh' 'configure-calamares-desktop-profiles.sh' 'BRASIL_PACKAGE_FILES' 'brasil-xfce-branding'; do
+for guard in 'INSTALLER_PROFILE="calamares"' 'brasil-t495-power-kde' 'XFCE' 'prepare-calamares-target.sh' 'cleanup-calamares-target.sh' 'configure-calamares-desktop-profiles.sh' 'BRASIL_PACKAGE_FILES' 'brasil-xfce-branding'; do
     grep -Fq "$guard" "$build_script" || fail "Build principal sem configuração XFCE obrigatória: $guard"
 done
 if grep -Eq 'plasma-welcome|plasma-discover|plasma-workspace|plasma-desktop|task-kde-desktop|sddm|kdialog' build/packages/desktop.list.chroot; then
@@ -74,7 +74,7 @@ for package in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok brasi
     grep -Fqx "$package" build/packages/target-common.list ||
         fail "Pacote compartilhado ausente do destino XFCE: $package"
 done
-for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak; do
+for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-workspace plasma-desktop sddm kdialog plasma-discover-backend-flatpak brasil-t495-power-kde; do
     if grep -Eq "^[[:space:]]*${package}[[:space:]]*$" build/packages/target-common.list; then
         fail "O sistema instalado não pode depender do KDE: $package"
     fi
