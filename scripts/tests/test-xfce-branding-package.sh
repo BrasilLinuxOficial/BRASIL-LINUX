@@ -101,6 +101,9 @@ for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4
     }
 done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
+grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
+grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
+grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
 grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
 grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
