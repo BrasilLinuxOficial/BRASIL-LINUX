@@ -260,7 +260,10 @@ for required_path in "$ROOTFS/usr/bin/startxfce4" "$ROOTFS/usr/sbin/lightdm" "$R
 done
 [[ "$(tr -d '\r\n' <"$ROOTFS/etc/X11/default-display-manager")" == /usr/sbin/lightdm ]] || fail "LightDM não é o gerenciador de login padrão."
 KDE_PACKAGES="$(chroot "$ROOTFS" /usr/bin/dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(task-kde-|task-brazilian-portuguese-kde-desktop$|plasma-|kwin-|sddm$|kdialog$|plasma-discover|kde-)' || true)"
-[[ -z "$KDE_PACKAGES" ]] || { printf '%s\n' "$KDE_PACKAGES" >&2; fail "A imagem Xfce contém componentes KDE."; }
+[[ -z "$KDE_PACKAGES" ]] || {
+    printf '%s\n' "$KDE_PACKAGES" >&2
+    fail "A imagem Xfce contém componentes KDE."
+}
 
 rm -f "$POLICY"
 if [[ "$POLICY_SAVED" == true ]]; then cp -a "$WORK/policy" "$POLICY"; fi
