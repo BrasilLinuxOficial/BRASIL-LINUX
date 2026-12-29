@@ -108,9 +108,10 @@ grep -Fq 'deve preservar a entrada local' "$TMP/invalid-modules-search.log" ||
     fail "A rejeição de modules-search inválido não explicou a entrada local ausente."
 PROFILE_CONF="$MODULES/brasil-profile.conf"
 PREPARE_CONF="$MODULES/prepare-target.conf"
+CLEANUP_CONF="$MODULES/cleanup-target.conf"
 UNPACK_CONF="$MODULES/unpackfs.conf"
 
-for file in "$SETTINGS" "$PACKAGES_CONF" "$PROFILE_CONF" "$PREPARE_CONF" "$UNPACK_CONF"; do
+for file in "$SETTINGS" "$PACKAGES_CONF" "$PROFILE_CONF" "$PREPARE_CONF" "$CLEANUP_CONF" "$UNPACK_CONF"; do
     [[ -s "$file" ]] || fail "Configuração obrigatória ausente: $file"
 done
 
@@ -118,6 +119,8 @@ grep -Fq 'packagechooser@brasil-profile' "$SETTINGS" ||
     fail "O seletor obrigatório dos dois perfis não foi adicionado."
 grep -Fq 'shellprocess@prepare-target' "$SETTINGS" ||
     fail "A preparação do destino não aparece na sequência exec."
+grep -Fq 'shellprocess@cleanup-target' "$SETTINGS" ||
+    fail "A limpeza do SquashFS temporário não aparece depois do unpackfs."
 grep -Fq '  - unpackfs' "$SETTINGS" ||
     fail "O unpackfs não foi mantido."
 grep -Fq '  - packages' "$SETTINGS" ||
@@ -174,11 +177,12 @@ for prerequisite_check in (
         raise SystemExit(f"O ramo KDE ainda valida um pré-requisito exclusivo do Xfce: {prerequisite_check}.")
 
 for required_after_kde in (
-    'command -v debootstrap',
-    'command -v rsync',
-    'brasil-xfce-empty.squashfs',
-    'COMMON_PACKAGE_LIST',
+    'apt-get ',
+    'curl ',
+    'xfce-rootfs.manifest',
+    'unsquashfs',
     'BRASIL_KEYRING',
+    'findmnt',
 ):
     position = text.find(required_after_kde, kde_end)
     if position < 0:
@@ -197,13 +201,16 @@ from pathlib import Path
 content = Path(sys.argv[1]).read_text()
 prepare = content.index("  - shellprocess@prepare-target\n")
 unpack = content.index("  - unpackfs\n")
+cleanup = content.index("  - shellprocess@cleanup-target\n")
 bootloader = content.index("  - bootloader\n")
 packages = content.index("  - packages\n")
 umount = content.index("  - umount\n")
-if not prepare < unpack < bootloader < packages < umount:
-    raise SystemExit("Ordem incorreta: prepare-target, unpackfs, bootloader, packages e umount.")
+if not prepare < unpack < cleanup < bootloader < packages < umount:
+    raise SystemExit("Ordem incorreta: prepare-target, unpackfs, cleanup-target, bootloader, packages e umount.")
 if content.count("  - shellprocess@prepare-target\n") != 1:
-    raise SystemExit("A preparação online do destino deve aparecer uma única vez.")
+    raise SystemExit("A preparação do destino deve aparecer uma única vez.")
+if content.count("  - shellprocess@cleanup-target\n") != 1:
+    raise SystemExit("A limpeza da imagem temporária deve aparecer uma única vez.")
 if content.count("  - packages\n") != 1:
     raise SystemExit("A limpeza Live deve aparecer uma única vez.")
 PY
@@ -219,11 +226,14 @@ grep -Fq 'BRASIL Linux Leve — Xfce' "$PROFILE_CONF"
 grep -Fq 'prepare-calamares-target' "$PREPARE_CONF"
 grep -Fq '${ROOT}' "$PREPARE_CONF"
 grep -Fq '${gs[packagechooser_brasil-profile]}' "$PREPARE_CONF"
+grep -Fq 'cleanup-calamares-target' "$CLEANUP_CONF"
+grep -Fq '${ROOT}' "$CLEANUP_CONF"
+grep -Fq '${gs[packagechooser_brasil-profile]}' "$CLEANUP_CONF"
 
 grep -Fq '/run/calamares/selected-rootfs.squashfs' "$UNPACK_CONF" ||
     fail "O unpackfs deve utilizar a imagem escolhida pelo perfil."
 grep -Fq 'sourcefs: squashfs' "$UNPACK_CONF"
-for excluded_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+for excluded_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     grep -Fq "$excluded_helper" "$UNPACK_CONF" ||
         fail "Helper temporário ficou fora da lista de exclusões do target: $excluded_helper."
 done
@@ -246,9 +256,16 @@ DESKTOP_MANIFEST="$ROOT/build/packages/desktop.list.chroot"
 [[ -s "$COMMON" && -s "$BRANDING" && -s "$PREPARE_HELPER" ]] ||
     fail "Manifesto comum, pacote de identidade Xfce ou helper de instalação ausente."
 
-grep -Fq 'debootstrap' "$PREPARE_HELPER"
-grep -Fq 'apt-get' "$PREPARE_HELPER"
-grep -Fq 'install "${TARGET_PACKAGES[@]}" brasil-xfce-branding' "$PREPARE_HELPER"
+grep -Fq 'apt-get ' "$PREPARE_HELPER"
+grep -Fq 'download "brasil-xfce-rootfs=$EXPECTED_VERSION"' "$PREPARE_HELPER"
+grep -Fq 'xfce-rootfs.manifest' "$PREPARE_HELPER"
+grep -Fq 'curl --fail --location' "$PREPARE_HELPER"
+grep -Fq 'sha256sum "$IMAGE_PART"' "$PREPARE_HELPER"
+grep -Fq 'unsquashfs -s "$IMAGE_PART"' "$PREPARE_HELPER"
+grep -Fq 'mv -- "$IMAGE_PART" "$FINAL_IMAGE"' "$PREPARE_HELPER"
+if grep -Eq 'debootstrap|rsync|apt-get install' "$PREPARE_HELPER"; then
+    fail "O Calamares não deve montar o sistema Xfce no computador do usuário."
+fi
 grep -Fq 'linux-image-amd64' "$COMMON"
 grep -Fq 'linux-brasil-6.18' "$COMMON"
 grep -Fq 'brasil-linux-kernel-mok' "$COMMON"
@@ -314,4 +331,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "Calamares: KDE Live intacto; destino Xfce via debootstrap/APT sem KDE; limpeza Live offline depois do bootloader."
+echo "Calamares: KDE Live offline; Xfce via SquashFS pré-construído e verificado; limpeza após unpackfs."
