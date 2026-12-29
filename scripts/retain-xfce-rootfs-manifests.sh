@@ -21,6 +21,14 @@ KEYRING="$(realpath -- "$KEYRING_ARG" 2>/dev/null)" || fail "Chaveiro BRASIL aus
 
 TEMP_ROOT="$(mktemp -d /tmp/brasil-xfce-manifests.XXXXXX)"
 chmod 0755 "$TEMP_ROOT"
+
+# APT invokes its signature verifier in the _apt sandbox. Do not point
+# Signed-By at the checked-out workspace: stage the already-reviewed public
+# key in a readable temporary path and prove that _apt can use it.
+APT_KEYRING="$TEMP_ROOT/brasil-linux-archive-keyring.gpg"
+install -m 0644 -- "$KEYRING" "$APT_KEYRING"
+chown root:root "$APT_KEYRING"
+
 cleanup() {
     local status=$?
     trap - EXIT HUP INT TERM
@@ -68,7 +76,7 @@ URIs: $APT_URL
 Suites: trixie
 Components: main
 Architectures: amd64
-Signed-By: $KEYRING
+Signed-By: $APT_KEYRING
 EOF
 chmod 0644 "$SOURCE_FILE"
 
@@ -84,6 +92,12 @@ APT_OPTIONS=(
     -o "Acquire::Retries=5"
     -o "Acquire::https::Timeout=30"
 )
+
+echo "Validando a chave pública no mesmo contexto de leitura do sandbox APT..."
+runuser -u _apt -- test -r "$APT_KEYRING" ||
+    fail "O usuário _apt não consegue ler o keyring público temporário."
+runuser -u _apt -- gpgv --keyring "$APT_KEYRING" "$TEMP_ROOT/previous-InRelease" ||
+    fail "O keyring público não autenticou o InRelease anterior no sandbox _apt."
 
 echo "Atualizando somente o índice APT BRASIL anterior com verificação de assinatura..."
 apt-get "${APT_OPTIONS[@]}" update
