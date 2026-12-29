@@ -82,6 +82,9 @@ for item in ('content.index("  - shellprocess@prepare-target\\n")', 'content.ind
     require(configurator, item, "ordem Calamares")
 
 retention = read("scripts/retain-xfce-rootfs-manifests.sh")
+if 'fail "O índice APT anterior não está publicado' not in retention:
+    raise SystemExit("ERRO: a publicação não pode descartar o histórico de manifestos quando o APT anterior está indisponível.")
+
 for item in (
     "apt-get",
     "apt-cache",
