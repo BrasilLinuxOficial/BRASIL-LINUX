@@ -125,6 +125,68 @@ grep -Fq '  - packages' "$SETTINGS" ||
 if ! grep -Fq 'update_db: false' "$PACKAGES_CONF"; then
     fail "A limpeza local do KDE não pode exigir atualização APT/rede."
 fi
+
+# The KDE path must return with the complete Live SquashFS before any Xfce-only
+# prerequisites are checked. It must not access APT, debootstrap, or the network.
+KDE_HELPER="$ROOT/scripts/prepare-calamares-target.sh"
+python3 - "$KDE_HELPER" <<'PY'
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+kde_start = text.find('if [[ "$PROFILE" == kde ]]; then')
+if kde_start < 0:
+    raise SystemExit("O helper não possui um ramo explícito para o perfil KDE.")
+kde_end = text.find("\nfi", kde_start)
+if kde_end < 0:
+    raise SystemExit("O ramo KDE do helper não possui um encerramento verificável.")
+kde_end += len("\nfi")
+
+prefix = text[:kde_start]
+kde_branch = text[kde_start:kde_end]
+media_start = text.find('MEDIA_ROOT=""')
+media_end = text.find('install -d -m 0700 /run/calamares', media_start)
+if media_start < 0 or media_end < 0:
+    raise SystemExit("A busca pela mídia Live não está antes da seleção de perfil.")
+media_lookup = text[media_start:media_end]
+if "filesystem.squashfs" not in media_lookup:
+    raise SystemExit("A busca da mídia não localiza a imagem KDE.")
+if "brasil-xfce-empty.squashfs" in media_lookup:
+    raise SystemExit("A localização da mídia KDE ainda depende do SquashFS auxiliar Xfce.")
+
+for forbidden_command in (
+    "command -v debootstrap",
+    "apt-get ",
+    "curl ",
+    "command -v rsync",
+    "rsync -aHAX",
+    "command -v findmnt",
+    "findmnt -rn",
+):
+    if forbidden_command in prefix or forbidden_command in kde_branch:
+        raise SystemExit(f"O ramo KDE executa uma dependência exclusiva do Xfce/rede: {forbidden_command}.")
+for prerequisite_check in (
+    '[[ -s "$COMMON_PACKAGE_LIST"',
+    '[[ -s "$BRASIL_KEYRING"',
+    '[[ -s "$DEBIAN_KEYRING"',
+):
+    if prerequisite_check in prefix or prerequisite_check in kde_branch:
+        raise SystemExit(f"O ramo KDE ainda valida um pré-requisito exclusivo do Xfce: {prerequisite_check}.")
+
+for required_after_kde in (
+    'command -v debootstrap',
+    'command -v rsync',
+    'brasil-xfce-empty.squashfs',
+    'COMMON_PACKAGE_LIST',
+    'BRASIL_KEYRING',
+):
+    position = text.find(required_after_kde, kde_end)
+    if position < 0:
+        raise SystemExit(f"Pré-requisito Xfce ausente após o ramo KDE: {required_after_kde}.")
+PY
+if ! grep -Fq 'skip_if_no_internet: false' "$PACKAGES_CONF"; then
+    fail "O módulo packages deve executar a limpeza local mesmo sem internet."
+fi
 if grep -Eiq 'netinstall|contextualprocess@|install-xfce-profile|select-rootfs' "$SETTINGS"; then
     fail "O fluxo antigo de instalação pós-purge/netinstall permaneceu no Calamares."
 fi

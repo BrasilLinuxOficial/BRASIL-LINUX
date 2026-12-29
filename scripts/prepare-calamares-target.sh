@@ -21,26 +21,19 @@ fail() {
 TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 [[ "$TARGET_ROOT" != "/" ]] || fail "O destino não pode ser a raiz do sistema Live."
 command -v mountpoint >/dev/null 2>&1 || fail "mountpoint não está disponível na sessão Live."
-command -v findmnt >/dev/null 2>&1 || fail "findmnt não está disponível na sessão Live."
 mountpoint -q "$TARGET_ROOT" || fail "A partição raiz escolhida no Calamares não está montada."
-[[ -s "$COMMON_PACKAGE_LIST" && ! -L "$COMMON_PACKAGE_LIST" ]] ||
-    fail "Lista de pacotes compartilhados do BRASIL Linux ausente."
-[[ -s "$BRASIL_KEYRING" && ! -L "$BRASIL_KEYRING" ]] ||
-    fail "Chave pública do repositório BRASIL ausente."
-[[ -s "$DEBIAN_KEYRING" && ! -L "$DEBIAN_KEYRING" ]] ||
-    fail "Chaveiro oficial Debian ausente."
-command -v debootstrap >/dev/null 2>&1 || fail "debootstrap não está instalado na sessão Live."
-command -v rsync >/dev/null 2>&1 || fail "rsync não está instalado na sessão Live."
 
+# The KDE target is the complete Live filesystem already present on the ISO.
+# Locate it independently: the offline KDE path must not depend on Xfce files,
+# APT keyrings for the network profile, debootstrap or rsync.
 MEDIA_ROOT=""
 for candidate in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
-    if [[ -s "$candidate/live/filesystem.squashfs" &&
-        -s "$candidate/live/brasil-xfce-empty.squashfs" ]]; then
+    if [[ -s "$candidate/live/filesystem.squashfs" ]]; then
         MEDIA_ROOT="$candidate"
         break
     fi
 done
-[[ -n "$MEDIA_ROOT" ]] || fail "Não foi possível localizar a mídia Live e o arquivo vazio do perfil Xfce."
+[[ -n "$MEDIA_ROOT" ]] || fail "Não foi possível localizar a imagem Live na mídia de instalação."
 
 install -d -m 0700 /run/calamares
 TEMP_LINK="/run/calamares/.selected-rootfs.squashfs.$$"
@@ -55,11 +48,23 @@ if [[ "$PROFILE" == kde ]]; then
     ln -s "$SOURCE_IMAGE" "$TEMP_LINK"
     mv -Tf "$TEMP_LINK" /run/calamares/selected-rootfs.squashfs
     trap - EXIT HUP INT TERM
-    echo "Perfil KDE selecionado: será instalada a imagem Live Plasma original."
+    echo "Perfil KDE selecionado: instalação offline pela imagem Plasma incluída na ISO."
     exit 0
 fi
 
+# Everything below this point belongs only to the online Xfce bootstrap.
+command -v findmnt >/dev/null 2>&1 || fail "findmnt não está disponível na sessão Live."
+[[ -s "$COMMON_PACKAGE_LIST" && ! -L "$COMMON_PACKAGE_LIST" ]] ||
+    fail "Lista de pacotes compartilhados do BRASIL Linux ausente."
+[[ -s "$BRASIL_KEYRING" && ! -L "$BRASIL_KEYRING" ]] ||
+    fail "Chave pública do repositório BRASIL ausente."
+[[ -s "$DEBIAN_KEYRING" && ! -L "$DEBIAN_KEYRING" ]] ||
+    fail "Chaveiro oficial Debian ausente."
+command -v debootstrap >/dev/null 2>&1 || fail "debootstrap não está instalado na sessão Live."
+command -v rsync >/dev/null 2>&1 || fail "rsync não está instalado na sessão Live."
+
 SOURCE_IMAGE="$MEDIA_ROOT/live/brasil-xfce-empty.squashfs"
+
 [[ -s "$SOURCE_IMAGE" ]] || fail "Imagem vazia do perfil Xfce ausente."
 
 # Calamares can mount separate /boot, /home, /usr or /var filesystems below

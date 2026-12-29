@@ -132,6 +132,20 @@ if update_db_replacements > 1:
     raise SystemExit("ERRO: packages.conf contém mais de uma definição update_db.")
 if update_db_replacements == 0 and not re.search(r"(?m)^update_db:\s*false\s*$", package_content):
     package_content = package_content.replace("backend: apt", "backend: apt\nupdate_db: false", 1)
+skip_internet_matches = re.findall(r"(?m)^skip_if_no_internet:\s*(?:true|false)\s*$", package_content)
+if len(skip_internet_matches) > 1:
+    raise SystemExit("ERRO: packages.conf contém mais de uma definição skip_if_no_internet.")
+package_content = re.sub(
+    r"(?m)^skip_if_no_internet:\s*(?:true|false)\s*$",
+    "skip_if_no_internet: false",
+    package_content,
+)
+if not skip_internet_matches:
+    package_content = package_content.replace(
+        "backend: apt",
+        "backend: apt\nskip_if_no_internet: false",
+        1,
+    )
 remove_match = re.search(r"(?m)^(\s*)-\s*remove:\s*$", package_content)
 if not remove_match:
     raise SystemExit("ERRO: packages.conf Debian não contém uma operação remove.")
