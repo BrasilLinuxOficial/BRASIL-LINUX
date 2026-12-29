@@ -521,7 +521,8 @@ workflow = Path(".github/workflows/iso-base.yml").read_text()
 # A bootloader banner or screenshot alone is not readiness. Every built ISO
 # must emit the in-session Plasma marker over a VM-only serial port.
 for qemu_readiness_guard in (
-    "grep -Eqi 'l?ive system' \"$menu_ocr\"",
+    'if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then',
+    'elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then',
     "grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' \"$serial_log\"",
     "capture_final_screen() {",
     "finish_confirmed_session() {",
@@ -1069,11 +1070,13 @@ for removed_iso_variant in (
         raise SystemExit(f"Workflow ainda possui variante/build paralela: {removed_iso_variant}")
 if "pull_request:" in iso_workflow:
     raise SystemExit("Build privilegiado da ISO não pode executar em pull_request.")
-menu_detection = 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then'
+menu_detection = 'if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then'
 menu_detection_index = iso_workflow.find(menu_detection)
 menu_parser_index = iso_workflow.find('target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")"')
 menu_key_index = iso_workflow.find("if ! send_menu_selection; then")
 menu_sender_index = iso_workflow.find("send_menu_selection() {")
+if 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then' in iso_workflow:
+    raise SystemExit("A confirmação do menu GRUB não pode depender de uma frase rígida do OCR.")
 if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
     raise SystemExit("A entrada BRASIL 6.18 deve ser identificada por OCR antes de enviar as teclas ao menu Live.")
 menu_visibility_guard = 'python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"'
@@ -1183,7 +1186,8 @@ for boot_guard in (
     "SecureBoot enabled",
     "-vga std",
     "select_debian_live_menu_entry",
-    "l?ive system",
+    '--menu-visible "$menu_ocr"',
+    '--menu-visible "$final_ocr"',
     "qemu_live_menu_entry.py",
     "send_menu_selection() {",
     "sendkey home 250",
