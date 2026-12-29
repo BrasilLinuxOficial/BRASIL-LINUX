@@ -103,14 +103,14 @@ grep -Fq 'EXPECTED_VERSION="${VERSION}-5"' "$WORKFLOW"
 for reuse_guard in \
     'kernel_rebuild: ${{ steps.resolve.outputs.kernel_rebuild }}' \
     'KERNEL_REBUILD=false' \
-    'scripts/build-upstream-kernel-deb.sh|\\' \
-    'apt-get download \\' \
+    'scripts/build-upstream-kernel-deb.sh|' \
+    'apt-get download' \
     'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' \
     'Signed-By: $KEYRING' \
     'Acquire::AllowInsecureRepositories=false' \
     'sha256sum --check --strict SHA256SUMS' \
-    'if: needs.resolve.outputs.kernel_rebuild == '\''true'\''' \
-    'if: needs.resolve.outputs.kernel_rebuild != '\''true'\''; do
+    "if: needs.resolve.outputs.kernel_rebuild == 'true'" \
+    "if: needs.resolve.outputs.kernel_rebuild != 'true'"; do
     grep -Fq "$reuse_guard" "$WORKFLOW" || {
         echo "Separação entre recompilação e reutilização APT ausente: $reuse_guard" >&2
         exit 1
@@ -122,6 +122,8 @@ if grep -Fq 'Prepare protected signing material and verify archive identity' "$W
 fi
 grep -Fq 'Prepare protected APT signing material and verify archive identity' "$WORKFLOW"
 grep -Fq 'Prepare protected kernel MOK signing key' "$WORKFLOW"
+grep -Fq 'KERNEL_INPUT_CHANGED=true' "$WORKFLOW"
+grep -Fq 'DEBIAN_PACKAGE_REVISION' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
 # image, headers and metapackage pinned to the exact same package version.
 for kernel_revision_guard in \
