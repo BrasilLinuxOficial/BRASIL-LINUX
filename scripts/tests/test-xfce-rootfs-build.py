@@ -46,7 +46,7 @@ for forbidden in ("task-kde-desktop", "plasma-workspace", "sddm", "kdialog", "pl
 
 prepare = read("scripts/prepare-calamares-target.sh")
 kde = prepare.index('if [[ "$PROFILE" == kde ]]; then')
-apt = prepare.index("command -v apt-get")
+apt = prepare.index("for command in findmnt apt-get apt-cache curl")
 if kde > apt:
     raise SystemExit("ERRO: KDE precisa sair antes de verificar APT/rede.")
 for item in (
