@@ -210,6 +210,6 @@ grep -Fq 'shellprocess@prepare-target' "$SETTINGS"
 grep -Fq 'shellprocess@cleanup-target' "$SETTINGS"
 grep -Fq '  - unpackfs' "$SETTINGS"
 grep -Fq '  - packages' "$SETTINGS"
-grep -Fq "'debootstrap'" "$PACKAGES_CONFIG"
+grep -Fq "'squashfs-tools'" "$PACKAGES_CONFIG"
 
 echo "Calamares configurado: KDE Live offline; Xfce por SquashFS pré-construído autenticado e limpeza após unpackfs."
