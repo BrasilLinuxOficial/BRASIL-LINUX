@@ -39,13 +39,13 @@ HTTP_STATUS="$(curl --silent --show-error --location \
     fail "Não foi possível consultar o repositório APT publicado anteriormente."
 
 case "$HTTP_STATUS" in
-    200) ;;
-    404 | 410)
-        fail "O índice APT anterior não está publicado; não é seguro substituir o histórico de manifestos."
-        ;;
-    *)
-        fail "O repositório APT anterior respondeu HTTP $HTTP_STATUS; a publicação será interrompida."
-        ;;
+200) ;;
+404 | 410)
+    fail "O índice APT anterior não está publicado; não é seguro substituir o histórico de manifestos."
+    ;;
+*)
+    fail "O repositório APT anterior respondeu HTTP $HTTP_STATUS; a publicação será interrompida."
+    ;;
 esac
 
 APT_ROOT="$TEMP_ROOT/apt"
