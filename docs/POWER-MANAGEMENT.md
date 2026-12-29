@@ -2,7 +2,7 @@
 
 ## Goals
 
-BRASIL Linux uses the Linux kernel, systemd, UPower, Power Profiles Daemon (PPD), and xfce4-power-manager in the XFCE-only desktop. The distribution must expose controls only when the active kernel/firmware/daemon stack can actually implement them. KDE XFCE power manager is not installed.
+BRASIL Linux uses the Linux kernel, systemd, UPower, Power Profiles Daemon (PPD), and xfce4-power-manager in the XFCE-only desktop. The distribution must expose controls only when the active kernel/firmware/daemon stack can actually implement them. KDE PowerDevil is not installed.
 
 The Universal edition prioritizes predictable behavior on a broad range of amd64 laptops and desktops. A feature confirmed on one ThinkPad is not automatically enabled for every AMD or Intel system.
 
@@ -59,7 +59,7 @@ The read-only diagnostic scripts/blackstar-t495-cpufreq-report.py reports CPUFre
 
 ## Future hardware-aware UI requirements
 
-The staged design and security gates for a possible future XFCE power-controls UI are not yet approved. No governor selector or privileged helper is included in this release.
+A future XFCE power-controls UI is not yet approved. No governor selector or privileged helper is included in this release.
 
 
 Any future BRASIL settings page or XFCE integration must:
