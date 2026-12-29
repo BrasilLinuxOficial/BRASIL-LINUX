@@ -114,7 +114,7 @@ def prop(parent, name):
 expected = {
     "position": "p=10;x=0;y=0",
     "size": "48",
-    "icon-size": "24",
+    "icon-size": "32",
 }
 for name, value in expected.items():
     if prop(panel, name).get("value") != value:
