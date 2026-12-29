@@ -20,7 +20,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 - Gerenciamento: APT e pacotes Debian.
 - Repositórios: Debian oficial como fonte padrão; backports somente para componentes selecionados, revisados e testados.
 - Não misturar indiscriminadamente suites Debian nem habilitar repositórios de terceiros sem revisão.
-- Não fixar números de versão de kernel, Mesa ou Plasma na documentação sem registrar a origem e a data de validação.
+- Não fixar números de versão de kernel, Mesa ou componentes gráficos na documentação sem registrar a origem e a data de validação.
 - Reavaliar Debian, Ubuntu LTS e Fedora em protótipos comparáveis antes de declarar a base definitiva.
 - Não manter duas bases de produção em paralelo na primeira geração.
 
