@@ -71,7 +71,7 @@ def frame_piece(width: int, height: int, active: bool, shape: str) -> list[str]:
                 row.append(".")
             elif y == 0:
                 row.append("B")
-            elif x == 0 or x == width - 1 or y == height - 1:
+            elif (shape != "title" and (x == 0 or x == width - 1)) or y == height - 1:
                 row.append("A")
             else:
                 row.append(fill)
