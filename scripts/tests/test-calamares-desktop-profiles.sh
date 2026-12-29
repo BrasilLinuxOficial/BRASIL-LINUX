@@ -89,7 +89,7 @@ grep -Fqx 'modules-search: [ local, /usr/lib/calamares/modules ]' "$SETTINGS" ||
 # Also accept Calamares' shorter local-only form without changing its contents.
 LOCAL_ONLY_ROOTFS="$TMP/rootfs-local-only"
 cp -a "$ROOTFS" "$LOCAL_ONLY_ROOTFS"
-sed -i 's|^modules-search: \\[ local, /usr/lib/calamares/modules \\]$|modules-search: [ local ]|' \
+sed -i 's|^modules-search: [[] local, /usr/lib/calamares/modules []]$|modules-search: [ local ]|' \
     "$LOCAL_ONLY_ROOTFS/etc/calamares/settings.conf"
 bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$LOCAL_ONLY_ROOTFS" "$CONFIG_DIR"
 grep -Fqx 'modules-search: [ local ]' "$LOCAL_ONLY_ROOTFS/etc/calamares/settings.conf" ||
@@ -98,7 +98,7 @@ grep -Fqx 'modules-search: [ local ]' "$LOCAL_ONLY_ROOTFS/etc/calamares/settings
 # Fail closed when the vendor configuration omits the required local lookup.
 INVALID_ROOTFS="$TMP/rootfs-invalid-modules-search"
 cp -a "$ROOTFS" "$INVALID_ROOTFS"
-sed -i 's|^modules-search: \\[ local, /usr/lib/calamares/modules \\]$|modules-search: [ /usr/lib/calamares/modules ]|' \
+sed -i 's|^modules-search: [[] local, /usr/lib/calamares/modules []]$|modules-search: [ /usr/lib/calamares/modules ]|' \
     "$INVALID_ROOTFS/etc/calamares/settings.conf"
 if bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" "$INVALID_ROOTFS" "$CONFIG_DIR" \
     >"$TMP/invalid-modules-search.log" 2>&1; then
