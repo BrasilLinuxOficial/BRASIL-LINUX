@@ -1,0 +1,155 @@
+/*
+ * BRASIL Clássico GTK theme
+ * Copyright 2026 BRASIL Linux Project
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Original blue/green styling for the BRASIL Linux desktop.
+ * It uses no Microsoft/Windows artwork, symbols, icons or theme assets.
+ */
+@define-color brasil-blue-deep #164d78;
+@define-color brasil-blue #216b9e;
+@define-color brasil-blue-light #5da9d8;
+@define-color brasil-blue-highlight #8ac9ec;
+@define-color brasil-green #279b62;
+@define-color brasil-gold #e5b94f;
+@define-color brasil-text #f7fbff;
+@define-color brasil-text-dark #18334a;
+@define-color brasil-surface #f2f6fa;
+@define-color brasil-border #9bb8ce;
+
+* {
+  -GtkWidget-focus-line-width: 1;
+  -GtkWidget-focus-padding: 2;
+  -GtkButton-child-displacement-x: 0;
+  -GtkButton-child-displacement-y: 0;
+}
+window,
+.background {
+  background-color: @brasil-surface;
+  color: @brasil-text-dark;
+}
+headerbar,
+.titlebar {
+  color: @brasil-text;
+  background-image: linear-gradient(to bottom, #75b9e0 0%, #337fae 48%, #1b5e8d 100%);
+  border-top: 1px solid #b6e0f5;
+  border-bottom: 1px solid #17496f;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.38);
+}
+headerbar label,
+.titlebar label {
+  color: @brasil-text;
+  font-weight: 600;
+  text-shadow: 0 1px alpha(#092c47, 0.65);
+}
+button {
+  border: 1px solid @brasil-border;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #ffffff, #e3edf5);
+  color: @brasil-text-dark;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.9);
+}
+button:hover {
+  border-color: @brasil-blue;
+  background-image: linear-gradient(to bottom, #ffffff, #cce7f7);
+}
+button:active,
+button:checked {
+  border-color: @brasil-blue-deep;
+  background-image: linear-gradient(to bottom, #b9ddf2, #e8f5fc);
+  box-shadow: inset 0 1px 3px alpha(@brasil-blue-deep, 0.24);
+}
+entry,
+textview,
+.view {
+  border-color: @brasil-border;
+  border-radius: 3px;
+  background-color: #ffffff;
+  color: @brasil-text-dark;
+}
+entry:focus,
+textview:focus {
+  border-color: @brasil-blue;
+  box-shadow: 0 0 0 1px alpha(@brasil-blue, 0.28);
+}
+menubar,
+menu,
+.menu,
+popover,
+tooltip {
+  border: 1px solid @brasil-border;
+  background-color: #f7faff;
+  color: @brasil-text-dark;
+}
+menuitem:hover,
+.menuitem:hover {
+  background-image: linear-gradient(to bottom, #e6f5fd, #c5e5f7);
+  color: #103d5d;
+}
+.sidebar,
+.sidebar view {
+  background-color: #eaf2f8;
+  color: @brasil-text-dark;
+}
+notebook > header {
+  background-color: #e1ebf3;
+}
+notebook > header tab:checked {
+  background-color: #ffffff;
+  border-color: @brasil-border;
+}
+scrollbar slider {
+  border: 1px solid #94b6cd;
+  border-radius: 8px;
+  background-color: #a9c9df;
+}
+progressbar progress,
+levelbar block.filled {
+  background-image: linear-gradient(to bottom, #61b8df, #2375a8);
+}
+
+/* XFCE panel: a compact, translucent-looking blue gradient. */
+.xfce4-panel,
+#XfcePanelWindow {
+  color: @brasil-text;
+  background-image: linear-gradient(to bottom, alpha(#7cc4ec, 0.97) 0%, alpha(#367fae, 0.97) 48%, alpha(#164d78, 0.98) 100%);
+  border-top: 1px solid #b9e5fa;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.42);
+}
+.xfce4-panel button,
+#XfcePanelWindow button {
+  color: @brasil-text;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.08), alpha(#ffffff, 0.02));
+  box-shadow: none;
+  text-shadow: 0 1px alpha(#0a2d48, 0.75);
+}
+.xfce4-panel button:hover,
+#XfcePanelWindow button:hover {
+  border-color: alpha(#d8f3ff, 0.72);
+  background-image: linear-gradient(to bottom, alpha(#e5f7ff, 0.48), alpha(#9fd8f5, 0.22));
+}
+.xfce4-panel button:checked,
+.xfce4-panel button:active,
+#XfcePanelWindow button:checked,
+#XfcePanelWindow button:active {
+  border-color: alpha(#d8f3ff, 0.88);
+  background-image: linear-gradient(to bottom, alpha(#eaf8ff, 0.5), alpha(#6db5e0, 0.4));
+  box-shadow: inset 0 1px 4px alpha(#0b3554, 0.34);
+}
+#whiskermenu-button {
+  padding-left: 12px;
+  padding-right: 12px;
+  font-weight: 700;
+}
+.tasklist button {
+  min-width: 42px;
+  margin: 3px 2px;
+}
+#clock-button,
+#pulseaudio-button,
+#power-manager-button {
+  padding-left: 6px;
+  padding-right: 6px;
+}
