@@ -150,6 +150,7 @@ required = [
     "scripts/tests/test-qemu-live-menu-entry.py",
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-video-acceleration-manifest.sh",
+    "scripts/tests/test-xfce-apt-origin.sh",
     "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
@@ -1298,6 +1299,7 @@ bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
+bash scripts/tests/test-xfce-apt-origin.sh
 bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-ptbr-localization.sh
