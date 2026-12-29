@@ -472,10 +472,10 @@ jobs:
 
             finish_confirmed_session() {
               local reason="$1"
-              echo "${mode}: SECURE_BOOT_PLASMA_SESSION_REACHED (${reason})."
-              if ! grep -Eq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY kernel=[^[:space:]]+-amd64' "$serial_log"; then
+              echo "${mode}: SECURE_BOOT_XFCE_SESSION_REACHED (${reason})."
+              if ! grep -Eq 'BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=[^[:space:]]+-amd64' "$serial_log"; then
                 echo "${mode}: Live session did not start with the Debian amd64 kernel." >&2
-                grep -F 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null || true
+                grep -F 'BLACKSTAR_QEMU_XFCE_SESSION_READY' "$serial_log" 2>/dev/null || true
                 capture_final_screen || true
                 record_outcome "$mode" "WRONG_LIVE_KERNEL_BOOTED"
                 kill "$pid" 2>/dev/null || true
@@ -493,13 +493,13 @@ jobs:
               fi
               if ! capture_final_screen; then
                 echo "${mode}: Debian kernel and Secure Boot were confirmed, but the VGA frame remained blank or unavailable." >&2
-                record_outcome "$mode" "PLASMA_SESSION_MARKER_NO_VISIBLE_VGA"
+                record_outcome "$mode" "XFCE_SESSION_MARKER_NO_VISIBLE_VGA"
                 kill "$pid" 2>/dev/null || true
                 wait "$pid" 2>/dev/null || true
                 return 1
               fi
               echo "${mode}: final VGA capture saved to ${final_screenshot}."
-              record_outcome "$mode" "PLASMA_SESSION_REACHED_SERIAL_VISIBLE_VGA"
+              record_outcome "$mode" "XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA"
               kill "$pid" 2>/dev/null || true
               wait "$pid" 2>/dev/null || true
               return 0
@@ -597,7 +597,7 @@ jobs:
                     fi
 
                     # Confirm that GRUB left its menu before spending the full
-                    # Plasma-startup window. Retry Enter once if the menu remains.
+                    # XFCE startup window. Retry Enter once if the menu remains.
                     for attempt in $(seq 1 5); do
                       sleep 2
                       rm -f "$post_screenshot" "$post_ocr"
@@ -612,7 +612,7 @@ jobs:
                           if [[ "$menu_visibility_status" -eq 1 ]] &&
                             grep -Eqi 'Debian GNU/Linux|amd64' "$post_ocr"; then
                             echo "${selected_mode}: UEFI boot-menu entries disappeared after selecting the Debian amd64 entry."
-                            echo "${selected_mode}: Waiting for strict Plasma readiness marker and VGA confirmation."
+                            echo "${selected_mode}: Waiting for strict XFCE readiness marker and VGA confirmation."
                             return 0
                           fi
                         fi
@@ -653,7 +653,7 @@ jobs:
             fi
 
             # TCG boot can be slow on shared runners. Keep the virtual desktop
-            # active with a harmless Shift tap while waiting so KDE idle power
+            # active with a harmless Shift tap while waiting so XFCE idle power
             # management does not blank the VGA capture. This changes no guest
             # power settings and is confined to the QEMU test harness.
             for i in $(seq 1 48); do
@@ -662,8 +662,8 @@ jobs:
                 printf 'sendkey shift\n' |
                   timeout 8s nc -U -w 3 "$monitor" >/dev/null 2>&1 || true
               fi
-              if grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null; then
-                finish_confirmed_session "Plasma session marker"
+              if grep -Fq 'BLACKSTAR_QEMU_XFCE_SESSION_READY' "$serial_log" 2>/dev/null; then
+                finish_confirmed_session "XFCE session marker"
                 return $?
               fi
               if ! kill -0 "$pid" 2>/dev/null; then
@@ -673,8 +673,8 @@ jobs:
             done
 
             # Recheck at the timeout boundary before classifying or stopping QEMU.
-            if grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$serial_log" 2>/dev/null; then
-              finish_confirmed_session "Plasma session marker at final check"
+            if grep -Fq 'BLACKSTAR_QEMU_XFCE_SESSION_READY' "$serial_log" 2>/dev/null; then
+              finish_confirmed_session "XFCE session marker at final check"
               return $?
             fi
 
@@ -693,8 +693,8 @@ jobs:
             elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then
               echo "${mode}: LIVE_MENU_STILL_ACTIVE; the selected entry did not reach the desktop."
               record_outcome "$mode" "LIVE_MENU_STILL_ACTIVE"
-            elif grep -Eqi 'KDE Plasma|Plasma Desktop|KDE' "$final_ocr" 2>/dev/null; then
-              echo "${mode}: GRAPHICAL_SESSION_TEXT_OBSERVED; Plasma serial marker not confirmed."
+            elif grep -Eqi 'XFCE XFCE|XFCE Desktop|XFCE' "$final_ocr" 2>/dev/null; then
+              echo "${mode}: GRAPHICAL_SESSION_TEXT_OBSERVED; XFCE serial marker not confirmed."
               record_outcome "$mode" "GRAPHICAL_SESSION_TEXT_OBSERVED_USERSPACE_UNCONFIRMED"
             else
               echo "${mode}: INCONCLUSIVE_NO_READINESS_MARKER; guest remained running."
@@ -732,14 +732,14 @@ jobs:
           # One recurring Secure Boot UEFI smoke test only; no parallel firmware matrix.
 
           if [[ "$failures" -gt 0 ]]; then
-            echo "QEMU verification gate failed: $failures required/selected mode(s) did not confirm the Plasma session marker and visible VGA."
+            echo "QEMU verification gate failed: $failures required/selected mode(s) did not confirm the XFCE session marker and visible VGA."
             echo "Per-mode observations:"
             cat "$RESULTS"
             echo "A missing readiness marker is a failed smoke test, not an approval or an observational pass." >&2
             exit 1
           fi
 
-          echo "The single UEFI smoke test confirmed Plasma-session readiness and visible VGA."
+          echo "The single UEFI smoke test confirmed XFCE-session readiness and visible VGA."
           cat "$RESULTS"
       - name: Upload boot-test logs
         if: always()
