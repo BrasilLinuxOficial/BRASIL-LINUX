@@ -235,11 +235,16 @@ for package in firmware-intel-graphics firmware-realtek; do
 done
 for firmware in \
     i915/xe3lpd_3002_dmc.bin \
-    rtl_nic/rtl8127a-1.fw \
-    regulatory.db \
-    regulatory.db.p7s; do
+    rtl_nic/rtl8127a-1.fw; do
     [[ -s "$ROOTFS/usr/lib/firmware/$firmware" || -s "$ROOTFS/lib/firmware/$firmware" ]] ||
         fail "Firmware obrigatório ausente antes da instalação do kernel: $firmware."
+done
+# wireless-regdb exposes its active files through Debian-managed alternatives.
+# Resolve absolute /etc/alternatives symlinks inside the target root, not on the
+# GitHub runner host, where those absolute links would resolve to the host /etc.
+for firmware in regulatory.db regulatory.db.p7s; do
+    chroot "$ROOTFS" /usr/bin/test -s "/lib/firmware/$firmware" ||
+        fail "Firmware regulatório indisponível no sistema-alvo: $firmware."
 done
 [[ -x "$ROOTFS/usr/bin/zstd" || -x "$ROOTFS/bin/zstd" ]] || fail "zstd não foi instalado antes da geração do initramfs."
 
