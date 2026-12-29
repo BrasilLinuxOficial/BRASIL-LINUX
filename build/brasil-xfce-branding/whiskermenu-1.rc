@@ -2,7 +2,7 @@
 # The app/favorites view stays on the left; application categories stay on the right.
 button-title=BRASIL
 button-icon=brasil-linux-menu
-show-button-title=true
+show-button-title=false
 show-button-icon=true
 button-single-row=true
 show-tooltips=true
@@ -17,8 +17,8 @@ position-search-alternate=true
 position-commands-alternate=true
 position-categories-alternate=false
 position-categories-horizontal=false
-menu-width=640
-menu-height=620
+menu-width=700
+menu-height=560
 menu-opacity=97
 show-command-settings=false
 show-command-lockscreen=false
