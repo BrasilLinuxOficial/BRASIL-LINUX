@@ -71,6 +71,7 @@ for entry in "$TARGET_ROOT"/* "$TARGET_ROOT"/.[!.]* "$TARGET_ROOT"/..?*; do
 done
 
 TEMP_ROOT="$(mktemp -d /run/calamares/xfce-download.XXXXXX)"
+chmod 0755 "$TEMP_ROOT"
 APT_ROOT="$TEMP_ROOT/apt"
 SOURCE_FILE="$TEMP_ROOT/brasil-linux.sources"
 DOWNLOAD_DIR="$TEMP_ROOT/download"
