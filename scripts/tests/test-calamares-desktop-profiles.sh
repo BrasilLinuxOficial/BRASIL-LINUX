@@ -128,7 +128,7 @@ fi
 
 # The KDE path must return with the complete Live SquashFS before any Xfce-only
 # prerequisites are checked. It must not access APT, debootstrap, or the network.
-KDE_HELPER="$PREPARE_HELPER"
+KDE_HELPER="$ROOT/scripts/prepare-calamares-target.sh"
 python3 - "$KDE_HELPER" <<'PY'
 import sys
 from pathlib import Path
