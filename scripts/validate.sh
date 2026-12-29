@@ -303,9 +303,13 @@ for forbidden_package in (
 ):
     if forbidden_package in target_common:
         raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
+retention_script = Path("scripts/retain-xfce-rootfs-manifests.sh")
+if not retention_script.is_file():
+    raise SystemExit("Script de retenção dos manifestos Xfce ausente.")
 prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
 for prepare_guard in (
     'for command in findmnt apt-get apt-cache curl dpkg-deb sha256sum python3 unsquashfs df stat; do',
+    'apt-cache "${APT_OPTIONS[@]}" madison brasil-xfce-rootfs',
     'download "brasil-xfce-rootfs=$EXPECTED_VERSION"',
     'xfce-rootfs.manifest',
     'Signed-By: $BRASIL_KEYRING',
