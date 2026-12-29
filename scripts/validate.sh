@@ -393,12 +393,13 @@ for forbidden in ("sensors-detect", "modprobe", "setpci", "devmem", "wrmsr"):
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
 for live_xfce_guard in (
-    'BRASIL_LIVE_PACKAGE_FILES=("${BRASIL_PACKAGE_FILES[@]}")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
+    'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
+    'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+    'BUILD_T495_KDE_STATUS',
     'BUILD_XFCE_BRANDING_STATUS',
-    'o pacote brasil-xfce-branding não foi instalado na sessão Live',
-    'Verificando os sete pacotes BRASIL compartilhados',
+    'Verificando os seis pacotes BRASIL da sessão XFCE',
 ):
     if live_xfce_guard not in build_script:
         raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
