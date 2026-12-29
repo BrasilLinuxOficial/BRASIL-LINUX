@@ -58,6 +58,8 @@ on:
       - "build/brasil-xfce-branding/**"
       - "build/installer/brasil-profile.conf"
       - "build/installer/prepare-target.conf"
+      - "build/installer/cleanup-target.conf"
+      - "scripts/cleanup-calamares-target.sh"
       - "build/installer/unpackfs-profiles.conf"
       - "build/packages/target-common.list"
       - "scripts/configure-calamares-desktop-profiles.sh"
