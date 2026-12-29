@@ -109,11 +109,27 @@ APT_OPTIONS=(
 )
 echo "Consultando o repositório APT BRASIL assinado..."
 apt-get "${APT_OPTIONS[@]}" update || fail "Não foi possível acessar o APT BRASIL. Verifique a conexão."
-POLICY="$(apt-cache "${APT_OPTIONS[@]}" policy brasil-xfce-rootfs 2>&1)" || fail "Falha ao consultar a versão Xfce."
-CANDIDATE="$(printf '%s\n' "$POLICY" | awk '/^[[:space:]]*Candidate:/ {print $2; exit}')"
-if [[ "$CANDIDATE" != "$EXPECTED_VERSION" ]] || ! printf '%s\n' "$POLICY" | grep -Fq "$BRASIL_REPOSITORY"; then
+POLICY="$(apt-cache "${APT_OPTIONS[@]}" policy brasil-xfce-rootfs 2>&1)" || fail "Falha ao consultar a política APT Xfce."
+if ! printf '%s\n' "$POLICY" | grep -Fq "$BRASIL_REPOSITORY"; then
     printf '%s\n' "$POLICY" >&2
-    fail "A versão Xfce desta ISO não está publicada no APT BRASIL assinado."
+    fail "O manifesto Xfce não está disponível no APT BRASIL assinado."
+fi
+VERSIONS="$(apt-cache "${APT_OPTIONS[@]}" madison brasil-xfce-rootfs 2>&1)" ||
+    fail "Não foi possível consultar as versões publicadas do manifesto Xfce."
+if ! printf '%s\n' "$VERSIONS" | awk -F '|' -v requested="$EXPECTED_VERSION" -v repository="$BRASIL_REPOSITORY" '
+    {
+        version = $2
+        origin = $3
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", version)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", origin)
+        if (version == requested && index(origin, repository) == 1) {
+            found = 1
+        }
+    }
+    END { exit !found }
+'; then
+    printf '%s\n' "$VERSIONS" >&2
+    fail "A versão $EXPECTED_VERSION fixada por esta ISO não está mais disponível no APT BRASIL."
 fi
 (
     cd "$DOWNLOAD_DIR"
