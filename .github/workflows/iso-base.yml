@@ -56,7 +56,6 @@ on:
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
       - "build/brasil-xfce-branding/**"
-      - "build/installer/brasil-profile.conf"
       - "build/installer/prepare-target.conf"
       - "build/installer/cleanup-target.conf"
       - "scripts/cleanup-calamares-target.sh"
