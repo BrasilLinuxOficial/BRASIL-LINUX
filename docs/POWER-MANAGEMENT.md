@@ -2,20 +2,20 @@
 
 ## Goals
 
-BRASIL uses the Linux kernel, systemd, UPower, Power Profiles Daemon (PPD), and KDE PowerDevil as the supported power-management stack. The distribution must expose controls only when the active kernel/firmware/daemon stack can actually implement them.
+BRASIL Linux uses the Linux kernel, systemd, UPower, Power Profiles Daemon (PPD), and xfce4-power-manager in the XFCE-only desktop. The distribution must expose controls only when the active kernel/firmware/daemon stack can actually implement them. KDE XFCE power manager is not installed.
 
 The Universal edition prioritizes predictable behavior on a broad range of amd64 laptops and desktops. A feature confirmed on one ThinkPad is not automatically enabled for every AMD or Intel system.
 
 ## Ownership and user interface
 
-- **PowerDevil** provides KDE's desktop integration and profile selector.
+- **xfce4-power-manager** provides XFCE desktop integration for display brightness, idle actions, suspend/resume and battery notifications.
 - **power-profiles-daemon** owns the standard balanced, power-saver, and, when supported by a real backend, performance profiles.
 - **Linux CPUFreq / platform drivers** implement CPU and platform controls.
 - **AMDGPU** exposes GPU-specific controls through kernel interfaces; PPD may orchestrate selected supported actions.
 
 Do not create duplicate profile managers, write directly to sysfs from a desktop widget, or invent a performance profile when PPD reports only placeholder drivers. CPUFreq governors such as schedutil and performance are not interchangeable with PPD profiles and must not be presented as if they were standard PPD profiles.
 
-When PPD reports PlatformDriver: placeholder, KDE may correctly report that a platform power profile is unavailable. This does not mean generic CPU frequency scaling is broken. The UI must not claim that the placeholder backend controls CPU EPP, platform thermals, or vendor performance modes.
+When PPD reports PlatformDriver: placeholder, a graphical profile selector must report that platform power profiles are unavailable. This does not mean generic CPU frequency scaling is broken. The UI must not claim that the placeholder backend controls CPU EPP, platform thermals, or vendor performance modes.
 
 ## AMDGPU actions
 
@@ -50,7 +50,7 @@ The read-only diagnostic scripts/blackstar-t495-cpufreq-report.py reports CPUFre
 
 ## Universal defaults
 
-- Keep PPD and PowerDevil as the single supported desktop profile stack.
+- Keep PPD as the only standard CPU/platform profile manager; xfce4-power-manager handles display, idle and battery integration without competing for CPU/platform profiles.
 - Preserve the kernel's normal CPU frequency driver/governor selection; do not force amd_pstate, EPP, CPUFreq governors, or boot parameters.
 - Preserve upstream PPD defaults for optional actions. In particular, leave amdgpu_dpm and amdgpu_panel_power disabled unless a separately reviewed, hardware-qualified policy explicitly opts in.
 - Do not add TLP or TLP-PD alongside PPD.
@@ -59,10 +59,10 @@ The read-only diagnostic scripts/blackstar-t495-cpufreq-report.py reports CPUFre
 
 ## Future hardware-aware UI requirements
 
-The staged design and security gates for a possible KDE CPUFreq diagnostics KCM are documented in [KDE CPU performance controls proposal](KDE-CPU-PERFORMANCE-CONTROLS.md). It is a proposal only; no governor selector or privileged helper is approved for implementation.
+The staged design and security gates for a possible future XFCE power-controls UI are not yet approved. No governor selector or privileged helper is included in this release.
 
 
-Any future BRASIL settings page or KDE integration must:
+Any future BRASIL settings page or XFCE integration must:
 
 1. Read the live PPD D-Bus properties and supported action list; do not infer support from a marketing model name.
 2. Distinguish standard PPD profiles from per-device actions and CPUFreq governors.
@@ -73,7 +73,7 @@ Any future BRASIL settings page or KDE integration must:
 7. Avoid a competing service and avoid modifying the PPD systemd unit unless upstream documents require it.
 8. Be optional and tested across AMD integrated graphics, AMD discrete graphics, Intel graphics, laptops, desktops, AC power, battery power, suspend/resume, and gaming workloads before becoming a Universal default.
 
-A separate control for CPUFreq governors is not approved yet. It requires a supported privileged interface and an explicit design for coordination with PowerDevil/PPD; a shell script or direct sysfs write is not an acceptable substitute.
+A separate control for CPUFreq governors is not approved yet. It requires a supported privileged interface and an explicit design for coordination with XFCE power-management/PPD; a shell script or direct sysfs write is not an acceptable substitute.
 
 ## Validation and acceptance
 
