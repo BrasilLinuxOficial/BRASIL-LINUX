@@ -45,6 +45,16 @@ for forbidden in ("task-kde-desktop", "plasma-workspace", "sddm", "kdialog", "pl
     if forbidden in common:
         raise SystemExit(f"ERRO: pacote KDE na lista comum do Xfce: {forbidden}.")
 
+common_packages = {
+    line.split("#", 1)[0].strip()
+    for line in common.splitlines()
+    if line.split("#", 1)[0].strip()
+}
+if "firmware-ipw2x00" in common_packages:
+    raise SystemExit("ERRO: a imagem Xfce não pode aceitar automaticamente a licença do firmware Intel IPW2x00.")
+if "FIRMWARE_IPW2X00_LICENSE_READ_AND_ACCEPTED" in builder:
+    raise SystemExit("ERRO: a compilação Xfce não pode declarar aceita a licença Intel sem consentimento do usuário.")
+
 prepare = read("scripts/prepare-calamares-target.sh")
 kde = prepare.index('if [[ "$PROFILE" == kde ]]; then')
 apt = prepare.index("for command in findmnt apt-get apt-cache curl")
