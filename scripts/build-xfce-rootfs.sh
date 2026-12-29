@@ -212,7 +212,6 @@ Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
 EOF
 chmod 0644 "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources"
 
-
 rm -f "$ROOTFS/etc/resolv.conf"
 if [[ "$RESOLV_SAVED" == true ]]; then cp -a "$WORK/resolv" "$ROOTFS/etc/resolv.conf"; else rm -f "$ROOTFS/etc/resolv.conf"; fi
 RESOLV_SAVED=false
