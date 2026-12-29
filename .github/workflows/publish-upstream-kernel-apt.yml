@@ -87,6 +87,7 @@ jobs:
           EXPECTED_VERSION="${VERSION}-5"
           SHOULD_PUBLISH=false
           KERNEL_REBUILD=false
+          KERNEL_INPUT_CHANGED=false
           if [[ "$CURRENT_VERSION" != "$EXPECTED_VERSION" ]]; then
             SHOULD_PUBLISH=true
             KERNEL_REBUILD=true
@@ -116,10 +117,15 @@ jobs:
                 scripts/brasil-linux-kernel-mok-root.sh|\
                 build/brasil-kernel-mok/*)
                   KERNEL_REBUILD=true
+                  KERNEL_INPUT_CHANGED=true
                   echo "Entrada de compilação do kernel alterada: $changed_path"
                   ;;
               esac
             done < <(jq -r '.files[]?.filename' "$compare_file")
+            if [[ "$KERNEL_INPUT_CHANGED" == "true" && "$CURRENT_VERSION" == "$EXPECTED_VERSION" ]]; then
+              echo "::error::A receita do kernel/MOK mudou, mas a versão Debian publicada continua $EXPECTED_VERSION. Aumente DEBIAN_PACKAGE_REVISION no construtor do kernel e EXPECTED_VERSION neste workflow antes de publicar uma compilação diferente."
+              exit 1
+            fi
           fi
 
           echo "Kernel upstream mais recente: $VERSION"
@@ -158,7 +164,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Prepare protected signing material and verify archive identity
+      - name: Prepare protected APT signing material and verify archive identity
         shell: bash
         env:
           APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
