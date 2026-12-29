@@ -127,7 +127,8 @@ grep -Fq 'update_db: false' "$PACKAGES_CONF" || fail "A limpeza não pode atuali
 grep -Fq 'skip_if_no_internet: false' "$PACKAGES_CONF" || fail "A limpeza local não pode ser ignorada."
 grep -Fq 'try_remove:' "$PACKAGES_CONF" || fail "Pacotes Live devem usar try_remove."
 for package in live-boot live-config calamares calamares-settings-debian squashfs-tools; do
-    grep -Fq "'$package'" "$PACKAGES_CONF" || fail "Pacote Live não listado para remoção: $package"
+    grep -Eq "^[[:space:]]*-[[:space:]]*['\\"]?${package}['\\"]?[[:space:]]*$" "$PACKAGES_CONF" ||
+        fail "Pacote Live não listado para remoção: $package"
 done
 for protected in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok; do
     if grep -Fq "'$protected'" "$PACKAGES_CONF"; then fail "Pacote de boot/Secure Boot não pode ser removido: $protected"; fi
