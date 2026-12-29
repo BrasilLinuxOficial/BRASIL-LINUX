@@ -98,6 +98,30 @@ grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
 grep -Fq 'EXPECTED_VERSION="${VERSION}-5"' "$WORKFLOW"
+# Package-only pushes must republish the APT repository without compiling the
+# upstream kernel. Reuse is permitted only through the authenticated APT source.
+for reuse_guard in \
+    'kernel_rebuild: ${{ steps.resolve.outputs.kernel_rebuild }}' \
+    'KERNEL_REBUILD=false' \
+    'scripts/build-upstream-kernel-deb.sh|\\' \
+    'apt-get download \\' \
+    'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' \
+    'Signed-By: $KEYRING' \
+    'Acquire::AllowInsecureRepositories=false' \
+    'sha256sum --check --strict SHA256SUMS' \
+    'if: needs.resolve.outputs.kernel_rebuild == '\''true'\''' \
+    'if: needs.resolve.outputs.kernel_rebuild != '\''true'\''; do
+    grep -Fq "$reuse_guard" "$WORKFLOW" || {
+        echo "Separação entre recompilação e reutilização APT ausente: $reuse_guard" >&2
+        exit 1
+    }
+done
+if grep -Fq 'Prepare protected signing material and verify archive identity' "$WORKFLOW"; then
+    echo "O fluxo antigo de assinatura misturada do kernel e do APT não deve voltar." >&2
+    exit 1
+fi
+grep -Fq 'Prepare protected APT signing material and verify archive identity' "$WORKFLOW"
+grep -Fq 'Prepare protected kernel MOK signing key' "$WORKFLOW"
 # APT publication must accept a new Debian package revision while keeping
 # image, headers and metapackage pinned to the exact same package version.
 for kernel_revision_guard in \
