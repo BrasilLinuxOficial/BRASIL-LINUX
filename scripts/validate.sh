@@ -378,8 +378,8 @@ build_script = Path("scripts/build-base-iso.sh").read_text()
 for optional_xfce_guard in (
     'if [[ "$package_name" == "brasil-xfce-branding" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "\${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
-    'cp "\${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
     'XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"',
     'XFCE_PACKAGE_APT_POLICY_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt"',
     'XFCE_PACKAGE_APT_CANDIDATE',
