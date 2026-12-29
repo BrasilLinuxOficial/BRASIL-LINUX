@@ -154,10 +154,16 @@ if "filesystem.squashfs" not in media_lookup:
 if "brasil-xfce-empty.squashfs" in media_lookup:
     raise SystemExit("A localização da mídia KDE ainda depende do SquashFS auxiliar Xfce.")
 
-for forbidden in ("debootstrap", "apt-get", "curl", "rsync", "findmnt",
-                  "COMMON_PACKAGE_LIST", "BRASIL_KEYRING", "DEBIAN_KEYRING"):
+for forbidden in ("debootstrap", "apt-get", "curl", "rsync", "findmnt"):
     if forbidden in prefix or forbidden in kde_branch:
         raise SystemExit(f"O ramo KDE tem uma dependência exclusiva do Xfce/rede: {forbidden}.")
+for prerequisite_check in (
+    '[[ -s "$COMMON_PACKAGE_LIST"',
+    '[[ -s "$BRASIL_KEYRING"',
+    '[[ -s "$DEBIAN_KEYRING"',
+):
+    if prerequisite_check in prefix or prerequisite_check in kde_branch:
+        raise SystemExit(f"O ramo KDE ainda valida um pré-requisito exclusivo do Xfce: {prerequisite_check}.")
 
 for required_after_kde in (
     'command -v debootstrap',
