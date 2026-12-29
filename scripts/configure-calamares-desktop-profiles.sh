@@ -260,7 +260,7 @@ grep -Fq '  - packages' "$SETTINGS"
 grep -Fq 'update_db: false' "$PACKAGES_CONFIG"
 grep -Fq 'try_remove:' "$PACKAGES_CONFIG"
 for package in live-boot live-config calamares calamares-settings-debian squashfs-tools; do
-    grep -Fq "'$package'" "$PACKAGES_CONFIG" || {
+    grep -Eq "^[[:space:]]*-[[:space:]]*'?${package}'?[[:space:]]*$" "$PACKAGES_CONFIG" || {
         echo "ERRO: pacote exclusivo do Live não está listado para remoção opcional: $package." >&2
         exit 1
     }
