@@ -42,8 +42,7 @@ case "$HTTP_STATUS" in
     200)
         ;;
     404 | 410)
-        echo "Nenhum repositório APT anterior publicado; não há manifestos históricos para preservar."
-        exit 0
+        fail "O índice APT anterior não está publicado; não é seguro substituir o histórico de manifestos."
         ;;
     *)
         fail "O repositório APT anterior respondeu HTTP $HTTP_STATUS; a publicação será interrompida."
