@@ -128,12 +128,19 @@ if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
     exit 1
 fi
 
-# Install all seven same-build BRASIL packages into the Live root. The XFCE
-# branding is required in the Live session and therefore in the local installer
-# image as well; the signed APT repository remains available for later updates.
-BRASIL_LIVE_PACKAGE_FILES=("${BRASIL_PACKAGE_FILES[@]}")
-if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then
-    echo "ERRO: a sessão Live deve receber exatamente os sete pacotes BRASIL." >&2
+# Install all desktop-independent BRASIL packages and the XFCE branding
+# into the Live root. Keep the legacy KDE-only T495 launcher out of the image.
+BRASIL_LIVE_PACKAGE_FILES=()
+for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
+    package_name="$(dpkg-deb -f "$package_file" Package)"
+    if [[ "$package_name" == "brasil-t495-power-kde" ]]; then
+        echo "Mantendo brasil-t495-power-kde fora da sessão XFCE única."
+        continue
+    fi
+    BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
+done
+if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then
+    echo "ERRO: a sessão XFCE deve receber exatamente seis pacotes BRASIL, sem o launcher KDE." >&2
     exit 1
 fi
 cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/
@@ -378,6 +385,11 @@ echo "Configurando português brasileiro e teclado ABNT2 na raiz usada pelo Cala
 bash "$ROOT/scripts/configure-ptbr-defaults.sh" "$BUILD_ROOT"
 
 echo "Verificando a sessão XFCE e a identidade visual BRASIL Clássico..."
+BUILD_T495_KDE_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-t495-power-kde 2>/dev/null || true)"
+if [[ "$BUILD_T495_KDE_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: launcher de energia específico do KDE não pode ser instalado na sessão XFCE." >&2
+    exit 1
+fi
 for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
@@ -438,9 +450,9 @@ fi
 # repository every time it enters chroot_archives install. Its pin priority
 # (1001) makes the later binary phase attempt to reinstall the same packages
 # from localhost and can make APT report a false downgrade (1.0.0 => 1.0.0).
-# The seven BRASIL packages have already been installed into the live root above, so
+# The six selected BRASIL packages have already been installed into the live root above, so
 # remove only their local .deb inputs before installer/binary phases.
-echo "Verificando os sete pacotes BRASIL compartilhados instalados antes de remover os arquivos temporários..."
+echo "Verificando os seis pacotes BRASIL da sessão XFCE antes de remover os arquivos temporários..."
 for package_file in "${BRASIL_LIVE_PACKAGE_FILES[@]}"; do
     package_name="$(dpkg-deb -f "$package_file" Package)"
     package_status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package_name" 2>/dev/null || true)"
