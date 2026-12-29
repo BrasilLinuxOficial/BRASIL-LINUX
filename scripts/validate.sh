@@ -1326,6 +1326,7 @@ bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
 bash scripts/tests/test-calamares-desktop-profiles.sh
+python3 scripts/tests/test-xfce-rootfs-build.py
 bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh
