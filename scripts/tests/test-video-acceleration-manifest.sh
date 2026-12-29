@@ -38,6 +38,16 @@ read_manifest() {
     done <"$manifest"
 }
 
+contains_package() {
+    local wanted="$1"
+    shift
+    local package
+    for package in "$@"; do
+        [[ "$package" == "$wanted" ]] && return 0
+    done
+    return 1
+}
+
 contains_exactly_once() {
     local wanted="$1"
     shift
@@ -68,7 +78,7 @@ for manifest in "$LIVE_MANIFEST" "$TARGET_MANIFEST"; do
         }
     done
     for package in "${optional_not_default[@]}"; do
-        if contains_exactly_once "$package" "${packages[@]}"; then
+        if contains_package "$package" "${packages[@]}"; then
             echo "Driver Intel alternativo/NVIDIA proprietário não deve ser instalado por padrão: $package ($manifest)" >&2
             exit 1
         fi
@@ -83,7 +93,7 @@ for package in "${required[@]}"; do
     fi
 done
 
-if contains_exactly_once mesa-va-drivers "${amd_packages[@]}"; then
+if contains_package mesa-va-drivers "${amd_packages[@]}"; then
     echo "mesa-va-drivers deve pertencer à base multi-vendor, não apenas ao manifesto AMD." >&2
     exit 1
 fi
