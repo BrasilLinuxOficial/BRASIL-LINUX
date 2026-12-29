@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg-deb sha256sum bash grep; do
+for command in dpkg-deb sha256sum bash grep python3; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para testar a personalização Xfce: $command" >&2
         exit 1
@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.7" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.8" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -87,9 +87,72 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
         exit 1
     }
 done
-grep -Fq 'position" type="string" value="p=6;x=0;y=0"' "$PANEL_XML"
-grep -Fq 'name="size" type="uint" value="48"' "$PANEL_XML"
-grep -Fq 'name="icon-size" type="uint" value="24"' "$PANEL_XML"
+python3 - "$PANEL_XML" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+if root.tag != "channel" or root.get("name") != "xfce4-panel":
+    raise SystemExit("Canal Xfconf do painel inválido.")
+
+panels = [node for node in root.findall("property") if node.get("name") == "panels"]
+if len(panels) != 1 or panels[0].get("type") != "array":
+    raise SystemExit("O canal deve ter uma única propriedade panels do tipo array.")
+
+panel_ids = [int(value.get("value")) for value in panels[0].findall("value")]
+panel_nodes = [node for node in panels[0].findall("property") if node.get("name", "").startswith("panel-")]
+if panel_ids != [1] or len(panel_nodes) != 1 or panel_nodes[0].get("name") != "panel-1":
+    raise SystemExit("O ID do painel e sua configuração precisam estar no mesmo nó panels.")
+
+panel = panel_nodes[0]
+def prop(parent, name):
+    matches = [node for node in parent.findall("property") if node.get("name") == name]
+    if len(matches) != 1:
+        raise SystemExit(f"Propriedade Xfconf ausente ou duplicada: {name}")
+    return matches[0]
+
+expected = {
+    "position": "p=10;x=0;y=0",
+    "size": "48",
+    "icon-size": "24",
+}
+for name, value in expected.items():
+    if prop(panel, name).get("value") != value:
+        raise SystemExit(f"Configuração de painel incorreta: {name}={value}")
+
+plugin_ids = [int(value.get("value")) for value in prop(panel, "plugin-ids").findall("value")]
+if plugin_ids != [1, 8, 9, 10, 2, 3, 4, 5, 6, 7]:
+    raise SystemExit("A ordem de menu, atalhos, tarefas e bandeja está incorreta.")
+
+plugins_container = prop(root, "plugins")
+plugins = [node for node in plugins_container.findall("property")]
+names = [node.get("name") for node in plugins]
+if len(names) != len(set(names)):
+    raise SystemExit("O canal não pode declarar o mesmo plugin mais de uma vez.")
+plugin_map = {node.get("name"): node for node in plugins}
+for plugin_id in plugin_ids:
+    if f"plugin-{plugin_id}" not in plugin_map:
+        raise SystemExit(f"Configuração ausente para plugin-{plugin_id}.")
+
+separator = plugin_map["plugin-3"]
+if separator.get("type") != "string" or separator.get("value") != "separator":
+    raise SystemExit("O separador expansível precisa ser um plugin string.")
+if prop(separator, "expand").get("value") != "true":
+    raise SystemExit("O separador não está configurado para expandir entre tarefas e bandeja.")
+if prop(separator, "style").get("value") != "0":
+    raise SystemExit("Estilo de separador incorreto.")
+
+for plugin_id, desktop_file in (
+    (8, "xfce4-file-manager.desktop"),
+    (9, "xfce4-terminal-emulator.desktop"),
+    (10, "xfce4-appfinder.desktop"),
+):
+    items = prop(plugin_map[f"plugin-{plugin_id}"], "items")
+    if desktop_file not in [value.get("value") for value in items.findall("value")]:
+        raise SystemExit(f"Atalho fixo ausente: {desktop_file}")
+
+print("Estrutura Xfconf do painel válida: painel único na borda inferior, IDs e plugins sem duplicações.")
+PY
 grep -Fq 'value="whiskermenu"' "$PANEL_XML"
 grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
