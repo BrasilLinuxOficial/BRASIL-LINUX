@@ -38,8 +38,11 @@ build_script="scripts/build-base-iso.sh"
 for guard in 'INSTALLER_PROFILE="calamares"' 'XFCE' 'prepare-calamares-target.sh' 'cleanup-calamares-target.sh' 'configure-calamares-desktop-profiles.sh' 'BRASIL_PACKAGE_FILES' 'brasil-xfce-branding'; do
     grep -Fq "$guard" "$build_script" || fail "Build principal sem configuração XFCE obrigatória: $guard"
 done
-if grep -Eq 'PLASMA_WELCOME|plasma-welcome|Discover|discover|task-kde-desktop|sddm|kdialog' "$build_script"; then
-    fail "O build principal ainda configura ou valida KDE/Plasma."
+if grep -Eq 'plasma-welcome|plasma-discover|plasma-workspace|plasma-desktop|task-kde-desktop|sddm|kdialog' build/packages/desktop.list.chroot; then
+    fail "O manifesto do Live não pode instalar pacotes KDE."
+fi
+if grep -Eq 'plasma-welcome|plasma-discover|plasma-workspace|plasma-desktop|task-kde-desktop|sddm|kdialog' build/packages/target-common.list; then
+    fail "O sistema instalado não pode depender de componentes KDE."
 fi
 if grep -Fq 'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"' "$build_script"; then
     fail "A ISO nova não deve fixar uma segunda imagem Xfce baixada pela rede."
@@ -92,7 +95,6 @@ done
 grep -Fq 'shellprocess@cleanup-target' scripts/configure-calamares-desktop-profiles.sh ||
     fail "Calamares deve remover o link temporário depois de unpackfs."
 grep -Fq 'OnlyShowIn=XFCE;' build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop ||
-    grep -Fq 'OnlyShowIn=KDE;XFCE;' build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop ||
-    fail "Política OBEX deve ser executada na sessão XFCE."
+    fail "Política OBEX deve ser executada exclusivamente na sessão XFCE."
 
 echo "BRASIL Linux: única sessão XFCE, instalação local/offline pelo Calamares, Secure Boot preservado: aprovado estruturalmente."
