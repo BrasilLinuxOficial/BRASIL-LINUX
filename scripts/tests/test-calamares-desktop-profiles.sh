@@ -128,6 +128,12 @@ grep -Fq '  - packages' "$SETTINGS" ||
 if ! grep -Fq 'update_db: false' "$PACKAGES_CONF"; then
     fail "A limpeza local do KDE não pode exigir atualização APT/rede."
 fi
+if ! grep -Fq 'skip_if_no_internet: false' "$PACKAGES_CONF"; then
+    fail "O módulo packages não pode ser ignorado quando a rede estiver desligada."
+fi
+if ! grep -Fq 'try_remove:' "$PACKAGES_CONF"; then
+    fail "A limpeza das ferramentas Live deve tolerar pacotes ausentes no perfil Xfce."
+fi
 
 # The KDE path must return with the complete Live SquashFS before any Xfce-only
 # prerequisites are checked. It must not access APT, debootstrap, or the network.
