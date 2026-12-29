@@ -1248,7 +1248,7 @@ kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.
 for kernel_origin_guard in (
     "apt-cache policy linux-brasil-6.18",
     "https://brasillinuxoficial.github.io/BRASIL-LINUX",
-    'POLICY_FILE="/var/lib/brasil-linux/kernel-apt-policy.txt"',
+    'KERNEL_POLICY_FILE="$POLICY_DIR/kernel-apt-policy.txt"',
 ):
     if kernel_origin_guard not in kernel_apt_origin_hook:
         raise SystemExit(f"Hook de origem APT do kernel incompleto: {kernel_origin_guard}")
