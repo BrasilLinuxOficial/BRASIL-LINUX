@@ -92,7 +92,11 @@ for item in (
     "apt-get",
     "apt-cache",
     "APT::Get::AllowUnauthenticated=false",
-    "Signed-By: $KEYRING",
+    'APT_KEYRING="$TEMP_ROOT/brasil-linux-archive-keyring.gpg"',
+    'install -m 0644 -- "$KEYRING" "$APT_KEYRING"',
+    'runuser -u _apt -- test -r "$APT_KEYRING"',
+    'runuser -u _apt -- gpgv --keyring "$APT_KEYRING" "$TEMP_ROOT/previous-InRelease"',
+    "Signed-By: $APT_KEYRING",
 ):
     require(retention, item, "retenção dos manifestos históricos")
 if retention.index('apt-get "${APT_OPTIONS[@]}" update') > retention.index('apt-cache "${APT_OPTIONS[@]}" madison'):
