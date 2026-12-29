@@ -157,6 +157,7 @@ required = [
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-video-acceleration-manifest.sh",
     "scripts/tests/test-xfce-apt-origin.sh",
+    "scripts/tests/test-iso-after-apt-routing.sh",
     "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-flatpak-flathub.sh",
     "scripts/tests/test-fwupd-package.sh",
@@ -1356,6 +1357,7 @@ bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
 bash scripts/tests/test-xfce-apt-origin.sh
+bash scripts/tests/test-iso-after-apt-routing.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-fwupd-package.sh
 bash scripts/tests/test-ptbr-localization.sh
