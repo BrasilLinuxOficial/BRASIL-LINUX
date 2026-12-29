@@ -154,6 +154,11 @@ for target_guard in \
     grep -Fq "$target_guard" scripts/prepare-calamares-target.sh ||
         fail "O destino Xfce não é preparado por debootstrap/APT como esperado: $target_guard"
 done
+grep -Fq 'mate-polkit' build/brasil-xfce-branding/control ||
+    fail "O perfil Xfce deve ter agente gráfico PolicyKit para operações administrativas."
+if grep -Fq 'mate-desktop-environment' build/brasil-xfce-branding/control; then
+    fail "O agente PolicyKit não deve puxar o ambiente MATE."
+fi
 if grep -Eq 'apt-get.*(purge|remove)' scripts/prepare-calamares-target.sh; then
     fail "O destino Xfce não pode instalar KDE e removê-lo depois."
 fi
