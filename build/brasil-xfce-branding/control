@@ -1,11 +1,12 @@
 Package: brasil-xfce-branding
-Version: 1.0.5
+Version: 1.0.6
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: x11
 Priority: optional
 Depends: brasil-wallpaper, xfce4, xfce4-whiskermenu-plugin, xfce4-terminal, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-gtk-theme, breeze-icon-theme, xfwm4-theme-breeze, lightdm, lightdm-gtk-greeter, zenity, mate-polkit
-Description: BRASIL Linux branding and exclusive Xfce desktop profile
- Provides the Xfce desktop, LightDM GTK greeter, Breeze themes, BRASIL Linux wallpapers and per-user Xfconf defaults seeded for newly created
- accounts without replacing configuration files owned by Debian packages. It is
- installed only into the Xfce target image, without KDE packages.
+Description: BRASIL Linux classic visual identity and Xfce desktop profile
+ Provides the original BRASIL Classico GTK theme, lower desktop panel,
+ application menu icon, LightDM GTK greeter and per-user Xfce defaults.
+ Configuration is seeded for new accounts without replacing files owned by
+ Debian packages. No Microsoft or Windows visual assets are included.
