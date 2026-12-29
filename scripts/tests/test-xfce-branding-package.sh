@@ -91,7 +91,19 @@ grep -Fq 'position" type="string" value="p=6;x=0;y=0"' "$PANEL_XML"
 grep -Fq 'name="size" type="uint" value="48"' "$PANEL_XML"
 grep -Fq 'name="icon-size" type="uint" value="24"' "$PANEL_XML"
 grep -Fq 'value="whiskermenu"' "$PANEL_XML"
+grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
+grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
+grep -Fq 'plugin-10" type="string" value="launcher"' "$PANEL_XML"
+for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4-appfinder.desktop; do
+    grep -Fq "value=\"$launcher\"" "$PANEL_XML" || {
+        echo "Atalho fixo do painel ausente: $launcher" >&2
+        exit 1
+    }
+done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
+grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
+grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
+grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
 grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
 grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
 grep -Fq 'button-single-row=true' "$WHISKER_RC"

@@ -185,7 +185,7 @@ def packages(path):
 
 desktop = packages("build/packages/desktop.list.chroot")
 expected_desktop = {
-    "xfce4", "xfce4-whiskermenu-plugin", "xfce4-terminal", "xfce4-screenshooter",
+    "xfce4", "xfce4-whiskermenu-plugin", "xfce4-terminal", "xfce4-appfinder", "xfce4-screenshooter",
     "xfce4-notifyd", "xfce4-power-manager", "xfce4-pulseaudio-plugin",
     "thunar", "thunar-volman", "thunar-archive-plugin", "gvfs", "gvfs-backends",
     "file-roller", "network-manager-gnome", "lightdm", "lightdm-gtk-greeter",
