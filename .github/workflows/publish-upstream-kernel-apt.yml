@@ -49,10 +49,17 @@ jobs:
     outputs:
       kernel_version: ${{ steps.resolve.outputs.kernel_version }}
       should_publish: ${{ steps.resolve.outputs.should_publish }}
+      kernel_rebuild: ${{ steps.resolve.outputs.kernel_rebuild }}
     steps:
       - name: Find latest active 6.18 longterm release
         id: resolve
         shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before || '' }}
+          AFTER_SHA: ${{ github.sha }}
+          API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
           sudo apt-get update
@@ -79,18 +86,49 @@ jobs:
 
           EXPECTED_VERSION="${VERSION}-5"
           SHOULD_PUBLISH=false
-          # A qualifying push also republishes BRASIL package changes, even when
-          # the upstream kernel version is unchanged. The daily schedule remains
-          # quiet unless kernel.org reports a newer 6.18.y release.
-          if [[ "$CURRENT_VERSION" != "$EXPECTED_VERSION" || "$GITHUB_EVENT_NAME" == "push" ]]; then
+          KERNEL_REBUILD=false
+          if [[ "$CURRENT_VERSION" != "$EXPECTED_VERSION" ]]; then
             SHOULD_PUBLISH=true
+            KERNEL_REBUILD=true
+            echo "A versão upstream ainda não está publicada com a revisão Debian esperada."
+          fi
+
+          # A push only republishes the APT repository. Rebuild the expensive
+          # kernel artifacts only when kernel.org advances or a kernel build
+          # input changes. All other BRASIL package updates reuse the signed
+          # kernel packages already published in the APT repository.
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            SHOULD_PUBLISH=true
+            : "${BEFORE_SHA:?O evento push não forneceu o SHA anterior.}"
+            : "${AFTER_SHA:?O evento push não forneceu o SHA atual.}"
+            compare_file="$RUNNER_TEMP/push-compare.json"
+            curl --fail --silent --show-error --retry 5 --retry-all-errors \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              "$API_URL/repos/$GITHUB_REPOSITORY/compare/$BEFORE_SHA...$AFTER_SHA" \
+              --output "$compare_file"
+
+            while IFS= read -r changed_path; do
+              case "$changed_path" in
+                scripts/build-upstream-kernel-deb.sh|\
+                scripts/brasil-linux-kernel-mok-assistant.sh|\
+                scripts/brasil-linux-kernel-mok-root.sh|\
+                build/brasil-kernel-mok/*)
+                  KERNEL_REBUILD=true
+                  echo "Entrada de compilação do kernel alterada: $changed_path"
+                  ;;
+              esac
+            done < <(jq -r '.files[]?.filename' "$compare_file")
           fi
 
           echo "Kernel upstream mais recente: $VERSION"
           echo "Versão do metapacote publicada: ${CURRENT_VERSION:-nenhuma}"
-          echo "Publicar: $SHOULD_PUBLISH"
+          echo "Publicar repositório APT: $SHOULD_PUBLISH"
+          echo "Reconstruir kernel: $KERNEL_REBUILD"
           echo "kernel_version=$VERSION" >>"$GITHUB_OUTPUT"
           echo "should_publish=$SHOULD_PUBLISH" >>"$GITHUB_OUTPUT"
+          echo "kernel_rebuild=$KERNEL_REBUILD" >>"$GITHUB_OUTPUT"
 
   build:
     name: Build, sign and verify Debian packages and APT metadata
@@ -123,22 +161,15 @@ jobs:
       - name: Prepare protected signing material and verify archive identity
         shell: bash
         env:
-          KERNEL_MOK_SIGNING_PEM: ${{ secrets.KERNEL_MOK_SIGNING_PEM }}
           APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
           APT_REPO_SIGNING_PASSPHRASE: ${{ secrets.APT_REPO_SIGNING_PASSPHRASE }}
           APT_REPO_SIGNING_FINGERPRINT: ${{ vars.APT_REPO_SIGNING_FINGERPRINT }}
         run: |
           set -Eeuo pipefail
           umask 077
-          : "${KERNEL_MOK_SIGNING_PEM:?Secret KERNEL_MOK_SIGNING_PEM ausente}"
           : "${APT_REPO_SIGNING_PRIVATE_KEY:?Secret APT_REPO_SIGNING_PRIVATE_KEY ausente}"
           : "${APT_REPO_SIGNING_PASSPHRASE:?Secret APT_REPO_SIGNING_PASSPHRASE ausente}"
           : "${APT_REPO_SIGNING_FINGERPRINT:?Variable APT_REPO_SIGNING_FINGERPRINT ausente}"
-
-          install -m 0600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
-          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" >"$RUNNER_TEMP/kernel-signing.pem"
-          unset KERNEL_MOK_SIGNING_PEM
-          echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >>"$GITHUB_ENV"
 
           install -d -m 0700 "$RUNNER_TEMP/apt-signing-gnupg"
           install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-private.asc"
@@ -167,7 +198,22 @@ jobs:
           echo "APT_REPO_GPG_PASSPHRASE_FILE=$RUNNER_TEMP/apt-signing-passphrase" >>"$GITHUB_ENV"
           echo "APT_REPO_SIGNING_FINGERPRINT=$EXPECTED_FINGERPRINT" >>"$GITHUB_ENV"
 
+      - name: Prepare protected kernel MOK signing key
+        if: needs.resolve.outputs.kernel_rebuild == 'true'
+        shell: bash
+        env:
+          KERNEL_MOK_SIGNING_PEM: ${{ secrets.KERNEL_MOK_SIGNING_PEM }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          : "${KERNEL_MOK_SIGNING_PEM:?Secret KERNEL_MOK_SIGNING_PEM ausente}"
+          install -m 0600 /dev/null "$RUNNER_TEMP/kernel-signing.pem"
+          printf '%s\n' "$KERNEL_MOK_SIGNING_PEM" >"$RUNNER_TEMP/kernel-signing.pem"
+          unset KERNEL_MOK_SIGNING_PEM
+          echo "KERNEL_MOK_SIGNING_PEM_FILE=$RUNNER_TEMP/kernel-signing.pem" >>"$GITHUB_ENV"
+
       - name: Build verified upstream kernel.org Linux 6.18 LTS
+        if: needs.resolve.outputs.kernel_rebuild == 'true'
         shell: bash
         env:
           KERNEL_VERSION: ${{ needs.resolve.outputs.kernel_version }}
@@ -176,6 +222,70 @@ jobs:
           set -Eeuo pipefail
           : "${KERNEL_MOK_PASSPHRASE:?Secret KERNEL_MOK_PASSPHRASE ausente}"
           bash scripts/build-upstream-kernel-deb.sh "$KERNEL_VERSION" "$RUNNER_TEMP/kernel-packages"
+
+      - name: Reuse the already published signed kernel packages
+        if: needs.resolve.outputs.kernel_rebuild != 'true'
+        shell: bash
+        env:
+          KERNEL_VERSION: ${{ needs.resolve.outputs.kernel_version }}
+        run: |
+          set -Eeuo pipefail
+          PACKAGE_VERSION="${KERNEL_VERSION}-5"
+          KEYRING="/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
+          install -D -m 0644 build/apt/brasil-linux-archive-keyring.gpg "$KEYRING"
+          cat >/etc/apt/sources.list.d/brasil-linux.sources <<EOF
+          Types: deb
+          URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+          Suites: trixie
+          Components: main
+          Architectures: amd64
+          Signed-By: $KEYRING
+          EOF
+
+          # APT authenticates InRelease with the pinned BRASIL key and
+          # verifies every downloaded .deb against the signed Packages index.
+          apt-get update \
+            -o APT::Get::AllowUnauthenticated=false \
+            -o Acquire::AllowInsecureRepositories=false \
+            -o Acquire::Languages=none
+
+          install -d -m 0755 "$RUNNER_TEMP/kernel-packages"
+          cd "$RUNNER_TEMP/kernel-packages"
+          apt-get download \
+            "linux-image-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
+            "linux-headers-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
+            "linux-brasil-6.18=${PACKAGE_VERSION}" \
+            "brasil-linux-kernel-mok=1.1.1"
+
+          shopt -s nullglob
+          packages=(./*.deb)
+          [[ "${#packages[@]}" -eq 4 ]] || {
+            echo "::error::O APT autenticado não forneceu exatamente os quatro pacotes do kernel publicado."
+            exit 1
+          }
+          for expected in \
+            "linux-image-${KERNEL_VERSION}-brasil" \
+            "linux-headers-${KERNEL_VERSION}-brasil" \
+            "linux-brasil-6.18" \
+            "brasil-linux-kernel-mok"; do
+            found=0
+            for package_file in "${packages[@]}"; do
+              [[ "$(dpkg-deb -f "$package_file" Package)" == "$expected" ]] || continue
+              found=1
+              if [[ "$expected" == "brasil-linux-kernel-mok" ]]; then
+                [[ "$(dpkg-deb -f "$package_file" Version)" == "1.1.1" ]]
+              else
+                [[ "$(dpkg-deb -f "$package_file" Version)" == "$PACKAGE_VERSION" ]]
+              fi
+            done
+            [[ "$found" -eq 1 ]] || {
+              echo "::error::Pacote publicado ausente: $expected"
+              exit 1
+            }
+          done
+          sha256sum ./*.deb >SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          echo "Quatro pacotes do kernel foram reutilizados do APT assinado; nenhuma compilação foi executada."
 
       - name: Build BRASIL packages and assemble signed APT repository
         shell: bash
