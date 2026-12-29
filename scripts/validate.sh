@@ -280,7 +280,7 @@ for cleanup_guard in (
     "${ROOT}",
 ):
     if cleanup_guard not in cleanup_config:
-        raise SystemExit(f"Limpeza da imagem Xfce temporária incompleta: {cleanup_guard}.")
+        raise SystemExit(f"Limpeza do SquashFS temporário incompleta: {cleanup_guard}.")
 unpack_config = Path("build/installer/unpackfs-profiles.conf").read_text()
 if "/run/calamares/selected-rootfs.squashfs" not in unpack_config or "sourcefs: squashfs" not in unpack_config:
     raise SystemExit("unpackfs deve utilizar a imagem selecionada antes da instalação.")
@@ -318,9 +318,9 @@ for prepare_guard in (
     if prepare_guard not in prepare_script:
         raise SystemExit(f"Download/verificação do SquashFS Xfce incompleto: {prepare_guard}.")
 if "debootstrap" in prepare_script or "rsync" in prepare_script or "apt-get install" in prepare_script:
-    raise SystemExit("O Calamares não deve compilar nem instalar pacotes em massa no computador do usuário.")
+    raise SystemExit("Calamares não deve compilar nem instalar pacotes em massa no computador do usuário.")
 if prepare_script.index('if [[ "$PROFILE" == kde ]]; then') > prepare_script.index('command -v apt-get'):
-    raise SystemExit("O caminho KDE deve sair antes de qualquer dependência de rede/APT.")
+    raise SystemExit("O caminho KDE deve sair antes de qualquer dependência de APT/rede.")
 cleanup_script = Path("scripts/cleanup-calamares-target.sh").read_text()
 for cleanup_guard in (
     'if [[ "$PROFILE" == kde ]]; then',
@@ -329,7 +329,7 @@ for cleanup_guard in (
     'rm -f -- "$EXPECTED_IMAGE" "$SELECTED_IMAGE"',
 ):
     if cleanup_guard not in cleanup_script:
-        raise SystemExit(f"Limpeza segura da imagem selecionada incompleta: {cleanup_guard}.")
+        raise SystemExit(f"Limpeza segura da imagem temporária incompleta: {cleanup_guard}.")
 
 build_script = Path("scripts/build-base-iso.sh").read_text()
 for required_helper in (
