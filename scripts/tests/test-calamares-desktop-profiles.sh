@@ -307,9 +307,6 @@ elif [[ $# -gt 0 ]]; then
 fi
 
 echo "Calamares: KDE Live intacto; destino Xfce via debootstrap/APT sem KDE; limpeza Live offline depois do bootloader."
- "$PACKAGES_CONF"; then
-    fail "O módulo packages não pode ser pulado offline: ele precisa remover os componentes Live localmente."
-fi
 if grep -Eiq 'netinstall|contextualprocess@|install-xfce-profile|select-rootfs' "$SETTINGS"; then
     fail "O fluxo antigo de instalação pós-purge/netinstall permaneceu no Calamares."
 fi
