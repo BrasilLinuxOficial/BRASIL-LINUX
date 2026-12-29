@@ -7,7 +7,10 @@ BRASIL_ARG="${2:-}"
 KERNEL_ARG="${3:-}"
 KEYRING_ARG="${4:-}"
 APT_SITE_ARG="${5:-}"
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 [[ "$#" -eq 5 && "$EUID" -eq 0 ]] || fail "Uso: $0 OUT PACOTES_BRASIL PACOTES_KERNEL CHAVEIRO_DEBIAN.gpg APT_SITE (root)."
 for command in debootstrap chroot apt-get dpkg-deb dpkg-query mount umount mksquashfs unsquashfs sha256sum stat du systemctl find; do
     command -v "$command" >/dev/null 2>&1 || fail "Dependência ausente: $command."
@@ -77,7 +80,7 @@ cleanup() {
         rm -f "$ROOTFS/etc/resolv.conf"
         cp -a "$WORK/resolv" "$ROOTFS/etc/resolv.conf"
     fi
-    for ((index=${#MOUNTS[@]}-1; index>=0; index--)); do umount -R "${MOUNTS[index]}" 2>/dev/null || true; done
+    for ((index = ${#MOUNTS[@]} - 1; index >= 0; index--)); do umount -R "${MOUNTS[index]}" 2>/dev/null || true; done
     rm -rf --one-file-system "$WORK"
     exit "$status"
 }
@@ -99,7 +102,7 @@ shopt -u nullglob
 [[ "${#KERNEL_FILES[@]}" -eq 4 ]] || fail "O conjunto do kernel precisa conter quatro .deb."
 for file in "${KERNEL_FILES[@]}"; do
     package="$(dpkg-deb -f "$file" Package)"
-    case "$package" in linux-image-6.18.*-brasil|linux-headers-6.18.*-brasil|linux-brasil-6.18|brasil-linux-kernel-mok) ;; *) fail "Pacote de kernel não autorizado: $package." ;; esac
+    case "$package" in linux-image-6.18.*-brasil | linux-headers-6.18.*-brasil | linux-brasil-6.18 | brasil-linux-kernel-mok) ;; *) fail "Pacote de kernel não autorizado: $package." ;; esac
     for prior in "${KERNEL_NAMES[@]}"; do [[ "$prior" != "$package" ]] || fail "Pacote de kernel duplicado: $package."; done
     KERNEL_NAMES+=("$package")
     install -m 0644 "$file" "$SEED/$(basename "$file")"
@@ -113,7 +116,7 @@ done
 mapfile -t TARGET_PACKAGES < <(sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$COMMON")
 for package in "${TARGET_PACKAGES[@]}"; do
     [[ "$package" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || fail "Nome de pacote inválido: $package."
-    case "$package" in task-kde-*|task-brazilian-portuguese-kde-desktop|plasma-*|kwin-*|sddm|kdialog|plasma-discover*|kde-*) fail "Pacote KDE proibido no perfil Xfce: $package." ;; esac
+    case "$package" in task-kde-* | task-brazilian-portuguese-kde-desktop | plasma-* | kwin-* | sddm | kdialog | plasma-discover* | kde-*) fail "Pacote KDE proibido no perfil Xfce: $package." ;; esac
     local_found=false
     for local_name in "${LOCAL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do [[ "$package" == "$local_name" ]] && local_found=true; done
     [[ "$local_found" == true ]] || APT_PACKAGES+=("$package")
@@ -181,7 +184,10 @@ chmod 0644 "$ROOTFS/etc/apt/sources.list.d/"*.sources
 
 printf '%s\n' 'shared/default-x-display-manager select lightdm' | chroot "$ROOTFS" /usr/bin/debconf-set-selections
 if [[ -L "$POLICY" || (-e "$POLICY" && ! -f "$POLICY") ]]; then fail "policy-rc.d existente não é arquivo regular."; fi
-if [[ -f "$POLICY" ]]; then cp -a "$POLICY" "$WORK/policy"; POLICY_SAVED=true; fi
+if [[ -f "$POLICY" ]]; then
+    cp -a "$POLICY" "$WORK/policy"
+    POLICY_SAVED=true
+fi
 printf '%s\n' '#!/bin/sh' 'exit 101' >"$POLICY"
 chmod 0755 "$POLICY"
 POLICY_ACTIVE=true
