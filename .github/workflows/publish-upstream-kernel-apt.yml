@@ -23,6 +23,7 @@ on:
       - "build/brasil-bluez-obex-policy/**"
       - "scripts/blackstar-t495-power.py"
       - "scripts/build-xfce-rootfs.sh"
+      - "scripts/retain-xfce-rootfs-manifests.sh"
       - "build/brasil-xfce-rootfs/**"
       - "build/packages/target-common.list"
       - "scripts/configure-ptbr-defaults.sh"
@@ -208,9 +209,6 @@ jobs:
           }
           echo "Tamanho do repositório publicado: $SITE_BYTES bytes"
 
-          install -d -m 0755 "$GITHUB_WORKSPACE/pages-site"
-          cp -a "$SITE/." "$GITHUB_WORKSPACE/pages-site/"
-
       - name: Package the signed APT site and Debian inputs for the Xfce image builder
         shell: bash
         run: |
@@ -250,7 +248,7 @@ jobs:
       - name: Checkout trusted main revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Download the exact signed APT site and package inputs from this run
@@ -272,6 +270,14 @@ jobs:
             }
           done
           [[ -s "$RUNNER_TEMP/xfce-inputs/brasil-apt-site/dists/trixie/InRelease" ]]
+
+      - name: Preserve previously published Xfce rootfs manifests for existing ISOs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo bash scripts/retain-xfce-rootfs-manifests.sh \
+            "$RUNNER_TEMP/xfce-inputs/brasil-apt-site" \
+            build/apt/brasil-linux-archive-keyring.gpg
 
       - name: Install rootfs builder tools
         shell: bash
