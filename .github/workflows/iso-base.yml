@@ -561,7 +561,7 @@ jobs:
                   timeout 8s nc -U -w 3 "$selected_monitor" >/dev/null 2>&1 || true
                 if [[ -s "$menu_screenshot" ]]; then
                   timeout 10s tesseract "$menu_screenshot" stdout 2>/dev/null >"$menu_ocr" || true
-                  if grep -Eqi 'l?ive system' "$menu_ocr"; then
+                  if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then
                     target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")" || {
                       echo "${selected_mode}: UEFI menu does not contain the Debian amd64 default entry."
                       cat "$menu_ocr"
@@ -675,7 +675,7 @@ jobs:
             elif [[ "$menu_confirmed" != "true" ]]; then
               echo "${mode}: LIVE_MENU_NOT_CONFIRMED."
               record_outcome "$mode" "LIVE_MENU_NOT_CONFIRMED"
-            elif grep -Eqi 'l?ive system' "$final_ocr" 2>/dev/null; then
+            elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then
               echo "${mode}: LIVE_MENU_STILL_ACTIVE; the selected entry did not reach the desktop."
               record_outcome "$mode" "LIVE_MENU_STILL_ACTIVE"
             elif grep -Eqi 'KDE Plasma|Plasma Desktop|KDE' "$final_ocr" 2>/dev/null; then
