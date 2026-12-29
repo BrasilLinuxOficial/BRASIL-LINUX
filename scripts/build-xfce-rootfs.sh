@@ -195,6 +195,18 @@ chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACT
     /usr/bin/apt-get -y --no-install-recommends -o APT::Install-Recommends=false \
     -o Acquire::Retries=5 install "${APT_PACKAGES[@]}" "${LOCAL_PATHS[@]}"
 
+# Replace the build-only file: source with the public HTTPS source in the installed system.
+cat >"$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources"
+
+
 rm -f "$ROOTFS/etc/resolv.conf"
 if [[ "$RESOLV_SAVED" == true ]]; then cp -a "$WORK/resolv" "$ROOTFS/etc/resolv.conf"; else rm -f "$ROOTFS/etc/resolv.conf"; fi
 RESOLV_SAVED=false
