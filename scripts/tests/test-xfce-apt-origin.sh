@@ -56,7 +56,7 @@ POLICY
 brasil-xfce-branding)
     printf 'brasil-xfce-branding:\n  Installed: (none)\n  Candidate: %s\n  Version table:\n' "${FAKE_XFCE_CANDIDATE:-1.0.4}"
     printf ' *** %s 500\n' "${FAKE_XFCE_CANDIDATE:-1.0.4}"
-    if [[ "${FAKE_XFCE_ORIGIN:-yes}" == yes ]]; then
+    if [ "${FAKE_XFCE_ORIGIN:-yes}" = yes ]; then
         printf '        500 https://brasillinuxoficial.github.io/BRASIL-LINUX trixie/main amd64 Packages\n'
     else
         printf '        500 https://example.invalid/debian trixie/main amd64 Packages\n'
