@@ -58,6 +58,7 @@ Intel Xeon E5-2640 v4, AMD Radeon RX 6600 8 GB e 16 GB DDR4. Esse hardware orien
 - [Matriz de validação](docs/VALIDATION-MATRIX.md)
 - [Relatar bugs e revisar relatórios de diagnóstico](docs/BUG-REPORTING.md)
 - [Construção da ISO](docs/BUILDING-ISO.md)
+- [Instalação offline do XFCE a partir da própria ISO](docs/XFCE-OFFLINE-INSTALL.md)
 - [Construção (detalhes e critérios)](docs/BUILDING.md)
 - [Segurança](docs/SECURITY.md)
 - [Auditoria de copyright e licenciamento](docs/COPYRIGHT-AND-LICENSE-AUDIT.md)

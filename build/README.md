@@ -1,28 +1,56 @@
 # Configuração de build
 
-Os arquivos em packages/ são listas para live-build. A disponibilidade depende dos componentes APT habilitados e da suite Debian. A ISO usa main/contrib/non-free/non-free-firmware nas fontes Debian e inclui firmware redistribuível para hardware comum. Isso amplia a cobertura, mas não garante todo firmware especializado. A política de licenças e redistribuição deve ser revisada antes de cada release.
+Os manifestos em `packages/` alimentam o live-build. A disponibilidade dos
+pacotes depende dos componentes APT habilitados e da suite Debian. A ISO usa
+`main`, `contrib`, `non-free` e `non-free-firmware`, com seleção explícita
+de firmware redistribuível. Isso amplia a compatibilidade, mas não promete
+cobrir todo dispositivo especializado; licenças e redistribuição devem ser
+revisadas antes de cada release.
 
-## Ambiente Live e perfis instalados
+## Sistema Live e instalação
 
-A ISO principal sempre inicia no **KDE Plasma Live**. O pendrive contém a imagem live/filesystem.squashfs com Plasma, SDDM e KDE Discover, usada para experimentar o sistema e executar o Calamares.
+O BRASIL Linux possui uma única sessão gráfica: **XFCE**, com a identidade
+original BRASIL Clássico. O live-build constrói esse sistema uma vez e gera o
+arquivo `live/filesystem.squashfs` que acompanha a ISO.
 
-No Calamares, a pessoa escolhe um dos dois perfis:
+O Calamares usa exatamente esse arquivo da mídia. O helper
+`scripts/prepare-calamares-target.sh` localiza a mídia Live e cria um link
+temporário para o SquashFS; o módulo `unpackfs` extrai o conteúdo para a
+partição de destino. O helper de limpeza remove apenas esse link temporário.
+A instalação é offline: não baixa outro desktop, não executa debootstrap no
+computador da pessoa e não instala centenas de pacotes por APT durante a
+instalação.
 
-- **KDE Plasma (padrão):** o instalador copia a imagem Live KDE para o destino. É o caminho offline.
-- **Xfce Leve (opcional):** o helper executa debootstrap Debian Trixie na partição de destino e instala a base comum e o Xfce por APT, usando as fontes Deb822 assinadas do Debian e do repositório BRASIL Linux.
+Não existe um segundo construtor de rootfs XFCE, um segundo SquashFS
+publicado em GitHub Releases nem um pacote-manifesto de rootfs no APT. A imagem
+completa do sistema é a que está dentro da ISO e é compartilhada entre Live e
+instalação.
 
-O perfil Xfce **não instala KDE no destino e não faz purga posterior de Plasma**. O manifesto build/packages/target-common.list contém a base comum, sem metapacotes KDE. O pacote brasil-xfce-branding adiciona Xfce, LightDM, LightDM GTK Greeter, Breeze, Zenity, o agente PolicyKit mate-polkit e a configuração Xfconf; mate-polkit é instalado como um componente de autenticação, não como o ambiente MATE. O helper também aplica locale PT-BR/ABNT2 e configura o remoto oficial Flathub; não instala KDE Discover ou outro centro de software gráfico.
+## Pacotes e atualizações
 
-A ISO contém apenas um SquashFS vazio muito pequeno para o caminho Xfce, usado pelo módulo unpackfs como operação sem cópia de um sistema completo. Não há uma segunda imagem de sistema Xfce incorporada. O desktop é baixado durante a instalação via APT, somente quando escolhido.
+Os pacotes próprios são construídos por `scripts/build-brasil-packages.sh`.
+O workflow `.github/workflows/publish-upstream-kernel-apt.yml` constrói e
+assina o repositório Debian do BRASIL Linux, incluindo os pacotes da
+distribuição e o kernel BRASIL 6.18 LTS. Depois de verificar `InRelease` e
+`Release.gpg`, o próprio job envia o repositório APT assinado ao GitHub Pages.
+O canal APT serve atualizações e pacotes; não é um canal para baixar uma
+segunda imagem completa do desktop durante a instalação.
 
-## Identidade e serviços compartilhados
+A ISO é construída por `scripts/build-base-iso.sh`. O workflow da ISO aguarda
+a publicação APT quando um commit altera pacotes que precisam estar
+disponíveis na mídia, evitando misturar revisões. O teste UEFI/QEMU é um smoke
+test de inicialização; não substitui a validação da ISO e do instalador em
+hardware físico.
 
-Os dois perfis utilizam a mesma identidade BRASIL Linux, wallpapers, idioma, teclado, kernel Debian e BRASIL, firmware, drivers, APT, utilitários de diagnóstico, Bluetooth e serviços de energia. A configuração de cada desktop usa mecanismos nativos: KDE Plasma no perfil KDE e Xfconf/LightDM no perfil Xfce.
+## Identidade e serviços
 
-O KDE Discover existente permanece exclusivo do perfil KDE, com os backends Flatpak e fwupd. O serviço de energia T495 não depende de Plasma; seu lançador gráfico KDE está em um pacote separado. O assistente MOK oferece KDialog no KDE e Zenity no Xfce.
+O pacote `brasil-xfce-branding` fornece os arquivos Xfconf em
+`/etc/skel`, o tema GTK/Xfwm4, o menu e a configuração do LightDM. Os
+manifestos `build/packages/target-common.list` e
+`build/packages/desktop.list.chroot` definem as dependências do sistema
+instalado e do ambiente Live. O KDE e seus componentes não fazem parte da
+sessão XFCE única.
 
-A ISO usa português do Brasil (pt_BR.UTF-8) e ABNT2 genérico (pc105, br, abnt2). A variante XKB br(thinkpad) permanece disponível para seleção quando o teclado físico de um ThinkPad exigir esse mapeamento.
-
-## Validação
-
-O teste automatizado valida a ordem packagechooser → shellprocess → unpackfs → packages do Calamares, a configuração APT assinada, as dependências Debian do Xfce e a ausência de pacotes KDE no manifesto do destino. Isso não substitui um build completo da ISO, nem a instalação e validação do perfil Xfce em hardware físico.
+O sistema usa português do Brasil (`pt_BR.UTF-8`) e ABNT2 genérico
+(`pc105`, `br`, `abnt2`). A variante `br(thinkpad)` permanece disponível
+para seleção quando um ThinkPad exigir esse mapeamento específico.
