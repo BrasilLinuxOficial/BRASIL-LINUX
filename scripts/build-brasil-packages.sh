@@ -161,6 +161,19 @@ install -m 0644 "$ROOT/build/brasil-xfce-branding/xsettings.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfwm4.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-panel.xml" \
+    "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/whiskermenu-1.rc" \
+    "$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/index.theme" \
+    "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/index.theme"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css" \
+    "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/gtk-3.0/gtk.css"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini" \
+    "$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/icons/brasil-linux-menu.svg" \
+    "$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
+python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/xfwm4"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm-gtk-greeter.conf" \

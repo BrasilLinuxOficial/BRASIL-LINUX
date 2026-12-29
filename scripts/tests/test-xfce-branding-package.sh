@@ -33,7 +33,7 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.5" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.6" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -63,6 +63,13 @@ for image in \
 done
 
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
+XFWM_THEME="$GTK_THEME/xfwm4"
+MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
+
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
@@ -73,13 +80,44 @@ for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETE
         exit 1
     }
 done
+
+for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
+    [[ -s "$file" ]] || {
+        echo "Ativo BRASIL Clássico ausente no pacote: $file" >&2
+        exit 1
+    }
+done
+grep -Fq 'position" type="string" value="p=6;x=0;y=0"' "$PANEL_XML"
+grep -Fq 'value="whiskermenu"' "$PANEL_XML"
+grep -Fq 'value="tasklist"' "$PANEL_XML"
+grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
+grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
+grep -Fq 'gtk-theme-name=BRASIL-Classico' "$GTK_SETTINGS"
+grep -Fq 'background-image: linear-gradient' "$GTK_THEME/gtk-3.0/gtk.css"
+grep -Fq '<svg ' "$MENU_ICON"
+if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
+    echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
+    exit 1
+fi
+
 grep -Fq '/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$DESKTOP_XML"
-grep -Fq 'value="Breeze"' "$XSETTINGS_XML"
+grep -Fq 'value="BRASIL-Classico"' "$XSETTINGS_XML"
 grep -Fq 'value="breeze"' "$XSETTINGS_XML"
-grep -Fq 'value="Breeze"' "$XFWM_XML"
+grep -Fq 'value="BRASIL-Classico"' "$XFWM_XML"
+
+[[ -s "$XFWM_THEME/themerc" && -s "$XFWM_THEME/README" ]]
+for frame in top-left-active.xpm top-right-active.xpm title-1-active.xpm title-5-inactive.xpm left-active.xpm right-inactive.xpm bottom-active.xpm bottom-left-active.xpm bottom-right-inactive.xpm close-active.xpm close-pressed.xpm hide-active.xpm maximize-active.xpm maximize-toggled-active.xpm menu-active.xpm; do
+    [[ -s "$XFWM_THEME/$frame" ]] || {
+        echo "Ativo de decoração Xfwm4 ausente: $frame" >&2
+        exit 1
+    }
+    grep -Fq '/* XPM */' "$XFWM_THEME/$frame"
+done
+grep -Fq 'active_text_color=#ffffff' "$XFWM_THEME/themerc"
+
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
-grep -Fq 'theme-name=Breeze' "$GREETER_CONF"
+grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
 grep -Fq 'icon-theme-name=breeze' "$GREETER_CONF"
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"
 
@@ -94,4 +132,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: dependências Debian, wallpapers, Xfconf, LightDM e greeter verificados; sem código de remoção KDE."
+echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."

@@ -7,7 +7,7 @@ cd "$ROOT"
 for script in scripts/*.sh scripts/tests/*.sh; do
     bash -n "$script"
 done
-python3 -m py_compile scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py scripts/qemu_live_menu_entry.py build/brasil-wallpaper/sync-wallpaper.py
+python3 -m py_compile scripts/generate-brasil-xfwm-theme.py scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py scripts/qemu_live_menu_entry.py build/brasil-wallpaper/sync-wallpaper.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -36,6 +36,14 @@ required = [
     "build/brasil-xfce-branding/xfce4-desktop.xml",
     "build/brasil-xfce-branding/xsettings.xml",
     "build/brasil-xfce-branding/xfwm4.xml",
+    "build/brasil-xfce-branding/xfce4-panel.xml",
+    "build/brasil-xfce-branding/whiskermenu-1.rc",
+    "build/brasil-xfce-branding/themes/BRASIL-Classico/index.theme",
+    "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css",
+    "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini",
+    "build/brasil-xfce-branding/icons/brasil-linux-menu.svg",
+    "scripts/generate-brasil-xfwm-theme.py",
+    "docs/XFCE-CLASSIC-DESKTOP.md",
     "build/brasil-xfce-branding/lightdm.conf",
     "build/brasil-xfce-branding/lightdm-gtk-greeter.conf",
     "build/packages/target-common.list",
@@ -240,9 +248,7 @@ for required_dependency in (
     "lightdm-gtk-greeter",
     "zenity",
     "mate-polkit",
-    "breeze-gtk-theme",
     "breeze-icon-theme",
-    "xfwm4-theme-breeze",
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")

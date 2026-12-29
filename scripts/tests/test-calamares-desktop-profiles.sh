@@ -290,7 +290,7 @@ for forbidden in 'plasma-workspace' 'plasma-desktop' 'sddm' 'kdialog' 'plasma-di
         fail "O pacote Xfce contém dependência KDE: $forbidden."
     fi
 done
-for dependency in xfce4 xfce4-terminal xfce4-whiskermenu-plugin lightdm lightdm-gtk-greeter zenity breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze; do
+for dependency in xfce4 xfce4-terminal xfce4-whiskermenu-plugin lightdm lightdm-gtk-greeter zenity breeze-icon-theme; do
     grep -Fq "$dependency" "$BRANDING" || fail "Dependência Xfce ausente do pacote BRASIL: $dependency."
 done
 
