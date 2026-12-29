@@ -4,7 +4,10 @@ PROFILE="${1:-}"
 TARGET_ROOT_INPUT="${2:-}"
 VERSION_FILE="/usr/share/brasil-linux/xfce-rootfs-version"
 SELECTED_IMAGE="/run/calamares/selected-rootfs.squashfs"
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 [[ "$EUID" -eq 0 ]] || fail "A limpeza precisa ser executada como root."
 [[ "$PROFILE" == kde || "$PROFILE" == xfce ]] || fail "Perfil inválido durante a limpeza."
 [[ -n "$TARGET_ROOT_INPUT" && -d "$TARGET_ROOT_INPUT" && ! -L "$TARGET_ROOT_INPUT" ]] || fail "Raiz do destino inválida."
@@ -14,7 +17,7 @@ TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 SELECTED_TARGET="$(readlink -- "$SELECTED_IMAGE")"
 if [[ "$PROFILE" == kde ]]; then
     case "$SELECTED_TARGET" in
-        /run/live/medium/live/filesystem.squashfs|/lib/live/mount/medium/live/filesystem.squashfs|/run/initramfs/live/live/filesystem.squashfs) ;;
+        /run/live/medium/live/filesystem.squashfs | /lib/live/mount/medium/live/filesystem.squashfs | /run/initramfs/live/live/filesystem.squashfs) ;;
         *) fail "Imagem KDE não aponta para a imagem Live original." ;;
     esac
     rm -f -- "$SELECTED_IMAGE"
