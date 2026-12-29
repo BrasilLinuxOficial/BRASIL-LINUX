@@ -244,7 +244,7 @@ for excluded_helper in prepare-calamares-target cleanup-calamares-target configu
         fail "Helper temporário ficou fora da lista de exclusões do target: $excluded_helper."
 done
 
-grep -Eq "^[[:space:]]*-[[:space:]]*['\\"]?squashfs-tools['\\"]?[[:space:]]*$" "$PACKAGES_CONF" ||
+grep -Fq "'squashfs-tools'" "$PACKAGES_CONF" ||
     fail "squashfs-tools do Live não será removido do destino KDE."
 for protected in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok; do
     if grep -Fq "'$protected'" "$PACKAGES_CONF" || grep -Fq "      - $protected" "$PACKAGES_CONF"; then
