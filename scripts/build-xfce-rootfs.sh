@@ -269,7 +269,7 @@ rm -f "$POLICY"
 if [[ "$POLICY_SAVED" == true ]]; then cp -a "$WORK/policy" "$POLICY"; fi
 POLICY_ACTIVE=false
 POLICY_SAVED=false
-for ((index=${#MOUNTS[@]}-1; index>=0; index--)); do umount -R "${MOUNTS[index]}"; done
+for ((index = ${#MOUNTS[@]} - 1; index >= 0; index--)); do umount -R "${MOUNTS[index]}"; done
 MOUNTS=()
 
 echo "Gerando SquashFS Xfce com Zstandard..."
