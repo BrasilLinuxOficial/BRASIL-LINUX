@@ -12,10 +12,14 @@ versionada tanto no chroot quanto no cache de bootstrap, porque o primeiro
 arquivos do sistema. A fonte BRASIL usa `Signed-By`; nenhuma opção de
 repositório inseguro ou confiança global é utilizada. O live-build então
 instala `linux-brasil-6.18` como kernel selecionado, mantendo
-`linux-image-amd64` como fallback. O helper final do Calamares cria ou
-preserva a fonte assinada no sistema instalado. **Não considerar a imagem
-apta para distribuição** até a build, o teste UEFI com o kernel 6.18 e a
-verificação dos arquivos de proveniência serem aprovados.
+`linux-image-amd64` como fallback. O hook `9900` confirma a origem assinada
+do kernel e também a versão exata de `brasil-xfce-branding` enquanto os índices
+APT ainda estão disponíveis. O hook salva a saída de `apt-cache policy`; o
+`live-build` limpa as fontes ao terminar `lb chroot`, então o builder confere
+a evidência salva e não consulta um cache já removido. O helper final do
+Calamares cria ou preserva a fonte assinada no sistema instalado. **Não
+considerar a imagem apta para distribuição** até a build, o teste UEFI com o
+kernel 6.18 e a verificação dos arquivos de proveniência serem aprovados.
 
 ## Build automatizada
 
