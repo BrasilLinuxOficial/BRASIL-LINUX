@@ -5,7 +5,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 for command in bash python3 grep find sha256sum; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando ausente: $command"
 done
