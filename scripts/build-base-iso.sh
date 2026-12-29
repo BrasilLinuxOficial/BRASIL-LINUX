@@ -107,6 +107,15 @@ install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroo
 install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
 install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
 
+XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
+if [[ ! "$XFCE_PACKAGE_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+:~_-]*$ ]]; then
+    echo "ERRO: versão inválida no control de brasil-xfce-branding." >&2
+    exit 1
+fi
+XFCE_PACKAGE_EXPECTED_VERSION_FILE="config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"
+install -D -m 0644 /dev/null "$XFCE_PACKAGE_EXPECTED_VERSION_FILE"
+printf '%s\\n' "$XFCE_PACKAGE_EXPECTED_VERSION" >"$XFCE_PACKAGE_EXPECTED_VERSION_FILE"
+
 echo "Construindo os pacotes Debian próprios do BRASIL Linux com a receita compartilhada..."
 mkdir -p config/packages.chroot
 BRASIL_PACKAGE_OUTPUT="$WORK/brasil-packages"
@@ -219,27 +228,46 @@ fi
 echo "Construindo o sistema live com as etapas oficiais do live-build..."
 lb chroot
 
-echo "Validando o perfil Xfce opcional exclusivamente no APT BRASIL assinado..."
+# lb chroot removes APT sources and indexes after running the normal hooks.
+# Inspect the signed candidate recorded by hook 9900 instead of querying the
+# now-cleaned APT cache from outside the live-build lifecycle.
+BUILD_ROOT="$WORK/chroot"
 XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
-XFCE_PACKAGE_APT_POLICY="$(chroot "$WORK/chroot" /usr/bin/apt-cache policy brasil-xfce-branding 2>/dev/null || true)"
-XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
-XFCE_PACKAGE_APT_ORIGIN_MATCH="$(grep -F 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" || true)"
-if [[ -z "$XFCE_PACKAGE_EXPECTED_VERSION" ||
-    "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
-    -z "$XFCE_PACKAGE_APT_ORIGIN_MATCH" ]]; then
-    echo "ERRO: brasil-xfce-branding não está disponível na versão esperada pelo APT BRASIL assinado." >&2
-    printf 'Versão esperada: %s\nCandidato APT: %s\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "$XFCE_PACKAGE_APT_CANDIDATE" >&2
-    printf '%s\n' "$XFCE_PACKAGE_APT_POLICY" >&2
+XFCE_PACKAGE_EXPECTED_VERSION_FILE="$BUILD_ROOT/usr/share/brasil-linux/xfce-branding-expected-version"
+XFCE_PACKAGE_APT_POLICY_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-branding-apt-policy.txt"
+if [[ ! "$XFCE_PACKAGE_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+:~_-]*$ ||
+    ! -s "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" ||
+    -L "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" ||
+    "$(cat "$XFCE_PACKAGE_EXPECTED_VERSION_FILE")" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    ! -s "$XFCE_PACKAGE_APT_POLICY_FILE" ||
+    -L "$XFCE_PACKAGE_APT_POLICY_FILE" ]]; then
+    echo "ERRO: hook APT não preservou a versão esperada e a política assinada de brasil-xfce-branding." >&2
     exit 1
 fi
-BUILD_XFCE_BRANDING_STATUS="$(chroot "$WORK/chroot" /usr/bin/dpkg-query -W -f='${Status}' brasil-xfce-branding 2>/dev/null || true)"
+XFCE_PACKAGE_APT_POLICY="$(cat "$XFCE_PACKAGE_APT_POLICY_FILE")"
+XFCE_PACKAGE_APT_CANDIDATE="$(printf '%s\\n' "$XFCE_PACKAGE_APT_POLICY" | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')"
+XFCE_PACKAGE_APT_ORIGIN_MATCH="$(grep -F 'https://brasillinuxoficial.github.io/BRASIL-LINUX' <<<"$XFCE_PACKAGE_APT_POLICY" || true)"
+if [[ "$XFCE_PACKAGE_APT_CANDIDATE" != "$XFCE_PACKAGE_EXPECTED_VERSION" ||
+    -z "$XFCE_PACKAGE_APT_ORIGIN_MATCH" ]]; then
+    echo "ERRO: brasil-xfce-branding não foi confirmado como candidato da versão esperada no APT BRASIL assinado." >&2
+    printf 'Versão esperada: %s\\nCandidato APT: %s\\n' "$XFCE_PACKAGE_EXPECTED_VERSION" "${XFCE_PACKAGE_APT_CANDIDATE:-nenhum}" >&2
+    printf '%s\\n' "$XFCE_PACKAGE_APT_POLICY" >&2
+    exit 1
+fi
+rm -f "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" "config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version"
+if [[ -e "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" || -L "$XFCE_PACKAGE_EXPECTED_VERSION_FILE" ||
+    -e "config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version" ||
+    -L "config/includes.chroot/usr/share/brasil-linux/xfce-branding-expected-version" ]]; then
+    echo "ERRO: marcador temporário da versão Xfce permaneceu no build." >&2
+    exit 1
+fi
+BUILD_XFCE_BRANDING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-xfce-branding 2>/dev/null || true)"
 if [[ "$BUILD_XFCE_BRANDING_STATUS" == "install ok installed" ]]; then
     echo "ERRO: o pacote opcional Xfce foi instalado na sessão Live." >&2
     exit 1
 fi
-echo "Perfil Xfce disponível somente pelo APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
+echo "Perfil Xfce disponível somente no APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
 
-BUILD_ROOT="$WORK/chroot"
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
 BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"
 
