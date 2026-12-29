@@ -2,23 +2,29 @@
 
 ## Objetivo
 
-O BRASIL Linux Clássico usa XFCE como ambiente leve e apresenta uma interface familiar de desktop tradicional: painel inferior, lançador de aplicativos à esquerda, tarefas abertas, área de notificação e relógio. A linguagem visual usa tons de azul, detalhes verdes e dourados, bordas suaves e sombras discretas.
+O BRASIL Linux Clássico usa XFCE como ambiente leve e adota a organização tradicional de desktop popularizada pelo Windows 7: área de trabalho limpa, painel inferior de largura total, iniciador à esquerda, tarefas abertas, área de notificação à direita e relógio. A linguagem visual usa tons de azul, detalhes verdes e dourados, superfícies claras, gradientes, molduras realçadas e sombras.
 
-A referência é a organização e a facilidade de uso de desktops clássicos. A implementação é original e independente.
+A meta é alcançar alta fidelidade de composição, proporções e fluxo de uso, sem apresentar o sistema como Windows nem reutilizar seus arquivos visuais. A identidade, os desenhos e os ativos distribuídos são próprios do BRASIL Linux ou seguem licenças abertas verificadas.
+
+## Menu e painel
+
+O perfil fixa o painel XFCE na borda inferior, com 48 px de altura e ícones de 24 px. Depois do menu BRASIL, a barra apresenta atalhos fixos para Arquivos, Terminal e Localizador de Aplicativos; em seguida aparecem as janelas abertas, agrupadas por aplicativo e representadas por ícones sem rótulos, área de notificação e relógio digital de duas linhas (hora acima da data). Não adicionamos um navegador por padrão apenas para preencher a barra, evitando aumentar desnecessariamente a ISO. O Whisker Menu do Debian Trixie é organizado com cabeçalho do usuário no topo, favoritos/aplicativos na área principal, categorias na coluna direita e pesquisa/comandos na faixa inferior. O comando de desligamento e o de reinicialização ficam disponíveis de forma explícita.
+
+O Whisker fornece uma composição de duas áreas, mas sua barra lateral é destinada a categorias de aplicativos. Ela não é uma coluna de atalhos pessoais idêntica ao menu do Windows 7. A personalização desta etapa usa os recursos suportados pelo Whisker; uma coluna independente com atalhos do usuário exigirá um componente próprio, avaliado separadamente após inspeção visual da ISO.
 
 ## Direitos autorais e licenças
 
 O pacote não inclui marcas, logotipos, símbolos, ícones, sons, papéis de parede, fontes ou arquivos proprietários da Microsoft ou do Windows. O botão do menu usa o emblema vetorial original do BRASIL Linux. A folha GTK e os arquivos de configuração desenvolvidos neste projeto são licenciados sob GPL-3.0-or-later, salvo indicação em contrário.
 
-Os ícones gerais usam o tema Breeze, empacotado pelo Debian e redistribuído sob suas próprias licenças; o BRASIL Linux não reivindica autoria sobre esse conjunto.
+Os ícones gerais usam o tema Breeze, empacotado pelo Debian e redistribuído sob suas próprias licenças; o BRASIL Linux não reivindica autoria sobre esse conjunto. Os aplicativos mantêm os ícones fornecidos pelos seus próprios pacotes e licenças.
 
 ## Componentes
 
-- xfce4-panel: painel inferior e lista de janelas.
-- xfce4-whiskermenu-plugin: menu de aplicativos com pesquisa.
-- xfwm4: decoração e composição de janelas.
+- xfce4-panel: painel inferior, iniciador do menu, lista de janelas, bandeja do sistema e relógio.
+- xfce4-whiskermenu-plugin: menu de duas áreas, favoritos, categorias, pesquisa e comandos de sessão.
+- xfwm4: decoração de janelas e composição com sombras.
 - Thunar: gerenciador de arquivos do XFCE.
-- Tema GTK BRASIL-Classico: cores e controles originais.
+- Tema GTK BRASIL-Classico: cores, gradientes, controles e estilos do menu.
 - Emblema brasil-linux-menu.svg: ícone original do botão de menu.
 
 ## Configuração por usuário
@@ -29,4 +35,4 @@ Alterações que o usuário fizer no próprio perfil permanecem sob controle del
 
 ## Validação
 
-O teste do pacote verifica o conteúdo do .deb, os caminhos das configurações, o ícone vetorial e a ausência de símbolos ou nomes de marcas Windows no material visual BRASIL. A inspeção visual e os testes de uso devem ser feitos também na sessão Live e numa instalação física.
+O teste do pacote verifica o conteúdo do .deb, as opções do Whisker disponíveis na versão Debian Trixie, os caminhos das configurações, o CSS do menu e a ausência de símbolos ou nomes de marcas Windows no material visual BRASIL. Esses testes são estruturais; não substituem a inspeção visual e os testes de uso na sessão Live e numa instalação física.

@@ -157,6 +157,7 @@ required = [
     "scripts/tests/test-firmware-manifest.sh",
     "scripts/tests/test-video-acceleration-manifest.sh",
     "scripts/tests/test-xfce-apt-origin.sh",
+    "scripts/tests/test-iso-after-apt-routing.sh",
     "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-flatpak-flathub.sh",
     "scripts/tests/test-fwupd-package.sh",
@@ -185,7 +186,7 @@ def packages(path):
 
 desktop = packages("build/packages/desktop.list.chroot")
 expected_desktop = {
-    "xfce4", "xfce4-whiskermenu-plugin", "xfce4-terminal", "xfce4-screenshooter",
+    "xfce4", "xfce4-whiskermenu-plugin", "xfce4-terminal", "xfce4-appfinder", "xfce4-screenshooter",
     "xfce4-notifyd", "xfce4-power-manager", "xfce4-pulseaudio-plugin",
     "thunar", "thunar-volman", "thunar-archive-plugin", "gvfs", "gvfs-backends",
     "file-roller", "network-manager-gnome", "lightdm", "lightdm-gtk-greeter",
@@ -1356,6 +1357,7 @@ bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
 bash scripts/tests/test-video-acceleration-manifest.sh
 bash scripts/tests/test-xfce-apt-origin.sh
+bash scripts/tests/test-iso-after-apt-routing.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-fwupd-package.sh
 bash scripts/tests/test-ptbr-localization.sh

@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.6" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.7" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -88,12 +88,45 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
     }
 done
 grep -Fq 'position" type="string" value="p=6;x=0;y=0"' "$PANEL_XML"
+grep -Fq 'name="size" type="uint" value="48"' "$PANEL_XML"
+grep -Fq 'name="icon-size" type="uint" value="24"' "$PANEL_XML"
 grep -Fq 'value="whiskermenu"' "$PANEL_XML"
+grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
+grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
+grep -Fq 'plugin-10" type="string" value="launcher"' "$PANEL_XML"
+for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4-appfinder.desktop; do
+    grep -Fq "value=\"$launcher\"" "$PANEL_XML" || {
+        echo "Atalho fixo do painel ausente: $launcher" >&2
+        exit 1
+    }
+done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
+grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
+grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
+grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
+grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
+grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
+grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
 grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
 grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
+grep -Fq 'button-single-row=true' "$WHISKER_RC"
+grep -Fq 'position-search-alternate=true' "$WHISKER_RC"
+grep -Fq 'position-commands-alternate=true' "$WHISKER_RC"
+grep -Fq 'position-categories-alternate=false' "$WHISKER_RC"
+grep -Fq 'position-categories-horizontal=false' "$WHISKER_RC"
+grep -Fq 'menu-opacity=97' "$WHISKER_RC"
+grep -Fq 'show-command-shutdown=true' "$WHISKER_RC"
+grep -Fq 'show-command-restart=true' "$WHISKER_RC"
+grep -Fq 'show-command-logout=false' "$WHISKER_RC"
 grep -Fq 'gtk-theme-name=BRASIL-Classico' "$GTK_SETTINGS"
 grep -Fq 'background-image: linear-gradient' "$GTK_THEME/gtk-3.0/gtk.css"
+for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.right' '.search-area' '.commands-area'; do
+    grep -Fq "$selector" "$GTK_THEME/gtk-3.0/gtk.css" || {
+        echo "Estilo do menu clássico ausente: $selector" >&2
+        exit 1
+    }
+done
+grep -Fq 'box-shadow: 0 8px 20px' "$GTK_THEME/gtk-3.0/gtk.css"
 grep -Fq '<svg ' "$MENU_ICON"
 if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
     echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
@@ -132,4 +165,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."
+echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior Aero, menu BRASIL em dois painéis, wallpapers, Xfconf e LightDM verificados."

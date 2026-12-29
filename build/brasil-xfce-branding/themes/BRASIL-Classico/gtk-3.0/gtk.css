@@ -152,3 +152,143 @@ levelbar block.filled {
   padding-left: 6px;
   padding-right: 6px;
 }
+
+/*
+ * BRASIL Clássico Whisker menu:
+ * profile header above a two-pane app area, with search and power controls below.
+ * Whisker 2.9.x exposes these stable CSS widget names/classes.
+ */
+#whiskermenu-window {
+  color: #18334a;
+  background-color: alpha(#eaf4fb, 0.97);
+  border: 1px solid #164d78;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px alpha(#092c47, 0.38);
+}
+
+#whiskermenu-window .title-area {
+  padding: 10px 12px;
+  background-image: linear-gradient(to bottom, #75b9e0 0%, #337fae 48%, #1b5e8d 100%);
+  border-bottom: 1px solid #17496f;
+}
+
+#whiskermenu-window .title-area label {
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 1px alpha(#092c47, 0.65);
+}
+
+#whiskermenu-window .contents {
+  padding: 5px;
+  background-color: #ffffff;
+  color: #18334a;
+}
+
+#whiskermenu-window .contents .view {
+  background-color: #ffffff;
+  color: #18334a;
+}
+
+#whiskermenu-window .contents .view:selected {
+  background-image: linear-gradient(to bottom, #e6f5fd, #c5e5f7);
+  color: #103d5d;
+}
+
+#whiskermenu-window .categories.right {
+  padding: 8px;
+  background-image: linear-gradient(to right, #edf5fa, #dceaf3);
+  border-left: 1px solid #b5cad9;
+}
+
+#whiskermenu-window .categories.right button {
+  min-height: 30px;
+  margin: 2px 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-image: none;
+  color: #18334a;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#whiskermenu-window .categories.right button:hover {
+  border-color: #91bedb;
+  background-image: linear-gradient(to bottom, #ffffff, #d9edf9);
+}
+
+#whiskermenu-window .categories.right button:checked,
+#whiskermenu-window .categories.right button:active {
+  border-color: #6da6c9;
+  background-image: linear-gradient(to bottom, #d8edf9, #b9dced);
+  color: #103d5d;
+}
+
+#whiskermenu-window .search-area {
+  padding: 8px 10px;
+  background-image: linear-gradient(to bottom, #f4f8fb, #d9e8f2);
+  border-top: 1px solid #b2ccdc;
+}
+
+#whiskermenu-window .search-area entry {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid #8eafc5;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #18334a;
+  box-shadow: inset 0 1px 2px alpha(#164d78, 0.12);
+}
+
+#whiskermenu-window .commands-area button {
+  min-height: 30px;
+  margin-left: 6px;
+  padding: 4px 12px;
+  border: 1px solid #174f78;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #71b7df, #246b9c);
+  color: #ffffff;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.4);
+  text-shadow: 0 1px alpha(#092c47, 0.7);
+}
+
+#whiskermenu-window .commands-area button:hover {
+  background-image: linear-gradient(to bottom, #8dcdf0, #337eaf);
+}
+
+#whiskermenu-window .commands-area button:active {
+  background-image: linear-gradient(to bottom, #1b5e8d, #4c91bb);
+  box-shadow: inset 0 1px 3px alpha(#092c47, 0.45);
+}
+
+/* Larger task buttons and a distinct BRASIL launcher on the bottom panel. */
+#whiskermenu-button {
+  min-width: 88px;
+  min-height: 38px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border: 1px solid alpha(#d8f3ff, 0.68);
+  border-radius: 5px;
+  background-image: linear-gradient(to bottom, alpha(#d9f3ff, 0.38), alpha(#5ba4d2, 0.24));
+  font-weight: 700;
+}
+
+#whiskermenu-button:hover {
+  background-image: linear-gradient(to bottom, alpha(#effaff, 0.58), alpha(#80c7ec, 0.38));
+}
+
+.tasklist button {
+  min-width: 48px;
+  min-height: 38px;
+  margin: 2px 2px;
+  padding: 2px 8px;
+  border: 1px solid alpha(#d8f3ff, 0.32);
+  border-radius: 5px;
+}
+
+.tasklist button:checked,
+.tasklist button:active {
+  border-color: alpha(#e4f7ff, 0.9);
+  background-image: linear-gradient(to bottom, alpha(#eaf8ff, 0.58), alpha(#67b3df, 0.42));
+  box-shadow: inset 0 1px 4px alpha(#0b3554, 0.34);
+}
