@@ -21,9 +21,11 @@ SELECTED_TARGET="$(readlink -- "$SELECTED_IMAGE")"
 
 case "$SELECTED_TARGET" in
     /run/live/medium/live/filesystem.squashfs | \
-    /lib/live/mount/medium/live/filesystem.squashfs | \
-    /run/initramfs/live/live/filesystem.squashfs) ;;
-    *) fail "A seleção não aponta para o SquashFS original da mídia BRASIL Linux." ;;
+        /lib/live/mount/medium/live/filesystem.squashfs | \
+        /run/initramfs/live/live/filesystem.squashfs) ;;
+    *)
+        fail "A seleção não aponta para o SquashFS original da mídia BRASIL Linux."
+        ;;
 esac
 [[ -s "$SELECTED_TARGET" && ! -L "$SELECTED_TARGET" ]] || fail "A imagem original da mídia não está mais disponível."
 
