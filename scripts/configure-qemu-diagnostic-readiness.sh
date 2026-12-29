@@ -74,7 +74,31 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
             printf 'XDG_SESSION_ID=%s\n' "$(printenv XDG_SESSION_ID || echo '<unset>')"
             echo '--- XFCE process snapshot ---'
             ps -u "$(id -un)" -o pid,ppid,stat,comm --sort=pid || true
-            echo '--- XFCE/desktop session bus names ---'
+            echo '--- effective Xfconf channel settings ---'
+            if command -v xfconf-query >/dev/null 2>&1; then
+                for channel in xfce4-panel xfce4-desktop xfwm4 xsettings; do
+                    echo "### channel: $channel"
+                    xfconf-query -c "$channel" --list --verbose 2>&1 || true
+                done
+            else
+                echo 'xfconf-query unavailable'
+            fi
+            echo '--- Xfce user configuration files ---'
+            config_root="${XDG_CONFIG_HOME:-$HOME/.config}/xfce4"
+            for config_file in \
+                "$config_root/xfconf/xfce-perchannel-xml/xfce4-panel.xml" \
+                "$config_root/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" \
+                "$config_root/xfconf/xfce-perchannel-xml/xfwm4.xml" \
+                "$config_root/panel/whiskermenu-1.rc"; do
+                if [ -s "$config_file" ]; then
+                    echo "### $config_file"
+                    stat -c 'owner=%U:%G mode=%a size=%s' "$config_file" 2>&1 || true
+                    sed -n '1,180p' "$config_file"
+                else
+                    echo "MISSING_OR_EMPTY: $config_file"
+                fi
+            done
+            echo '--- Xfce/desktop session bus names ---'
             if command -v busctl >/dev/null 2>&1; then
                 busctl --user --no-pager list 2>&1 | grep -Ei 'xfce|xfwm|thunar' || true
             else
