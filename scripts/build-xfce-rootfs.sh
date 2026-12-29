@@ -121,19 +121,19 @@ for package in "${TARGET_PACKAGES[@]}"; do
     for local_name in "${LOCAL_NAMES[@]}" "${KERNEL_NAMES[@]}"; do [[ "$package" == "$local_name" ]] && local_found=true; done
     if [[ "$local_found" != true ]]; then
         case "$package" in
-            bluez-firmware | firmware-* | wireless-regdb | zstd)
-                case "$package" in
-                    firmware-intel-graphics | firmware-realtek)
-                        APT_FIRMWARE_PACKAGES+=("$package/trixie-backports")
-                        ;;
-                    *)
-                        APT_FIRMWARE_PACKAGES+=("$package")
-                        ;;
-                esac
+        bluez-firmware | firmware-* | wireless-regdb | zstd)
+            case "$package" in
+            firmware-intel-graphics | firmware-realtek)
+                APT_FIRMWARE_PACKAGES+=("$package/trixie-backports")
                 ;;
             *)
-                APT_PACKAGES+=("$package")
+                APT_FIRMWARE_PACKAGES+=("$package")
                 ;;
+            esac
+            ;;
+        *)
+            APT_PACKAGES+=("$package")
+            ;;
         esac
     fi
 done
@@ -238,7 +238,7 @@ for firmware in \
     rtl_nic/rtl8127a-1.fw \
     regulatory.db \
     regulatory.db.p7s; do
-    [[ -s "$ROOTFS/usr/lib/firmware/$firmware" || -s "$ROOTFS/lib/firmware/$firmware" ]] || \
+    [[ -s "$ROOTFS/usr/lib/firmware/$firmware" || -s "$ROOTFS/lib/firmware/$firmware" ]] ||
         fail "Firmware obrigatório ausente antes da instalação do kernel: $firmware."
 done
 [[ -x "$ROOTFS/usr/bin/zstd" || -x "$ROOTFS/bin/zstd" ]] || fail "zstd não foi instalado antes da geração do initramfs."
@@ -246,9 +246,9 @@ done
 echo "Removendo a fonte e os índices temporários Trixie Backports..."
 rm -f -- "$BACKPORTS_SOURCE"
 find "$ROOTFS/var/lib/apt/lists" -type f -name '*trixie-backports*' -delete
-if [[ -e "$BACKPORTS_SOURCE" || -L "$BACKPORTS_SOURCE" ]] || \
+if [[ -e "$BACKPORTS_SOURCE" || -L "$BACKPORTS_SOURCE" ]] ||
     grep -R -E '^[[:space:]]*Suites:.*trixie-backports|^[[:space:]]*deb .*trixie-backports' \
-        "$ROOTFS/etc/apt" 2>/dev/null || \
+        "$ROOTFS/etc/apt" 2>/dev/null ||
     find "$ROOTFS/var/lib/apt/lists" -type f -name '*trixie-backports*' -print -quit | grep -q .; then
     fail "Trixie Backports permaneceu configurado após instalar apenas os firmwares selecionados."
 fi
