@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original BRASIL Linux menu emblem. GPL-3.0-or-later. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#2b83b8"/>
+      <stop offset="1" stop-color="#123d63"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ed59b"/>
+      <stop offset="1" stop-color="#188b59"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#bg)" stroke="#c8edff" stroke-width="2"/>
+  <path d="M14 38c7-13 17-20 31-21-2 9-7 17-15 23-5 4-10 5-16 4 0-2 0-4 0-6z" fill="url(#green)"/>
+  <path d="M29 15l17 8-8 17-17-8z" fill="#efc75e" stroke="#fff0b8" stroke-width="1.2"/>
+  <path d="M16 47c8 5 21 4 31-5" fill="none" stroke="#e8f7ff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="47" cy="14" r="3" fill="#ffffff" opacity=".95"/>
+</svg>
