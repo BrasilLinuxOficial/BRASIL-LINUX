@@ -102,7 +102,7 @@ workflow = read(".github/workflows/publish-upstream-kernel-apt.yml")
 for item in ("build_xfce_rootfs:", "actions/upload-artifact@", "actions/download-artifact@",
              "scripts/build-xfce-rootfs.sh", "scripts/retain-xfce-rootfs-manifests.sh",
              "sudo bash scripts/retain-xfce-rootfs-manifests.sh", "ref: ${{ github.sha }}",
-             "gh release create", "APT_REPO_SIGNING_PRIVATE_KEY",
+             '--target "$ROOTFS_SOURCE_COMMIT"', "gh release create", "APT_REPO_SIGNING_PRIVATE_KEY",
              "apt-ftparchive packages pool/main", "gpg", "actions/upload-pages-artifact@",
              "needs: [resolve, build_xfce_rootfs]"):
     require(workflow, item, "workflow APT Xfce")
