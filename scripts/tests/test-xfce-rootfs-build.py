@@ -19,6 +19,16 @@ for script in (
     if result.returncode:
         raise SystemExit(f"ERRO: sintaxe Bash inválida em {script}: {result.stderr}")
 
+branding_builder = read("scripts/build-brasil-packages.sh")
+for item in (
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml',
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml',
+    '$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml',
+):
+    require(branding_builder, item, "personalização Xfce por usuário novo")
+if '$XFCE_ROOT/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml' in branding_builder:
+    raise SystemExit("ERRO: o pacote BRASIL não pode disputar xsettings.xml com xfce4-settings.")
+
 builder = read("scripts/build-xfce-rootfs.sh")
 for item in (
     "debootstrap --arch=amd64 --variant=minbase",
