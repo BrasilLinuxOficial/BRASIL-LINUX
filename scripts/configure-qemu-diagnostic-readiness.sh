@@ -89,7 +89,7 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
                 "$config_root/xfconf/xfce-perchannel-xml/xfce4-panel.xml" \
                 "$config_root/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" \
                 "$config_root/xfconf/xfce-perchannel-xml/xfwm4.xml" \
-                "$config_root/xfce4/panel/whiskermenu-1.rc"; do
+                "$config_root/panel/whiskermenu-1.rc"; do
                 if [ -s "$config_file" ]; then
                     echo "### $config_file"
                     stat -c 'owner=%U:%G mode=%a size=%s' "$config_file" 2>&1 || true
