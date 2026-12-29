@@ -397,7 +397,7 @@ for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm
         exit 1
     }
 done
-for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover; do
+for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
     if [[ "$status" == "install ok installed" ]]; then
         echo "ERRO: a ISO XFCE única contém componente de desktop KDE: $desktop_package." >&2
@@ -417,6 +417,11 @@ done
 
 echo "Verificando a infraestrutura Flatpak no desktop XFCE..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
+BUILD_DISCOVER_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null || true)"
+if [[ "$BUILD_DISCOVER_STATUS" == "install ok installed" ]]; then
+    echo "ERRO: KDE Discover não pode estar instalado no XFCE único." >&2
+    exit 1
+fi
 if [[ "$BUILD_FLATPAK_STATUS" != "install ok installed" ]]; then
     echo "ERRO: Flatpak não foi instalado no desktop XFCE." >&2
     exit 1
