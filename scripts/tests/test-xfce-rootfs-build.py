@@ -42,6 +42,8 @@ for item in (
     "i915/xe3lpd_3002_dmc.bin",
     "rtl_nic/rtl8127a-1.fw",
     "regulatory.db.p7s",
+    'chroot "$ROOTFS" /usr/bin/test -s "/lib/firmware/$firmware"',
+    "for firmware in regulatory.db regulatory.db.p7s; do",
     "wireless-regdb",
     "zstd",
     "URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/",
