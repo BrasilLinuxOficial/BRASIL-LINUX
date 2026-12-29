@@ -17,8 +17,8 @@ TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 SELECTED_TARGET="$(readlink -- "$SELECTED_IMAGE")"
 if [[ "$PROFILE" == kde ]]; then
     case "$SELECTED_TARGET" in
-        /run/live/medium/live/filesystem.squashfs | /lib/live/mount/medium/live/filesystem.squashfs | /run/initramfs/live/live/filesystem.squashfs) ;;
-        *) fail "Imagem KDE não aponta para a imagem Live original." ;;
+    /run/live/medium/live/filesystem.squashfs | /lib/live/mount/medium/live/filesystem.squashfs | /run/initramfs/live/live/filesystem.squashfs) ;;
+    *) fail "Imagem KDE não aponta para a imagem Live original." ;;
     esac
     rm -f -- "$SELECTED_IMAGE"
     echo "Perfil KDE: link temporário removido; imagem Live preservada."
