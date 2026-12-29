@@ -7,7 +7,10 @@ BRASIL_KEYRING="/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 VERSION_FILE="/usr/share/brasil-linux/xfce-rootfs-version"
 SELECTED_IMAGE="/run/calamares/selected-rootfs.squashfs"
 TEMP_ROOT="" TEMP_LINK="" IMAGE_PART="" FINAL_IMAGE="" READY=false
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 cleanup() {
     local status=$?
     trap - EXIT HUP INT TERM
@@ -29,7 +32,10 @@ mountpoint -q "$TARGET_ROOT" || fail "A partição raiz não está montada."
 # KDE is copied from the ISO. This branch must remain independent from APT/network.
 MEDIA_ROOT=""
 for candidate in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
-    if [[ -s "$candidate/live/filesystem.squashfs" ]]; then MEDIA_ROOT="$candidate"; break; fi
+    if [[ -s "$candidate/live/filesystem.squashfs" ]]; then
+        MEDIA_ROOT="$candidate"
+        break
+    fi
 done
 [[ -n "$MEDIA_ROOT" ]] || fail "Imagem Live não encontrada na mídia."
 install -d -m 0700 /run/calamares
