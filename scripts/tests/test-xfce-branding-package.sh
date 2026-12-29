@@ -33,7 +33,7 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-gtk-theme breeze-icon-theme xfwm4-theme-breeze; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
@@ -102,7 +102,7 @@ fi
 grep -Fq '/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$DESKTOP_XML"
 grep -Fq 'value="BRASIL-Classico"' "$XSETTINGS_XML"
 grep -Fq 'value="breeze"' "$XSETTINGS_XML"
-grep -Fq 'value="Breeze"' "$XFWM_XML"
+grep -Fq 'value="BRASIL-Classico"' "$XFWM_XML"
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
 grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
