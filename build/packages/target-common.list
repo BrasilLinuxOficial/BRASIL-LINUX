@@ -1,4 +1,4 @@
-# Shared Debian/BRASIL Linux packages for a network-installed Xfce target.
+# Shared Debian/BRASIL Linux packages for the offline XFCE system extracted by Calamares.
 # Keep desktop-specific KDE packages out of this list.
 systemd-sysv
 systemd-timesyncd
@@ -42,7 +42,7 @@ firmware-sof-signed
 firmware-ti-connectivity
 libgl1-mesa-dri
 mesa-vulkan-drivers
-# Match the KDE Live hardware video-acceleration baseline.
+# Match the XFCE Live hardware video-acceleration baseline.
 mesa-va-drivers
 intel-media-va-driver
 i965-va-driver
