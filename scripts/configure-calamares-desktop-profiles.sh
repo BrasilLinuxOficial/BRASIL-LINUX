@@ -130,9 +130,8 @@ for item in ("packagechooser@brasil-profile", "shellprocess@prepare-target", "sh
     if content.count(item) != 1:
         raise SystemExit(f"ERRO: instância Calamares duplicada ou ausente: {item}")
 
-# Debian's packages module removes Live-only packages from the copied KDE
-# filesystem. The Xfce target is bootstrapped from Debian and never installs
-# these Live tools, so this operation is harmless in that profile.
+# Remove Live-only packages offline after unpackfs. Xfce is a prebuilt target,
+# so some of these packages are intentionally absent; try_remove tolerates that.
 package_content = packages_config.read_text(encoding="utf-8")
 if not re.search(r"(?m)^backend:\s*apt\s*$", package_content):
     raise SystemExit("ERRO: packages.conf não utiliza o backend APT oficial.")
@@ -157,9 +156,19 @@ if not skip_internet_matches:
         "backend: apt\nskip_if_no_internet: false",
         1,
     )
-remove_match = re.search(r"(?m)^(\s*)-\s*remove:\s*$", package_content)
+remove_operations = list(re.finditer(r"(?m)^(\s*)-\s*(remove|try_remove):\s*$", package_content))
+if len(remove_operations) != 1:
+    raise SystemExit("ERRO: packages.conf deve conter exatamente uma operação de remoção Live.")
+remove_match = remove_operations[0]
+if remove_match.group(2) == "remove":
+    line_start = package_content.rfind("\n", 0, remove_match.start()) + 1
+    line_end = package_content.find("\n", remove_match.end())
+    if line_end < 0:
+        line_end = len(package_content)
+    package_content = package_content[:line_start] + remove_match.group(1) + "- try_remove:" + package_content[line_end:]
+remove_match = re.search(r"(?m)^(\s*)-\s*try_remove:\s*$", package_content)
 if not remove_match:
-    raise SystemExit("ERRO: packages.conf Debian não contém uma operação remove.")
+    raise SystemExit("ERRO: não foi possível ativar try_remove no packages.conf.")
 remove_indent = remove_match.group(1) + "    "
 for package in ("squashfs-tools",):
     package_pattern = rf"(?m)^\s*-\s*['\"]?{re.escape(package)}['\"]?\s*$"
@@ -210,6 +219,7 @@ grep -Fq 'shellprocess@prepare-target' "$SETTINGS"
 grep -Fq 'shellprocess@cleanup-target' "$SETTINGS"
 grep -Fq '  - unpackfs' "$SETTINGS"
 grep -Fq '  - packages' "$SETTINGS"
+grep -Fq 'try_remove:' "$PACKAGES_CONFIG"
 grep -Fq "'squashfs-tools'" "$PACKAGES_CONFIG"
 
 echo "Calamares configurado: KDE Live offline; Xfce por SquashFS pré-construído autenticado e limpeza após unpackfs."
