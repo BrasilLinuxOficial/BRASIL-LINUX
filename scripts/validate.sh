@@ -319,7 +319,7 @@ for prepare_guard in (
         raise SystemExit(f"Download/verificação do SquashFS Xfce incompleto: {prepare_guard}.")
 if "debootstrap" in prepare_script or "rsync" in prepare_script or "apt-get install" in prepare_script:
     raise SystemExit("Calamares não deve compilar nem instalar pacotes em massa no computador do usuário.")
-if prepare_script.index('if [[ "$PROFILE" == kde ]]; then') > prepare_script.index('command -v apt-get'):
+if prepare_script.index('if [[ "$PROFILE" == kde ]]; then') > prepare_script.index("for command in findmnt apt-get apt-cache curl"):
     raise SystemExit("O caminho KDE deve sair antes de qualquer dependência de APT/rede.")
 cleanup_script = Path("scripts/cleanup-calamares-target.sh").read_text()
 for cleanup_guard in (
