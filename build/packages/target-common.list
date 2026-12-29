@@ -39,6 +39,14 @@ firmware-sof-signed
 firmware-ti-connectivity
 libgl1-mesa-dri
 mesa-vulkan-drivers
+# Match the KDE Live hardware video-acceleration baseline.
+mesa-va-drivers
+intel-media-va-driver
+i965-va-driver
+vdpau-driver-all
+gstreamer1.0-vaapi
+vainfo
+vdpauinfo
 intel-microcode
 amd64-microcode
 linux-image-amd64

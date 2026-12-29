@@ -149,6 +149,8 @@ required = [
     "scripts/qemu_live_menu_entry.py",
     "scripts/tests/test-qemu-live-menu-entry.py",
     "scripts/tests/test-firmware-manifest.sh",
+    "scripts/tests/test-video-acceleration-manifest.sh",
+    "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-discover-fwupd.sh",
     "scripts/tests/test-flatpak-flathub.sh",
     "scripts/configure-flathub-remote.sh",
@@ -191,6 +193,8 @@ expected_hardware = {
     "zram-tools", "power-profiles-daemon", "pipewire-audio", "python3-minimal",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
+    "mesa-va-drivers", "intel-media-va-driver", "i965-va-driver", "vdpau-driver-all",
+    "gstreamer1.0-vaapi", "vainfo", "vdpauinfo",
     "firmware-amd-graphics", "firmware-ipw2x00", "live-task-non-free-firmware-pc",
     "libgl1-mesa-dri", "mesa-vulkan-drivers",
 }
@@ -199,7 +203,7 @@ if missing_hardware:
     raise SystemExit("Pacotes de hardware/diagnóstico ausentes: " + ", ".join(sorted(missing_hardware)))
 
 amd = packages("build/packages/amd.list.chroot")
-expected_amd = {"firmware-amd-graphics", "mesa-vulkan-drivers", "libgl1-mesa-dri", "mesa-va-drivers"}
+expected_amd = {"firmware-amd-graphics", "mesa-vulkan-drivers", "libgl1-mesa-dri"}
 if expected_amd - amd:
     raise SystemExit("Manifesto AMD incompleto: " + ", ".join(sorted(expected_amd - amd)))
 
@@ -1293,6 +1297,7 @@ bash scripts/tests/test-calamares-helper-diversion.sh
 bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
 bash scripts/tests/test-firmware-manifest.sh
+bash scripts/tests/test-video-acceleration-manifest.sh
 bash scripts/tests/test-discover-fwupd.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-ptbr-localization.sh

@@ -58,3 +58,8 @@ Essas limitações não impedem a coleta do ID PCI e do driver ativo. Elas imped
 - [NVIDIA — Support timeframes for Unix legacy GPU releases](https://nvidia.custhelp.com/app/answers/detail/a_id/3142/kw/display%20manager/related/1): ramos finais 580 (Maxwell/Pascal/Volta), 470 (Kepler), 390 (Fermi) e 340/304 (gerações mais antigas).
 - [Debian Packages — nvidia-driver em Trixie](https://packages.debian.org/trixie/nvidia-driver): versão atualmente publicada no arquivo Debian; deve ser consultada de novo antes de uma instalação.
 - [Debian Wiki — NvidiaGraphicsDrivers](https://wiki.debian.org/NvidiaGraphicsDrivers): documentação comunitária útil para detalhes de empacotamento e experiência em Trixie; suas recomendações comunitárias não são política oficial do Debian.
+
+
+## Decodificação de vídeo NVIDIA
+
+O manifesto padrão instala `firmware-nvidia-graphics` e a camada Mesa/VDPAU comum; isso permite usar o Nouveau nas GPUs em que ele ofereça suporte adequado. Não instala `nvidia-vdpau-driver`, `nvidia-vaapi-driver` nem o driver proprietário automaticamente. `nvidia-vdpau-driver` pertence ao stack proprietário e exige o módulo NVIDIA compatível. `nvidia-vaapi-driver` é uma interface NVDEC→VA-API voltada principalmente à decodificação de conteúdo web no Firefox; também depende do stack NVIDIA correspondente. Ambos devem permanecer opções assistidas, selecionadas após identificar GPU/arquitetura, ramo do driver, Secure Boot e compatibilidade com o kernel ativo. Consulte também [Aceleração de vídeo](VIDEO-ACCELERATION.md).
