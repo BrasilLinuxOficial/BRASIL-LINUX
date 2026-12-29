@@ -51,6 +51,8 @@ for item in (
     'sha256sum "$IMAGE"',
     "xfce-rootfs.manifest",
     "release-metadata.env",
+    ': >"$ROOTFS/etc/machine-id"',
+    'rm -f -- "$ROOTFS/var/lib/dbus/machine-id"',
     "brasil-xfce-rootfs_${VERSION}_all.deb",
 ):
     require(builder, item, "builder Xfce")
@@ -62,6 +64,8 @@ if builder.index('install "${APT_FIRMWARE_PACKAGES[@]}"') > builder.index('insta
     raise SystemExit("ERRO: firmware, wireless-regdb e zstd precisam ser instalados antes do kernel.")
 if builder.index('rm -f -- "$BACKPORTS_SOURCE"') > builder.index('install "${APT_PACKAGES[@]}"'):
     raise SystemExit("ERRO: Trixie Backports precisa ser removido antes da instalação do restante do sistema.")
+if 'ln -s /etc/machine-id "$ROOTFS/var/lib/dbus/machine-id"' in builder:
+    raise SystemExit("ERRO: a imagem Debian deve limpar o ID temporário do D-Bus, não impor um symlink não padrão.")
 
 common = read("build/packages/target-common.list")
 for forbidden in ("task-kde-desktop", "plasma-workspace", "sddm", "kdialog", "plasma-discover"):
