@@ -27,14 +27,14 @@ optional_not_default=(
 read_manifest() {
     local manifest="$1"
     local -n destination="$2"
-    local line
+    local line package
     destination=()
     while IFS= read -r line || [[ -n "$line" ]]; do
         line="${line%%#*}"
-        line="${line//[$'\\t\\r']/ }"
         [[ "$line" =~ ^[[:space:]]*$ ]] && continue
-        read -r -a fields <<<"$line"
-        destination+=("${fields[0]}")
+        read -r package _ <<<"$line"
+        [[ -n "$package" ]] || continue
+        destination+=("$package")
     done <"$manifest"
 }
 
@@ -43,12 +43,14 @@ contains_exactly_once() {
     shift
     local count=0 package
     for package in "$@"; do
-        [[ "$package" == "$wanted" ]] && ((count += 1))
+        if [[ "$package" == "$wanted" ]]; then
+            count=$((count + 1))
+        fi
     done
     [[ "$count" -eq 1 ]]
 }
 
-declare -a live_packages target_packages amd_packages
+declare -a live_packages target_packages amd_packages packages
 read_manifest "$LIVE_MANIFEST" live_packages
 read_manifest "$TARGET_MANIFEST" target_packages
 read_manifest "$AMD_MANIFEST" amd_packages
@@ -66,7 +68,7 @@ for manifest in "$LIVE_MANIFEST" "$TARGET_MANIFEST"; do
         }
     done
     for package in "${optional_not_default[@]}"; do
-        if printf '%s\\n' "${packages[@]}" | grep -Fxq -- "$package"; then
+        if contains_exactly_once "$package" "${packages[@]}"; then
             echo "Driver Intel alternativo/NVIDIA proprietário não deve ser instalado por padrão: $package ($manifest)" >&2
             exit 1
         fi
@@ -81,17 +83,19 @@ for package in "${required[@]}"; do
     fi
 done
 
-if printf '%s\\n' "${amd_packages[@]}" | grep -Fxq mesa-va-drivers; then
+if contains_exactly_once mesa-va-drivers "${amd_packages[@]}"; then
     echo "mesa-va-drivers deve pertencer à base multi-vendor, não apenas ao manifesto AMD." >&2
     exit 1
 fi
 
-duplicates="$(printf '%s\\n' "${live_packages[@]}" | LC_ALL=C sort | uniq -d)"
-if [[ -n "$duplicates" ]]; then
-    echo "Pacotes duplicados no manifesto Live:" >&2
-    printf '%s\\n' "$duplicates" >&2
-    exit 1
-fi
+declare -A seen_live=()
+for package in "${live_packages[@]}"; do
+    if [[ -n "${seen_live[$package]+present}" ]]; then
+        echo "Pacote duplicado no manifesto Live: $package" >&2
+        exit 1
+    fi
+    seen_live["$package"]=present
+done
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     if [[ $EUID -ne 0 ]] || ! command -v apt-get >/dev/null 2>&1; then
