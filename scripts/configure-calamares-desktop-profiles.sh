@@ -39,9 +39,29 @@ from pathlib import Path
 settings = Path(sys.argv[1])
 packages_config = Path(sys.argv[2])
 content = settings.read_text(encoding="utf-8")
-modules_anchor = "modules-search: [ local ]\n"
-if content.count(modules_anchor) != 1:
-    raise SystemExit("ERRO: modules-search do Calamares não corresponde ao padrão Debian esperado.")
+modules_search_matches = list(
+    re.finditer(
+        r"(?m)^modules-search:[ \\t]*\\[(?P<entries>[^\\]\\r\\n]*)\\][ \\t]*(?:\\#[^\\r\\n]*)?(?:\\r?\\n|$)",
+        content,
+    )
+)
+if len(modules_search_matches) != 1:
+    raise SystemExit(
+        "ERRO: settings.conf do Calamares deve conter exatamente uma lista modules-search."
+    )
+modules_search_entries = {
+    entry.strip().strip(chr(34) + chr(39))
+    for entry in modules_search_matches[0].group("entries").split(",")
+    if entry.strip()
+}
+if "local" not in modules_search_entries:
+    raise SystemExit(
+        "ERRO: modules-search do Calamares deve preservar a entrada local."
+    )
+
+# Debian keeps "local" and may add an explicit module directory. Preserve
+# the complete vendor-supplied line instead of replacing its search paths.
+modules_anchor = modules_search_matches[0].group(0)
 
 instances = """instances:
   - id: brasil-profile
