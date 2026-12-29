@@ -103,6 +103,7 @@ install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/u
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
 install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/prepare-calamares-target
+install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/cleanup-calamares-target
 install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-ptbr-defaults
 install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
 install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
@@ -530,17 +531,22 @@ bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
     "$BUILD_ROOT" "$ROOT/build/installer"
 CALAMARES_SETTINGS="$BUILD_ROOT/etc/calamares/settings.conf"
 CALAMARES_PROFILE_CONFIG="$BUILD_ROOT/etc/calamares/modules/brasil-profile.conf"
+CALAMARES_PREPARE_CONFIG="$BUILD_ROOT/etc/calamares/modules/prepare-target.conf"
+CALAMARES_CLEANUP_CONFIG="$BUILD_ROOT/etc/calamares/modules/cleanup-target.conf"
 CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$CALAMARES_PROFILE_CONFIG" || -L "$CALAMARES_PROFILE_CONFIG" ||
+    ! -s "$CALAMARES_PREPARE_CONFIG" || -L "$CALAMARES_PREPARE_CONFIG" ||
+    ! -s "$CALAMARES_CLEANUP_CONFIG" || -L "$CALAMARES_CLEANUP_CONFIG" ||
     ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'packagechooser@brasil-profile' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@cleanup-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]]; then
-    echo "ERRO: a escolha da imagem de destino KDE/Xfce não foi integrada ao Calamares." >&2
+    echo "ERRO: as etapas de preparar, extrair e limpar a imagem não foram integradas ao Calamares." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
         exit 1
@@ -570,6 +576,23 @@ if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
     cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
     exit 1
 fi
+XFCE_ROOTFS_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-apt-policy.txt"
+XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-rootfs-version"
+if [[ ! -s "$XFCE_ROOTFS_APT_POLICY" || -L "$XFCE_ROOTFS_APT_POLICY" ||
+    ! -s "$XFCE_ROOTFS_VERSION_FILE" || -L "$XFCE_ROOTFS_VERSION_FILE" ]] ||
+    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$XFCE_ROOTFS_APT_POLICY"; then
+    echo "ERRO: o hook não confirmou a origem APT assinada do SquashFS Xfce." >&2
+    exit 1
+fi
+XFCE_ROOTFS_EXPECTED_VERSION="$(tr -d '\r\n' <"$XFCE_ROOTFS_VERSION_FILE")"
+XFCE_ROOTFS_APT_CANDIDATE="$(awk '/^[[:space:]]*Candidate:/ { print $2; exit }' "$XFCE_ROOTFS_APT_POLICY")"
+if [[ ! "$XFCE_ROOTFS_EXPECTED_VERSION" =~ ^[0-9][A-Za-z0-9.+~_-]*$ ||
+    "$XFCE_ROOTFS_APT_CANDIDATE" != "$XFCE_ROOTFS_EXPECTED_VERSION" ]]; then
+    echo "ERRO: versão do SquashFS Xfce não corresponde ao candidato APT assinado." >&2
+    exit 1
+fi
+install -D -m 0644 "$XFCE_ROOTFS_VERSION_FILE" "$BUILD_ROOT/usr/share/brasil-linux/xfce-rootfs-version"
+echo "Versão fixada para o Calamares: $XFCE_ROOTFS_EXPECTED_VERSION."
 echo "Origem do kernel BRASIL confirmada no hook antes da limpeza APT:"
 cat "$BUILD_KERNEL_APT_POLICY"
 echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
@@ -602,52 +625,41 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
-echo "Criando um SquashFS vazio pequeno para o perfil Xfce (o destino será instalado via APT)..."
-EMPTY_XFCE_ROOT="$WORK/.empty-xfce-root"
-rm -rf "$EMPTY_XFCE_ROOT"
-mkdir -p "$EMPTY_XFCE_ROOT" config/includes.binary/live
-rm -f config/includes.binary/live/brasil-xfce-empty.squashfs
-mksquashfs "$EMPTY_XFCE_ROOT" config/includes.binary/live/brasil-xfce-empty.squashfs \
-    -noappend -comp xz -b 1M -processors "${BRASIL_BUILD_JOBS:-2}" >/dev/null
-[[ -s config/includes.binary/live/brasil-xfce-empty.squashfs ]] || {
-    echo "ERRO: SquashFS vazio do perfil Xfce não foi criado." >&2
-    exit 1
-}
-unsquashfs -s config/includes.binary/live/brasil-xfce-empty.squashfs >/dev/null
-EMPTY_XFCE_SIZE="$(stat -c '%s' config/includes.binary/live/brasil-xfce-empty.squashfs)"
-if [[ "$EMPTY_XFCE_SIZE" -gt 1048576 ]]; then
-    echo "ERRO: o SquashFS vazio auxiliar Xfce está maior que 1 MiB." >&2
-    exit 1
-fi
-echo "SquashFS vazio Xfce validado antes da geração da mídia: $EMPTY_XFCE_SIZE bytes."
-
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
 LIVE_PROFILE_CONFIG="$LIVE_ROOT/etc/calamares/modules/brasil-profile.conf"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
+LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"
 LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$LIVE_PROFILE_CONFIG" || -L "$LIVE_PROFILE_CONFIG" ||
     ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
+    ! -s "$LIVE_CLEANUP_CONFIG" || -L "$LIVE_CLEANUP_CONFIG" ||
     ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'packagechooser@brasil-profile' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@cleanup-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
     ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG"; then
     echo "ERRO: a escolha de perfil e a preparação online do destino não foram preservadas no snapshot." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar de preparação do destino ausente no snapshot: $live_helper." >&2
         exit 1
     }
 done
-[[ -s "$LIVE_ROOT/usr/share/brasil-linux/target-common.list" ]] || {
-    echo "ERRO: lista de pacotes do alvo Xfce ausente do snapshot Live." >&2
+[[ -s "$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version" && ! -L "$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version" ]] || {
+    echo "ERRO: versão do SquashFS Xfce ausente no snapshot Live." >&2
+    exit 1
+}
+[[ "$(tr -d '\r\n' <"$LIVE_ROOT/usr/share/brasil-linux/xfce-rootfs-version")" == "$XFCE_ROOTFS_EXPECTED_VERSION" ]] || {
+    echo "ERRO: versão Xfce no snapshot diverge da versão APT validada." >&2
     exit 1
 }
 grep -Fq "prepare-calamares-target" "$LIVE_PREPARE_CONFIG"
-echo "KDE permanece no Live; o Xfce será preparado diretamente no destino por debootstrap e APT."
+grep -Fq "cleanup-calamares-target" "$LIVE_CLEANUP_CONFIG"
+echo "KDE continua offline; o Xfce será extraído do SquashFS pré-construído e autenticado pelo APT."
 LIVE_ROOT_APT="$LIVE_ROOT/etc/apt"
 LIVE_APT_SOURCES_DIR="$LIVE_ROOT_APT/sources.list.d"
 LIVE_DEBIAN_KEYRING="$LIVE_ROOT/usr/share/keyrings/debian-archive-keyring.pgp"

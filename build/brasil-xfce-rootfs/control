@@ -1,0 +1,9 @@
+Package: brasil-xfce-rootfs
+Version: 1.0.0
+Architecture: all
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: misc
+Priority: optional
+Description: Signed manifest for the prebuilt BRASIL Linux Xfce root filesystem
+ Provides the immutable GitHub Release URL, size and SHA-256 digest for the
+ complete Xfce SquashFS image consumed by the Calamares unpackfs step.

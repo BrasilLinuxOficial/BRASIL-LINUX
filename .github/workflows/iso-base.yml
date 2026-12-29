@@ -58,6 +58,8 @@ on:
       - "build/brasil-xfce-branding/**"
       - "build/installer/brasil-profile.conf"
       - "build/installer/prepare-target.conf"
+      - "build/installer/cleanup-target.conf"
+      - "scripts/cleanup-calamares-target.sh"
       - "build/installer/unpackfs-profiles.conf"
       - "build/packages/target-common.list"
       - "scripts/configure-calamares-desktop-profiles.sh"
@@ -144,6 +146,19 @@ jobs:
               build/brasil-kernel-mok/*|\
               scripts/build-apt-repository.sh|\
               scripts/build-brasil-packages.sh|\
+              scripts/build-xfce-rootfs.sh|\
+              scripts/retain-xfce-rootfs-manifests.sh|\
+              build/brasil-xfce-rootfs/*|\
+              build/packages/target-common.list|\
+              scripts/configure-ptbr-defaults.sh|\
+              scripts/configure-flathub-remote.sh|\
+              scripts/blackstar-test.sh|\
+              scripts/blackstar-nvidia-gpu-report.py|\
+              scripts/blackstar-hw-audit.sh|\
+              scripts/blackstar-redact.py|\
+              scripts/blackstar-bug-report.py|\
+              scripts/blackstar-mr9a-audit.sh|\
+              build/includes.chroot/usr/share/applications/blackstar-*.desktop|\
               build/apt/*|\
               build/brasil-linux-archive-keyring/*|\
               build/brasil-release/*|\

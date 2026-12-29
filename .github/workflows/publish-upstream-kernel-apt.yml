@@ -22,6 +22,19 @@ on:
       - "build/brasil-t495-power-kde/**"
       - "build/brasil-bluez-obex-policy/**"
       - "scripts/blackstar-t495-power.py"
+      - "scripts/build-xfce-rootfs.sh"
+      - "scripts/retain-xfce-rootfs-manifests.sh"
+      - "build/brasil-xfce-rootfs/**"
+      - "build/packages/target-common.list"
+      - "scripts/configure-ptbr-defaults.sh"
+      - "scripts/configure-flathub-remote.sh"
+      - "scripts/blackstar-test.sh"
+      - "scripts/blackstar-nvidia-gpu-report.py"
+      - "scripts/blackstar-hw-audit.sh"
+      - "scripts/blackstar-redact.py"
+      - "scripts/blackstar-bug-report.py"
+      - "scripts/blackstar-mr9a-audit.sh"
+      - "build/includes.chroot/usr/share/applications/blackstar-*.desktop"
   schedule:
     - cron: "17 4 * * *"
 
@@ -196,13 +209,20 @@ jobs:
           }
           echo "Tamanho do repositório publicado: $SITE_BYTES bytes"
 
-          install -d -m 0755 "$GITHUB_WORKSPACE/pages-site"
-          cp -a "$SITE/." "$GITHUB_WORKSPACE/pages-site/"
+      - name: Package the signed APT site and Debian inputs for the Xfce image builder
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/xfce-publish-inputs.tar.gz" \
+            brasil-packages kernel-packages brasil-apt-site
 
-      - name: Upload the verified APT repository to GitHub Pages
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+      - name: Upload APT and package inputs for the prebuilt Xfce rootfs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: pages-site
+          name: brasil-linux-xfce-publish-inputs
+          path: ${{ runner.temp }}/xfce-publish-inputs.tar.gz
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Remove temporary signing material
         if: always()
@@ -213,10 +233,191 @@ jobs:
             "$RUNNER_TEMP/apt-signing-passphrase"
           rm -rf "$RUNNER_TEMP/apt-signing-gnupg"
 
-  deploy:
-    name: Publish the signed repository on GitHub Pages
+  build_xfce_rootfs:
+    name: Build preconfigured Xfce SquashFS and publish signed manifest
     needs: [resolve, build]
     if: needs.resolve.outputs.should_publish == 'true' && needs.build.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout the exact trusted revision that triggered publication
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download the exact signed APT site and package inputs from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: brasil-linux-xfce-publish-inputs
+          path: ${{ runner.temp }}/xfce-input
+
+      - name: Extract the verified APT and Debian package inputs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/xfce-inputs"
+          tar -xzf "$RUNNER_TEMP/xfce-input/xfce-publish-inputs.tar.gz" -C "$RUNNER_TEMP/xfce-inputs"
+          for required in brasil-packages kernel-packages brasil-apt-site; do
+            [[ -d "$RUNNER_TEMP/xfce-inputs/$required" ]] || {
+              echo "::error::Entrada obrigatória do build ausente: $required"
+              exit 1
+            }
+          done
+          [[ -s "$RUNNER_TEMP/xfce-inputs/brasil-apt-site/dists/trixie/InRelease" ]]
+
+      - name: Preserve previously published Xfce rootfs manifests for existing ISOs
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo bash scripts/retain-xfce-rootfs-manifests.sh \
+            "$RUNNER_TEMP/xfce-inputs/brasil-apt-site" \
+            build/apt/brasil-linux-archive-keyring.gpg
+
+      - name: Install rootfs builder tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap squashfs-tools zstd apt-utils dpkg-dev \
+            gnupg gpgv curl ca-certificates debian-archive-keyring
+
+      - name: Build and verify the complete Xfce target filesystem
+        shell: bash
+        env:
+          BRASIL_BUILD_JOBS: "2"
+        run: |
+          set -Eeuo pipefail
+          DEBIAN_KEYRING="$(dpkg-query -L debian-archive-keyring |
+            grep -E '/debian-archive-keyring\.(gpg|pgp)$' |
+            sed -n '1p')"
+          [[ -s "$DEBIAN_KEYRING" ]]
+          sudo env \
+            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            GITHUB_SHA="$GITHUB_SHA" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" \
+            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            BRASIL_BUILD_JOBS="$BRASIL_BUILD_JOBS" \
+            bash scripts/build-xfce-rootfs.sh \
+              "$RUNNER_TEMP/xfce-rootfs-output" \
+              "$RUNNER_TEMP/xfce-inputs/brasil-packages" \
+              "$RUNNER_TEMP/xfce-inputs/kernel-packages" \
+              "$DEBIAN_KEYRING" \
+              "$RUNNER_TEMP/xfce-inputs/brasil-apt-site"
+
+      - name: Publish immutable prebuilt Xfce image release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source "$RUNNER_TEMP/xfce-rootfs-output/release-metadata.env"
+          ASSET_PATH="$RUNNER_TEMP/xfce-rootfs-output/$ROOTFS_ASSET"
+          [[ -s "$ASSET_PATH" ]]
+          [[ "$(sha256sum "$ASSET_PATH" | awk '{print $1}')" == "$ROOTFS_SHA256" ]]
+          gh release create "$ROOTFS_TAG" "$ASSET_PATH" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$ROOTFS_SOURCE_COMMIT" \
+            --title "BRASIL Linux Xfce rootfs $ROOTFS_VERSION" \
+            --notes "Imagem Debian 13/Xfce pré-construída pelo GitHub Actions. SHA-256: $ROOTFS_SHA256. Commit: $ROOTFS_SOURCE_COMMIT."
+
+      - name: Add authenticated rootfs manifest and re-sign the APT repository
+        env:
+          APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
+          APT_REPO_SIGNING_PASSPHRASE: ${{ secrets.APT_REPO_SIGNING_PASSPHRASE }}
+          APT_REPO_SIGNING_FINGERPRINT: ${{ vars.APT_REPO_SIGNING_FINGERPRINT }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          : "${APT_REPO_SIGNING_PRIVATE_KEY:?Secret APT_REPO_SIGNING_PRIVATE_KEY ausente}"
+          : "${APT_REPO_SIGNING_PASSPHRASE:?Secret APT_REPO_SIGNING_PASSPHRASE ausente}"
+          : "${APT_REPO_SIGNING_FINGERPRINT:?Variável APT_REPO_SIGNING_FINGERPRINT ausente}"
+
+          SITE="$RUNNER_TEMP/xfce-inputs/brasil-apt-site"
+          DIST="$SITE/dists/trixie"
+          BRASIL_PACKAGES="$RUNNER_TEMP/xfce-inputs/brasil-packages"
+          source "$RUNNER_TEMP/xfce-rootfs-output/release-metadata.env"
+          MANIFEST_DEB="$BRASIL_PACKAGES/brasil-xfce-rootfs_${ROOTFS_VERSION}_all.deb"
+          [[ -s "$MANIFEST_DEB" ]]
+          [[ "$(dpkg-deb -f "$MANIFEST_DEB" Package)" == brasil-xfce-rootfs ]]
+          [[ "$(dpkg-deb -f "$MANIFEST_DEB" Version)" == "$ROOTFS_VERSION" ]]
+          [[ "$(dpkg-deb -f "$MANIFEST_DEB" Architecture)" == all ]]
+
+          install -m 0644 "$MANIFEST_DEB" "$SITE/pool/main/"
+          install -d -m 0700 "$RUNNER_TEMP/apt-signing-gnupg"
+          install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-private.asc"
+          printf '%s\n' "$APT_REPO_SIGNING_PRIVATE_KEY" >"$RUNNER_TEMP/apt-signing-private.asc"
+          unset APT_REPO_SIGNING_PRIVATE_KEY
+          install -m 0600 /dev/null "$RUNNER_TEMP/apt-signing-passphrase"
+          printf '%s' "$APT_REPO_SIGNING_PASSPHRASE" >"$RUNNER_TEMP/apt-signing-passphrase"
+          unset APT_REPO_SIGNING_PASSPHRASE
+          gpg --batch --homedir "$RUNNER_TEMP/apt-signing-gnupg" --import "$RUNNER_TEMP/apt-signing-private.asc"
+
+          EXPECTED_FINGERPRINT="$(tr -d '[:space:]' <build/apt/brasil-linux-archive-keyring.fingerprint)"
+          SECRET_FINGERPRINT="$(gpg --batch --homedir "$RUNNER_TEMP/apt-signing-gnupg" --with-colons --list-secret-keys | awk -F: '$1 == "fpr" {print toupper($10); exit}')"
+          PUBLIC_FINGERPRINT="$(gpg --batch --show-keys --with-colons build/apt/brasil-linux-archive-keyring.gpg | awk -F: '$1 == "fpr" {print toupper($10); exit}')"
+          [[ "$APT_REPO_SIGNING_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]]
+          [[ "$SECRET_FINGERPRINT" == "$EXPECTED_FINGERPRINT" && "$PUBLIC_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]]
+
+          (
+            cd "$SITE"
+            apt-ftparchive packages pool/main >"$DIST/main/binary-amd64/Packages"
+            gzip -n -9c "$DIST/main/binary-amd64/Packages" >"$DIST/main/binary-amd64/Packages.gz"
+          )
+          RELEASE_CONFIG="$RUNNER_TEMP/brasil-apt-release.conf"
+          cat >"$RELEASE_CONFIG" <<'EOF'
+          APT::FTPArchive::Release {
+              Origin "BRASIL Linux";
+              Label "BRASIL Linux";
+              Suite "trixie";
+              Codename "trixie";
+              Architectures "amd64";
+              Components "main";
+              Description "BRASIL Linux packages for Debian GNU/Linux 13 (Trixie)";
+          };
+          EOF
+          (
+            cd "$SITE"
+            apt-ftparchive -c "$RELEASE_CONFIG" release dists/trixie >"$DIST/Release"
+          )
+          GPG_ARGS=(--batch --yes --homedir "$RUNNER_TEMP/apt-signing-gnupg" --local-user "$EXPECTED_FINGERPRINT" --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/apt-signing-passphrase")
+          gpg "${GPG_ARGS[@]}" --digest-algo SHA256 --clearsign --output "$DIST/InRelease" "$DIST/Release"
+          gpg "${GPG_ARGS[@]}" --digest-algo SHA256 --detach-sign --output "$DIST/Release.gpg" "$DIST/Release"
+
+          gpgv --keyring "$SITE/brasil-linux-archive-keyring.gpg" "$DIST/InRelease"
+          gpgv --keyring "$SITE/brasil-linux-archive-keyring.gpg" "$DIST/Release.gpg" "$DIST/Release"
+          grep -Fqx 'Package: brasil-xfce-rootfs' "$DIST/main/binary-amd64/Packages"
+          grep -Fqx "Version: $ROOTFS_VERSION" "$DIST/main/binary-amd64/Packages"
+          SITE_BYTES="$(du -sb "$SITE" | awk '{print $1}')"
+          [[ "$SITE_BYTES" -lt 950000000 ]] || {
+            echo "::error::O repositório APT excede o limite operacional do GitHub Pages: $SITE_BYTES bytes."
+            exit 1
+          }
+          echo "Manifesto Xfce $ROOTFS_VERSION assinado e incluído no APT BRASIL; total $SITE_BYTES bytes."
+
+      - name: Upload the complete signed APT repository to GitHub Pages
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: ${{ runner.temp }}/xfce-inputs/brasil-apt-site
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/apt-signing-private.asc" "$RUNNER_TEMP/apt-signing-passphrase"
+          rm -rf "$RUNNER_TEMP/apt-signing-gnupg"
+
+  deploy:
+    name: Publish the signed repository on GitHub Pages
+    needs: [resolve, build_xfce_rootfs]
+    if: needs.resolve.outputs.should_publish == 'true' && needs.build_xfce_rootfs.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
