@@ -29,7 +29,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 1. **Boot:** UEFI como alvo prioritário; suporte a BIOS legado será validado e documentado. Bootloader e parâmetros devem ser testados em VM e hardware.
 2. **Sistema-base:** Debian, APT, systemd, bibliotecas, certificados e ferramentas essenciais.
 3. **Hardware:** kernel, microcódigo Intel/AMD quando aplicável, firmware, AMDGPU, Mesa, RADV, áudio e rede.
-4. **Desktop:** KDE Plasma com SDDM como perfil padrão; perfil alternativo exclusivo Xfce com LightDM GTK Greeter, preparado diretamente no disco por debootstrap e APT. A sessão Live continua usando KDE; o destino Xfce é instalado a partir de uma base Debian limpa, sem copiar nem purgar o KDE. Ambos compartilham a base Debian, kernel, drivers, firmware, idioma, identidade e serviços.
+4. **Desktop:** XFCE como ambiente gráfico único no Live e no sistema instalado, com LightDM GTK Greeter e pacote de identidade original BRASIL Clássico. O Calamares extrai offline o mesmo SquashFS incluído na ISO; não há seletor entre desktops nem segunda instalação por rede.
 5. **Aplicações:** navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
 6. **Operação:** atualização, segurança, diagnóstico, recuperação e documentação.
 7. **Engenharia:** build, testes, SBOM/proveniência, checksums, assinatura e releases.
@@ -93,8 +93,7 @@ A primeira ISO é uma imagem live mínima para validar a cadeia de construção.
 
 - Base definitiva após protótipos comparáveis.
 - Política e cadência de kernel/Mesa/firmware.
-- Versão do KDE disponível e suportada.
-- Perfil Xfce exclusivo, APT assinado no destino, consumo medido em hardware de 4 GB e estratégia de atualização.
+- Consumo medido do XFCE em hardware modesto, estratégia de atualização e escolha definitiva da loja gráfica APT/Flatpak.
 - Suporte final a BIOS legado.
 - Instalador (Calamares ou alternativa) e integração.
 - Política de Secure Boot e assinatura.
