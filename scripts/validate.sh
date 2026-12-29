@@ -305,7 +305,7 @@ for forbidden_package in (
         raise SystemExit(f"O manifesto Xfce não pode instalar componentes KDE: {forbidden_package}.")
 prepare_script = Path("scripts/prepare-calamares-target.sh").read_text()
 for prepare_guard in (
-    'command -v apt-get',
+    'for command in findmnt apt-get apt-cache curl dpkg-deb sha256sum python3 unsquashfs df stat; do',
     'download "brasil-xfce-rootfs=$EXPECTED_VERSION"',
     'xfce-rootfs.manifest',
     'Signed-By: $BRASIL_KEYRING',
