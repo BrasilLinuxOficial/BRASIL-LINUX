@@ -734,6 +734,7 @@ class BrasilStartMenuApp(Gtk.Application):
         if self.window.get_visible():
             self.window.hide()
             return
+        self.window.arm_focus_tracking()
         self.window.show_all()
         self.window.present()
         self.window.position_at_panel()
