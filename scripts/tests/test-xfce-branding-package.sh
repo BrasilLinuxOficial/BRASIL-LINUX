@@ -33,7 +33,7 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas libglib2.0-bin; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.11" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.12" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -107,6 +107,9 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
+grep -Fq 'gsettings set "$GNOME_INTERFACE_SCHEMA" gtk-theme' "$THEME_SELECTOR"
+grep -Fq 'gsettings set "$GNOME_INTERFACE_SCHEMA" color-scheme' "$THEME_SELECTOR"
+grep -Fq 'update_gtk_settings_file gtk-4.0' "$THEME_SELECTOR"
 for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-panel' '#whiskermenu-window' '.categories.right' '.search-area' '.commands-area' '.thunar .sidebar'; do
     grep -Fq "$selector" "$DARK_THEME/gtk-3.0/gtk.css" || {
         echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
