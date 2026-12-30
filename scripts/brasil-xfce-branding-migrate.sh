@@ -38,24 +38,26 @@ set_property() {
 sync_modern_color_scheme() {
     local current_theme
     local current_scheme
-    local preferred_scheme
+    local selector="/usr/libexec/brasil-linux/brasil-theme-selector"
+    local selected_mode
 
     command -v gsettings >/dev/null 2>&1 || return 0
     gsettings list-schemas 2>/dev/null | grep -Fxq org.gnome.desktop.interface || return 0
 
     current_theme="$(get_property xsettings /Net/ThemeName)"
     case "$current_theme" in
-        BRASIL-Classico-Escuro) preferred_scheme=prefer-dark ;;
-        BRASIL-Classico) preferred_scheme=prefer-light ;;
+        BRASIL-Classico-Escuro) selected_mode=dark ;;
+        BRASIL-Classico) selected_mode=light ;;
         *) return 0 ;;
     esac
 
     current_scheme="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
-    # Only replace the schema default. An explicit preference may have been
-    # selected independently by the user and must be left untouched.
+    # Only migrate an untouched schema default. An explicit system preference
+    # may have been set independently and is intentionally left unchanged.
     case "$current_scheme" in
         "'default'"|default)
-            gsettings set org.gnome.desktop.interface color-scheme "'$preferred_scheme'"
+            [[ -x "$selector" ]] || return 0
+            "$selector" --theme "$selected_mode" >/dev/null 2>&1 || true
             ;;
     esac
 }
