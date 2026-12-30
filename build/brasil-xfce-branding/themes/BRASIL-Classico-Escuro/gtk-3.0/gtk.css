@@ -371,3 +371,56 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
   background-image: linear-gradient(to bottom, #2c414f, #243744);
   border-top: 1px solid #526b7d;
 }
+
+/* Notificações XFCE: balões azul-carvão para o tema escuro. */
+#XfceNotifyWindow.xfce4-notifyd {
+  color: #eaf1f6;
+  background-image: linear-gradient(to bottom, #344c5b 0%, #263b49 48%, #1c2d39 100%);
+  border: 1px solid #62839a;
+  border-radius: 8px;
+  box-shadow: 0 5px 18px alpha(#000000, 0.55), inset 0 1px alpha(#ffffff, 0.22);
+}
+
+#XfceNotifyWindow #summary {
+  color: #f3faff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#XfceNotifyWindow #body {
+  color: #cbdde8;
+  font-size: 12px;
+}
+
+#XfceNotifyWindow button {
+  min-height: 26px;
+  padding: 4px 10px;
+  color: #eaf5fb;
+  border: 1px solid #58778d;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #405e72, #2a4354);
+  box-shadow: inset 0 1px alpha(#ffffff, 0.16);
+}
+
+#XfceNotifyWindow button:hover {
+  border-color: #8fc8e5;
+  background-image: linear-gradient(to bottom, #527b94, #365d75);
+}
+
+#XfceNotifyWindow button:active {
+  border-color: #70a6c4;
+  background-image: linear-gradient(to bottom, #203c50, #345c73);
+  box-shadow: inset 0 2px 4px alpha(#000000, 0.42);
+}
+
+#XfceNotifyWindow progressbar trough {
+  min-height: 8px;
+  border: 1px solid #536d7e;
+  border-radius: 5px;
+  background-color: #1a2934;
+}
+
+#XfceNotifyWindow progressbar progress {
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #86cae9, #286f98);
+}
