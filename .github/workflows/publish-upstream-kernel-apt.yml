@@ -274,7 +274,7 @@ jobs:
             "linux-image-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
             "linux-headers-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
             "linux-brasil-6.18=${PACKAGE_VERSION}" \
-            "brasil-linux-kernel-mok=1.1.1"
+            "brasil-linux-kernel-mok=1.1.2"
 
           shopt -s nullglob
           packages=(./*.deb)
@@ -292,7 +292,7 @@ jobs:
               [[ "$(dpkg-deb -f "$package_file" Package)" == "$expected" ]] || continue
               found=1
               if [[ "$expected" == "brasil-linux-kernel-mok" ]]; then
-                [[ "$(dpkg-deb -f "$package_file" Version)" == "1.1.1" ]]
+                [[ "$(dpkg-deb -f "$package_file" Version)" == "1.1.2" ]]
               else
                 [[ "$(dpkg-deb -f "$package_file" Version)" == "$PACKAGE_VERSION" ]]
               fi
