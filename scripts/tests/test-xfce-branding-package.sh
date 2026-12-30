@@ -33,12 +33,17 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin desktop-file-utils pkexec; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
     }
 done
+XFCE_SUGGESTS="$(dpkg-deb -f "$XFCE_PACKAGE" Suggests)"
+[[ "$XFCE_SUGGESTS" == *"wine"* ]] || {
+    echo "O perfil Xfce deve informar Wine como componente opcional instalado sob demanda." >&2
+    exit 1
+}
 if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'mate-desktop-environment|mate-session-manager|mate-panel'; then
     echo "O pacote Xfce pode usar mate-polkit, mas não deve instalar o ambiente MATE." >&2
     exit 1
@@ -47,10 +52,11 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.19" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.20" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
+    apt-get install --simulate --no-install-recommends wine
 elif [[ "$#" -gt 0 ]]; then
     echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
@@ -88,6 +94,28 @@ for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETE
         exit 1
     }
 done
+
+WINDOWS_RUN="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-windows-run"
+WINDOWS_INSTALL="$XFCE_ROOT/usr/libexec/brasil-linux/install-wine-support"
+WINDOWS_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-windows-run.desktop"
+MIMEAPPS="$XFCE_ROOT/usr/share/applications/mimeapps.list"
+for file in "$WINDOWS_RUN" "$WINDOWS_INSTALL" "$WINDOWS_DESKTOP" "$MIMEAPPS"; do
+    [[ -s "$file" ]] || {
+        echo "Integração gráfica do Wine ausente do pacote: $file" >&2
+        exit 1
+    }
+done
+[[ -x "$WINDOWS_RUN" && -x "$WINDOWS_INSTALL" ]]
+grep -Fq '/usr/bin/apt-get -o APT::Update::Error-Mode=any update' "$WINDOWS_INSTALL"
+grep -Fq '/usr/bin/apt-get install --yes --no-install-recommends wine' "$WINDOWS_INSTALL"
+grep -Fq 'EUID' "$WINDOWS_INSTALL"
+grep -Fq 'Este instalador não aceita argumentos.' "$WINDOWS_INSTALL"
+grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-windows-run %f' "$WINDOWS_DESKTOP"
+grep -Fq 'Terminal=false' "$WINDOWS_DESKTOP"
+grep -Fq 'application/x-ms-dos-executable' "$WINDOWS_DESKTOP"
+grep -Fq 'application/x-msi' "$WINDOWS_DESKTOP"
+grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPPS"
+grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"

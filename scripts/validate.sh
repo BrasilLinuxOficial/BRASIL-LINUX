@@ -35,6 +35,12 @@ required = [
     "build/brasil-xfce-branding/xfce-branding-migrate.desktop",
     "build/brasil-xfce-branding/brasil-theme-selector.desktop",
     "build/brasil-xfce-branding/brasil-start-menu.desktop",
+    "build/brasil-xfce-branding/brasil-windows-run.desktop",
+    "build/brasil-xfce-branding/mimeapps.list",
+    "scripts/brasil-windows-run.sh",
+    "scripts/brasil-install-wine-support.sh",
+    "scripts/tests/test-brasil-windows-compat.sh",
+    "docs/WINDOWS-COMPATIBILITY.md",
     "scripts/brasil-start-menu.py",
     "scripts/tests/test-brasil-start-menu.py",
     "scripts/brasil-theme-selector.sh",
@@ -279,9 +285,13 @@ for required_dependency in (
     "gsettings-desktop-schemas",
     "dconf-gsettings-backend",
     "libglib2.0-bin",
+    "desktop-file-utils",
+    "pkexec",
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
+if "Suggests: wine" not in xfce_branding or "Recommends: wine" in xfce_branding:
+    raise SystemExit("O perfil Xfce deve oferecer instalação sob demanda do Wine, sem instalar centenas de MB por padrão.")
 for forbidden_dependency in ("sddm", "plasma-workspace", "kdialog", "task-xfce-desktop", "task-kde-desktop"):
     if forbidden_dependency in xfce_branding:
         raise SystemExit(f"O perfil Xfce não pode depender de: {forbidden_dependency}.")
@@ -1360,6 +1370,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-brasil-windows-compat.sh
 python3 scripts/tests/test-brasil-start-menu.py
 python3 scripts/tests/test-xfwm-theme-generator.py
 bash scripts/tests/test-brasil-theme-selector.sh
