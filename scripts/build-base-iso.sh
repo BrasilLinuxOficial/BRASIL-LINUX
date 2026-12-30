@@ -674,7 +674,7 @@ LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas libglib2.0-bin; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente XFCE ausente no snapshot final: $package ($status)." >&2
