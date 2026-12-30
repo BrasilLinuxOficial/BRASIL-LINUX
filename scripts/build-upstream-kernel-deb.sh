@@ -171,7 +171,7 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="6"
+DEBIAN_PACKAGE_REVISION="7"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -285,6 +285,9 @@ Description: Secure Boot enrollment assistant for BRASIL Linux upstream kernel
 EOF
 openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -outform DER \
     -out "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
+# The desktop assistant runs as the logged-in user and calls mokutil --test-key.
+# This public certificate must therefore be readable without root privileges.
+chmod 0644 "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"
 install -m 0644 "$WORK_ROOT/mok-certificate.pem" \
     "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.pem"
 install -m 0755 "$ROOT/scripts/brasil-linux-kernel-mok-assistant.sh" \
@@ -345,7 +348,7 @@ private signing key. For manual enrollment, use:
 
 The private signing key is never included in this package.
 EOF
-MOK_PACKAGE_VERSION="1.1.2"
+MOK_PACKAGE_VERSION="1.1.3"
 MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 
