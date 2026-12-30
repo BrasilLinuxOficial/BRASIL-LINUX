@@ -71,5 +71,7 @@ jobs:
         run: bash scripts/tests/test-ptbr-localization.sh --apt-simulate
       - name: Verify Calamares target profiles and Xfce APT dependencies resolve from Debian Trixie
         run: bash scripts/tests/test-calamares-desktop-profiles.sh --apt-simulate
+      - name: Verify BRASIL GTK dark-mode portal dependencies resolve from Debian Trixie
+        run: bash scripts/tests/test-xfce-branding-package.sh --apt-simulate
       - name: Verify Xfce branding candidate is checked before live-build APT cleanup
         run: bash scripts/tests/test-xfce-apt-origin.sh
