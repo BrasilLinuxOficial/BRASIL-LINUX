@@ -15,6 +15,7 @@ for command in bash realpath mktemp grep find sed; do
 done
 
 FAKE_BIN="$TMP/bin"
+export FAKE_BIN
 HOME="$TMP/home"
 export HOME
 export XDG_CACHE_HOME="$HOME/cache"
