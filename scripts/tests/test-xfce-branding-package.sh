@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.22" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.23" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -159,6 +159,18 @@ for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-pane
         echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
         exit 1
     }
+done
+
+# Client-side titlebars need explicit, legible window-control states.
+for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in 'headerbar button.titlebutton' 'button.titlebutton.close:hover' 'button.titlebutton:active'; do
+        grep -Fq "$selector" "$theme_css" || {
+            echo "Controles de janela GTK incompletos; seletor ausente: $selector" >&2
+            exit 1
+        }
+    done
+    grep -Fq '.xfce4-panel .systray {' "$theme_css"
+    grep -Fq 'border-left: none;' "$theme_css"
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
