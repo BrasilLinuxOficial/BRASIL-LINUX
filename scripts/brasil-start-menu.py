@@ -287,7 +287,7 @@ def search_tokens(value: str) -> tuple[str, ...]:
         character for character in normalized
         if not unicodedata.combining(character)
     )
-    return tuple(re.findall(r"[^\\W_]+", without_marks, flags=re.UNICODE))
+    return tuple(re.findall(r"[^\W_]+", without_marks, flags=re.UNICODE))
 
 
 def app_matches_search(name: str, description: str, desktop_id: str, query: str) -> bool:
