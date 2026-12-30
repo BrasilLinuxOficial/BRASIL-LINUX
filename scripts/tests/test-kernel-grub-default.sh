@@ -42,7 +42,7 @@ case "${1:-}" in
     --test-key)
         if [[ -e "${BRASIL_TEST_STATE_DIR:?}/mok-enrolled" ]]; then
             echo " is already enrolled"
-            exit 0
+            exit 1
         fi
         echo " is not enrolled"
         exit 1

@@ -25,6 +25,8 @@ bash -n "$GRUB_HELPER"
 grep -Fq 'mokutil --sb-state' "$ASSISTANT"
 grep -Fq 'mok_key_is_enrolled' "$ASSISTANT"
 grep -Fq "grep -Fq 'is already enrolled'" "$ASSISTANT"
+grep -Fq 'result="$(mokutil --test-key "$CERT" 2>&1 || true)"' "$ASSISTANT"
+grep -Fq 'result="$(mokutil --test-key "$CERT" 2>&1 || true)"' "$ROOT_HELPER"
 grep -Fq 'openssl passwd -6 -salt "$SALT" -stdin' "$ASSISTANT"
 grep -Fq 'openssl rand -hex 8' "$ASSISTANT"
 grep -Fq 'printf' "$ASSISTANT"
@@ -41,7 +43,7 @@ grep -Fq '8 a 16 dígitos' "$ASSISTANT"
 grep -Fq '[[ ! "$PASSWORD" =~ ^[0-9]{8,16}$ ]]' "$ASSISTANT"
 grep -Fq 'não aparecem' "$ASSISTANT"
 grep -Fq 'chmod 0644 "$MOK_PACKAGE_ROOT/usr/share/keyrings/brasil-linux-kernel-mok.der"' "$PACKAGE_BUILDER"
-grep -Fq 'MOK_PACKAGE_VERSION="1.1.3"' "$PACKAGE_BUILDER"
+grep -Fq 'MOK_PACKAGE_VERSION="1.1.4"' "$PACKAGE_BUILDER"
 grep -Fq 'mokutil --import "$CERT" --hash-file "$ROOT_HASH"' "$ROOT_HELPER"
 grep -Fq 'PKEXEC_UID' "$ROOT_HELPER"
 grep -Fq 'mok_key_is_enrolled' "$ROOT_HELPER"
@@ -81,6 +83,29 @@ grep -Fq 'zenity --question' "$ASSISTANT"
 grep -Fq 'zenity --password' "$ASSISTANT"
 grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
+
+# Some systems report the key as enrolled but return status 1 because the
+# kernel trusted keyring cannot be accessed. The enrollment message is the
+# source of truth for these helpers, not mokutil's process status alone.
+CERT="/usr/share/keyrings/brasil-linux-kernel-mok.der"
+for detector in "$ASSISTANT" "$ROOT_HELPER"; do
+    source <(sed -n '/^mok_key_is_enrolled() {/,/^}/p' "$detector")
+    mokutil() {
+        printf '%s\n' "Failed to access kernel trusted keyring: Required key not available"
+        printf '%s\n' "/usr/share/keyrings/brasil-linux-kernel-mok.der is already enrolled"
+        return 1
+    }
+    if ! mok_key_is_enrolled; then
+        fail "A chave cadastrada não foi reconhecida quando mokutil retornou 1 com mensagem positiva: $detector"
+    fi
+    mokutil() {
+        printf '%s\n' "/usr/share/keyrings/brasil-linux-kernel-mok.der is not enrolled"
+        return 1
+    }
+    if mok_key_is_enrolled; then
+        fail "O helper aceitou incorretamente uma chave não cadastrada: $detector"
+    fi
+done
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get -s --no-install-recommends install mokutil openssl kdialog pkexec grub2-common >/dev/null

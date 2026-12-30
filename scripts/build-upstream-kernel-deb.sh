@@ -171,7 +171,7 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="7"
+DEBIAN_PACKAGE_REVISION="8"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -272,7 +272,7 @@ install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyri
     "$MOK_PACKAGE_ROOT/etc/initramfs/post-update.d"
 cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
-Version: 1.1.3
+Version: 1.1.4
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
@@ -350,7 +350,7 @@ private signing key. For manual enrollment, use:
 
 The private signing key is never included in this package.
 EOF
-MOK_PACKAGE_VERSION="1.1.3"
+MOK_PACKAGE_VERSION="1.1.4"
 MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 

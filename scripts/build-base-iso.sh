@@ -533,7 +533,7 @@ echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será r
 
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 BUILD_KERNEL_PACKAGE_VERSION="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-7"
+EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-8"
 if [[ "$BUILD_KERNEL_PACKAGE_VERSION" != "$EXPECTED_BUILD_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: a ISO exige a revisão Debian corrigida do kernel BRASIL: $EXPECTED_BUILD_KERNEL_PACKAGE_VERSION; encontrada: $BUILD_KERNEL_PACKAGE_VERSION." >&2
     exit 1
@@ -805,7 +805,7 @@ if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
 fi
 LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 LIVE_BRASIL_PACKAGE_VERSION="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-7"
+EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-8"
 if [[ "$LIVE_BRASIL_PACKAGE_VERSION" != "$EXPECTED_LIVE_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: o snapshot live não preservou a revisão corrigida do kernel: $EXPECTED_LIVE_KERNEL_PACKAGE_VERSION; encontrada: $LIVE_BRASIL_PACKAGE_VERSION." >&2
     exit 1
