@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Faz o Menu BRASIL fechar após perder o foco, com atraso e proteção contra a transição inicial do painel e submenus; pacote XFCE 1.0.22.
 - Corrige a abertura do Menu BRASIL ao ignorar entradas .desktop inválidas durante a enumeração de aplicativos; pacote XFCE 1.0.21.
 - Rebatiza a distribuição como BRASIL Linux; adiciona identidade `brasil-release` preservando a base Debian.
 - Atualiza os rótulos da ISO, nomes dos aplicativos e textos de diagnóstico para BRASIL.
