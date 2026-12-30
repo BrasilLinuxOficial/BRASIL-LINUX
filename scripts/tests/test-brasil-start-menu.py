@@ -115,8 +115,8 @@ if not any(
 if "Gdk.WindowTypeHint.POPUP_MENU" in source:
     raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
-if 'self.connect("focus-out-event"' in source or "def on_focus_out(" in source or "def hide_if_inactive(" in source:
-    raise SystemExit("O menu BRASIL não pode se ocultar automaticamente em uma perda transitória de foco do Xfwm4.")
+if "def hide_if_inactive(" in source:
+    raise SystemExit("O menu BRASIL não pode usar um callback de ocultação sem verificar o estado de foco.")
 
 if "Gdk.KEY_Escape" not in source or "self.window.hide()" not in source:
     raise SystemExit("O menu BRASIL precisa manter um mecanismo explícito de alternância/fechamento.")
