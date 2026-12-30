@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.40" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.41" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -165,6 +165,96 @@ for css in "$LIGHT_CSS" "$DARK_CSS"; do
     grep -Fq 'switch:focus' "$css"
     grep -Fq 'box-shadow: 0 0 0 2px' "$css"
 done
+python3 - "$LIGHT_CSS" "$DARK_CSS" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+
+def rgb_luminance(color):
+    values = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in values
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(foreground, background):
+    a, b = rgb_luminance(foreground), rgb_luminance(background)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+for path, expected_foreground in ((Path(sys.argv[1]), "#17364b"), (Path(sys.argv[2]), "#ffffff")):
+    css = path.read_text(encoding="utf-8")
+    header = re.search(r"headerbar,\s*\.titlebar\s*\{([^}]*)\}", css)
+    labels = re.search(r"headerbar label,\s*\.titlebar label\s*\{([^}]*)\}", css)
+    if header is None or labels is None:
+        raise SystemExit(f"Regra de barra de título incompleta: {path}")
+    foreground = re.search(r"color:\s*(#[0-9a-fA-F]{6})", labels.group(1))
+    gradient = re.search(r"background-image:\s*linear-gradient\([^;]+", header.group(1))
+    if foreground is None or gradient is None or foreground.group(1).lower() != expected_foreground:
+        raise SystemExit(f"Paleta de barra de título incorreta: {path}")
+    stops = re.findall(r"#[0-9a-fA-F]{6}", gradient.group(0))
+    if not stops or min(contrast(foreground.group(1), color) for color in stops) < 4.5:
+        raise SystemExit(f"Contraste WCAG AA insuficiente na barra de título GTK: {path}")
+def extract_rule(css, selector_pattern, description):
+    match = re.search(selector_pattern + r"\s*\{([^}]*)\}", css, flags=re.DOTALL)
+    if match is None:
+        raise SystemExit(f"Regra GTK ausente: {description}")
+    return match.group(1)
+
+
+def check_gradient_contrast(block, foreground, description):
+    gradient = re.search(r"background-image:\s*linear-gradient\(([^;]+)\)", block)
+    if gradient is None:
+        raise SystemExit(f"Gradiente GTK ausente: {description}")
+    stops = re.findall(r"#[0-9a-fA-F]{6}", gradient.group(1))
+    if not stops or min(contrast(foreground, color) for color in stops) < 4.5:
+        raise SystemExit(f"Contraste WCAG AA insuficiente: {description}")
+
+
+for path, foreground, dark_mode in (
+    (Path(sys.argv[1]), "#17364b", False),
+    (Path(sys.argv[2]), "#ffffff", True),
+):
+    css = path.read_text(encoding="utf-8")
+    active_header = extract_rule(css, r"headerbar,\s*\.titlebar", "barra de título ativa")
+    active_labels = extract_rule(css, r"headerbar label,\s*\.titlebar label", "texto da barra de título ativa")
+    if not re.search(r"color:\s*" + re.escape(foreground) + r"\b", active_labels):
+        raise SystemExit(f"Cor do texto da barra de título incorreta: {path}")
+    check_gradient_contrast(active_header, foreground, f"{path}: barra ativa")
+
+    backdrop_header = extract_rule(css, r"headerbar:backdrop,\s*\.titlebar:backdrop", "barra inativa")
+    if dark_mode:
+        backdrop_labels = extract_rule(css, r"headerbar label,\s*\.titlebar label", "texto da barra inativa escura")
+        backdrop_foreground = "#ffffff"
+    else:
+        backdrop_labels = extract_rule(css, r"headerbar:backdrop label,\s*\.titlebar:backdrop label", "texto da barra inativa clara")
+        backdrop_foreground = "#17364b"
+    if not re.search(r"color:\s*" + re.escape(backdrop_foreground) + r"\b", backdrop_labels):
+        raise SystemExit(f"Cor do texto da barra inativa incorreta: {path}")
+    check_gradient_contrast(backdrop_header, backdrop_foreground, f"{path}: barra inativa")
+
+    titlebutton_rules = (
+        (r"headerbar button\.titlebutton,\s*\.titlebar button\.titlebutton", foreground, "controle da barra"),
+        (r"headerbar button\.titlebutton:hover,\s*\.titlebar button\.titlebutton:hover", foreground, "controle hover"),
+        (r"headerbar button\.titlebutton:active,\s*\.titlebar button\.titlebutton:active", foreground, "controle pressionado"),
+    )
+    for selector, button_foreground, label in titlebutton_rules:
+        block = extract_rule(css, selector, label)
+        check_gradient_contrast(block, button_foreground, f"{path}: {label}")
+
+    for selector, label in (
+        (r"headerbar button\.titlebutton\.close,\s*\.titlebar button\.titlebutton\.close", "fechar"),
+        (r"headerbar button\.titlebutton\.close:hover,\s*\.titlebar button\.titlebutton\.close:hover", "fechar hover"),
+        (r"headerbar button\.titlebutton\.close:active,\s*\.titlebar button\.titlebutton\.close:active", "fechar pressionado"),
+    ):
+        block = extract_rule(css, selector, label)
+        check_gradient_contrast(block, "#ffffff", f"{path}: {label}")
+
+print("GTK3 BRASIL: contraste WCAG AA validado em barras ativas/inativas e controles CSD normais, hover, pressionados e fechar.")
+PY
 python3 - "$THUNAR_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -603,7 +693,10 @@ for frame in top-left-active.xpm top-right-active.xpm title-1-active.xpm title-5
     }
     grep -Fq '/* XPM */' "$XFWM_THEME/$frame"
 done
-grep -Fq 'active_text_color=#ffffff' "$XFWM_THEME/themerc"
+grep -Fq 'active_text_color=#17364b' "$XFWM_THEME/themerc"
+grep -Fq 'inactive_text_color=#17364b' "$XFWM_THEME/themerc"
+grep -Fq 'active_text_color=#ffffff' "$DARK_XFWM_THEME/themerc"
+grep -Fq 'inactive_text_color=#e4eef5' "$DARK_XFWM_THEME/themerc"
 for theme_root in "$XFWM_THEME" "$DARK_XFWM_THEME"; do
     for button in close hide maximize maximize-toggled menu; do
         for state in active inactive prelight pressed; do

@@ -30,8 +30,101 @@ def read_xpm(path: Path) -> tuple[int, int, list[str]]:
     return width, height, rows
 
 
+def read_xpm_colors(path: Path) -> dict[str, str]:
+    source = path.read_text(encoding="ascii")
+    quoted = re.findall(r'^"([^"]*)",?$', source, flags=re.MULTILINE)
+    if not quoted:
+        raise SystemExit(f"XPM sem paleta válida: {path}")
+    _, _, color_count, cpp = map(int, quoted[0].split())
+    if cpp != 1:
+        raise SystemExit(f"XPM deve usar um caractere por pixel: {path}")
+    colors: dict[str, str] = {}
+    for definition in quoted[1 : 1 + color_count]:
+        match = re.fullmatch(r"(.?) c (.+)", definition)
+        if match is None:
+            raise SystemExit(f"Definição de cor XPM inválida: {path}")
+        colors[match.group(1)] = match.group(2)
+    return colors
+
+
+def luminance(color: str) -> float:
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        raise SystemExit(f"Cor hexadecimal inesperada para contraste: {color}")
+    values = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in values
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    first = luminance(foreground)
+    second = luminance(background)
+    return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+
+
+def check_theme_contrast(variant: str, directory: Path) -> None:
+    themerc = dict(
+        line.split("=", 1)
+        for line in (directory / "themerc").read_text(encoding="utf-8").splitlines()
+        if "=" in line
+    )
+
+    for state in ("active", "inactive"):
+        path = directory / f"title-1-{state}.xpm"
+        width, height, rows = read_xpm(path)
+        colors = read_xpm_colors(path)
+        center_symbol = rows[height // 2][width // 2]
+        foreground = themerc[f"{state}_text_color"]
+        background = colors[center_symbol]
+        ratio = contrast_ratio(foreground, background)
+        if ratio < 4.5:
+            raise SystemExit(
+                f"Contraste insuficiente no título {variant}/{state}: {ratio:.2f}:1."
+            )
+
+    for kind in ("close", "hide", "maximize", "maximize-toggled"):
+        for state in ("active", "inactive", "prelight", "pressed"):
+            if variant == "light":
+                glyph_symbol = (
+                    "I"
+                    if state == "pressed" or (kind == "close" and state != "inactive")
+                    else "N"
+                )
+            else:
+                glyph_symbol = "I"
+
+            if kind == "close":
+                background_symbol = {
+                    "active": "K",
+                    "inactive": "G",
+                    "prelight": "X",
+                    "pressed": "b",
+                }[state]
+            else:
+                background_symbol = {
+                    "active": "D",
+                    "inactive": "G",
+                    "prelight": "T",
+                    "pressed": "Q",
+                }[state]
+
+            path = directory / f"{kind}-{state}.xpm"
+            colors = read_xpm_colors(path)
+            if glyph_symbol not in colors or background_symbol not in colors:
+                raise SystemExit(f"Paleta de botão incompleta: {path}")
+            ratio = contrast_ratio(colors[glyph_symbol], colors[background_symbol])
+            if ratio < 4.5:
+                raise SystemExit(
+                    f"Contraste insuficiente no botão {variant}/{kind}/{state}: {ratio:.2f}:1."
+                )
+
+
 def check_variant(variant: str, directory: Path) -> None:
     MODULE.generate(directory, variant)
+    check_theme_contrast(variant, directory)
+
     for shape in ("top-left", "top-right", "bottom-left", "bottom-right"):
         for state in ("active", "inactive"):
             path = directory / f"{shape}-{state}.xpm"
@@ -73,6 +166,7 @@ def check_variant(variant: str, directory: Path) -> None:
                     raise SystemExit(f"Borda interna repetida na textura inferior: {path}")
                 if "B" in rows[0]:
                     raise SystemExit(f"Realce repetido na textura inferior: {path}")
+
             if outside_edge == "bottom" and any(pixel != "A" for pixel in rows[-1]):
                 raise SystemExit(f"Borda externa inferior descontínua: {path}")
             if outside_edge == "left" and any(row[0] != "A" for row in rows):
@@ -114,7 +208,9 @@ def check_variant(variant: str, directory: Path) -> None:
 
         if kind == "menu":
             if any("I" in row for row in rasters["active"]):
-                raise SystemExit("O menu Xfwm4 não deve desenhar um falso ícone sobre o ícone real da aplicação.")
+                raise SystemExit(
+                    "O menu Xfwm4 não deve desenhar um falso ícone sobre o ícone real da aplicação."
+                )
             continue
 
         # Verify that top-to-bottom gradients stay upright for active, hover,
@@ -150,4 +246,7 @@ with tempfile.TemporaryDirectory(prefix="brasil-xfwm-test-") as temp:
     check_variant("light", base / "light")
     check_variant("dark", base / "dark")
 
-print("Xfwm4 BRASIL: laterais constantes ao longo da repetição vertical, base uniforme ao longo da repetição horizontal, bordas externas contínuas, cantos arredondados e botões claros/escuros aprovados.")
+print(
+    "Xfwm4 BRASIL: contraste WCAG AA nos títulos e glifos dos botões claro/escuro, "
+    "laterais sem emendas, base uniforme, bordas contínuas e cantos arredondados aprovados."
+)
