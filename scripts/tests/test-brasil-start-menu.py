@@ -30,6 +30,10 @@ if missing:
     raise SystemExit(f"Menu BRASIL sem componentes obrigatórios: {sorted(missing)}")
 
 required_features = (
+    'gi.require_version("Gdk", "3.0")',
+    "Gdk.WindowTypeHint.NORMAL",
+    "self.set_accept_focus(True)",
+    "self.set_focus_on_map(True)",
     "Gio.DesktopAppInfo",
     "Gio.AppInfo.launch_default_for_uri",
     "computer:///",
@@ -45,6 +49,9 @@ required_features = (
 for feature in required_features:
     if feature not in source:
         raise SystemExit(f"Funcionalidade do menu BRASIL ausente: {feature}")
+
+if "Gdk.WindowTypeHint.POPUP_MENU" in source:
+    raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
 if "LIGHT_CSS" not in source or "DARK_CSS" not in source or ".dark" not in source:
     raise SystemExit("O menu BRASIL deve ter aparência clara e escura.")
