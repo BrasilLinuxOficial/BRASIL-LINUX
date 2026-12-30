@@ -120,7 +120,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tbrasil-start-menu.desktop' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\t/usr/share/applications/brasil-start-menu.desktop' "$STATE_DEFAULT"
 for path in \
     /backdrop/screen0/monitor0/image-path \
     /backdrop/screen0/monitor0/last-image \
