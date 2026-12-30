@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>BRASIL Linux Wi-Fi signal 100%</title>
-  <g fill="none" stroke="#123f5b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path class="signal-arc-outline" d="M25 45 C29 41 35 41 39 45"/><path class="signal-arc-outline" d="M18 37 C26 29 38 29 46 37"/><path class="signal-arc-outline" d="M11 29 C23 16 41 16 53 29"/><path class="signal-arc-outline" d="M4 20 C19 3 45 3 60 20"/>
-  </g>
-  <g fill="none" stroke="#f5fcff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path class="signal-arc" d="M25 45 C29 41 35 41 39 45"/><path class="signal-arc" d="M18 37 C26 29 38 29 46 37"/><path class="signal-arc" d="M11 29 C23 16 41 16 53 29"/><path class="signal-arc" d="M4 20 C19 3 45 3 60 20"/>
-  </g>
-  <circle cx="32" cy="53" r="4.5" fill="#78e0aa" stroke="#123f5b" stroke-width="2"/>
+  <defs>
+    <linearGradient id="bar-active" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c5dbe8"/>
+    </linearGradient>
+    <linearGradient id="bar-inactive" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b5c6cf"/>
+      <stop offset="1" stop-color="#718b99"/>
+    </linearGradient>
+  </defs>
+  <rect class="signal-bar signal-active" x="14.4" y="41.333" width="6.933" height="13.333" rx="1.47" fill="url(#bar-active)" stroke="#123f5b" stroke-width="1.6"/>
+  <rect class="signal-bar signal-active" x="23.733" y="33.333" width="6.933" height="21.333" rx="1.47" fill="url(#bar-active)" stroke="#123f5b" stroke-width="1.6"/>
+  <rect class="signal-bar signal-active" x="33.067" y="25.333" width="6.933" height="29.333" rx="1.47" fill="url(#bar-active)" stroke="#123f5b" stroke-width="1.6"/>
+  <rect class="signal-bar signal-active" x="42.4" y="17.333" width="6.933" height="37.333" rx="1.47" fill="url(#bar-active)" stroke="#123f5b" stroke-width="1.6"/>
 </svg>

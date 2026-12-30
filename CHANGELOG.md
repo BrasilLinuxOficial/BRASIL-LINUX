@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Substitui os arcos do indicador Wi-Fi por quatro barras verticais progressivas: os cinco níveis acendem de zero a quatro barras e mantêm as barras inativas em cinza, com arte idêntica nos nomes regulares e simbólicos; pacote XFCE 1.0.39.
 - Elimina ícones Wi-Fi duplicados após a migração para StatusNotifier: remove de `known-legacy-items` também o registro legado genérico `network`, move os demais registros NetworkManager para `hidden-legacy-items` e preserva os outros ícones; pacote XFCE 1.0.38.
 - Corrige o ícone Wi-Fi espremido e desalinhado: fornece SVG fixo 24×24 com margens, remove a transformação CSS que cortava o glifo e usa `icon-size=0`, `size-max=24` e ícones regulares no Status Tray; migração preserva preferências explícitas; pacote XFCE 1.0.37.
 - Move o nm-applet do ícone legado GtkStatusIcon para StatusNotifier via sobreposição XDG por usuário, com glifo ampliado e alinhado verticalmente na bandeja; mantém intacto o autostart pertencente ao Debian; pacote XFCE 1.0.36.
