@@ -48,7 +48,7 @@ required_features = (
     "xfce4-session-logout",
     "gtk-theme-name",
     "MENU_WIDTH = 620",
-    "MENU_HEIGHT = 520",
+    "MENU_HEIGHT = 540",
     "FOCUS_OUT_CLOSE_DELAY_MS = 180",
     "OPEN_FOCUS_GRACE_MS = 400",
     'self.connect("focus-in-event", self.on_focus_in)',
@@ -56,7 +56,12 @@ required_features = (
     "self.has_toplevel_focus()",
     "self.power_menu_open",
     "Todos os programas",
-    "Pesquisar programas",
+    "Pesquisar programas e arquivos",
+    "left.set_size_request(380, -1)",
+    "right.set_size_request(240, -1)",
+    "right.pack_start(header, False, False, 0)",
+    'Gtk.Button(label="Desligar")',
+    "footer.pack_end(power_button, False, False, 0)",
 )
 for feature in required_features:
     if feature not in source:
