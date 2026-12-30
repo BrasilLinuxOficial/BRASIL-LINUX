@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Personaliza as notificações do XFCE para os temas claro e escuro, mantendo o xfce4-notifyd padrão com balões, ações e barras de progresso coordenados; pacote XFCE 1.0.30.
 - Uniformiza menus de contexto e caixas de mensagem GTK, com estados de navegação, separadores e botões distintos para confirmar ou executar ações destrutivas; pacote XFCE 1.0.29.
 - Refina a barra de tarefas do XFCE com estados próprios para janelas normais, em foco, sob o cursor e pressionadas; preserva a luminosidade dos ícones minimizados e amplia os títulos no menu de janelas agrupadas; pacote XFCE 1.0.28.
 - Reorganiza o Menu BRASIL em duas colunas no padrão clássico: programas à esquerda, perfil e atalhos à direita, pesquisa e desligamento na base; pacote XFCE 1.0.27.
