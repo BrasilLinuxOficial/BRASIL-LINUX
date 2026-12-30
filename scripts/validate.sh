@@ -273,6 +273,7 @@ for required_dependency in (
     "xdg-desktop-portal",
     "xdg-desktop-portal-gtk",
     "gsettings-desktop-schemas",
+    "dconf-gsettings-backend",
     "libglib2.0-bin",
 ):
     if required_dependency not in xfce_branding:
