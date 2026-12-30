@@ -501,3 +501,62 @@ switch slider {
   background-image: linear-gradient(to bottom, #e3f4fc, #b9dff2);
   color: #103d5d;
 }
+
+/* Navegação do Thunar: botões de toolbar e trilha de pastas em relevo suave. */
+.thunar toolbar button,
+.thunar .toolbar button {
+  min-width: 26px;
+  min-height: 26px;
+  margin: 2px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background-image: none;
+  box-shadow: none;
+}
+
+.thunar toolbar button:hover,
+.thunar .toolbar button:hover {
+  border-color: #a3cadd;
+  background-image: linear-gradient(to bottom, #ffffff, #dceef7);
+  box-shadow: inset 0 1px #ffffff, 0 1px 2px alpha(#174866, 0.18);
+}
+
+.thunar toolbar button:active,
+.thunar .toolbar button:active,
+.thunar toolbar button:checked,
+.thunar .toolbar button:checked {
+  border-color: #6e9fb9;
+  background-image: linear-gradient(to bottom, #c5e1ef, #edf7fb);
+  box-shadow: inset 0 1px 3px alpha(#315d78, 0.28);
+}
+
+.thunar .path-bar > button {
+  min-height: 25px;
+  margin: 1px;
+  padding: 3px 9px;
+  color: #244a63;
+  border: 1px solid #b2cbd9;
+  border-radius: 3px;
+  background-image: linear-gradient(to bottom, #ffffff, #e5f0f6);
+}
+
+.thunar .path-bar > button:hover {
+  border-color: #78b5d3;
+  background-image: linear-gradient(to bottom, #ffffff, #cce8f6);
+}
+
+.thunar .sidebar row:selected {
+  color: #103d5d;
+  background-image: linear-gradient(to bottom, #d9effa, #acd7ee);
+}
+
+.thunar .sidebar row:hover:not(:selected) {
+  background-image: linear-gradient(to bottom, #ffffff, #e2f0f7);
+}
+
+.thunar statusbar {
+  color: #3c5c72;
+  background-image: linear-gradient(to bottom, #f3f8fb, #dce8ef);
+  border-top: 1px solid #c2d4df;
+}
