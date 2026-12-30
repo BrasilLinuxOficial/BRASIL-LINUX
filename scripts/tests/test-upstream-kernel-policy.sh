@@ -7,8 +7,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
 APT_BUILDER="$ROOT/scripts/build-apt-repository.sh"
 WORKFLOW="$ROOT/.github/workflows/publish-upstream-kernel-apt.yml"
+GRUB_DEFAULT_HELPER="$ROOT/scripts/brasil-linux-kernel-grub-default.sh"
+GRUB_POST_UPDATE_HOOK="$ROOT/build/brasil-kernel-mok/brasil-grub-default"
+GRUB_DEFAULT_TEST="$ROOT/scripts/tests/test-kernel-grub-default.sh"
 
-[[ -s "$BUILDER" && -s "$APT_BUILDER" && -s "$WORKFLOW" ]] || {
+[[ -s "$BUILDER" && -s "$APT_BUILDER" && -s "$WORKFLOW" && -s "$GRUB_DEFAULT_HELPER" && -s "$GRUB_POST_UPDATE_HOOK" && -s "$GRUB_DEFAULT_TEST" ]] || {
     echo "Fluxo de empacotamento upstream 6.18 incompleto." >&2
     exit 1
 }
@@ -233,6 +236,23 @@ grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bo
 grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-6"' "$ISO_BUILDER"
 grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-6"' "$ISO_BUILDER"
+# Installed-system kernel updates must refresh GRUB before Debian rebuilds grub.cfg.
+bash -n "$GRUB_DEFAULT_HELPER"
+sh -n "$GRUB_POST_UPDATE_HOOK"
+bash -n "$GRUB_DEFAULT_TEST"
+grep -Fq 'vmlinuz-*-amd64' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'vmlinuz-6.18.*-brasil' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'initrd.img-$release' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'GRUB_TOP_LEVEL' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'mokutil --sb-state' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'mokutil --test-key' "$GRUB_DEFAULT_HELPER"
+grep -Fq 'exec "$HELPER" --select' "$GRUB_POST_UPDATE_HOOK"
+grep -Fq '[ "$#" -eq 2 ]' "$GRUB_POST_UPDATE_HOOK"
+grep -Fq '/etc/initramfs/post-update.d/brasil-grub-default' "$BUILDER"
+grep -Fq '/usr/libexec/brasil-linux-kernel-grub-default' "$BUILDER"
+grep -Fq '/usr/libexec/brasil-linux-kernel-grub-default --refresh' "$BUILDER"
+grep -Fq 'scripts/brasil-linux-kernel-grub-default.sh|' "$WORKFLOW"
+grep -Fq 'scripts/tests/test-kernel-grub-default.sh' "$WORKFLOW"
 for required_live_config in \
     'CONFIG_BLK_DEV_LOOP=y' \
     'CONFIG_ISO9660_FS=y' \
