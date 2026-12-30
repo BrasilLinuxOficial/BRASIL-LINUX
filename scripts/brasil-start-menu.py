@@ -22,6 +22,8 @@ APP_ID = "org.brasillinux.StartMenu"
 MENU_WIDTH = 620
 MENU_HEIGHT = 520
 PANEL_HEIGHT = 48
+FOCUS_OUT_CLOSE_DELAY_MS = 180
+OPEN_FOCUS_GRACE_MS = 400
 
 PRIORITY_TERMS = (
     ("firefox", "navegador"),
