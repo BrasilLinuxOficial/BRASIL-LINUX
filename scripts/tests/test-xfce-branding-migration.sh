@@ -4,62 +4,119 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-
 STUBS="$TMP/bin"
 mkdir -p "$STUBS"
+
 cat >"$STUBS/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 channel=""
 property=""
 value=""
+list=false
+setting=false
 while (($#)); do
     case "$1" in
         -c|--channel) channel="$2"; shift 2 ;;
         -p|--property) property="$2"; shift 2 ;;
-        -s|--set) value="$2"; shift 2 ;;
+        -s|--set) value="$2"; setting=true; shift 2 ;;
+        -l|--list) list=true; shift ;;
+        -t|--type) shift 2 ;;
+        -n|--create) shift ;;
         *) shift ;;
     esac
 done
-[[ "$channel" == "xfce4-panel" && "$property" == "/plugins/plugin-2/show-labels" ]] || exit 2
 state="${BRASIL_TEST_XFCONF_STATE:?}"
-if [[ -n "$value" ]]; then
-    printf '%s\n' "$value" >"$state"
-else
-    cat "$state"
+if [[ "$list" == "true" ]]; then
+    awk -F '\t' -v channel="$channel" '$1 == channel { print $2 }' "$state"
+    exit 0
 fi
+if [[ "$setting" == "true" ]]; then
+    temporary="$state.tmp"
+    awk -F '\t' -v channel="$channel" -v property="$property" \
+        '$1 != channel || $2 != property { print }' "$state" >"$temporary"
+    printf '%s\t%s\t%s\n' "$channel" "$property" "$value" >>"$temporary"
+    mv "$temporary" "$state"
+    exit 0
+fi
+awk -F '\t' -v channel="$channel" -v property="$property" \
+    '$1 == channel && $2 == property { value=$3; found=1 } END { if (found) print value; else exit 1 }' "$state"
 STUB
+
 cat >"$STUBS/xfce4-panel" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 [[ "${1:-}" == "-r" ]]
 : >"${BRASIL_TEST_PANEL_RESTART:?}"
 STUB
-chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel"
 
-# An untouched 1.0.8 profile receives the new task labels and menu proportions.
-HOME_DIR="$TMP/home-default"
-mkdir -p "$HOME_DIR/.config/xfce4/panel"
-cat >"$HOME_DIR/.config/xfce4/panel/whiskermenu-1.rc" <<'RC'
+cat >"$STUBS/xfdesktop" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+[[ "${1:-}" == "--reload" ]]
+: >"${BRASIL_TEST_XFDESKTOP_RELOAD:?}"
+STUB
+chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel" "$STUBS/xfdesktop"
+
+BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
+MIGRATOR="$ROOT/scripts/brasil-xfce-branding-migrate.sh"
+
+# An untouched 1.0.9 profile whose compatibility backdrop still points to
+# Debian's default receives the BRASIL wallpaper and the classic desktop icons.
+HOME_DEFAULT="$TMP/home-default"
+mkdir -p "$HOME_DEFAULT/.config/xfce4/panel"
+cat >"$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc" <<'RC'
 menu-width=640
 menu-height=620
 recent-items-max=10
 RC
-printf 'false\n' >"$TMP/xfconf-default"
-PATH="$STUBS:$PATH" HOME="$HOME_DIR" \
-    XDG_CONFIG_HOME="$HOME_DIR/.config" XDG_STATE_HOME="$HOME_DIR/.local/state" \
-    BRASIL_TEST_XFCONF_STATE="$TMP/xfconf-default" \
+STATE_DEFAULT="$TMP/xfconf-default"
+cat >"$STATE_DEFAULT" <<STATE
+xfce4-panel	/plugins/plugin-2/show-labels	false
+xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/last-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/workspace0/last-image	$BRASIL_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor0/workspace0/image-style	5
+xfce4-desktop	/backdrop/screen0/monitor1/image-path	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor1/last-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor1/last-single-image	$DEBIAN_DEFAULT
+STATE
+PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
+    XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
-    bash "$ROOT/scripts/brasil-xfce-branding-migrate.sh"
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
+    bash "$MIGRATOR"
 
-grep -Fqx 'true' "$TMP/xfconf-default"
-grep -Fqx 'menu-width=700' "$HOME_DIR/.config/xfce4/panel/whiskermenu-1.rc"
-grep -Fqx 'menu-height=560' "$HOME_DIR/.config/xfce4/panel/whiskermenu-1.rc"
-grep -Fqx 'recent-items-max=10' "$HOME_DIR/.config/xfce4/panel/whiskermenu-1.rc"
-[[ -e "$TMP/panel-restarted" ]]
-grep -Fqx '1.0.9' "$HOME_DIR/.local/state/brasil-linux/xfce-branding-1.0.9"
+grep -Fqx 'true' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
+for path in \
+    /backdrop/screen0/monitor0/image-path \
+    /backdrop/screen0/monitor0/last-image \
+    /backdrop/screen0/monitor0/last-single-image \
+    /backdrop/screen0/monitor0/workspace0/last-image \
+    /backdrop/screen0/monitor1/image-path \
+    /backdrop/screen0/monitor1/last-image; do
+    grep -Fqx "xfce4-desktop	$path	$BRASIL_WALLPAPER" "$STATE_DEFAULT"
+done
+for setting in \
+    '/desktop-icons/style	2' \
+    '/desktop-icons/file-icons/show-home	true' \
+    '/desktop-icons/file-icons/show-filesystem	true' \
+    '/desktop-icons/file-icons/show-removable	true' \
+    '/desktop-icons/file-icons/show-trash	true' \
+    '/desktop-icons/icon-size	48'; do
+    grep -Fqx "xfce4-desktop	$setting" "$STATE_DEFAULT"
+done
+grep -Fqx 'menu-width=700' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
+grep -Fqx 'menu-height=560' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
+grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
+[[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
+grep -Fqx '1.0.10' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.10"
 
-# User-customized values are not replaced by the package migration.
+# Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
+# untouched. Missing secondary icon toggles may still receive safe defaults.
 HOME_CUSTOM="$TMP/home-custom"
 mkdir -p "$HOME_CUSTOM/.config/xfce4/panel"
 cat >"$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc" <<'RC'
@@ -67,27 +124,43 @@ menu-width=620
 menu-height=600
 recent-items-max=25
 RC
-printf 'true\n' >"$TMP/xfconf-custom"
+CUSTOM_WALLPAPER="$HOME_CUSTOM/Pictures/personal.jpg"
+STATE_CUSTOM="$TMP/xfconf-custom"
+cat >"$STATE_CUSTOM" <<STATE
+xfce4-panel	/plugins/plugin-2/show-labels	true
+xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor0/last-image	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor0/workspace0/last-image	$CUSTOM_WALLPAPER
+xfce4-desktop	/desktop-icons/style	1
+xfce4-desktop	/desktop-icons/file-icons/show-home	false
+xfce4-desktop	/desktop-icons/icon-size	64
+STATE
 PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
     XDG_CONFIG_HOME="$HOME_CUSTOM/.config" XDG_STATE_HOME="$HOME_CUSTOM/.local/state" \
-    BRASIL_TEST_XFCONF_STATE="$TMP/xfconf-custom" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_CUSTOM" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-custom-restarted" \
-    bash "$ROOT/scripts/brasil-xfce-branding-migrate.sh"
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-custom-reloaded" \
+    bash "$MIGRATOR"
 
-grep -Fqx 'true' "$TMP/xfconf-custom"
+grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
+grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/workspace0/last-image	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
+grep -Fqx $'xfce4-desktop\t/desktop-icons/style\t1' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-desktop\t/desktop-icons/file-icons/show-home\tfalse' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-desktop\t/desktop-icons/icon-size\t64' "$STATE_CUSTOM"
 grep -Fqx 'menu-width=620' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'menu-height=600' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 [[ ! -e "$TMP/panel-custom-restarted" ]]
 
-# The one-time marker prevents repeating the migration on later logins.
-printf 'false\n' >"$TMP/xfconf-default"
-PATH="$STUBS:$PATH" HOME="$HOME_DIR" \
-    XDG_CONFIG_HOME="$HOME_DIR/.config" XDG_STATE_HOME="$HOME_DIR/.local/state" \
-    BRASIL_TEST_XFCONF_STATE="$TMP/xfconf-default" \
+# The one-time marker prevents repeating migration after a successful run.
+printf 'false\n' >"$TMP/should-not-be-used"
+PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
+    XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$TMP/should-not-be-used" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted-again" \
-    bash "$ROOT/scripts/brasil-xfce-branding-migrate.sh"
-grep -Fqx 'false' "$TMP/xfconf-default"
-[[ ! -e "$TMP/panel-restarted-again" ]]
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded-again" \
+    bash "$MIGRATOR"
+[[ ! -e "$TMP/panel-restarted-again" && ! -e "$TMP/desktop-reloaded-again" ]]
 
-echo "Migração BRASIL Clássico: aplica padrões antigos uma vez e preserva valores personalizados."
+echo "Migração BRASIL Clássico 1.0.10: corrige fundo/ícones e preserva personalizações."

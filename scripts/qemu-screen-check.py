@@ -82,11 +82,9 @@ def analyze_ppm(
     center_bottom = height - center_top
     center_total_pixels = (center_right - center_left) * (center_bottom - center_top)
 
-    # XFCE can use a completely dark desktop background. In that case a
-    # valid XFCE panel, with its menu, task buttons and system tray, is stronger
-    # evidence of a rendered graphical session than center-screen brightness.
-    # A plain bright strip is not enough: require varied colors and UI details
-    # spread across separate horizontal portions of the bottom panel.
+    # A panel alone on a black desktop is not a usable graphical session.
+    # Require actual content in the main desktop area and a rendered panel with
+    # varied colors/UI details spread across separate horizontal portions.
     panel_height = max(1, height // 12)
     panel_top = height - panel_height
     panel_total_pixels = width * panel_height
@@ -166,7 +164,7 @@ def analyze_ppm(
             "visible": panel_visible,
         },
         "global_visible": global_visible,
-        "visible": global_visible and (center_visible or panel_visible),
+        "visible": global_visible and center_visible and panel_visible,
     }
 
 

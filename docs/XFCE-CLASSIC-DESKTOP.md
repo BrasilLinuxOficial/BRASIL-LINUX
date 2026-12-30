@@ -29,9 +29,9 @@ Os ícones gerais usam o tema Breeze, empacotado pelo Debian e redistribuído so
 
 ## Configuração por usuário
 
-As configurações padrão são instaladas em /etc/skel, para que novos usuários recebam o perfil na primeira criação. O pacote não substitui arquivos de configuração pertencentes aos pacotes Debian em /etc/xdg.
+As configurações padrão são instaladas em /etc/skel, para que novos usuários recebam o perfil na primeira criação. O pacote não substitui arquivos de configuração pertencentes aos pacotes Debian em /etc/xdg. O perfil grava o papel de parede nos caminhos de compatibilidade por monitor e no caminho por área de trabalho usado pelo XFCE 4.20; também ativa explicitamente a visualização de ícones e os atalhos padrão de pasta pessoal, sistema de arquivos, mídias removíveis e lixeira.
 
-Alterações que o usuário fizer no próprio perfil permanecem sob controle dele. Na atualização APT de 1.0.8 para 1.0.9, o autostart aplica somente os padrões antigos ainda intactos (rótulos da barra de tarefas e proporção do menu); valores diferentes são preservados como personalizações. A migração é executada uma vez por usuário. O tema GTK e as decorações Xfwm4 são ativos globais com o mesmo nome do tema, por isso recebem a nova arte durante o upgrade do pacote.
+Alterações que o usuário fizer no próprio perfil permanecem sob controle dele. Na atualização APT, o autostart aplica somente padrões reconhecidos como antigos ou ausentes: rótulos da barra de tarefas, proporção do menu, wallpaper padrão Debian e preferências de ícones ainda não definidas. Um papel de parede pessoal, opções explícitas de ocultação de ícones e outros valores diferentes são preservados. Cada etapa da migração é executada uma vez por usuário e usa marcadores de versão separados. O tema GTK e as decorações Xfwm4 são ativos globais com o mesmo nome do tema, por isso recebem a nova arte durante o upgrade do pacote.
 
 ## Validação
 
