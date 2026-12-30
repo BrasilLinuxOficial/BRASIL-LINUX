@@ -114,10 +114,11 @@ refresh_grub_configuration() {
     printf 'Kernel preferido do GRUB: %s\n' "$selected_image" >&2
 
     if [[ "$action" == "--refresh" && "$GRUB_CONFIG_CHANGED" == true ]]; then
-        [[ -x "$UPDATE_GRUB" ]] || {
-            [[ -z "$backup_file" ]] || rm -f -- "$backup_file"
-            fail "O comando update-grub não está disponível."
-        }
+        if [[ ! -x "$UPDATE_GRUB" ]]; then
+            cp -a -- "$backup_file" "$GRUB_DEFAULT"
+            rm -f -- "$backup_file"
+            fail "O comando update-grub não está disponível; a configuração anterior foi restaurada."
+        fi
 
         if ! "$UPDATE_GRUB"; then
             cp -a -- "$backup_file" "$GRUB_DEFAULT"
