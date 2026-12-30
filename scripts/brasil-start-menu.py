@@ -14,6 +14,7 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 
@@ -326,7 +327,12 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.set_keep_above(True)
         self.set_skip_taskbar_hint(True)
         self.set_skip_pager_hint(True)
-        self.set_type_hint(Gdk.WindowTypeHint.POPUP_MENU)
+        # This is an undecorated, anchored application window, not a
+        # WM-managed popup menu. POPUP_MENU can be non-focusable in Xfwm4;
+        # then focus-out fires immediately and the search window vanishes.
+        self.set_type_hint(Gdk.WindowTypeHint.NORMAL)
+        self.set_accept_focus(True)
+        self.set_focus_on_map(True)
         self.get_style_context().add_class("brasil-start-menu")
 
         settings = Gtk.Settings.get_default()
@@ -629,7 +635,9 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         return True
 
     def on_focus_out(self, *_args) -> bool:
-        GLib.timeout_add(120, self.hide_if_inactive)
+        # Allow Xfwm4 to finish focus/activation transitions before deciding
+        # whether a click was made outside the menu.
+        GLib.timeout_add(250, self.hide_if_inactive)
         return False
 
     def hide_if_inactive(self) -> bool:
