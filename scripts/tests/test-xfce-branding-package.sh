@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.25" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.26" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -456,6 +456,10 @@ done
 
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
+grep -Fqx 'greeter-hide-users=false' "$LIGHTDM_CONF" || {
+    echo "O LightDM deve listar contas locais para evitar confusão entre nome completo e nome de login." >&2
+    exit 1
+}
 grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
 grep -Fq 'icon-theme-name=BRASIL' "$GREETER_CONF"
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"

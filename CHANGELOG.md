@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Exibe as contas disponíveis no LightDM para evitar confusão entre nome completo e nome de login; pacote XFCE 1.0.26.
 - Configura o Thunar com trilha de pastas, painel lateral, lista detalhada, barra de status e confirmação da lixeira; pacote XFCE 1.0.25.
 - Introduz o tema de ícones BRASIL para pastas, locais e dispositivos, com fallback Breeze e migração que preserva temas personalizados; pacote XFCE 1.0.24.
 - Refina botões de controle das titlebars GTK e unifica visualmente a bandeja do painel; pacote XFCE 1.0.23.
