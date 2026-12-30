@@ -273,7 +273,8 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.36' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
+grep -Fq 'nm-applet-status-notifier-1.0.36' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"' "$MIGRATION"
 grep -Fq 'if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]' "$MIGRATION"
 grep -Fq 'THUNAR_PROPERTIES' "$MIGRATION"

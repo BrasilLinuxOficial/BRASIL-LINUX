@@ -95,6 +95,19 @@ chmod 0755 "$STUBS/gsettings" "$STUBS/brasil-theme-selector"
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
 MIGRATOR="$ROOT/scripts/brasil-xfce-branding-migrate.sh"
+NM_AUTOSTART_TEMPLATE="$TMP/skel/.config/autostart/nm-applet.desktop"
+mkdir -p "$(dirname "$NM_AUTOSTART_TEMPLATE")"
+cat >"$NM_AUTOSTART_TEMPLATE" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=NetworkManager Applet
+TryExec=/usr/bin/nm-applet
+Exec=/usr/bin/nm-applet --indicator
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false
+DESKTOP
+export BRASIL_NM_AUTOSTART_TEMPLATE="$NM_AUTOSTART_TEMPLATE"
 
 # An untouched 1.0.9 profile whose compatibility backdrop still points to
 # Debian's default receives the BRASIL wallpaper and the classic desktop icons.
@@ -170,6 +183,8 @@ grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
 grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
 grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
+grep -Fqx '1.0.36' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_DEFAULT/.config/autostart/nm-applet.desktop"
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
@@ -182,7 +197,13 @@ grep -Fqx $'thunar\t/misc-confirm-move-to-trash\ttrue' "$STATE_DEFAULT"
 # Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
 # untouched. Missing secondary icon toggles may still receive safe defaults.
 HOME_CUSTOM="$TMP/home-custom"
-mkdir -p "$HOME_CUSTOM/.config/xfce4/panel"
+mkdir -p "$HOME_CUSTOM/.config/xfce4/panel" "$HOME_CUSTOM/.config/autostart"
+cat >"$HOME_CUSTOM/.config/autostart/nm-applet.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=User Network Applet
+Exec=/usr/bin/nm-applet --user-custom-option
+DESKTOP
 cat >"$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc" <<'RC'
 menu-width=620
 menu-height=600
@@ -215,6 +236,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
+grep -Fqx 'Exec=/usr/bin/nm-applet --user-custom-option' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -226,6 +248,21 @@ grep -Fqx 'menu-width=620' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'menu-height=600' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 [[ ! -e "$TMP/panel-custom-restarted" ]]
+
+# An account that already completed the old desktop migration still receives
+# the independent NetworkManager StatusNotifier override.
+HOME_MIGRATED="$TMP/home-migrated"
+mkdir -p "$HOME_MIGRATED/.config" "$HOME_MIGRATED/.local/state/brasil-linux"
+printf '%s\n' '1.0.25' >"$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
+STATE_MIGRATED="$TMP/xfconf-migrated"
+: >"$STATE_MIGRATED"
+PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
+    XDG_CONFIG_HOME="$HOME_MIGRATED/.config" XDG_STATE_HOME="$HOME_MIGRATED/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_MIGRATED" \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
+grep -Fqx '1.0.36' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
 # color scheme is still untouched.
