@@ -39,9 +39,9 @@ for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.
         exit 1
     }
 done
-XFCE_RECOMMENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Recommends)"
-[[ "$XFCE_RECOMMENDS" == *"wine"* ]] || {
-    echo "O perfil Xfce deve recomendar Wine para a compatibilidade Windows padrão." >&2
+XFCE_SUGGESTS="$(dpkg-deb -f "$XFCE_PACKAGE" Suggests)"
+[[ "$XFCE_SUGGESTS" == *"wine"* ]] || {
+    echo "O perfil Xfce deve informar Wine como componente opcional instalado sob demanda." >&2
     exit 1
 }
 if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'mate-desktop-environment|mate-session-manager|mate-panel'; then
@@ -56,7 +56,7 @@ fi
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
-    apt-get install --simulate "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
+    apt-get install --simulate --no-install-recommends wine
 elif [[ "$#" -gt 0 ]]; then
     echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
@@ -96,15 +96,18 @@ for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETE
 done
 
 WINDOWS_RUN="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-windows-run"
+WINDOWS_INSTALL="$XFCE_ROOT/usr/libexec/brasil-linux/install-wine-support"
 WINDOWS_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-windows-run.desktop"
 MIMEAPPS="$XFCE_ROOT/usr/share/applications/mimeapps.list"
-for file in "$WINDOWS_RUN" "$WINDOWS_DESKTOP" "$MIMEAPPS"; do
+for file in "$WINDOWS_RUN" "$WINDOWS_INSTALL" "$WINDOWS_DESKTOP" "$MIMEAPPS"; do
     [[ -s "$file" ]] || {
         echo "Integração gráfica do Wine ausente do pacote: $file" >&2
         exit 1
     }
 done
-[[ -x "$WINDOWS_RUN" ]]
+[[ -x "$WINDOWS_RUN" && -x "$WINDOWS_INSTALL" ]]
+grep -Fq '/usr/bin/apt-get -o APT::Update::Error-Mode=any update' "$WINDOWS_INSTALL"
+grep -Fq '/usr/bin/apt-get install --yes --no-install-recommends wine' "$WINDOWS_INSTALL"
 grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-windows-run %f' "$WINDOWS_DESKTOP"
 grep -Fq 'Terminal=false' "$WINDOWS_DESKTOP"
 grep -Fq 'application/x-ms-dos-executable' "$WINDOWS_DESKTOP"
