@@ -431,6 +431,12 @@ GTK_PORTAL_CONFIG="$BUILD_ROOT/usr/share/xdg-desktop-portal/portals/gtk.portal"
     echo "ERRO: o backend GTK do XDG Desktop Portal não anuncia a interface Settings." >&2
     exit 1
 }
+for appearance_key in gtk-theme color-scheme; do
+    [[ "$(chroot "$BUILD_ROOT" /usr/bin/gsettings writable org.gnome.desktop.interface "$appearance_key" 2>/dev/null || true)" == true ]] || {
+        echo "ERRO: a preferência moderna de aparência não está disponível no sistema Live: $appearance_key." >&2
+        exit 1
+    }
+done
 
 echo "Verificando a infraestrutura Flatpak no desktop XFCE..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
@@ -708,6 +714,12 @@ LIVE_GTK_PORTAL_CONFIG="$LIVE_ROOT/usr/share/xdg-desktop-portal/portals/gtk.port
     echo "ERRO: o snapshot Live não oferece a interface Settings pelo backend GTK." >&2
     exit 1
 }
+for appearance_key in gtk-theme color-scheme; do
+    [[ "$(chroot "$LIVE_ROOT" /usr/bin/gsettings writable org.gnome.desktop.interface "$appearance_key" 2>/dev/null || true)" == true ]] || {
+        echo "ERRO: o snapshot final não oferece a preferência de aparência: $appearance_key." >&2
+        exit 1
+    }
+done
 echo "XFCE único, LightDM, painel BRASIL, tema GTK/Xfwm4 e menu original presentes; pacotes KDE ausentes."
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
