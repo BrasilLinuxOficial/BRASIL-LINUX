@@ -87,7 +87,7 @@ jobs:
             ')"
           fi
 
-          EXPECTED_VERSION="${VERSION}-5"
+          EXPECTED_VERSION="${VERSION}-6"
           SHOULD_PUBLISH=false
           KERNEL_REBUILD=false
           KERNEL_INPUT_CHANGED=false
