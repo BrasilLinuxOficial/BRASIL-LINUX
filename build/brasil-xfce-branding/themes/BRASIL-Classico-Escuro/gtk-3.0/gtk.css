@@ -31,7 +31,7 @@ headerbar,
   background-image: linear-gradient(to bottom, #477e9f, #28536f 48%, #17364c);
   border-top: 1px solid #8ec8e7;
   border-bottom: 1px solid #0a202f;
-  box-shadow: inset 0 1px 2px alpha(#ffffff, .25);
+  box-shadow: inset 0 1px 2px alpha(#ffffff, 0.25);
 }
 headerbar label,
 .titlebar label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #071c2a; }
@@ -45,11 +45,11 @@ button {
   border: 1px solid #587286;
   border-radius: 4px;
   background-image: linear-gradient(to bottom, #43596a, #344957 48%, #263a48);
-  box-shadow: inset 0 1px alpha(#fff, .15), 0 1px 1px alpha(#000, .22);
+  box-shadow: inset 0 1px alpha(#fff, 0.15), 0 1px 1px alpha(#000, 0.22);
 }
 button:hover { border-color: #79b8da; background-image: linear-gradient(to bottom, #547e98, #365e78); }
 button:active,
-button:checked { border-color: #70b5db; background-image: linear-gradient(to bottom, #1b4058, #2d6688); box-shadow: inset 0 1px 4px alpha(#000, .4); }
+button:checked { border-color: #70b5db; background-image: linear-gradient(to bottom, #1b4058, #2d6688); box-shadow: inset 0 1px 4px alpha(#000, 0.4); }
 button:disabled { color: #7f909d; background-image: linear-gradient(to bottom, #303e49, #283641); }
 
 entry,
@@ -68,7 +68,7 @@ entry,
 spinbutton { min-height: 25px; padding: 3px 7px; }
 entry:focus,
 spinbutton:focus,
-textview:focus { border-color: #68b8e1; box-shadow: 0 0 0 1px alpha(#68b8e1, .35); }
+textview:focus { border-color: #68b8e1; box-shadow: 0 0 0 1px alpha(#68b8e1, 0.35); }
 entry:disabled,
 textview:disabled { background-color: #263440; color: #8295a4; }
 selection,
@@ -112,23 +112,23 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
   background-image: linear-gradient(to bottom, #5c91ad, #356a88 16%, #214d69 52%, #16364e 84%, #0b2437);
   border-top: 1px solid #a3d9f1;
   border-bottom: 1px solid #061927;
-  box-shadow: inset 0 1px 2px alpha(#fff, .35);
+  box-shadow: inset 0 1px 2px alpha(#fff, 0.35);
 }
 .xfce4-panel button,
 #XfcePanelWindow button {
   color: #fff;
   border: 1px solid transparent;
   border-radius: 4px;
-  background-image: linear-gradient(to bottom, alpha(#fff, .12), alpha(#fff, .02));
-  box-shadow: inset 0 1px alpha(#fff, .12);
+  background-image: linear-gradient(to bottom, alpha(#fff, 0.12), alpha(#fff, 0.02));
+  box-shadow: inset 0 1px alpha(#fff, 0.12);
   text-shadow: 0 1px 2px #061927;
 }
 .xfce4-panel button:hover,
-#XfcePanelWindow button:hover { border-color: alpha(#d9f4ff, .8); background-image: linear-gradient(to bottom, alpha(#fff, .36), alpha(#83cbe9, .18)); }
+#XfcePanelWindow button:hover { border-color: alpha(#d9f4ff, 0.8); background-image: linear-gradient(to bottom, alpha(#fff, 0.36), alpha(#83cbe9, 0.18)); }
 .xfce4-panel button:checked,
 .xfce4-panel button:active,
 #XfcePanelWindow button:checked,
-#XfcePanelWindow button:active { border-color: #b7e6f8; background-image: linear-gradient(to bottom, alpha(#fff, .38), alpha(#4c9bc2, .3)); box-shadow: inset 0 2px 4px alpha(#061927, .48); }
+#XfcePanelWindow button:active { border-color: #b7e6f8; background-image: linear-gradient(to bottom, alpha(#fff, 0.38), alpha(#4c9bc2, 0.3)); box-shadow: inset 0 2px 4px alpha(#061927, 0.48); }
 
 #whiskermenu-button {
   min-width: 42px;
@@ -137,18 +137,18 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
   border: 1px solid #a9e1f7;
   border-radius: 22px;
   background-image: linear-gradient(to bottom, #a4d9f0, #4d9bc4 22%, #1d5b80 62%, #0a2c44);
-  box-shadow: inset 0 1px 2px alpha(#fff, .86), inset 0 -2px 3px alpha(#061927, .58), 0 1px 3px #061927;
+  box-shadow: inset 0 1px 2px alpha(#fff, 0.86), inset 0 -2px 3px alpha(#061927, 0.58), 0 1px 3px #061927;
 }
 #whiskermenu-button:hover { background-image: linear-gradient(to bottom, #dff6ff, #7fc9eb 22%, #2e85b4 62%, #104363); }
 
-.tasklist button { min-width: 76px; min-height: 38px; margin: 2px; padding: 2px 9px; border: 1px solid alpha(#c8efff, .3); border-radius: 4px; }
-.tasklist button:hover { border-color: #bfeaff; background-image: linear-gradient(to bottom, alpha(#fff, .32), alpha(#6fb7db, .2)); }
+.tasklist button { min-width: 76px; min-height: 38px; margin: 2px; padding: 2px 9px; border: 1px solid alpha(#c8efff, 0.3); border-radius: 4px; }
+.tasklist button:hover { border-color: #bfeaff; background-image: linear-gradient(to bottom, alpha(#fff, 0.32), alpha(#6fb7db, 0.2)); }
 .tasklist button:checked,
-.tasklist button:active { border-color: #c7efff; background-image: linear-gradient(to bottom, alpha(#d9f5ff, .4), alpha(#337fa6, .36)); box-shadow: inset 0 1px alpha(#fff, .5), inset 0 -2px 4px alpha(#061927, .4); }
+.tasklist button:active { border-color: #c7efff; background-image: linear-gradient(to bottom, alpha(#d9f5ff, 0.4), alpha(#337fa6, 0.36)); box-shadow: inset 0 1px alpha(#fff, 0.5), inset 0 -2px 4px alpha(#061927, 0.4); }
 #clock-button,
 #pulseaudio-button,
 #power-manager-button,
-.xfce4-panel .systray { padding-left: 7px; padding-right: 7px; border-left: 1px solid alpha(#d7f3ff, .2); }
+.xfce4-panel .systray { padding-left: 7px; padding-right: 7px; border-left: 1px solid alpha(#d7f3ff, 0.2); }
 #clock-button label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #061927; }
 
 /* Menu BRASIL escuro: lista, categorias, pesquisa e botões de energia. */
@@ -157,13 +157,13 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
   background-color: #1c2934;
   border: 1px solid #0a263a;
   border-radius: 5px;
-  box-shadow: 0 9px 24px alpha(#000, .6), inset 0 1px alpha(#fff, .12);
+  box-shadow: 0 9px 24px alpha(#000, 0.6), inset 0 1px alpha(#fff, 0.12);
 }
 #whiskermenu-window .title-area {
   padding: 10px 12px;
   background-image: linear-gradient(to bottom, #558eae, #2b5f7d 48%, #153b55);
   border-bottom: 1px solid #0b2a40;
-  box-shadow: inset 0 1px alpha(#fff, .32);
+  box-shadow: inset 0 1px alpha(#fff, 0.32);
 }
 #whiskermenu-window .title-area label { color: #fff; font-weight: 700; text-shadow: 0 1px 2px #061927; }
 #whiskermenu-window .contents { padding: 6px; background-color: #182631; color: #eaf1f6; }
@@ -174,8 +174,8 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
 #whiskermenu-window .categories.right button:hover,
 #whiskermenu-window .categories.right button:checked { color: #fff; border-color: #628ba5; background-image: linear-gradient(to bottom, #3d657e, #2b4c62); }
 #whiskermenu-window .search-area { padding: 8px 10px; background-image: linear-gradient(to bottom, #283946, #1d2c37); border-top: 1px solid #4a6172; }
-#whiskermenu-window .search-area entry { min-height: 30px; padding: 4px 9px; color: #f0f6fa; border: 1px solid #617f93; border-radius: 4px; background-color: #101c25; box-shadow: inset 0 1px 3px alpha(#000, .48); }
-#whiskermenu-window .commands-area button { min-height: 30px; margin-left: 6px; padding: 4px 12px; color: #fff; border: 1px solid #5b94b4; border-radius: 4px; background-image: linear-gradient(to bottom, #477f9e, #1d5576); box-shadow: inset 0 1px alpha(#fff, .28); text-shadow: 0 1px 2px #061927; }
+#whiskermenu-window .search-area entry { min-height: 30px; padding: 4px 9px; color: #f0f6fa; border: 1px solid #617f93; border-radius: 4px; background-color: #101c25; box-shadow: inset 0 1px 3px alpha(#000, 0.48); }
+#whiskermenu-window .commands-area button { min-height: 30px; margin-left: 6px; padding: 4px 12px; color: #fff; border: 1px solid #5b94b4; border-radius: 4px; background-image: linear-gradient(to bottom, #477f9e, #1d5576); box-shadow: inset 0 1px alpha(#fff, 0.28); text-shadow: 0 1px 2px #061927; }
 #whiskermenu-window .commands-area button:hover { background-image: linear-gradient(to bottom, #67a8c9, #286b91); }
 
 /* Thunar: navegação, barra de ferramentas, listas e seleção no modo escuro. */
