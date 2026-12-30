@@ -84,6 +84,8 @@ mkdir -p config/hooks/normal
 install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
+install -D -m 0644 "$ROOT/build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf" \
+    config/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf
 install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
     config/includes.chroot/etc/calamares/modules/bootloader.conf
 
@@ -613,6 +615,12 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+LIVE_USER_CONFIG="$LIVE_ROOT/etc/live/config.conf.d/10-brasil-linux-user.conf"
+if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
+    ! grep -Fqx 'LIVE_USER_FULLNAME="BRASIL Linux"' "$LIVE_USER_CONFIG"; then
+    echo "ERRO: live-config não recebeu o nome público BRASIL Linux para a conta temporária da sessão Live." >&2
+    exit 1
+fi
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"

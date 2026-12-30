@@ -37,6 +37,8 @@ required = [
     "scripts/tests/test-xfce-branding-migration.sh",
     "build/brasil-xfce-branding/copyright",
     "build/brasil-xfce-branding/xfce4-desktop.xml",
+    "build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf",
+    "scripts/tests/test-live-user-branding.sh",
     "build/brasil-xfce-branding/xsettings.xml",
     "build/brasil-xfce-branding/xfwm4.xml",
     "build/brasil-xfce-branding/xfce4-panel.xml",
@@ -1345,6 +1347,7 @@ bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
 bash scripts/tests/test-xfce-branding-migration.sh
+bash scripts/tests/test-live-user-branding.sh
 bash scripts/tests/test-calamares-desktop-profiles.sh
 python3 scripts/tests/test-xfce-offline-iso.py
 bash scripts/tests/test-privacy-redaction.sh
