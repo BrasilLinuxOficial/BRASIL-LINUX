@@ -53,6 +53,12 @@ for feature in required_features:
 if "Gdk.WindowTypeHint.POPUP_MENU" in source:
     raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
+if 'self.connect("focus-out-event"' in source or "def on_focus_out(" in source or "def hide_if_inactive(" in source:
+    raise SystemExit("O menu BRASIL não pode se ocultar automaticamente em uma perda transitória de foco do Xfwm4.")
+
+if "Gdk.KEY_Escape" not in source or "self.window.hide()" not in source:
+    raise SystemExit("O menu BRASIL precisa manter um mecanismo explícito de alternância/fechamento.")
+
 if "LIGHT_CSS" not in source or "DARK_CSS" not in source or ".dark" not in source:
     raise SystemExit("O menu BRASIL deve ter aparência clara e escura.")
 
@@ -77,4 +83,4 @@ for required in (
     if required not in desktop:
         raise SystemExit(f"Desktop entry do menu BRASIL inválido: {required}")
 
-print("Menu BRASIL: GTK3, programas .desktop, locais XDG, energia, temas claro/escuro e execução segura aprovados.")
+print("Menu BRASIL: GTK3, visibilidade após ativação, fechamento explícito, programas .desktop, locais XDG, energia e temas claro/escuro aprovados.")
