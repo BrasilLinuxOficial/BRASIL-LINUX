@@ -286,7 +286,7 @@ AUTOSTART="$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
 [[ -x "$MIGRATION" && -s "$AUTOSTART" ]]
 grep -Fq 'Exec=/usr/libexec/brasil-linux/xfce-branding-migrate' "$AUTOSTART"
 grep -Fq 'OnlyShowIn=XFCE;' "$AUTOSTART"
-if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
+if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$START_MENU_DESKTOP"; then
     echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
     exit 1
 fi
