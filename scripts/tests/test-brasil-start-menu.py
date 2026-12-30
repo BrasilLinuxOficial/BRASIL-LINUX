@@ -86,6 +86,32 @@ constructor_error_is_handled = any(
 if not constructor_error_is_handled:
     raise SystemExit("O menu precisa ignorar entradas .desktop inválidas sem encerrar.")
 
+# Closing is delayed and rechecked after focus transitions, never performed
+# immediately by focus-out; this protects the panel-to-window activation path.
+focus_out_handler = next(
+    node for node in ast.walk(tree)
+    if isinstance(node, ast.FunctionDef) and node.name == "on_focus_out"
+)
+if any(
+    isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "hide"
+    for node in ast.walk(focus_out_handler)
+):
+    raise SystemExit("O handler focus-out não pode ocultar o menu imediatamente.")
+
+close_handler = next(
+    node for node in ast.walk(tree)
+    if isinstance(node, ast.FunctionDef) and node.name == "close_if_focus_left"
+)
+if not any(
+    isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "has_toplevel_focus"
+    for node in ast.walk(close_handler)
+):
+    raise SystemExit("O fechamento precisa confirmar que o menu realmente perdeu o foco.")
+
 if "Gdk.WindowTypeHint.POPUP_MENU" in source:
     raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
