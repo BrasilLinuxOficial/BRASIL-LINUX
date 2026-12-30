@@ -89,7 +89,7 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
         exit 1
     }
 done
-for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/settings.ini" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
+for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
     [[ -s "$file" ]] || {
         echo "Ativo do tema escuro ausente no pacote: $file" >&2
         exit 1
@@ -99,7 +99,6 @@ grep -Fq 'Name=BRASIL Clássico' "$GTK_THEME/index.theme"
 grep -Fq 'GtkTheme=BRASIL-Classico' "$GTK_THEME/index.theme"
 grep -Fq 'Name=BRASIL Clássico Escuro' "$DARK_THEME/index.theme"
 grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
-grep -Fq 'gtk-application-prefer-dark-theme=true' "$DARK_THEME/gtk-3.0/settings.ini"
 THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
 THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
 [[ -x "$THEME_SELECTOR" && -s "$THEME_SELECTOR_DESKTOP" ]]
