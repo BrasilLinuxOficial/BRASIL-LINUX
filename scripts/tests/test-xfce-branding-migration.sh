@@ -96,7 +96,7 @@ RC
 STATE_DEFAULT="$TMP/xfconf-default"
 printf '%s\n' "'default'" >"$TMP/default-color-scheme"
 cat >"$STATE_DEFAULT" <<STATE
-xfce4-panel	/plugins/plugin-2/show-labels	false
+xfce4-panel	/plugins/plugin-2/show-labels	true
 xsettings	/Net/ThemeName	BRASIL-Classico
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor0/last-image	$DEBIAN_DEFAULT
@@ -117,7 +117,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
     bash "$MIGRATOR"
 
-grep -Fqx 'true' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
+grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
 for path in \
     /backdrop/screen0/monitor0/image-path \
     /backdrop/screen0/monitor0/last-image \
@@ -136,12 +136,12 @@ for setting in \
     '/desktop-icons/icon-size	48'; do
     grep -Fqx "xfce4-desktop	$setting" "$STATE_DEFAULT"
 done
-grep -Fqx 'menu-width=700' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
-grep -Fqx 'menu-height=560' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
+grep -Fqx 'menu-width=580' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
+grep -Fqx 'menu-height=520' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
 grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
-grep -Fqx '1.0.12' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.12"
+grep -Fqx '1.0.16' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.16"
 
 # Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
 # untouched. Missing secondary icon toggles may still receive safe defaults.
@@ -155,7 +155,7 @@ RC
 CUSTOM_WALLPAPER="$HOME_CUSTOM/Pictures/personal.jpg"
 STATE_CUSTOM="$TMP/xfconf-custom"
 cat >"$STATE_CUSTOM" <<STATE
-xfce4-panel	/plugins/plugin-2/show-labels	true
+xfce4-panel	/plugins/plugin-2/show-labels	false
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor0/last-image	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$CUSTOM_WALLPAPER
@@ -198,7 +198,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DARK" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/dark-desktop-reloaded" \
     bash "$MIGRATOR"
 grep -Fqx -- "--theme dark" "$TMP/dark-theme-selector.log"
-grep -Fqx '1.0.12' "$HOME_DARK/.local/state/brasil-linux/xfce-branding-1.0.12"
+grep -Fqx '1.0.16' "$HOME_DARK/.local/state/brasil-linux/xfce-branding-1.0.16"
 
 # An explicit modern color preference is independent of the current BRASIL
 # theme and must not be overwritten.
@@ -244,4 +244,4 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     bash "$MIGRATOR"
 [[ ! -e "$TMP/panel-restarted-again" && ! -e "$TMP/desktop-reloaded-again" ]]
 
-echo "Migração BRASIL Clássico 1.0.12: sincroniza o esquema moderno e preserva personalizações."
+echo "Migração BRASIL Clássico 1.0.16: aplica a barra de tarefas por ícones, ajusta o menu e preserva personalizações."
