@@ -60,7 +60,7 @@ headerbar,
   box-shadow: inset 0 1px 2px alpha(#ffffff, 0.25);
 }
 headerbar label,
-.titlebar label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #071c2a; }
+.titlebar label { color: #ffffff; font-weight: 600; text-shadow: 0 1px 2px #071c2a; }
 
 /* Botões de controle para aplicações GTK que desenham a própria titlebar. */
 headerbar button.titlebutton,
