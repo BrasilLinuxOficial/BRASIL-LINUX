@@ -12,13 +12,19 @@ cat >"$BIN/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf '%s\n' "$*" >>"${BRASIL_TEST_LOG:?}"
+if [[ "$*" == *"--property /Net/ThemeName"* && "$*" != *"--set"* ]]; then
+    printf '%s' "${BRASIL_TEST_ACTIVE_THEME:-}"
+fi
 STUB
+
 cat >"$BIN/notify-send" <<'STUB'
 #!/usr/bin/env bash
 exit 0
 STUB
+
 cat >"$BIN/zenity" <<'STUB'
 #!/usr/bin/env bash
+printf '%s\n' "$*" >>"${BRASIL_TEST_ZENITY_LOG:?}"
 printf '%s\n' "${BRASIL_TEST_ZENITY_CHOICE:?}"
 STUB
 chmod 0755 "$BIN/"*
@@ -37,6 +43,7 @@ gtk-key-theme-name=Emacs
 [Other]
 keep-this=value
 INI
+
 PATH="$BIN:$PATH" HOME="$HOME_DARK" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico-Escuro' "$LOG"
@@ -58,7 +65,8 @@ grep -Fqx 'gtk-application-prefer-dark-theme=false' "$HOME_LIGHT/.config/gtk-3.0
 : >"$LOG"
 HOME_GUI="$TMP/home-gui"
 PATH="$BIN:$PATH" HOME="$HOME_GUI" DISPLAY=:99 BRASIL_TEST_LOG="$LOG" \
-    BRASIL_TEST_ZENITY_LOG="$TMP/zenity.log" BRASIL_TEST_ACTIVE_THEME="BRASIL-Classico-Escuro" \
+    BRASIL_TEST_ZENITY_LOG="$TMP/zenity.log" \
+    BRASIL_TEST_ACTIVE_THEME="BRASIL-Classico-Escuro" \
     BRASIL_TEST_ZENITY_CHOICE="BRASIL Clássico Escuro" bash "$SCRIPT"
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico-Escuro' "$LOG"
@@ -72,4 +80,4 @@ if PATH="$BIN:$PATH" HOME="$TMP/home-invalid" BRASIL_TEST_LOG="$LOG" bash "$SCRI
     exit 1
 fi
 
-echo "Seletor gráfico BRASIL: temas claro/escuro aplicados em GTK e Xfwm4, preservando outras preferências."
+echo "Seletor gráfico BRASIL: claro/escuro, coluna retornada, modo ativo e preferências preservadas."
