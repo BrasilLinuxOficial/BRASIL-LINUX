@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-trap 'status=$?; echo "ERRO: test-xfce-branding-migration.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; exit "$status"' ERR
+trap 'status=$?; echo "ERRO: test-xfce-branding-migration.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; if [[ -n "${STATE_DEFAULT:-}" && -f "${STATE_DEFAULT:-}" ]]; then echo "===== Xfconf default =====" >&2; cat "$STATE_DEFAULT" >&2; fi; if [[ -n "${HOME_DEFAULT:-}" ]]; then echo "===== State markers =====" >&2; find "$HOME_DEFAULT/.local/state/brasil-linux" -maxdepth 1 -type f -printf "%f\\n" 2>/dev/null | sort >&2 || true; fi; exit "$status"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
