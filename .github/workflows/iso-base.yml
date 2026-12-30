@@ -29,6 +29,7 @@ on:
       - "docs/FLATPAK-FLATHUB.md"
       - "scripts/build-brasil-packages.sh"
       - "scripts/brasil-windows-run.sh"
+      - "scripts/brasil-install-wine-support.sh"
       - "scripts/tests/test-build-brasil-packages.sh"
       - "scripts/tests/test-build-apt-repository.sh"
       - "build/apt/**"
