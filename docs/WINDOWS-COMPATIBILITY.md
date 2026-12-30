@@ -23,8 +23,10 @@ A caixa de confirmação é intencional. Não execute arquivos recebidos por e-m
 
 ## Origem e manutenção
 
-O pacote `brasil-xfce-branding` recomenda `wine`, e a ISO padrão ativa a instalação de recomendações do APT; assim, o Wine já vem disponível na instalação comum. O Wine não é uma dependência obrigatória do desktop, para que instalações enxutas que desativem recomendações não recebam centenas de megabytes adicionais. No Debian Trixie, somente o pacote `libwine` amd64 ocupa aproximadamente 743 MB instalados e tem cerca de 106 MB para download; o conjunto completo também inclui outras dependências.
+O pacote `brasil-xfce-branding` informa `wine` como componente opcional. O Wine não é instalado na ISO; ele só é baixado quando a pessoa tenta abrir um arquivo Windows e confirma a instalação. A interface pede autorização administrativa pelo agente gráfico do sistema, atualiza as listas APT e instala o pacote oficial do Debian sem abrir terminal.
 
-O pacote `wine` e suas dependências vêm dos repositórios assinados oficiais do Debian Trixie. O projeto não adiciona repositórios WineHQ de terceiros nem baixa executáveis adicionais durante a primeira execução. O Wine é atualizado pelo APT junto com o sistema.
+Essa escolha evita aumentar todas as instalações com um componente grande: no Debian Trixie, somente o pacote `libwine` amd64 ocupa aproximadamente 743 MB instalados e tem cerca de 106 MB para download; o conjunto completo também inclui outras dependências. O espaço só é usado por quem optar por executar aplicativos Windows.
+
+O pacote `wine` e suas dependências vêm dos repositórios assinados oficiais do Debian Trixie. O projeto não adiciona repositórios WineHQ de terceiros nem baixa executáveis adicionais fora do APT.
 
 A associação de arquivos usa os mecanismos XDG de tipos MIME e aplicativos do desktop. A escolha pessoal de aplicativo padrão feita pelo usuário pode prevalecer sobre o padrão do sistema.
