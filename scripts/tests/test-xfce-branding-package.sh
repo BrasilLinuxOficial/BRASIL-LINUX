@@ -68,6 +68,8 @@ WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
+DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
+DARK_XFWM_THEME="$DARK_THEME/xfwm4"
 MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
@@ -250,7 +252,7 @@ for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.rig
         exit 1
     }
 done
-grep -Fq 'box-shadow: 0 8px 20px' "$GTK_THEME/gtk-3.0/gtk.css"
+grep -Fq 'box-shadow: 0 9px 24px' "$GTK_THEME/gtk-3.0/gtk.css"
 grep -Fq '<svg ' "$MENU_ICON"
 grep -Fq '<circle cx="32" cy="30" r="29"' "$MENU_ICON"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
