@@ -22,7 +22,8 @@ command -v xfconf-query >/dev/null 2>&1 || exit 0
 is_networkmanager_legacy_tray_item() {
     local label="${1,,}"
     case "$label" in
-    nm-applet | "networkmanager applet" | *"networkmanager applet"* | \
+    nm-applet | network | networkmanager | network-manager | \
+        "networkmanager applet" | *"networkmanager applet"* | \
         *"network connection"* | *"wireless connection"* | \
         *"conexão de rede"* | *"conexao de rede"* | \
         *"conexão wi-fi"* | *"conexao wi-fi"*)

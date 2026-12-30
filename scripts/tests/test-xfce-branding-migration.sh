@@ -171,6 +171,7 @@ xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/icon-size	24
 xfce4-panel	/plugins/plugin-4/single-row	true
 xfce4-panel	/plugins/plugin-4/square-icons	true
+xfce4-panel	/plugins/plugin-4/known-legacy-items	network	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	wired network connection “Ethernet” active: 100%	array
@@ -235,13 +236,15 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_DEFAULT"
-if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetworkmanager applet' "$STATE_DEFAULT" ||
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetwork' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetworkmanager applet' "$STATE_DEFAULT" ||
     grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tWi-Fi network connection' "$STATE_DEFAULT" ||
     grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\twired network connection' "$STATE_DEFAULT"; then
     echo "Entradas legadas do NetworkManager permaneceram visíveis na bandeja." >&2
     exit 1
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\twired network connection “Ethernet” active: 100%\tarray' "$STATE_DEFAULT"
@@ -335,6 +338,7 @@ STATE_MIGRATED="$TMP/xfconf-migrated"
 cat >"$STATE_MIGRATED" <<'STATE'
 xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/icon-size	24
+xfce4-panel	/plugins/plugin-4/known-legacy-items	network	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
@@ -352,6 +356,7 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_MIGRATED"
 [[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38" ]]
