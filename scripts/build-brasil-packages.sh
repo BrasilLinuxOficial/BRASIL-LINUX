@@ -191,6 +191,10 @@ install -m 0755 "$ROOT/scripts/brasil-xfce-branding-migrate.sh" \
     "$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce-branding-migrate.desktop" \
     "$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
+install -m 0755 "$ROOT/scripts/brasil-theme-selector.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-theme-selector.desktop" \
+    "$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
