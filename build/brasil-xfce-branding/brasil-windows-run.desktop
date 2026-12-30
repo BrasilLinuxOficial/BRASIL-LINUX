@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Executar programa do Windows
+Name[pt_BR]=Executar programa do Windows
+GenericName=Compatibilidade com aplicativos Windows
+GenericName[pt_BR]=Compatibilidade com aplicativos Windows
+Comment=Abre arquivos .exe e .msi com o Wine
+Comment[pt_BR]=Abre arquivos .exe e .msi com o Wine
+Exec=/usr/libexec/brasil-linux/brasil-windows-run %f
+TryExec=/usr/libexec/brasil-linux/brasil-windows-run
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-msi;
+Categories=Utility;
