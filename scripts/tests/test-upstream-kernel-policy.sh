@@ -105,7 +105,8 @@ for reuse_guard in \
     'KERNEL_REBUILD=false' \
     'scripts/build-upstream-kernel-deb.sh|' \
     'apt-get download' \
-    'install -d -o _apt -g _apt -m 0700 "$RUNNER_TEMP/kernel-packages"' \
+    'APT_SANDBOX_GROUP="$(id -gn _apt)"' \
+    'install -d -o _apt -g "$APT_SANDBOX_GROUP" -m 0700 "$RUNNER_TEMP/kernel-packages"' \
     'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' \
     'Signed-By: $KEYRING' \
     'Acquire::AllowInsecureRepositories=false' \
