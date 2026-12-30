@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 STUBS="$TMP/bin"
@@ -26,7 +26,7 @@ while (($#)); do
         *) shift ;;
     esac
 done
-state="\${BRASIL_TEST_XFCONF_STATE:?}"
+state="${BRASIL_TEST_XFCONF_STATE:?}"
 if [[ "$list" == "true" ]]; then
     awk -F '\t' -v channel="$channel" '$1 == channel { print $2 }' "$state"
     exit 0
@@ -46,15 +46,15 @@ STUB
 cat >"$STUBS/xfce4-panel" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "\${1:-}" == "-r" ]]
-: >"\${BRASIL_TEST_PANEL_RESTART:?}"
+[[ "${1:-}" == "-r" ]]
+: >"${BRASIL_TEST_PANEL_RESTART:?}"
 STUB
 
 cat >"$STUBS/xfdesktop" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-[[ "\${1:-}" == "--reload" ]]
-: >"\${BRASIL_TEST_XFDESKTOP_RELOAD:?}"
+[[ "${1:-}" == "--reload" ]]
+: >"${BRASIL_TEST_XFDESKTOP_RELOAD:?}"
 STUB
 chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel" "$STUBS/xfdesktop"
 
