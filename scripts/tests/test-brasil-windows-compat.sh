@@ -2,11 +2,12 @@
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-RUNNER="$ROOT/scripts/brasil-windows-run.sh"
+SOURCE_RUNNER="$ROOT/scripts/brasil-windows-run.sh"
 TMP="$(mktemp -d)"
+RUNNER="$TMP/brasil-windows-run.sh"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in bash realpath mktemp grep find; do
+for command in bash realpath mktemp grep find sed; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para o teste de compatibilidade Windows: $command" >&2
         exit 1
@@ -24,8 +25,13 @@ export ZENITY_INSTALL_DECISION="yes"
 export ZENITY_EXEC_DECISION="yes"
 export PKEXEC_EXIT_CODE=0
 export WINE_EXIT_CODE=0
-export INSTALL_HELPER="/usr/libexec/brasil-linux/install-wine-support"
+INSTALL_HELPER="$TMP/install-wine-support"
+export INSTALL_HELPER
 mkdir -p "$FAKE_BIN" "$HOME"
+
+sed "s|/usr/libexec/brasil-linux/install-wine-support|$INSTALL_HELPER|g" "$SOURCE_RUNNER" >"$RUNNER"
+printf '%s\\n' '#!/usr/bin/env bash' 'exit 0' >"$INSTALL_HELPER"
+chmod 0755 "$RUNNER" "$INSTALL_HELPER"
 
 cat >"$FAKE_BIN/wine" <<'EOF_WINE'
 #!/usr/bin/env bash
