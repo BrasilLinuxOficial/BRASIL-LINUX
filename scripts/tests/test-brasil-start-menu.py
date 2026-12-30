@@ -28,7 +28,7 @@ required_definitions = {
 }
 found = {
     node.name
-    for node in tree.body
+    for node in ast.walk(tree)
     if isinstance(node, (ast.FunctionDef, ast.ClassDef))
 }
 missing = required_definitions - found
