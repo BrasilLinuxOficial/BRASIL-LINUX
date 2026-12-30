@@ -84,7 +84,6 @@ grep -Fq 'zenity --password' "$ASSISTANT"
 grep -Fq 'grub2-common' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
 
-
 # Some systems report the key as enrolled but return status 1 because the
 # kernel trusted keyring cannot be accessed. The enrollment message is the
 # source of truth for these helpers, not mokutil's process status alone.
