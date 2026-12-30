@@ -240,7 +240,7 @@ for plugin_id, desktop_file in (
 print("Estrutura Xfconf do painel válida: painel único na borda inferior, IDs e plugins sem duplicações.")
 PY
 grep -Fq 'plugin-1" type="string" value="launcher"' "$PANEL_XML"
-grep -Fq 'value="brasil-start-menu.desktop"' "$PANEL_XML"
+grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
 grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-10" type="string" value="launcher"' "$PANEL_XML"
@@ -262,7 +262,7 @@ grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
 grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
 grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
-grep -Fq 'value="brasil-start-menu.desktop"' "$PANEL_XML"
+grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
 grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-start-menu' "$START_MENU_DESKTOP"
 grep -Fq 'Icon=brasil-linux-menu' "$START_MENU_DESKTOP"
 grep -Fq 'Gtk.Application' "$START_MENU_APP"
