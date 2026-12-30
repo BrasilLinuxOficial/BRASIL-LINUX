@@ -6,7 +6,7 @@ RUNNER="$ROOT/scripts/brasil-windows-run.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in bash realpath mktemp grep; do
+for command in bash realpath mktemp grep find; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente para o teste de compatibilidade Windows: $command" >&2
         exit 1
@@ -19,8 +19,12 @@ export HOME
 export XDG_CACHE_HOME="$HOME/cache"
 export WINE_CAPTURE="$TMP/wine-arguments"
 export ZENITY_CAPTURE="$TMP/zenity-arguments"
-export ZENITY_DECISION="yes"
+export PKEXEC_CAPTURE="$TMP/pkexec-arguments"
+export ZENITY_INSTALL_DECISION="yes"
+export ZENITY_EXEC_DECISION="yes"
+export PKEXEC_EXIT_CODE=0
 export WINE_EXIT_CODE=0
+export INSTALL_HELPER="/usr/libexec/brasil-linux/install-wine-support"
 mkdir -p "$FAKE_BIN" "$HOME"
 
 cat >"$FAKE_BIN/wine" <<'EOF_WINE'
@@ -30,12 +34,35 @@ printf 'simulated Wine output\n'
 exit "${WINE_EXIT_CODE:-0}"
 EOF_WINE
 
+cat >"$FAKE_BIN/pkexec" <<'EOF_PKEXEC'
+#!/usr/bin/env bash
+printf '%s\0' "$@" >"$PKEXEC_CAPTURE"
+[[ "$#" -eq 1 && "$1" == "$INSTALL_HELPER" ]] || exit 98
+printf 'simulated apt update and wine installation\n'
+status="${PKEXEC_EXIT_CODE:-0}"
+if [[ "$status" -ne 0 ]]; then
+    exit "$status"
+fi
+cp "$FAKE_BIN/wine.saved" "$FAKE_BIN/wine"
+chmod 0755 "$FAKE_BIN/wine"
+EOF_PKEXEC
+
 cat >"$FAKE_BIN/zenity" <<'EOF_ZENITY'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$ZENITY_CAPTURE"
 case "$1" in
     --question)
-        [[ "${ZENITY_DECISION:-yes}" == "yes" ]]
+        case "$*" in
+            *"Instalar compatibilidade"*)
+                [[ "${ZENITY_INSTALL_DECISION:-yes}" == "yes" ]]
+                ;;
+            *)
+                [[ "${ZENITY_EXEC_DECISION:-yes}" == "yes" ]]
+                ;;
+        esac
+        ;;
+    --progress)
+        cat >/dev/null
         ;;
     --error|--text-info)
         exit 0
@@ -46,7 +73,7 @@ case "$1" in
 esac
 EOF_ZENITY
 
-chmod 0755 "$FAKE_BIN/wine" "$FAKE_BIN/zenity"
+chmod 0755 "$FAKE_BIN/wine" "$FAKE_BIN/pkexec" "$FAKE_BIN/zenity"
 export PATH="$FAKE_BIN:$PATH"
 
 EXE="$TMP/instalador de teste.exe"
@@ -72,16 +99,16 @@ mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 }
 
 rm -f "$WINE_CAPTURE"
-ZENITY_DECISION="no"
-export ZENITY_DECISION
+ZENITY_EXEC_DECISION="no"
+export ZENITY_EXEC_DECISION
 "$RUNNER" "$EXE"
 [[ ! -e "$WINE_CAPTURE" ]] || {
-    echo "Cancelar a confirmação não pode iniciar o Wine." >&2
+    echo "Cancelar a confirmação de execução não pode iniciar o Wine." >&2
     exit 1
 }
 
-ZENITY_DECISION="yes"
-export ZENITY_DECISION
+ZENITY_EXEC_DECISION="yes"
+export ZENITY_EXEC_DECISION
 UNSUPPORTED="$TMP/documento.txt"
 touch "$UNSUPPORTED"
 if "$RUNNER" "$UNSUPPORTED"; then
@@ -96,6 +123,47 @@ else
 fi
 [[ ! -e "$WINE_CAPTURE" ]] || {
     echo "Um arquivo de tipo não suportado não pode chegar ao Wine." >&2
+    exit 1
+}
+
+mv "$FAKE_BIN/wine" "$FAKE_BIN/wine.saved"
+ZENITY_INSTALL_DECISION="no"
+export ZENITY_INSTALL_DECISION
+rm -f "$PKEXEC_CAPTURE"
+"$RUNNER" "$EXE"
+[[ ! -e "$PKEXEC_CAPTURE" ]] || {
+    echo "Cancelar a instalação não pode executar pkexec." >&2
+    exit 1
+}
+[[ ! -e "$WINE_CAPTURE" ]] || {
+    echo "Cancelar a instalação não pode executar o arquivo Windows." >&2
+    exit 1
+}
+
+ZENITY_INSTALL_DECISION="yes"
+export ZENITY_INSTALL_DECISION
+PKEXEC_EXIT_CODE=42
+export PKEXEC_EXIT_CODE
+if "$RUNNER" "$EXE"; then
+    echo "Uma falha simulada na instalação do Wine foi reportada como sucesso." >&2
+    exit 1
+else
+    status=$?
+    [[ "$status" -eq 42 ]] || {
+        echo "O status da falha de instalação não foi preservado: $status." >&2
+        exit 1
+    }
+fi
+[[ -s "$PKEXEC_CAPTURE" ]]
+grep -Fq -- "--text-info" "$ZENITY_CAPTURE"
+
+PKEXEC_EXIT_CODE=0
+export PKEXEC_EXIT_CODE
+rm -f "$WINE_CAPTURE"
+"$RUNNER" "$EXE"
+mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
+[[ "${#WINE_ARGS[@]}" -eq 1 && "${WINE_ARGS[0]}" == "$EXE" ]] || {
+    echo "Após instalar o Wine pela interface, o arquivo .exe deve ser executado." >&2
     exit 1
 }
 
@@ -115,4 +183,4 @@ grep -Fq -- "--error" "$ZENITY_CAPTURE"
 grep -Fq -- "--text-info" "$ZENITY_CAPTURE"
 find "$XDG_CACHE_HOME/brasil-linux/windows-compat" -type f -name 'wine-run.*.log' -print -quit | grep -q .
 
-echo "Compatibilidade Windows: .exe, .msi, confirmação, cancelamento, rejeição de formatos e falhas gráficas verificados."
+echo "Compatibilidade Windows: .exe, .msi, instalação gráfica sob demanda, cancelamento, caminhos com espaços e falhas verificados."
