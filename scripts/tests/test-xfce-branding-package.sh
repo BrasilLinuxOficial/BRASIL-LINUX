@@ -49,6 +49,13 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
 fi
 [[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.12" ]]
 
+if [[ "${1:-}" == "--apt-simulate" ]]; then
+    apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
+elif [[ "$#" -gt 0 ]]; then
+    echo "Uso: $0 [--apt-simulate]" >&2
+    exit 2
+fi
+
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-escuro.jpg"; do
