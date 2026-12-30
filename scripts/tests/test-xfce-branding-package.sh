@@ -100,6 +100,14 @@ grep -Fq 'GtkTheme=BRASIL-Classico' "$GTK_THEME/index.theme"
 grep -Fq 'Name=BRASIL Clássico Escuro' "$DARK_THEME/index.theme"
 grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
 grep -Fq 'gtk-application-prefer-dark-theme=true' "$DARK_THEME/gtk-3.0/settings.ini"
+THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
+THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
+[[ -x "$THEME_SELECTOR" && -s "$THEME_SELECTOR_DESKTOP" ]]
+grep -Fq 'Name=Alternar tema BRASIL' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
+grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
 for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-panel' '#whiskermenu-window' '.categories.right' '.search-area' '.commands-area' '.thunar .sidebar'; do
     grep -Fq "$selector" "$DARK_THEME/gtk-3.0/gtk.css" || {
         echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
