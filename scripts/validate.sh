@@ -38,6 +38,7 @@ required = [
     "build/brasil-xfce-branding/brasil-windows-run.desktop",
     "build/brasil-xfce-branding/mimeapps.list",
     "scripts/brasil-windows-run.sh",
+    "scripts/brasil-install-wine-support.sh",
     "scripts/tests/test-brasil-windows-compat.sh",
     "docs/WINDOWS-COMPATIBILITY.md",
     "scripts/brasil-start-menu.py",
@@ -288,8 +289,8 @@ for required_dependency in (
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
-if "Recommends: wine" not in xfce_branding:
-    raise SystemExit("O perfil Xfce deve recomendar Wine, sem torná-lo uma dependência obrigatória do desktop.")
+if "Suggests: wine" not in xfce_branding or "Recommends: wine" in xfce_branding:
+    raise SystemExit("O perfil Xfce deve oferecer instalação sob demanda do Wine, sem instalar centenas de MB por padrão.")
 for forbidden_dependency in ("sddm", "plasma-workspace", "kdialog", "task-xfce-desktop", "task-kde-desktop"):
     if forbidden_dependency in xfce_branding:
         raise SystemExit(f"O perfil Xfce não pode depender de: {forbidden_dependency}.")
