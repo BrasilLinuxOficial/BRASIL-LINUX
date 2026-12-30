@@ -14,7 +14,7 @@ fail() {
 
 mok_key_is_enrolled() {
     local result
-    result="$(mokutil --test-key "$CERT" 2>&1)" || return 1
+    result="$(mokutil --test-key "$CERT" 2>&1 || true)"
     grep -Fq 'is already enrolled' <<<"$result"
 }
 
