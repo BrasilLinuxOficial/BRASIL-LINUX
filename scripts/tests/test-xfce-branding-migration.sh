@@ -61,15 +61,10 @@ if [[ "$setting" == "true" ]]; then
     mv "$temporary" "$state"
     exit 0
 fi
-if [[ -n "${BRASIL_TEST_XFCONF_TRACE_FILE:-}" && "$setting" != "true" && "$list" != "true" && "$reset" != "true" ]]; then
-    printf 'CALL channel=<%s> property=<%s> state=<%s>\\n' "$channel" "$property" "$state" >>"$BRASIL_TEST_XFCONF_TRACE_FILE"
-fi
-TAB=
+TAB="$(printf '\t')"
+found_values=()
 array_marker=false
 while IFS= read -r row; do
-    if [[ -n "${BRASIL_TEST_XFCONF_TRACE_FILE:-}" && "$setting" != "true" && "$list" != "true" && "$reset" != "true" ]]; then
-        printf 'ROW=<%s>\\n' "$row" >>"$BRASIL_TEST_XFCONF_TRACE_FILE"
-    fi
     property_prefix="${channel}${TAB}${property}${TAB}"
     [[ "$row" == "$property_prefix"* ]] || continue
     value_and_marker="${row#"$property_prefix"}"
@@ -212,7 +207,6 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
-    BRASIL_TEST_XFCONF_TRACE_FILE="$TMP/xfconf-query.trace" \
     bash -x "$MIGRATOR" 2>"$TMP/default-migration.trace"
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
