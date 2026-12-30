@@ -285,7 +285,7 @@ def all_desktop_apps() -> list[Gio.DesktopAppInfo]:
                     desktop_id = info.get_id() or path.name
                     if desktop_id == "brasil-start-menu.desktop":
                         continue
-                    apps[desktop_id] = info
+                    apps.setdefault(desktop_id, info)
                 except (GLib.Error, OSError):
                     continue
         except OSError:
