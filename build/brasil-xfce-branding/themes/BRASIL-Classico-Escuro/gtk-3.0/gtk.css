@@ -14,14 +14,40 @@
 @define-color brasil-border #526a7c;
 
 * {
-  -GtkWidget-focus-line-width: 1;
-  -GtkWidget-focus-padding: 2;
   -GtkButton-child-displacement-x: 0;
   -GtkButton-child-displacement-y: 0;
 }
 
 window,
 .background { background-color: @theme_bg_color; color: @theme_fg_color; }
+
+/* Área de trabalho: nomes de ícones legíveis em qualquer papel de parede. */
+XfdesktopIconView.view {
+  background-color: transparent;
+  color: #ffffff;
+}
+
+XfdesktopIconView.view .label {
+  color: #ffffff;
+  background-color: transparent;
+  border-radius: 3px;
+  padding: 2px 4px;
+  text-shadow: 0 1px 3px #041725, 0 0 4px #041725;
+}
+
+XfdesktopIconView.view .label:active,
+XfdesktopIconView.view .label:selected {
+  color: #ffffff;
+  background-color: alpha(#145b87, 0.78);
+  border: 1px solid alpha(#9dd9f5, 0.82);
+  border-radius: 3px;
+  text-shadow: 0 1px 2px #061a29;
+}
+
+XfdesktopIconView.rubberband {
+  background-color: alpha(#368fbd, 0.22);
+  border: 1px solid alpha(#9dd9f5, 0.82);
+}
 
 headerbar,
 .titlebar {
