@@ -180,8 +180,18 @@ install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico-Escu
     "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini" \
     "$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/gtk-4.0/settings.ini" \
+    "$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/icons/brasil-linux-menu.svg" \
     "$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
+
+# Install the BRASIL icon overlay. Unprovided icons continue to fall back to
+# Debian's Breeze theme through the BRASIL index.theme inheritance chain.
+ICON_THEME_SOURCE="$ROOT/build/brasil-xfce-branding/icons/BRASIL"
+while IFS= read -r -d '' icon_file; do
+    relative_path="${icon_file#"$ICON_THEME_SOURCE"/}"
+    install -D -m 0644 "$icon_file" "$XFCE_ROOT/usr/share/icons/BRASIL/$relative_path"
+done < <(find "$ICON_THEME_SOURCE" -type f -print0)
 python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/xfwm4"
 python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" --variant dark "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/xfwm4"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \

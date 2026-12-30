@@ -1,0 +1,26 @@
+[Icon Theme]
+Name=BRASIL
+Comment=Conjunto original BRASIL Linux para pastas, locais e dispositivos
+Inherits=breeze,hicolor
+Directories=places/scalable,devices/scalable,status/scalable
+
+[places/scalable]
+Size=64
+Type=Scalable
+MinSize=16
+MaxSize=256
+Context=FileSystems
+
+[devices/scalable]
+Size=64
+Type=Scalable
+MinSize=16
+MaxSize=256
+Context=Devices
+
+[status/scalable]
+Size=64
+Type=Scalable
+MinSize=16
+MaxSize=256
+Context=Status

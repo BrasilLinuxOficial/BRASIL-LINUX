@@ -38,11 +38,11 @@ A troca de tema não altera o papel de parede pessoal. Para usar o papel de pare
 
 O pacote não inclui marcas, logotipos, símbolos, ícones, sons, papéis de parede, fontes ou arquivos proprietários da Microsoft ou do Windows. O botão do menu usa o emblema vetorial original do BRASIL Linux. A folha GTK e os arquivos de configuração desenvolvidos neste projeto são licenciados sob GPL-3.0-or-later, salvo indicação em contrário.
 
-Os ícones gerais usam o tema Breeze, empacotado pelo Debian e redistribuído sob suas próprias licenças; o BRASIL Linux não reivindica autoria sobre esse conjunto. Os aplicativos mantêm os ícones fornecidos pelos seus próprios pacotes e licenças.
+O tema de ícones **BRASIL** fornece desenhos SVG originais para pastas, locais, computador, rede e unidades removíveis/ópticas. Ele herda o tema Breeze do Debian como fallback para nomes ainda não cobertos; os ícones de aplicativos continuam vindo dos pacotes correspondentes e mantêm suas licenças. O projeto não reivindica autoria sobre os ativos Breeze ou sobre ícones de terceiros.
 
 ## Diferenças restantes e próxima etapa visual
 
-A fase do menu próprio precisa ser conferida em uma sessão Live real, incluindo resolução HiDPI, abertura/fechamento pelo painel, busca, diretórios XDG, energia e os temas claro/escuro. O tema de ícones ainda herda Breeze; a próxima etapa deve introduzir uma família BRASIL original e coerente para pastas, locais, dispositivos e aplicativos, com licenças abertas verificadas. O Thunar ainda precisa de uma revisão de navegação lateral, árvore de locais, barra de ferramentas e visualização de arquivos. Também faltam ajustes globais nos diálogos GTK, notificações, miniaturas, estados de seleção e integração de temas Qt. O tema completo não deve ser declarado concluído antes dessas verificações.
+A fase do menu próprio precisa ser conferida em uma sessão Live real, incluindo resolução HiDPI, abertura/fechamento pelo painel, busca, diretórios XDG, energia e os temas claro/escuro. A família BRASIL já cobre os ícones básicos de pastas, locais e dispositivos; ainda precisa ser ampliada para tipos MIME, ações e outros estados. O Thunar ainda precisa de uma revisão de navegação lateral, árvore de locais, barra de ferramentas e visualização de arquivos. Também faltam ajustes globais nos diálogos GTK, notificações, miniaturas, estados de seleção e integração de temas Qt. O tema completo não deve ser declarado concluído antes dessas verificações.
 
 ## Componentes
 
@@ -59,9 +59,9 @@ A conta temporária criada pelo Debian Live continua usando o username técnico 
 
 ## Configuração por usuário
 
-As configurações padrão são instaladas em /etc/skel, para que novos usuários recebam o perfil na primeira criação. O pacote não substitui arquivos de configuração pertencentes aos pacotes Debian em /etc/xdg. O perfil grava o papel de parede nos caminhos de compatibilidade por monitor e no caminho por área de trabalho usado pelo XFCE 4.20; também ativa explicitamente a visualização de ícones e os atalhos padrão de pasta pessoal, sistema de arquivos, mídias removíveis e lixeira.
+As configurações padrão são instaladas em /etc/skel, para que novos usuários recebam o perfil na primeira criação. O tema de ícones BRASIL é selecionado no XSettings, GTK3 e GTK4. Na migração de perfis existentes, somente a antiga escolha Breeze é substituída; outros temas são preservados. O pacote não substitui arquivos de configuração pertencentes aos pacotes Debian em /etc/xdg. O perfil grava o papel de parede nos caminhos de compatibilidade por monitor e no caminho por área de trabalho usado pelo XFCE 4.20; também ativa explicitamente a visualização de ícones e os atalhos padrão de pasta pessoal, sistema de arquivos, mídias removíveis e lixeira.
 
-Alterações que o usuário fizer no próprio perfil permanecem sob controle dele. Na atualização APT, o autostart aplica somente padrões reconhecidos como antigos ou ausentes: rótulos da barra de tarefas, substituição do plugin Whisker original pelo lançador BRASIL, wallpaper padrão Debian e preferências de ícones ainda não definidas. Um papel de parede pessoal, opções explícitas de ocultação de ícones e outros valores diferentes são preservados. Cada etapa da migração é executada uma vez por usuário e usa marcadores de versão separados. O tema GTK e as decorações Xfwm4 são ativos globais com o mesmo nome do tema, por isso recebem a nova arte durante o upgrade do pacote.
+Alterações que o usuário fizer no próprio perfil permanecem sob controle dele. Na atualização APT, o autostart aplica somente padrões reconhecidos como antigos ou ausentes: rótulos da barra de tarefas, substituição do plugin Whisker original pelo lançador BRASIL, wallpaper padrão Debian e tema de ícones Breeze anterior. Um tema de ícones diferente, papel de parede pessoal, opções explícitas de ocultação de ícones e outros valores personalizados são preservados. Cada etapa da migração é executada uma vez por usuário e usa marcadores de versão separados. O tema GTK e as decorações Xfwm4 são ativos globais com o mesmo nome do tema, por isso recebem a nova arte durante o upgrade do pacote.
 
 ## Validação
 
