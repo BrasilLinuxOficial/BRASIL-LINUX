@@ -355,12 +355,15 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.apps_by_id = {item.get_id(): item for item in self.apps if item.get_id()}
         self.show_all_apps = False
         self.window_is_closing = False
+        self.focus_close_source = 0
+        self.ignore_focus_out_until = 0
+        self.power_menu_open = False
 
         self.build_interface()
         self.connect("delete-event", self.on_delete)
-        # Keep the menu mapped when Xfwm4 reports a transient focus change.
-        # Some panel activation paths do not activate an undecorated window;
-        # auto-hiding on focus-out made the process survive with no visible UI.
+        self.connect("focus-in-event", self.on_focus_in)
+        self.connect("focus-out-event", self.on_focus_out)
+        self.connect("hide", self.on_window_hidden)
         self.connect("key-press-event", self.on_key_press)
 
     def load_css(self) -> None:
