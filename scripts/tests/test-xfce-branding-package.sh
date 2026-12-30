@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.35" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.36" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -79,6 +79,7 @@ done
 
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+NM_APPLET_AUTOSTART="$XFCE_ROOT/etc/skel/.config/autostart/nm-applet.desktop"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK4_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 THUNAR_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
@@ -123,12 +124,16 @@ grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
-for file in "$PANEL_XML" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK4_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
+for file in "$PANEL_XML" "$NM_APPLET_AUTOSTART" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK4_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
     [[ -s "$file" ]] || {
         echo "Ativo BRASIL Clássico ausente no pacote: $file" >&2
         exit 1
     }
 done
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$NM_APPLET_AUTOSTART"
+grep -Fqx 'TryExec=/usr/bin/nm-applet' "$NM_APPLET_AUTOSTART"
+grep -Fqx 'OnlyShowIn=XFCE;' "$NM_APPLET_AUTOSTART"
+grep -Fqx 'NoDisplay=true' "$NM_APPLET_AUTOSTART"
 [[ -x "$START_MENU_APP" ]] || {
     echo "O aplicativo do menu BRASIL precisa ser executável." >&2
     exit 1
@@ -269,6 +274,11 @@ grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
 grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
+grep -Fq 'nm-applet-status-notifier-1.0.36' "$MIGRATION"
+grep -Fq 'NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"' "$MIGRATION"
+grep -Fq 'NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"' "$MIGRATION"
+grep -Fq 'if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then' "$MIGRATION"
+grep -Fq 'if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then' "$MIGRATION"
 grep -Fq 'THUNAR_PROPERTIES' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
@@ -305,6 +315,8 @@ for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq -- '-gtk-icon-transform: scale(0.94);' "$theme_css"
     grep -Fq '#xfce4-power-manager-plugin image' "$theme_css"
     grep -Fq -- '-gtk-icon-transform: scale(0.86);' "$theme_css"
+    grep -Fq '#sn-button image' "$theme_css"
+    grep -Fq -- '-gtk-icon-transform: translateY(3px) scale(1.25);' "$theme_css"
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"

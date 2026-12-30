@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.25 defaults, including Thunar layout and the original BRASIL
-# icon overlay. Explicit user appearance choices are kept.
+# Apply safe BRASIL Clássico defaults while keeping the NetworkManager
+# StatusNotifier migration independent from the legacy desktop migration.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
     exit 0
@@ -12,8 +12,26 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
-[[ ! -e "$STATE_FILE" ]] || exit 0
+NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
+NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
+NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
+
+# Existing accounts may already have completed the legacy desktop migration.
+# Keep this applet change independent, preserving all per-user custom entries.
+if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then
+    if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
+        install -D -m 0644 "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"
+    fi
+    umask 077
+    mkdir -p "$STATE_DIR"
+    nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-status-notifier.XXXXXX")"
+    printf '%s\n' '1.0.36' >"$nm_temporary_marker"
+    mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
+fi
+
+# The original panel/theme/Thunar migration retains its historic marker.
+[[ ! -e "$STATE_FILE" ]] || exit 0
 
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NetworkManager Applet
+Comment=Manage wired, wireless and VPN network connections
+TryExec=/usr/bin/nm-applet
+Exec=/usr/bin/nm-applet --indicator
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false
+X-GNOME-Autostart-enabled=true

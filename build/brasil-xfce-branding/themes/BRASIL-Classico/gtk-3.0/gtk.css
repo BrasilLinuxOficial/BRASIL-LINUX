@@ -504,6 +504,12 @@ switch slider {
   -gtk-icon-transform: scale(0.86);
 }
 
+/* NetworkManager runs as a StatusNotifier item, not a legacy GtkStatusIcon.
+   Enlarge and optically lower its glyph inside the square tray cell. */
+#sn-button image {
+  -gtk-icon-transform: translateY(3px) scale(1.25);
+}
+
 #clock-button {
   margin-left: 3px;
 }
