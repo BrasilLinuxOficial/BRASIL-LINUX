@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Menu BRASIL
+Comment=Programas, pastas e configurações do BRASIL Linux
+Exec=/usr/libexec/brasil-linux/brasil-start-menu
+Icon=brasil-linux-menu
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+Categories=System;
