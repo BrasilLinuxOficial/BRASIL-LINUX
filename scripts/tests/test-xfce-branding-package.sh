@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.38" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.39" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -253,32 +253,42 @@ for icon in icons:
         raise SystemExit(f"SVG inválido em {icon}: {exc}")
     if not node.tag.endswith("svg") or not node.get("viewBox"):
         raise SystemExit(f"SVG sem raiz ou viewBox escalável: {icon}")
-# NetworkManager 1.36 (Debian Trixie) uses nm-signal-* application icons.
-# Verify each named strength exists, has a distinct number of visible arcs,
-# and carries high-contrast BRASIL colors for the blue panel.
+# NetworkManager uses nm-signal-* application icons. Each strength must light
+# exactly the corresponding number of ascending bars, while inactive bars stay
+# visible with a muted fill. Regular and symbolic names share the same artwork.
 apps = root / "apps" / "24"
-for suffix, expected_arcs in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
+for suffix, expected_active in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
     for variant in ("", "-symbolic"):
         path = apps / f"nm-signal-{suffix}{variant}.svg"
+        symbolic_path = apps / f"nm-signal-{suffix}-symbolic.svg"
         if not path.is_file():
             raise SystemExit(f"Ícone Wi-Fi NetworkManager ausente: {path.name}")
         node = ET.parse(path).getroot()
         if node.get("viewBox") != "0 0 24 24" or node.get("width") != "24" or node.get("height") != "24":
             raise SystemExit(f"Ícone Wi-Fi deve usar canvas 24x24 sem deformação: {path.name}")
         ns = "{http://www.w3.org/2000/svg}"
-        arcs = [
-            item for item in node.findall(f".//{ns}path")
-            if item.get("class") == "signal-arc"
-        ]
-        if len(arcs) != expected_arcs:
-            raise SystemExit(
-                f"Nível de sinal incorreto em {path.name}: "
-                f"esperado {expected_arcs} arcos, encontrado {len(arcs)}."
-            )
-        serialized = path.read_text(encoding="utf-8")
-        if "#f5fcff" not in serialized or "#123f5b" not in serialized:
-            raise SystemExit(f"Ícone Wi-Fi sem contraste no painel azul: {path.name}")
-print("Ícones Wi-Fi NetworkManager validados: cinco níveis de sinal, versões regulares e simbólicas.")
+        bars = node.findall(f".//{ns}rect")
+        if len(bars) != 4:
+            raise SystemExit(f"Ícone Wi-Fi deve conter quatro barras: {path.name}")
+        gradients = {item.get("id"): item for item in node.findall(f".//{ns}linearGradient")}
+        if not {"bar-active", "bar-inactive"}.issubset(gradients):
+            raise SystemExit(f"Gradientes de sinal ativo/inativo ausentes: {path.name}")
+        for gradient_id, expected_stops in (("bar-active", {"#ffffff", "#c5dbe8"}), ("bar-inactive", {"#b5c6cf", "#718b99"})):
+            stops = {item.get("stop-color") for item in gradients[gradient_id].findall(f"{ns}stop")}
+            if not expected_stops.issubset(stops):
+                raise SystemExit(f"Gradiente {gradient_id} sem contraste esperado: {path.name}")
+        for index, bar in enumerate(bars):
+            classes = set((bar.get("class") or "").split())
+            active = index < expected_active
+            expected_class = "signal-active" if active else "signal-inactive"
+            expected_fill = "url(#bar-active)" if active else "url(#bar-inactive)"
+            if "signal-bar" not in classes or expected_class not in classes or bar.get("fill") != expected_fill:
+                raise SystemExit(f"Estado da barra {index + 1} incorreto em {path.name}.")
+            if bar.get("stroke") != "#123f5b":
+                raise SystemExit(f"Contorno de alto contraste ausente em {path.name}.")
+        if variant == "" and path.read_bytes() != symbolic_path.read_bytes():
+            raise SystemExit(f"Ícones regular e simbólico devem ser idênticos: {suffix}")
+print("Ícones Wi-Fi NetworkManager validados: cinco níveis, quatro barras progressivas e variantes regulares/simbólicas idênticas.")
 print(f"Família de ícones BRASIL validada: {len(icons)} SVGs escaláveis.")
 PY
 THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
