@@ -21,6 +21,17 @@ O pacote oferece duas variantes nativas e selecionáveis pelo XFCE:
 
 As duas variantes incluem CSS GTK3 e decoração própria do Xfwm4. No desktop, abra **Alternar tema BRASIL** no menu de aplicativos para aplicar GTK e bordas de janelas de uma vez. A mesma opção também aparece em **Configurações → Aparência → Estilo** e em **Configurações → Gerenciador de Janelas → Estilo**.
 
+Ao alternar o tema, o seletor também atualiza:
+- o tema GTK3 do XFCE e a preferência de tema escuro do GTK3;
+- a preferência GTK4 em `~/.config/gtk-4.0/settings.ini`;
+- as chaves GSettings `org.gnome.desktop.interface gtk-theme` e `color-scheme`;
+- a preferência de esquema de cores publicada pelo XDG Desktop Portal.
+
+O pacote instala `xdg-desktop-portal-gtk` e suas dependências para que aplicações GTK4/Libadwaita e outros programas compatíveis com o portal recebam a preferência global de claro/escuro. O XFCE do Debian Trixie fornece `xfce-portals.conf` e seleciona o backend GTK por padrão. Aplicativos que já estavam abertos podem precisar ser reiniciados se não observarem mudanças de aparência durante a execução.
+
+A preferência é um sinal de sistema: aplicações que oferecem um controle próprio de aparência ou que não implementam o esquema de cores do desktop podem ignorá-la. Aplicativos Qt também têm integração de tema independente; a troca não promete alterar automaticamente todo aplicativo de qualquer toolkit.
+Na primeira sessão depois de atualizar o pacote, uma migração por usuário detecta se o tema BRASIL claro/escuro já estava ativo e sincroniza o esquema moderno apenas quando GSettings ainda está no valor padrão. Preferências explícitas e temas de terceiros não são sobrescritos.
+
 A troca de tema não altera o papel de parede pessoal. Para usar o papel de parede escuro incluído, abra **Configurações → Área de trabalho** e escolha a imagem BRASIL escura. A opção clara continua sendo o padrão inicial; o usuário pode alternar quando desejar.
 
 ## Direitos autorais e licenças

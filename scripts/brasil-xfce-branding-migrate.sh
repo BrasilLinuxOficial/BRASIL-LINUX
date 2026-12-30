@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.10 defaults to existing XFCE profiles.
-# Explicit user choices are kept; only Debian desktop-base fallbacks and
-# missing desktop-icon defaults are changed.
+# Apply safe BRASIL Clássico 1.0.12 defaults and synchronize modern app
+# color-scheme for existing XFCE profiles. Explicit user choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
     exit 0
@@ -12,7 +11,7 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.10"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.12"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
@@ -36,6 +35,33 @@ set_property() {
         --create --type "$type" --set "$value" >/dev/null
 }
 
+sync_modern_color_scheme() {
+    local current_theme
+    local current_scheme
+    local selector="${BRASIL_THEME_SELECTOR:-/usr/libexec/brasil-linux/brasil-theme-selector}"
+    local selected_mode
+
+    command -v gsettings >/dev/null 2>&1 || return 0
+    gsettings list-schemas 2>/dev/null | grep -Fxq org.gnome.desktop.interface || return 0
+
+    current_theme="$(get_property xsettings /Net/ThemeName)"
+    case "$current_theme" in
+    BRASIL-Classico-Escuro) selected_mode=dark ;;
+    BRASIL-Classico) selected_mode=light ;;
+    *) return 0 ;;
+    esac
+
+    current_scheme="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
+    # Only migrate an untouched schema default. An explicit system preference
+    # may have been set independently and is intentionally left unchanged.
+    case "$current_scheme" in
+    "'default'" | default)
+        [[ -x "$selector" ]] || return 0
+        "$selector" --theme "$selected_mode" >/dev/null 2>&1
+        ;;
+    esac
+}
+
 set_if_default_or_missing() {
     local channel="$1"
     local property="$2"
@@ -49,6 +75,10 @@ set_if_default_or_missing() {
         changed_desktop=1
     fi
 }
+
+# Synchronize GTK4/Libadwaita and portal-aware applications for the
+# currently selected BRASIL theme, but preserve explicit user preferences.
+sync_modern_color_scheme
 
 # Keep the previous safe migration for task labels and menu proportions.
 old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
@@ -162,5 +192,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.10' >"$temporary_marker"
+printf '%s\n' '1.0.12' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"

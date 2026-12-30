@@ -392,7 +392,7 @@ if [[ "$BUILD_T495_KDE_STATUS" == "install ok installed" ]]; then
     echo "ERRO: launcher de energia específico do KDE não pode ser instalado na sessão XFCE." >&2
     exit 1
 fi
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente obrigatório da sessão XFCE ausente: $package ($status)." >&2
@@ -417,6 +417,23 @@ for theme_file in \
     "$BUILD_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"; do
     [[ -s "$theme_file" ]] || {
         echo "ERRO: ativo obrigatório do BRASIL Clássico não foi instalado: $theme_file." >&2
+        exit 1
+    }
+done
+
+PORTAL_CONFIG="$BUILD_ROOT/usr/share/xdg-desktop-portal/xfce-portals.conf"
+[[ -s "$PORTAL_CONFIG" ]] && grep -Fq 'default=gtk;' "$PORTAL_CONFIG" || {
+    echo "ERRO: o XFCE precisa do backend GTK do XDG Desktop Portal para publicar a preferência de tema escuro." >&2
+    exit 1
+}
+GTK_PORTAL_CONFIG="$BUILD_ROOT/usr/share/xdg-desktop-portal/portals/gtk.portal"
+[[ -s "$GTK_PORTAL_CONFIG" ]] && grep -Fq 'org.freedesktop.impl.portal.Settings;' "$GTK_PORTAL_CONFIG" || {
+    echo "ERRO: o backend GTK do XDG Desktop Portal não anuncia a interface Settings." >&2
+    exit 1
+}
+for appearance_key in gtk-theme color-scheme; do
+    [[ "$(chroot "$BUILD_ROOT" /usr/bin/gsettings writable org.gnome.desktop.interface "$appearance_key" 2>/dev/null || true)" == true ]] || {
+        echo "ERRO: a preferência moderna de aparência não está disponível no sistema Live: $appearance_key." >&2
         exit 1
     }
 done
@@ -663,7 +680,7 @@ LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente XFCE ausente no snapshot final: $package ($status)." >&2
@@ -684,6 +701,22 @@ for theme_file in \
     "$LIVE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"; do
     [[ -s "$theme_file" ]] || {
         echo "ERRO: identidade BRASIL Clássico incompleta no snapshot: $theme_file." >&2
+        exit 1
+    }
+done
+LIVE_PORTAL_CONFIG="$LIVE_ROOT/usr/share/xdg-desktop-portal/xfce-portals.conf"
+[[ -s "$LIVE_PORTAL_CONFIG" ]] && grep -Fq 'default=gtk;' "$LIVE_PORTAL_CONFIG" || {
+    echo "ERRO: o snapshot Live não contém a seleção GTK do XDG Desktop Portal." >&2
+    exit 1
+}
+LIVE_GTK_PORTAL_CONFIG="$LIVE_ROOT/usr/share/xdg-desktop-portal/portals/gtk.portal"
+[[ -s "$LIVE_GTK_PORTAL_CONFIG" ]] && grep -Fq 'org.freedesktop.impl.portal.Settings;' "$LIVE_GTK_PORTAL_CONFIG" || {
+    echo "ERRO: o snapshot Live não oferece a interface Settings pelo backend GTK." >&2
+    exit 1
+}
+for appearance_key in gtk-theme color-scheme; do
+    [[ "$(chroot "$LIVE_ROOT" /usr/bin/gsettings writable org.gnome.desktop.interface "$appearance_key" 2>/dev/null || true)" == true ]] || {
+        echo "ERRO: o snapshot final não oferece a preferência de aparência: $appearance_key." >&2
         exit 1
     }
 done
