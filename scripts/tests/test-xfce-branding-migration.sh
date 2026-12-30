@@ -233,7 +233,8 @@ PATH="$STUBS:$PATH" HOME="$HOME_OTHER" \
     bash "$MIGRATOR"
 [[ ! -e "$TMP/other-theme-selector.log" ]]
 
-# The one-time marker prevents repeating migration after a successful run.printf 'false\n' >"$TMP/should-not-be-used"
+# The one-time marker prevents repeating migration after a successful run.
+printf 'false\n' >"$TMP/should-not-be-used"
 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$TMP/should-not-be-used" \
