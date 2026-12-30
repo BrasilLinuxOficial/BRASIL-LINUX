@@ -58,6 +58,28 @@ set -Eeuo pipefail
 STUB
 chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel" "$STUBS/xfdesktop"
 
+cat >"$STUBS/gsettings" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "${1:-}" in
+    list-schemas)
+        printf '%s\\n' org.gnome.desktop.interface
+        ;;
+    get)
+        [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == color-scheme ]] || exit 2
+        cat "${BRASIL_TEST_GSETTINGS_SCHEME:?}"
+        ;;
+    *) exit 2 ;;
+esac
+STUB
+
+cat >"$STUBS/brasil-theme-selector" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf '%s\\n' "$*" >>"${BRASIL_TEST_THEME_SELECTOR_LOG:?}"
+STUB
+chmod 0755 "$STUBS/gsettings" "$STUBS/brasil-theme-selector"
+
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
 MIGRATOR="$ROOT/scripts/brasil-xfce-branding-migrate.sh"
