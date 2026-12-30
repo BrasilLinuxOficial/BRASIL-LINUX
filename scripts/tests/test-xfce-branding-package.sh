@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.9" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.10" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -87,6 +87,43 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
         exit 1
     }
 done
+python3 - "$DESKTOP_XML" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+wallpaper = "/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+root = ET.parse(sys.argv[1]).getroot()
+
+def prop(parent, name):
+    matches = [node for node in parent.findall("property") if node.get("name") == name]
+    if len(matches) != 1:
+        raise SystemExit(f"Propriedade Xfconf ausente ou duplicada: {name}")
+    return matches[0]
+
+icons = prop(root, "desktop-icons")
+if prop(icons, "style").get("value") != "2":
+    raise SystemExit("A área de trabalho deve exibir ícones no estilo Files.")
+file_icons = prop(icons, "file-icons")
+for name in ("show-home", "show-filesystem", "show-removable", "show-trash"):
+    if prop(file_icons, name).get("value") != "true":
+        raise SystemExit(f"Ícone de área de trabalho não habilitado: {name}")
+if prop(icons, "icon-size").get("value") != "48":
+    raise SystemExit("O tamanho padrão dos ícones da área de trabalho deve ser 48 px.")
+
+backdrop = prop(root, "backdrop")
+screen = prop(backdrop, "screen0")
+monitor = prop(screen, "monitor0")
+for name in ("image-path", "last-image", "last-single-image"):
+    if prop(monitor, name).get("value") != wallpaper:
+        raise SystemExit(f"Fallback de wallpaper não configurado para monitor0: {name}")
+workspace = prop(monitor, "workspace0")
+if prop(workspace, "last-image").get("value") != wallpaper:
+    raise SystemExit("Wallpaper XFCE 4.20 ausente em monitor0/workspace0/last-image.")
+if prop(workspace, "image-style").get("value") != "5":
+    raise SystemExit("O wallpaper deve usar o modo zoomed do XFCE.")
+
+print("Configuração XFCE 4.20 validada: wallpaper compatível e ícones de área de trabalho explícitos.")
+PY
 python3 - "$PANEL_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
