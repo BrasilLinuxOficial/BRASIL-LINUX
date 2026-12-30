@@ -30,7 +30,7 @@ export INSTALL_HELPER
 mkdir -p "$FAKE_BIN" "$HOME"
 
 sed "s|/usr/libexec/brasil-linux/install-wine-support|$INSTALL_HELPER|g" "$SOURCE_RUNNER" >"$RUNNER"
-printf '%s\\n' '#!/usr/bin/env bash' 'exit 0' >"$INSTALL_HELPER"
+printf '%s\n' '#!/usr/bin/env bash' 'exit 0' >"$INSTALL_HELPER"
 chmod 0755 "$RUNNER" "$INSTALL_HELPER"
 
 cat >"$FAKE_BIN/wine" <<'EOF_WINE'
