@@ -1,20 +1,22 @@
 /*
- * BRASIL Clássico GTK theme
- * Copyright 2026 BRASIL Linux Project
- * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Original blue/green styling for the BRASIL Linux desktop.
+ * BRASIL Clássico — tema claro.
+ * Interface original inspirada na organização clássica de desktops.
+ * Copyright 2026 BRASIL Linux Project; GPL-3.0-or-later.
  */
-@define-color brasil-blue-deep #164d78;
-@define-color brasil-blue #216b9e;
-@define-color brasil-blue-light #5da9d8;
-@define-color brasil-blue-highlight #8ac9ec;
-@define-color brasil-green #279b62;
-@define-color brasil-gold #e5b94f;
-@define-color brasil-text #f7fbff;
-@define-color brasil-text-dark #18334a;
-@define-color brasil-surface #f2f6fa;
-@define-color brasil-border #9bb8ce;
+
+@define-color theme_bg_color #edf3f8;
+@define-color theme_fg_color #1b3448;
+@define-color theme_base_color #ffffff;
+@define-color theme_text_color #1b3448;
+@define-color theme_selected_bg_color #bfe3f6;
+@define-color theme_selected_fg_color #103d5d;
+@define-color theme_unfocused_bg_color #e4edf4;
+@define-color theme_unfocused_fg_color #314b60;
+@define-color brasil-blue #246f9f;
+@define-color brasil-blue-dark #12496f;
+@define-color brasil-blue-light #a5dcf4;
+@define-color brasil-border #9bb8cc;
+@define-color brasil-panel-text #ffffff;
 
 * {
   -GtkWidget-focus-line-width: 1;
@@ -22,164 +24,322 @@
   -GtkButton-child-displacement-x: 0;
   -GtkButton-child-displacement-y: 0;
 }
+
 window,
 .background {
-  background-color: @brasil-surface;
-  color: @brasil-text-dark;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
 }
+
 headerbar,
 .titlebar {
-  color: @brasil-text;
-  background-image: linear-gradient(to bottom, #75b9e0 0%, #337fae 48%, #1b5e8d 100%);
-  border-top: 1px solid #b6e0f5;
-  border-bottom: 1px solid #17496f;
-  box-shadow: inset 0 1px alpha(#ffffff, 0.38);
+  min-height: 28px;
+  padding: 3px 8px;
+  color: #ffffff;
+  background-image: linear-gradient(to bottom, #b8e7fb 0%, #65b4dc 18%, #287eaf 58%, #14537e 100%);
+  border-top: 1px solid #e8f9ff;
+  border-bottom: 1px solid #0b3d62;
+  box-shadow: inset 0 1px 2px alpha(#ffffff, 0.75);
 }
+
 headerbar label,
 .titlebar label {
-  color: @brasil-text;
+  color: #ffffff;
   font-weight: 600;
-  text-shadow: 0 1px alpha(#092c47, 0.65);
+  text-shadow: 0 1px 2px #0b3452;
 }
+
+headerbar:backdrop,
+.titlebar:backdrop {
+  background-image: linear-gradient(to bottom, #dbe9f1, #8aa8bb);
+  color: #f8fbfd;
+  box-shadow: none;
+}
+
 button {
+  min-height: 24px;
+  padding: 4px 10px;
+  color: @theme_fg_color;
   border: 1px solid @brasil-border;
   border-radius: 4px;
-  background-image: linear-gradient(to bottom, #ffffff, #e3edf5);
-  color: @brasil-text-dark;
-  box-shadow: inset 0 1px alpha(#ffffff, 0.9);
+  background-image: linear-gradient(to bottom, #ffffff 0%, #f5f9fc 48%, #dce8f1 100%);
+  box-shadow: inset 0 1px alpha(#ffffff, 0.95), 0 1px 1px alpha(#153b55, 0.08);
 }
+
 button:hover {
-  border-color: @brasil-blue;
-  background-image: linear-gradient(to bottom, #ffffff, #cce7f7);
+  border-color: #5e9bc1;
+  background-image: linear-gradient(to bottom, #ffffff, #e5f5fd 55%, #c5e5f5);
 }
+
 button:active,
 button:checked {
-  border-color: @brasil-blue-deep;
-  background-image: linear-gradient(to bottom, #b9ddf2, #e8f5fc);
-  box-shadow: inset 0 1px 3px alpha(@brasil-blue-deep, 0.24);
+  border-color: #3e83ad;
+  background-image: linear-gradient(to bottom, #b8dff2, #eaf7fd);
+  box-shadow: inset 0 1px 3px alpha(#154b70, 0.25);
 }
+
+button:disabled {
+  color: #8397a7;
+  background-image: linear-gradient(to bottom, #edf1f4, #e2e8ed);
+}
+
 entry,
+spinbutton,
+combobox,
 textview,
-.view {
-  border-color: @brasil-border;
+.view,
+treeview.view {
+  color: @theme_text_color;
+  border: 1px solid @brasil-border;
   border-radius: 3px;
-  background-color: #ffffff;
-  color: @brasil-text-dark;
+  background-color: @theme_base_color;
+  caret-color: #145b8a;
 }
+
+entry,
+spinbutton {
+  min-height: 25px;
+  padding: 3px 7px;
+}
+
 entry:focus,
+spinbutton:focus,
 textview:focus {
-  border-color: @brasil-blue;
-  box-shadow: 0 0 0 1px alpha(@brasil-blue, 0.28);
+  border-color: #438fbd;
+  box-shadow: 0 0 0 1px alpha(#438fbd, 0.24);
 }
+
+entry:disabled,
+textview:disabled {
+  background-color: #e8eef3;
+  color: #8799a7;
+}
+
+selection,
+.view:selected,
+treeview.view:selected,
+row:selected {
+  background-color: @theme_selected_bg_color;
+  color: @theme_selected_fg_color;
+}
+
 menubar,
 menu,
 .menu,
 popover,
 tooltip {
-  border: 1px solid @brasil-border;
-  background-color: #f7faff;
-  color: @brasil-text-dark;
-}
-menuitem:hover,
-.menuitem:hover {
-  background-image: linear-gradient(to bottom, #e6f5fd, #c5e5f7);
-  color: #103d5d;
-}
-.sidebar,
-.sidebar view {
-  background-color: #eaf2f8;
-  color: @brasil-text-dark;
-}
-notebook > header {
-  background-color: #e1ebf3;
-}
-notebook > header tab:checked {
-  background-color: #ffffff;
-  border-color: @brasil-border;
-}
-scrollbar slider {
-  border: 1px solid #94b6cd;
-  border-radius: 8px;
-  background-color: #a9c9df;
-}
-progressbar progress,
-levelbar block.filled {
-  background-image: linear-gradient(to bottom, #61b8df, #2375a8);
+  color: @theme_fg_color;
+  background-color: #f7fbfe;
+  border: 1px solid #9eb9cc;
 }
 
-/* XFCE panel: a compact, translucent-looking blue gradient. */
+menuitem {
+  min-height: 24px;
+  padding: 4px 8px;
+}
+
+menuitem:hover,
+.menuitem:hover {
+  color: #103d5d;
+  background-image: linear-gradient(to bottom, #f5fcff, #d2ebf8);
+}
+
+.sidebar,
+.sidebar view {
+  color: #24445b;
+  background-image: linear-gradient(to right, #f2f7fb, #e3edf4);
+}
+
+toolbar,
+.toolbar {
+  padding: 3px;
+  background-image: linear-gradient(to bottom, #ffffff, #e6eff5);
+  border-bottom: 1px solid #bdceda;
+}
+
+notebook > header {
+  background-color: #e2edf4;
+  border-bottom: 1px solid #a9c1d1;
+}
+
+notebook > header tab {
+  padding: 5px 10px;
+}
+
+notebook > header tab:checked {
+  color: #153d58;
+  background-color: #ffffff;
+  border: 1px solid #b7cbd9;
+  border-bottom-color: #ffffff;
+}
+
+scrollbar {
+  background-color: #e2eaf0;
+}
+
+scrollbar slider {
+  min-width: 9px;
+  min-height: 9px;
+  border: 1px solid #89abc1;
+  border-radius: 8px;
+  background-image: linear-gradient(to right, #d8eaf5, #9bbfd5);
+}
+
+scrollbar slider:hover {
+  background-image: linear-gradient(to right, #c4e5f7, #6fa9ce);
+}
+
+progressbar trough {
+  min-height: 9px;
+  border: 1px solid #a6bdcd;
+  border-radius: 5px;
+  background-color: #e3edf3;
+}
+
+progressbar progress,
+levelbar block.filled {
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #85d1f2, #287cad);
+}
+
+check,
+radio {
+  color: #1b5a84;
+}
+
+switch {
+  border: 1px solid #8eacbf;
+  border-radius: 12px;
+  background-color: #d5e2eb;
+}
+
+switch:checked {
+  background-image: linear-gradient(to bottom, #72c1e8, #2678a9);
+  border-color: #1a5b86;
+}
+
+switch slider {
+  background-image: linear-gradient(to bottom, #ffffff, #dce8f0);
+  border: 1px solid #91aabb;
+  border-radius: 50%;
+}
+
+/* Painel inferior: vidro azul BRASIL, mantendo texto e ícones legíveis. */
 .xfce4-panel,
 #XfcePanelWindow {
-  color: @brasil-text;
-  background-image: linear-gradient(to bottom, alpha(#7cc4ec, 0.97) 0%, alpha(#367fae, 0.97) 48%, alpha(#164d78, 0.98) 100%);
-  border-top: 1px solid #b9e5fa;
-  box-shadow: inset 0 1px alpha(#ffffff, 0.42);
+  color: @brasil-panel-text;
+  background-image: linear-gradient(to bottom,
+    #b2e5fa 0%, #79c5e9 12%, #368fbd 48%, #1b6392 82%, #0d416a 100%);
+  border-top: 1px solid #e7f9ff;
+  border-bottom: 1px solid #092f4c;
+  box-shadow: inset 0 1px 2px alpha(#ffffff, 0.72);
 }
+
 .xfce4-panel button,
 #XfcePanelWindow button {
-  color: @brasil-text;
+  color: #ffffff;
   border: 1px solid transparent;
   border-radius: 4px;
-  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.08), alpha(#ffffff, 0.02));
-  box-shadow: none;
-  text-shadow: 0 1px alpha(#0a2d48, 0.75);
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.13), alpha(#ffffff, 0.02));
+  box-shadow: inset 0 1px alpha(#ffffff, 0.16);
+  text-shadow: 0 1px 2px #0a3150;
 }
+
 .xfce4-panel button:hover,
 #XfcePanelWindow button:hover {
-  border-color: alpha(#d8f3ff, 0.72);
-  background-image: linear-gradient(to bottom, alpha(#e5f7ff, 0.48), alpha(#9fd8f5, 0.22));
+  border-color: alpha(#effbff, 0.88);
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.52), alpha(#9cdcf7, 0.24));
 }
+
 .xfce4-panel button:checked,
 .xfce4-panel button:active,
 #XfcePanelWindow button:checked,
 #XfcePanelWindow button:active {
-  border-color: alpha(#d8f3ff, 0.88);
-  background-image: linear-gradient(to bottom, alpha(#eaf8ff, 0.5), alpha(#6db5e0, 0.4));
-  box-shadow: inset 0 1px 4px alpha(#0b3554, 0.34);
-}
-#whiskermenu-button {
-  padding-left: 12px;
-  padding-right: 12px;
-  font-weight: 700;
-}
-.tasklist button {
-  min-width: 42px;
-  margin: 3px 2px;
-}
-#clock-button,
-#pulseaudio-button,
-#power-manager-button {
-  padding-left: 6px;
-  padding-right: 6px;
+  border-color: #e8f9ff;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.55), alpha(#68b7e1, 0.4));
+  box-shadow: inset 0 2px 4px alpha(#082e4c, 0.38);
 }
 
-/*
- * BRASIL Clássico Whisker menu:
- * profile header above a two-pane app area, with search and power controls below.
- * Whisker 2.9.x exposes these stable CSS widget names/classes.
- */
+#whiskermenu-button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid #dff7ff;
+  border-radius: 22px;
+  background-image: linear-gradient(to bottom, #e8faff 0%, #82c9e9 22%, #287fb5 62%, #10476f 100%);
+  box-shadow: inset 0 1px 2px #ffffff, inset 0 -2px 3px alpha(#062c4a, 0.55), 0 1px 3px alpha(#061f34, 0.65);
+}
+
+#whiskermenu-button image {
+  -gtk-icon-shadow: 0 1px 2px #062c4a;
+}
+
+#whiskermenu-button:hover {
+  background-image: linear-gradient(to bottom, #ffffff 0%, #a9e4fb 22%, #399bd1 62%, #155d91 100%);
+  box-shadow: inset 0 1px 3px #ffffff, 0 0 8px alpha(#bdeaff, 0.8);
+}
+
+.tasklist button {
+  min-width: 76px;
+  min-height: 38px;
+  margin: 2px;
+  padding: 2px 9px;
+  border: 1px solid alpha(#e3f8ff, 0.4);
+  border-radius: 4px;
+}
+
+.tasklist button:hover {
+  border-color: #effbff;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.5), alpha(#8fd3f4, 0.25));
+  box-shadow: 0 0 6px alpha(#b4e7ff, 0.45);
+}
+
+.tasklist button:checked,
+.tasklist button:active {
+  border-color: #f2fcff;
+  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.62), alpha(#6ebbe4, 0.4));
+  box-shadow: inset 0 1px #ffffff, inset 0 -2px 4px alpha(#0a3c62, 0.36), 0 0 5px alpha(#c7efff, 0.4);
+}
+
+#clock-button,
+#pulseaudio-button,
+#power-manager-button,
+.xfce4-panel .systray {
+  padding-left: 7px;
+  padding-right: 7px;
+  border-left: 1px solid alpha(#e4f8ff, 0.22);
+}
+
+#clock-button label {
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #082d49;
+}
+
+/* Menu BRASIL: cabeçalho, lista de programas, categorias, pesquisa e energia. */
 #whiskermenu-window {
   color: #18334a;
-  background-color: alpha(#eaf4fb, 0.97);
-  border: 1px solid #164d78;
-  border-radius: 6px;
-  box-shadow: 0 8px 20px alpha(#092c47, 0.38);
+  background-color: #edf4f9;
+  border: 1px solid #0b3c63;
+  border-radius: 5px;
+  box-shadow: 0 9px 24px alpha(#061f35, 0.42), inset 0 1px #ffffff;
 }
 
 #whiskermenu-window .title-area {
   padding: 10px 12px;
-  background-image: linear-gradient(to bottom, #75b9e0 0%, #337fae 48%, #1b5e8d 100%);
-  border-bottom: 1px solid #17496f;
+  background-image: linear-gradient(to bottom, #9adcf7 0%, #408fbd 45%, #14527f 100%);
+  border-bottom: 1px solid #0c4169;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.7);
 }
 
 #whiskermenu-window .title-area label {
   color: #ffffff;
-  font-weight: 600;
-  text-shadow: 0 1px alpha(#092c47, 0.65);
+  font-weight: 700;
+  text-shadow: 0 1px 2px #092c47;
 }
 
 #whiskermenu-window .contents {
-  padding: 5px;
+  padding: 6px;
   background-color: #ffffff;
   color: #18334a;
 }
@@ -190,43 +350,38 @@ levelbar block.filled {
 }
 
 #whiskermenu-window .contents .view:selected {
-  background-image: linear-gradient(to bottom, #e6f5fd, #c5e5f7);
+  background-image: linear-gradient(to bottom, #e9f7fd, #c6e6f6);
   color: #103d5d;
 }
 
 #whiskermenu-window .categories.right {
+  min-width: 178px;
   padding: 8px;
-  background-image: linear-gradient(to right, #edf5fa, #dceaf3);
+  background-image: linear-gradient(to right, #f1f7fb, #dceaf3);
   border-left: 1px solid #b5cad9;
 }
 
 #whiskermenu-window .categories.right button {
-  min-height: 30px;
+  min-height: 32px;
   margin: 2px 0;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background-image: none;
+  padding: 5px 9px;
   color: #18334a;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background-image: none;
   box-shadow: none;
   text-shadow: none;
 }
 
-#whiskermenu-window .categories.right button:hover {
-  border-color: #91bedb;
-  background-image: linear-gradient(to bottom, #ffffff, #d9edf9);
-}
-
-#whiskermenu-window .categories.right button:checked,
-#whiskermenu-window .categories.right button:active {
-  border-color: #6da6c9;
-  background-image: linear-gradient(to bottom, #d8edf9, #b9dced);
-  color: #103d5d;
+#whiskermenu-window .categories.right button:hover,
+#whiskermenu-window .categories.right button:checked {
+  border-color: #8bb9d5;
+  background-image: linear-gradient(to bottom, #ffffff, #d3ebf9);
 }
 
 #whiskermenu-window .search-area {
   padding: 8px 10px;
-  background-image: linear-gradient(to bottom, #f4f8fb, #d9e8f2);
+  background-image: linear-gradient(to bottom, #f7fafc, #dce9f2);
   border-top: 1px solid #b2ccdc;
 }
 
@@ -244,199 +399,33 @@ levelbar block.filled {
   min-height: 30px;
   margin-left: 6px;
   padding: 4px 12px;
+  color: #ffffff;
   border: 1px solid #174f78;
   border-radius: 4px;
   background-image: linear-gradient(to bottom, #71b7df, #246b9c);
-  color: #ffffff;
   box-shadow: inset 0 1px alpha(#ffffff, 0.4);
-  text-shadow: 0 1px alpha(#092c47, 0.7);
+  text-shadow: 0 1px 2px #092c47;
 }
 
 #whiskermenu-window .commands-area button:hover {
   background-image: linear-gradient(to bottom, #8dcdf0, #337eaf);
 }
 
-#whiskermenu-window .commands-area button:active {
-  background-image: linear-gradient(to bottom, #1b5e8d, #4c91bb);
-  box-shadow: inset 0 1px 3px alpha(#092c47, 0.45);
+/* Arquivos: navegação, listas e barra de ferramentas com contraste consistente. */
+.thunar .sidebar,
+.thunar .sidebar view {
+  background-image: linear-gradient(to right, #f1f7fb, #e2edf4);
+  border-right: 1px solid #c2d4df;
 }
 
-/* Larger task buttons and a distinct BRASIL launcher on the bottom panel. */
-#whiskermenu-button {
-  min-width: 88px;
-  min-height: 38px;
-  padding-left: 12px;
-  padding-right: 12px;
-  border: 1px solid alpha(#d8f3ff, 0.68);
-  border-radius: 5px;
-  background-image: linear-gradient(to bottom, alpha(#d9f3ff, 0.38), alpha(#5ba4d2, 0.24));
-  font-weight: 700;
-}
-
-#whiskermenu-button:hover {
-  background-image: linear-gradient(to bottom, alpha(#effaff, 0.58), alpha(#80c7ec, 0.38));
-}
-
-.tasklist button {
-  min-width: 48px;
-  min-height: 38px;
-  margin: 2px 2px;
-  padding: 2px 8px;
-  border: 1px solid alpha(#d8f3ff, 0.32);
-  border-radius: 5px;
-}
-
-.tasklist button:checked,
-.tasklist button:active {
-  border-color: alpha(#e4f7ff, 0.9);
-  background-image: linear-gradient(to bottom, alpha(#eaf8ff, 0.58), alpha(#67b3df, 0.42));
-  box-shadow: inset 0 1px 4px alpha(#0b3554, 0.34);
-}
-
-/*
- * BRASIL Clássico 1.0.9 — Aero-inspired refinements.
- * The palette, launcher emblem and window artwork are original BRASIL assets.
- * These rules are system-wide, so existing users receive them through APT.
- */
-
-/* A brighter glass-like panel with a clear edge and inner highlight. */
-.xfce4-panel,
-#XfcePanelWindow {
-  background-image: linear-gradient(
-    to bottom,
-    alpha(#a4ddf7, 0.98) 0%,
-    alpha(#63b7e3, 0.98) 13%,
-    alpha(#2e83b8, 0.98) 48%,
-    alpha(#175b8c, 0.99) 82%,
-    alpha(#0c3e68, 0.99) 100%
-  );
-  border-top: 1px solid #e3f8ff;
-  border-bottom: 1px solid #082e4d;
-  box-shadow:
-    inset 0 1px alpha(#ffffff, 0.72),
-    inset 0 2px 4px alpha(#ffffff, 0.16);
-}
-
-.xfce4-panel button,
-#XfcePanelWindow button {
-  border-radius: 4px;
-  text-shadow: 0 1px alpha(#062b48, 0.82);
-}
-
-/* Original round BRASIL launcher emblem. */
-#whiskermenu-button {
-  min-width: 42px;
-  min-height: 42px;
-  padding: 0;
-  border: 1px solid #d9f5ff;
-  border-radius: 22px;
-  background-image: linear-gradient(to bottom, #d9f5ff 0%, #6fc1e8 18%, #267eb5 58%, #10466f 100%);
-  box-shadow:
-    inset 0 1px 2px alpha(#ffffff, 0.86),
-    inset 0 -2px 3px alpha(#062c4a, 0.55),
-    0 1px 3px alpha(#061f34, 0.7);
-}
-#whiskermenu-button image {
-  -gtk-icon-shadow: 0 1px 2px alpha(#062c4a, 0.65);
-}
-#whiskermenu-button:hover {
-  border-color: #ffffff;
-  background-image: linear-gradient(to bottom, #f4fdff 0%, #a2e1fb 20%, #399bd1 60%, #155d91 100%);
-  box-shadow:
-    inset 0 1px 3px alpha(#ffffff, 0.92),
-    0 0 8px alpha(#bdeaff, 0.9);
-}
-#whiskermenu-button:checked,
-#whiskermenu-button:active {
-  background-image: linear-gradient(to bottom, #15517d 0%, #2c82b4 55%, #8ed4f2 100%);
-  box-shadow: inset 0 2px 5px alpha(#062b49, 0.65);
-}
-
-/* Grouped task buttons with labels and a clear active-window glow. */
-.tasklist button {
-  min-width: 76px;
-  min-height: 38px;
-  margin: 2px 2px;
-  padding: 2px 10px;
-  border: 1px solid alpha(#e3f8ff, 0.45);
-  border-radius: 4px;
-  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.22), alpha(#b8e5fa, 0.08));
-  color: #ffffff;
-  box-shadow: inset 0 1px alpha(#ffffff, 0.28);
-}
-.tasklist button:hover {
-  border-color: #effbff;
-  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.48), alpha(#8fd3f4, 0.26));
-  box-shadow:
-    inset 0 1px alpha(#ffffff, 0.72),
-    0 0 7px alpha(#b4e7ff, 0.5);
-}
-.tasklist button:checked,
-.tasklist button:active {
-  border-color: #f2fcff;
-  background-image: linear-gradient(to bottom, alpha(#ffffff, 0.62), alpha(#6ebbe4, 0.38));
-  box-shadow:
-    inset 0 1px alpha(#ffffff, 0.8),
-    inset 0 -2px 4px alpha(#0a3c62, 0.36),
-    0 0 5px alpha(#c7efff, 0.45);
-}
-
-/* Keep the notification area and two-line clock visually distinct. */
-#clock-button,
-#pulseaudio-button,
-#power-manager-button,
-.xfce4-panel .systray {
-  border-left: 1px solid alpha(#e4f8ff, 0.24);
-  padding-left: 7px;
-  padding-right: 7px;
-}
-#clock-button label {
-  color: #ffffff;
-  text-shadow: 0 1px 2px #082d49;
-}
-
-/* A wider, shorter start menu: application list at left, categories at right. */
-#whiskermenu-window {
-  border: 1px solid #0b3c63;
-  border-radius: 5px;
-  box-shadow:
-    0 9px 24px alpha(#061f35, 0.48),
-    inset 0 1px alpha(#ffffff, 0.75);
-}
-#whiskermenu-window .title-area {
-  background-image: linear-gradient(to bottom, #9ad8f4 0%, #408fbd 44%, #14527f 100%);
-  border-bottom: 1px solid #0c4169;
-  box-shadow: inset 0 1px alpha(#ffffff, 0.65);
-}
-#whiskermenu-window .categories.right {
-  min-width: 178px;
-  background-image: linear-gradient(to right, #f0f6fb 0%, #d9e8f2 100%);
-  border-left: 1px solid #b6cbd9;
-}
-#whiskermenu-window .categories.right button {
-  min-height: 32px;
-  padding: 5px 9px;
-  border-radius: 3px;
-}
-#whiskermenu-window .categories.right button:hover,
-#whiskermenu-window .categories.right button:checked {
-  border-color: #8bb9d5;
-  background-image: linear-gradient(to bottom, #ffffff, #d3ebf9);
-}
-
-/* Explorer-like GTK file lists and navigation surfaces. */
-.sidebar,
-.sidebar view {
-  background-image: linear-gradient(to right, #eef5fa, #e0edf5);
-  border-right: 1px solid #c3d5e1;
-}
-treeview.view:selected,
-.view:selected {
-  background-image: linear-gradient(to bottom, #dff2fc, #b6def2);
-  color: #123f60;
-}
-toolbar,
-.toolbar {
-  background-image: linear-gradient(to bottom, #fbfdff, #e5eef5);
+.thunar toolbar,
+.thunar .toolbar {
+  background-image: linear-gradient(to bottom, #ffffff, #e6eff5);
   border-bottom: 1px solid #c3d5e1;
+}
+
+.thunar treeview.view:selected,
+.thunar .view:selected {
+  background-image: linear-gradient(to bottom, #e3f4fc, #b9dff2);
+  color: #103d5d;
 }

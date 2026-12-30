@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=BRASIL Clássico Escuro
+Comment=Tema escuro original BRASIL Linux com alto contraste
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=BRASIL-Classico-Escuro
+MetacityTheme=BRASIL-Classico-Escuro
+IconTheme=breeze
+CursorTheme=Adwaita

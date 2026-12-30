@@ -12,6 +12,17 @@ O perfil fixa o painel XFCE na borda inferior, com 48 px de altura e ícones de 
 
 O Whisker fornece uma composição de duas áreas, mas sua barra lateral é destinada a categorias de aplicativos. Ela não é uma coluna de atalhos pessoais idêntica ao menu do Windows 7. A personalização usa apenas os recursos suportados pelo Whisker; uma coluna independente com links pessoais fixos exigiria um componente próprio e não foi simulada com código frágil.
 
+## Temas claro e escuro
+
+O pacote oferece duas variantes nativas e selecionáveis pelo XFCE:
+
+- **BRASIL Clássico**: superfícies claras, controles claros e painel azul em acabamento vítreo.
+- **BRASIL Clássico Escuro**: fundos azul-carvão, texto claro, campos de edição escuros, realce azul e bordas de janela coordenadas.
+
+As duas variantes incluem CSS GTK3 e decoração própria do Xfwm4. No desktop, abra **Alternar tema BRASIL** no menu de aplicativos para aplicar GTK e bordas de janelas de uma vez. A mesma opção também aparece em **Configurações → Aparência → Estilo** e em **Configurações → Gerenciador de Janelas → Estilo**.
+
+A troca de tema não altera o papel de parede pessoal. Para usar o papel de parede escuro incluído, abra **Configurações → Área de trabalho** e escolha a imagem BRASIL escura. A opção clara continua sendo o padrão inicial; o usuário pode alternar quando desejar.
+
 ## Direitos autorais e licenças
 
 O pacote não inclui marcas, logotipos, símbolos, ícones, sons, papéis de parede, fontes ou arquivos proprietários da Microsoft ou do Windows. O botão do menu usa o emblema vetorial original do BRASIL Linux. A folha GTK e os arquivos de configuração desenvolvidos neste projeto são licenciados sob GPL-3.0-or-later, salvo indicação em contrário.

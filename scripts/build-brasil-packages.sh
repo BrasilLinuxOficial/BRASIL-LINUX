@@ -154,7 +154,8 @@ mkdir -p \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d" \
     "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d" \
     "$XFCE_ROOT/usr/libexec/brasil-linux" \
-    "$XFCE_ROOT/etc/xdg/autostart"
+    "$XFCE_ROOT/etc/xdg/autostart" \
+    "$XFCE_ROOT/usr/share/applications"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/copyright" \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding/copyright"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
@@ -171,11 +172,16 @@ install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/inde
     "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/index.theme"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css" \
     "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/gtk-3.0/gtk.css"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/index.theme" \
+    "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/index.theme"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css" \
+    "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini" \
     "$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/icons/brasil-linux-menu.svg" \
     "$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/xfwm4"
+python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" --variant dark "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/xfwm4"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm-gtk-greeter.conf" \
@@ -184,6 +190,10 @@ install -m 0755 "$ROOT/scripts/brasil-xfce-branding-migrate.sh" \
     "$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce-branding-migrate.desktop" \
     "$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
+install -m 0755 "$ROOT/scripts/brasil-theme-selector.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-theme-selector.desktop" \
+    "$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"

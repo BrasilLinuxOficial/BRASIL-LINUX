@@ -33,6 +33,9 @@ required = [
     "build/brasil-wallpaper/brasil-wallpaper-sync.desktop",
     "build/brasil-xfce-branding/control",
     "build/brasil-xfce-branding/xfce-branding-migrate.desktop",
+    "build/brasil-xfce-branding/brasil-theme-selector.desktop",
+    "scripts/brasil-theme-selector.sh",
+    "scripts/tests/test-brasil-theme-selector.sh",
     "scripts/brasil-xfce-branding-migrate.sh",
     "scripts/tests/test-xfce-branding-migration.sh",
     "build/brasil-xfce-branding/copyright",
@@ -45,6 +48,8 @@ required = [
     "build/brasil-xfce-branding/whiskermenu-1.rc",
     "build/brasil-xfce-branding/themes/BRASIL-Classico/index.theme",
     "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css",
+    "build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/index.theme",
+    "build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css",
     "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini",
     "build/brasil-xfce-branding/icons/brasil-linux-menu.svg",
     "scripts/generate-brasil-xfwm-theme.py",
@@ -1346,6 +1351,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-brasil-theme-selector.sh
 bash scripts/tests/test-xfce-branding-migration.sh
 bash scripts/tests/test-live-user-branding.sh
 bash scripts/tests/test-calamares-desktop-profiles.sh

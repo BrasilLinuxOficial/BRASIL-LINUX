@@ -47,6 +47,26 @@ COLORS = {
     "N": "#17364d",
 }
 
+LIGHT_COLORS = COLORS
+
+DARK_COLORS = {
+    ".": "None",
+    "A": "#0b2232",
+    "B": "#93dafa",
+    "C": "#649fc0",
+    "D": "#2c6382",
+    "E": "#153c56",
+    "F": "#697d8a",
+    "G": "#475967",
+    "H": "#2e3c48",
+    "I": "#ffffff",
+    "J": "#ffaaaa",
+    "K": "#e34f54",
+    "L": "#9e1d28",
+    "M": "#6d111d",
+    "N": "#162b3a",
+}
+
 
 def blend_row(y: int, height: int, active: bool) -> str:
     ratio = y / max(1, height - 1)
@@ -162,7 +182,9 @@ def write_xpm(path: Path, pixels: list[str]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="ascii")
 
 
-def generate(output: Path) -> None:
+def generate(output: Path, variant: str = "light") -> None:
+    global COLORS
+    COLORS = LIGHT_COLORS if variant == "light" else DARK_COLORS
     output.mkdir(parents=True, exist_ok=True)
     for state, active in (("active", True), ("inactive", False)):
         for shape, width, height in (
@@ -219,9 +241,10 @@ shadow_opacity=48
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="directory for generated Xfwm4 theme")
+    parser.add_argument("--variant", choices=("light", "dark"), default="light")
     args = parser.parse_args()
     try:
-        generate(args.output)
+        generate(args.output, args.variant)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     return 0

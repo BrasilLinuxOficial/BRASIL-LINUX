@@ -17,6 +17,7 @@ ROUTE_BLOCK="$(sed -n '/case "$changed_path" in/,/esac/p' "$WORKFLOW")"
 
 for required in \
     'build/brasil-xfce-branding/*' \
+    'scripts/generate-brasil-xfwm-theme.py' \
     'build/brasil-t495-power-kde/*'; do
     grep -Fq "$required" <<<"$ROUTE_BLOCK" || {
         echo "ERRO: alteração de pacote publicada precisa esperar a publicação APT antes da ISO: $required" >&2

@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.10" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.11" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -68,6 +68,8 @@ WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
+DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
+DARK_XFWM_THEME="$DARK_THEME/xfwm4"
 MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
@@ -87,6 +89,34 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
         exit 1
     }
 done
+for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
+    [[ -s "$file" ]] || {
+        echo "Ativo do tema escuro ausente no pacote: $file" >&2
+        exit 1
+    }
+done
+grep -Fq 'Name=BRASIL Clássico' "$GTK_THEME/index.theme"
+grep -Fq 'GtkTheme=BRASIL-Classico' "$GTK_THEME/index.theme"
+grep -Fq 'Name=BRASIL Clássico Escuro' "$DARK_THEME/index.theme"
+grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
+THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
+THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
+[[ -x "$THEME_SELECTOR" && -s "$THEME_SELECTOR_DESKTOP" ]]
+grep -Fq 'Name=Alternar tema BRASIL' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
+grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
+grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
+for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-panel' '#whiskermenu-window' '.categories.right' '.search-area' '.commands-area' '.thunar .sidebar'; do
+    grep -Fq "$selector" "$DARK_THEME/gtk-3.0/gtk.css" || {
+        echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
+        exit 1
+    }
+done
+grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
+grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
+grep -Fq 'active_text_color=#ffffff' "$DARK_XFWM_THEME/themerc"
+grep -Fq '#153c56' "$DARK_XFWM_THEME/title-1-active.xpm"
 python3 - "$DESKTOP_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -229,7 +259,7 @@ for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.rig
         exit 1
     }
 done
-grep -Fq 'box-shadow: 0 8px 20px' "$GTK_THEME/gtk-3.0/gtk.css"
+grep -Fq 'box-shadow: 0 9px 24px' "$GTK_THEME/gtk-3.0/gtk.css"
 grep -Fq '<svg ' "$MENU_ICON"
 grep -Fq '<circle cx="32" cy="30" r="29"' "$MENU_ICON"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
@@ -274,4 +304,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior Aero, menu BRASIL em dois painéis, wallpapers, Xfconf e LightDM verificados."
+echo "Pacote Xfce: temas claro/escuro GTK e Xfwm4, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."

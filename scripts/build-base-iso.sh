@@ -409,6 +409,10 @@ done
 for theme_file in \
     "$BUILD_ROOT/usr/share/themes/BRASIL-Classico/gtk-3.0/gtk.css" \
     "$BUILD_ROOT/usr/share/themes/BRASIL-Classico/xfwm4/themerc" \
+    "$BUILD_ROOT/usr/share/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css" \
+    "$BUILD_ROOT/usr/share/themes/BRASIL-Classico-Escuro/xfwm4/themerc" \
+    "$BUILD_ROOT/usr/libexec/brasil-linux/brasil-theme-selector" \
+    "$BUILD_ROOT/usr/share/applications/brasil-theme-selector.desktop" \
     "$BUILD_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg" \
     "$BUILD_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"; do
     [[ -s "$theme_file" ]] || {
