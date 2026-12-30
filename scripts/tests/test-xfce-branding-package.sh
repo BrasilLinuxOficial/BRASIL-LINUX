@@ -170,6 +170,9 @@ for icon_file in \
 done
 grep -Fq 'Name=BRASIL' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Inherits=breeze,hicolor' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Context=FileSystems' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Context=Devices' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Context=Status' "$BRASIL_ICON_THEME/index.theme"
 python3 - "$BRASIL_ICON_THEME" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
