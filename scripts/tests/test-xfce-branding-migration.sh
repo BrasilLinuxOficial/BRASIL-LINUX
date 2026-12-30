@@ -72,23 +72,29 @@ if [[ "$setting" == "true" ]]; then
     mv "$temporary" "$state"
     exit 0
 fi
-TAB="$(printf '\t')"
-found_values=()
+mapfile -t found_values < <(
+    awk -F '\t' -v ch="$channel" -v prop="$property" '
+        $1 == ch && $2 == prop {
+            values[++count] = $3
+            if ($4 == "array") is_array = 1
+        }
+        END {
+            if (!count) exit 1
+            if (is_array) {
+                printf "Value is an array with %d items:\\n\\n", count
+                for (i = 1; i <= count; i++) print values[i]
+            } else {
+                print values[1]
+            }
+        }
+    ' "$state"
+)
 array_marker=false
-while IFS= read -r row; do
-    property_prefix="${channel}${TAB}${property}${TAB}"
-    [[ "$row" == "$property_prefix"* ]] || continue
-    value_and_marker="${row#"$property_prefix"}"
-    if [[ "$value_and_marker" == *"$TAB"* ]]; then
-        stored_value="${value_and_marker%%"$TAB"*}"
-        stored_marker="${value_and_marker#*"$TAB"}"
-    else
-        stored_value="$value_and_marker"
-        stored_marker=""
-    fi
-    found_values+=("$stored_value")
-    [[ "$stored_marker" == "array" ]] && array_marker=true
-done <"$state"
+if (( ${#found_values[@]} > 0 )) && [[ "${found_values[0]}" == "Value is an array with "* ]]; then
+    array_marker=true
+    unset 'found_values[0]'
+    unset 'found_values[0]'
+fi
 if (("${#found_values[@]}" == 0)); then
     exit 1
 elif (("${#found_values[@]}" -gt 1)) || [[ "$array_marker" == "true" ]]; then
