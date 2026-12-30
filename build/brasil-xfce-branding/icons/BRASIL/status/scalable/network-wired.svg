@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+<defs><linearGradient id="plug" x2="0" y2="1"><stop stop-color="#c8effb"/><stop offset=".52" stop-color="#6db9d9"/><stop offset="1" stop-color="#2b739b"/></linearGradient></defs>
+<path d="M20 8h24v16l7 8v9H13v-9l7-8z" fill="url(#plug)" stroke="#205c7e" stroke-width="2" stroke-linejoin="round"/>
+<path d="M25 8v10m7-10v10m7-10v10" stroke="#f7fcff" stroke-width="3" stroke-linecap="round"/>
+<path d="M22 41v8m20-8v8M32 41v13" stroke="#205c7e" stroke-width="3" stroke-linecap="round"/>
+<circle cx="32" cy="55" r="3" fill="#39a36d"/>
+</svg>
