@@ -107,8 +107,8 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
-grep -Fq 'gsettings set "$GNOME_INTERFACE_SCHEMA" gtk-theme' "$THEME_SELECTOR"
-grep -Fq 'gsettings set "$GNOME_INTERFACE_SCHEMA" color-scheme' "$THEME_SELECTOR"
+grep -Fq 'set_gsettings_string gtk-theme "$theme"' "$THEME_SELECTOR"
+grep -Fq 'set_gsettings_string color-scheme "$color_scheme"' "$THEME_SELECTOR"
 grep -Fq 'update_gtk_settings_file gtk-4.0' "$THEME_SELECTOR"
 for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-panel' '#whiskermenu-window' '.categories.right' '.search-area' '.commands-area' '.thunar .sidebar'; do
     grep -Fq "$selector" "$DARK_THEME/gtk-3.0/gtk.css" || {
