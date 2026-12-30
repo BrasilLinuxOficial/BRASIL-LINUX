@@ -303,7 +303,7 @@ cat >"$MOK_PACKAGE_ROOT/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -eu
 
-case "\${1:-}" in
+case "${1:-}" in
     configure)
         # On an installed system, immediately repair a stale pinned kernel.
         # During ISO construction no target GRUB menu exists yet; Calamares
