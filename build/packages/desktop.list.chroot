@@ -1,7 +1,6 @@
 # BRASIL Linux uses XFCE as its only graphical desktop in both Live and installed systems.
 # Keep this list lean: no KDE Plasma, SDDM, Discover or second desktop session.
 xfce4
-xfce4-whiskermenu-plugin
 xfce4-terminal
 xfce4-appfinder
 xfce4-screenshooter
