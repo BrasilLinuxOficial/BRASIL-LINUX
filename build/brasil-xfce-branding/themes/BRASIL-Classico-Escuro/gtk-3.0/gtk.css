@@ -308,6 +308,12 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
 #xfce4-power-manager-plugin image {
   -gtk-icon-transform: scale(0.86);
 }
+
+/* NetworkManager runs as a StatusNotifier item, not a legacy GtkStatusIcon.
+   Enlarge and optically lower its glyph inside the square tray cell. */
+#sn-button image {
+  -gtk-icon-transform: translateY(3px) scale(1.25);
+}
 #clock-button { margin-left: 3px; }
 #clock-button label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #061927; }
 

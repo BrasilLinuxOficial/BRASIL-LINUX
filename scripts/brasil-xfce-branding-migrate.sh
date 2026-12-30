@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.25 defaults, including Thunar layout and the original BRASIL
-# icon overlay. Explicit user appearance choices are kept.
+# Apply safe BRASIL Clássico 1.0.36 defaults, including a StatusNotifier
+# override for NetworkManager. Explicit user appearance choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
     exit 0
@@ -11,7 +11,7 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.36"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
@@ -21,6 +21,16 @@ BRASIL_ICON_THEME="BRASIL"
 LEGACY_ICON_THEME="breeze"
 changed_desktop=0
 changed_panel=0
+
+# Preserve Debian's package-owned /etc/xdg/autostart entry. The same-basename
+# per-user XDG file selects AppIndicator/StatusNotifier mode and masks only the
+# system default for this user. Existing custom user entries are untouched.
+NM_AUTOSTART_TEMPLATE="/etc/skel/.config/autostart/nm-applet.desktop"
+NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
+if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then
+    install -D -m 0644 "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"
+    changed_desktop=1
+fi
 
 get_property() {
     local channel="$1"
@@ -296,5 +306,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.25' >"$temporary_marker"
+printf '%s\n' '1.0.36' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Move o nm-applet do ícone legado GtkStatusIcon para StatusNotifier via sobreposição XDG por usuário, com glifo ampliado e alinhado verticalmente na bandeja; mantém intacto o autostart pertencente ao Debian; pacote XFCE 1.0.36.
 - Uniformiza o grupo de indicadores à direita: bandeja XFCE com células quadradas, uma linha e ícones de 24 px; ajusta os glifos de áudio e bateria para a mesma escala visual; pacote XFCE 1.0.35.
 - Corrige o contraste do ícone Wi-Fi do NetworkManager na bandeja XFCE, fornecendo os nomes regulares e simbólicos `nm-signal-*` para os cinco níveis de sinal; pacote XFCE 1.0.34.
 - Faz o Menu BRASIL acompanhar em tempo real a troca do tema GTK3 claro/escuro, mesmo quando sua janela é reutilizada pelo processo da aplicação; pacote XFCE 1.0.33.
