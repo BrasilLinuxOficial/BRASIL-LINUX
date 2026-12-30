@@ -120,7 +120,7 @@ sync_icon_theme() {
 
     current_theme="$(get_property xsettings /Net/ThemeName)"
     case "$current_theme" in
-    BRASIL-Classico|BRASIL-Classico-Escuro) ;;
+    BRASIL-Classico | BRASIL-Classico-Escuro) ;;
     *) return 0 ;;
     esac
 
@@ -128,7 +128,7 @@ sync_icon_theme() {
     # Only replace the former BRASIL factory default (Breeze). A different
     # icon theme is an explicit user choice and must remain untouched.
     case "$current_icon_theme" in
-    ""|"$LEGACY_ICON_THEME")
+    "" | "$LEGACY_ICON_THEME")
         set_property xsettings /Net/IconThemeName string "$BRASIL_ICON_THEME"
         changed_desktop=1
         update_gtk_icon_theme_default "$CONFIG_HOME/gtk-3.0/settings.ini"
