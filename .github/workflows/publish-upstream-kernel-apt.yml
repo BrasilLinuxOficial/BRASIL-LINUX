@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       kernel_version: ${{ steps.resolve.outputs.kernel_version }}
+      package_version: ${{ steps.resolve.outputs.package_version }}
       should_publish: ${{ steps.resolve.outputs.should_publish }}
       kernel_rebuild: ${{ steps.resolve.outputs.kernel_rebuild }}
     steps:
@@ -137,6 +138,7 @@ jobs:
           echo "Publicar repositório APT: $SHOULD_PUBLISH"
           echo "Reconstruir kernel: $KERNEL_REBUILD"
           echo "kernel_version=$VERSION" >>"$GITHUB_OUTPUT"
+          echo "package_version=$EXPECTED_VERSION" >>"$GITHUB_OUTPUT"
           echo "should_publish=$SHOULD_PUBLISH" >>"$GITHUB_OUTPUT"
           echo "kernel_rebuild=$KERNEL_REBUILD" >>"$GITHUB_OUTPUT"
 
@@ -246,9 +248,9 @@ jobs:
         shell: bash
         env:
           KERNEL_VERSION: ${{ needs.resolve.outputs.kernel_version }}
+          PACKAGE_VERSION: ${{ needs.resolve.outputs.package_version }}
         run: |
           set -Eeuo pipefail
-          PACKAGE_VERSION="${KERNEL_VERSION}-5"
           KEYRING="/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
           install -D -m 0644 build/apt/brasil-linux-archive-keyring.gpg "$KEYRING"
           cat >/etc/apt/sources.list.d/brasil-linux.sources <<EOF
