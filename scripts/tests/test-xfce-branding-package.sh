@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.40" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.41" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -165,6 +165,41 @@ for css in "$LIGHT_CSS" "$DARK_CSS"; do
     grep -Fq 'switch:focus' "$css"
     grep -Fq 'box-shadow: 0 0 0 2px' "$css"
 done
+python3 - "$LIGHT_CSS" "$DARK_CSS" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+
+def rgb_luminance(color):
+    values = [int(color[index : index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+        for value in values
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(foreground, background):
+    a, b = rgb_luminance(foreground), rgb_luminance(background)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+for path, expected_foreground in ((Path(sys.argv[1]), "#17364b"), (Path(sys.argv[2]), "#ffffff")):
+    css = path.read_text(encoding="utf-8")
+    header = re.search(r"headerbar,\s*\.titlebar\s*\{([^}]*)\}", css)
+    labels = re.search(r"headerbar label,\s*\.titlebar label\s*\{([^}]*)\}", css)
+    if header is None or labels is None:
+        raise SystemExit(f"Regra de barra de título incompleta: {path}")
+    foreground = re.search(r"color:\s*(#[0-9a-fA-F]{6})", labels.group(1))
+    gradient = re.search(r"background-image:\s*linear-gradient\([^;]+", header.group(1))
+    if foreground is None or gradient is None or foreground.group(1).lower() != expected_foreground:
+        raise SystemExit(f"Paleta de barra de título incorreta: {path}")
+    stops = re.findall(r"#[0-9a-fA-F]{6}", gradient.group(0))
+    if not stops or min(contrast(foreground.group(1), color) for color in stops) < 4.5:
+        raise SystemExit(f"Contraste WCAG AA insuficiente na barra de título GTK: {path}")
+print("GTK3 BRASIL: contraste mínimo 4,5:1 validado nas barras de título clara e escura.")
+PY
 python3 - "$THUNAR_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -603,7 +638,10 @@ for frame in top-left-active.xpm top-right-active.xpm title-1-active.xpm title-5
     }
     grep -Fq '/* XPM */' "$XFWM_THEME/$frame"
 done
-grep -Fq 'active_text_color=#ffffff' "$XFWM_THEME/themerc"
+grep -Fq 'active_text_color=#17364b' "$XFWM_THEME/themerc"
+grep -Fq 'inactive_text_color=#17364b' "$XFWM_THEME/themerc"
+grep -Fq 'active_text_color=#ffffff' "$DARK_XFWM_THEME/themerc"
+grep -Fq 'inactive_text_color=#e4eef5' "$DARK_XFWM_THEME/themerc"
 for theme_root in "$XFWM_THEME" "$DARK_XFWM_THEME"; do
     for button in close hide maximize maximize-toggled menu; do
         for state in active inactive prelight pressed; do
