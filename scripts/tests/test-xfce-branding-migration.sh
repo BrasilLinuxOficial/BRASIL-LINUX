@@ -12,35 +12,70 @@ cat >"$STUBS/xfconf-query" <<'STUB'
 set -Eeuo pipefail
 channel=""
 property=""
-value=""
 list=false
+reset=false
 setting=false
+force_array=false
+set_values=()
 while (($#)); do
     case "$1" in
         -c|--channel) channel="$2"; shift 2 ;;
         -p|--property) property="$2"; shift 2 ;;
-        -s|--set) value="$2"; setting=true; shift 2 ;;
+        -s|--set) set_values+=("$2"); setting=true; shift 2 ;;
         -l|--list) list=true; shift ;;
         -t|--type) shift 2 ;;
         -n|--create) shift ;;
+        -r|--reset) reset=true; shift ;;
+        -a|--force-array) force_array=true; shift ;;
         *) shift ;;
     esac
 done
 state="${BRASIL_TEST_XFCONF_STATE:?}"
 if [[ "$list" == "true" ]]; then
-    awk -F '\t' -v channel="$channel" '$1 == channel { print $2 }' "$state"
+    awk -F '\\t' -v channel="$channel" '$1 == channel { print $2 }' "$state" | sort -u
     exit 0
 fi
-if [[ "$setting" == "true" ]]; then
-    temporary="$state.tmp"
-    awk -F '\t' -v channel="$channel" -v property="$property" \
+temporary="$state.tmp"
+if [[ "$reset" == "true" ]]; then
+    awk -F '\\t' -v channel="$channel" -v property="$property" \\
         '$1 != channel || $2 != property { print }' "$state" >"$temporary"
-    printf '%s\t%s\t%s\n' "$channel" "$property" "$value" >>"$temporary"
     mv "$temporary" "$state"
     exit 0
 fi
-awk -F '\t' -v channel="$channel" -v property="$property" \
-    '$1 == channel && $2 == property { value=$3; found=1 } END { if (found) print value; else exit 1 }' "$state"
+if [[ "$setting" == "true" ]]; then
+    awk -F '\\t' -v channel="$channel" -v property="$property" \\
+        '$1 != channel || $2 != property { print }' "$state" >"$temporary"
+    array_marker=""
+    if [[ "$force_array" == "true" || "${#set_values[@]}" -gt 1 ]]; then
+        array_marker="array"
+    fi
+    for value in "${set_values[@]}"; do
+        if [[ -n "$array_marker" ]]; then
+            printf '%s\\t%s\\t%s\\t%s\\n' "$channel" "$property" "$value" "$array_marker" >>"$temporary"
+        else
+            printf '%s\\t%s\\t%s\\n' "$channel" "$property" "$value" >>"$temporary"
+        fi
+    done
+    mv "$temporary" "$state"
+    exit 0
+fi
+mapfile -t found_values < <(
+    awk -F '\\t' -v channel="$channel" -v property="$property" \\
+        '$1 == channel && $2 == property { print $3; if ($4 == "array") is_array=1 } END { if (is_array) print "__XFCONF_ARRAY__" }' "$state"
+)
+array_marker=false
+if (("${#found_values[@]}" > 0)) && [[ "${found_values[-1]}" == "__XFCONF_ARRAY__" ]]; then
+    unset 'found_values[-1]'
+    array_marker=true
+fi
+if (("${#found_values[@]}" == 0)); then
+    exit 1
+elif (("${#found_values[@]}" -gt 1)) || [[ "$array_marker" == "true" ]]; then
+    printf 'Value is an array with %s items:\\n\\n' "${#found_values[@]}"
+    printf '%s\\n' "${found_values[@]}"
+else
+    printf '%s\\n' "${found_values[0]}"
+fi
 STUB
 
 cat >"$STUBS/xfce4-panel" <<'STUB'
@@ -136,6 +171,12 @@ xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/icon-size	24
 xfce4-panel	/plugins/plugin-4/single-row	true
 xfce4-panel	/plugins/plugin-4/square-icons	true
+xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	wired network connection “Ethernet” active: 100%	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	printer-applet
+xfce4-panel	/plugins/plugin-4/known-items	nm-applet
 xsettings	/Net/ThemeName	BRASIL-Classico
 xsettings	/Net/IconThemeName	breeze
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
@@ -193,6 +234,19 @@ grep -Fqx '1.0.37' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-status-tray-ico
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_DEFAULT"
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetworkmanager applet' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tWi-Fi network connection' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\twired network connection' "$STATE_DEFAULT"; then
+    echo "Entradas legadas do NetworkManager permaneceram visíveis na bandeja." >&2
+    exit 1
+fi
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\twired network connection “Ethernet” active: 100%\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-items\tnm-applet' "$STATE_DEFAULT"
+grep -Fqx '1.0.38' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38"
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
@@ -239,6 +293,8 @@ xfce4-panel	/plugins/plugin-4/size-max	20
 xfce4-panel	/plugins/plugin-4/symbolic-icons	true
 xfce4-panel	/plugins/plugin-4/single-row	true
 xfce4-panel	/plugins/plugin-4/square-icons	true
+xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	printer-applet	array
 STATE
 PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
     XDG_CONFIG_HOME="$HOME_CUSTOM/.config" XDG_STATE_HOME="$HOME_CUSTOM/.local/state" \
@@ -255,6 +311,9 @@ grep -Fqx '1.0.37' "$HOME_CUSTOM/.local/state/brasil-linux/xfce-status-tray-icon
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\ttrue' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tprinter-applet\tarray' "$STATE_CUSTOM"
+[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38" ]]
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -276,6 +335,9 @@ STATE_MIGRATED="$TMP/xfconf-migrated"
 cat >"$STATE_MIGRATED" <<'STATE'
 xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/icon-size	24
+xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
 STATE
 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     XDG_CONFIG_HOME="$HOME_MIGRATED/.config" XDG_STATE_HOME="$HOME_MIGRATED/.local/state" \
@@ -289,6 +351,10 @@ grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-ic
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_MIGRATED"
+[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38" ]]
 [[ -e "$TMP/panel-migrated-restarted" ]]
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
