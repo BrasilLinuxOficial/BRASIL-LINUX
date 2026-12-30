@@ -286,6 +286,7 @@ for required_dependency in (
     "dconf-gsettings-backend",
     "libglib2.0-bin",
     "desktop-file-utils",
+    "pkexec",
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
