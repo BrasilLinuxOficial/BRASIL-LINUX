@@ -80,7 +80,7 @@ awk -F '\t' -v ch="$channel" -v prop="$property" '
     END {
         if (!count) exit 1
         if (is_array) {
-            printf "Value is an array with %d items:\\n\\n", count
+            printf "Value is an array with %d items:\n\n", count
             for (i = 1; i <= count; i++) print values[i]
         } else {
             print values[1]
