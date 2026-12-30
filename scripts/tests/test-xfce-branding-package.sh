@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.39" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.40" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -152,6 +152,19 @@ grep -Fq 'IconTheme=BRASIL' "$GTK_THEME/index.theme"
 grep -Fq 'IconTheme=BRASIL' "$DARK_THEME/index.theme"
 grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK_SETTINGS"
 grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK4_SETTINGS"
+# Both appearance variants must expose a visible keyboard-focus treatment.
+LIGHT_CSS="$GTK_THEME/gtk-3.0/gtk.css"
+DARK_CSS="$DARK_THEME/gtk-3.0/gtk.css"
+grep -Fq 'headerbar:backdrop label' "$LIGHT_CSS"
+grep -Fq 'color: #17364b;' "$LIGHT_CSS"
+for css in "$LIGHT_CSS" "$DARK_CSS"; do
+    grep -Fq 'button:focus' "$css"
+    grep -Fq 'menuitem:focus' "$css"
+    grep -Fq 'check:focus' "$css"
+    grep -Fq 'radio:focus' "$css"
+    grep -Fq 'switch:focus' "$css"
+    grep -Fq 'box-shadow: 0 0 0 2px' "$css"
+done
 python3 - "$THUNAR_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
