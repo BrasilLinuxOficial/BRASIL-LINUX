@@ -63,7 +63,7 @@ cat >"$STUBS/gsettings" <<'STUB'
 set -Eeuo pipefail
 case "${1:-}" in
     list-schemas)
-        printf '%s\\n' org.gnome.desktop.interface
+        echo org.gnome.desktop.interface
         ;;
     get)
         [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == color-scheme ]] || exit 2
@@ -76,7 +76,7 @@ STUB
 cat >"$STUBS/brasil-theme-selector" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
-printf '%s\\n' "$*" >>"${BRASIL_TEST_THEME_SELECTOR_LOG:?}"
+echo "$*" >>"${BRASIL_TEST_THEME_SELECTOR_LOG:?}"
 STUB
 chmod 0755 "$STUBS/gsettings" "$STUBS/brasil-theme-selector"
 
