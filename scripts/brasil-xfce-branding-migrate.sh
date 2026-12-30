@@ -13,6 +13,7 @@ STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
+SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
@@ -28,6 +29,45 @@ if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then
     nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-status-notifier.XXXXXX")"
     printf '%s\n' '1.0.36' >"$nm_temporary_marker"
     mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
+fi
+
+# Migrate old BRASIL Status Tray defaults independently of the historic
+# desktop marker. Keep explicit user icon sizing and symbolic-icon choices.
+systray_changed=0
+if [[ ! -e "$SYSTRAY_STATE_FILE" ]]; then
+    systray_plugin="/plugins/plugin-4"
+    systray_type="$(xfconf-query --channel xfce4-panel --property "$systray_plugin" 2>/dev/null || true)"
+    if [[ "$systray_type" == "systray" ]]; then
+        systray_icon_size="$(xfconf-query --channel xfce4-panel --property "$systray_plugin/icon-size" 2>/dev/null || true)"
+        if [[ -z "$systray_icon_size" || "$systray_icon_size" == "24" ]]; then
+            xfconf-query --channel xfce4-panel --property "$systray_plugin/icon-size" \
+                --create --type int --set 0 >/dev/null
+            systray_changed=1
+        fi
+
+        systray_size_max="$(xfconf-query --channel xfce4-panel --property "$systray_plugin/size-max" 2>/dev/null || true)"
+        if [[ -z "$systray_size_max" ]]; then
+            xfconf-query --channel xfce4-panel --property "$systray_plugin/size-max" \
+                --create --type uint --set 24 >/dev/null
+            systray_changed=1
+        fi
+
+        systray_symbolic="$(xfconf-query --channel xfce4-panel --property "$systray_plugin/symbolic-icons" 2>/dev/null || true)"
+        if [[ -z "$systray_symbolic" ]]; then
+            xfconf-query --channel xfce4-panel --property "$systray_plugin/symbolic-icons" \
+                --create --type bool --set false >/dev/null
+            systray_changed=1
+        fi
+
+        umask 077
+        mkdir -p "$STATE_DIR"
+        systray_temporary_marker="$(mktemp "$STATE_DIR/.xfce-status-tray.XXXXXX")"
+        printf '%s\\n' '1.0.37' >"$systray_temporary_marker"
+        mv -f "$systray_temporary_marker" "$SYSTRAY_STATE_FILE"
+    fi
+fi
+if [[ "$systray_changed" == "1" ]] && command -v xfce4-panel >/dev/null 2>&1; then
+    xfce4-panel -r >/dev/null 2>&1 || true
 fi
 
 # The original panel/theme/Thunar migration retains its historic marker.

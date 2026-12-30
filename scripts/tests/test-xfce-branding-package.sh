@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.36" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.37" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -201,6 +201,16 @@ for icon_file in \
     devices/scalable/drive-optical.svg \
     status/scalable/network-wireless.svg \
     status/scalable/network-wired.svg \
+    apps/24/nm-signal-00.svg \
+    apps/24/nm-signal-25.svg \
+    apps/24/nm-signal-50.svg \
+    apps/24/nm-signal-75.svg \
+    apps/24/nm-signal-100.svg \
+    apps/24/nm-signal-00-symbolic.svg \
+    apps/24/nm-signal-25-symbolic.svg \
+    apps/24/nm-signal-50-symbolic.svg \
+    apps/24/nm-signal-75-symbolic.svg \
+    apps/24/nm-signal-100-symbolic.svg \
     apps/scalable/nm-signal-00.svg \
     apps/scalable/nm-signal-25.svg \
     apps/scalable/nm-signal-50.svg \
@@ -221,6 +231,10 @@ grep -Fq 'Inherits=breeze,hicolor' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=FileSystems' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=Devices' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=Status' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'apps/24' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq '[apps/24]' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Size=24' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Type=Fixed' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'apps/scalable' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=Applications' "$BRASIL_ICON_THEME/index.theme"
 python3 - "$BRASIL_ICON_THEME" <<'PY'
@@ -242,13 +256,15 @@ for icon in icons:
 # NetworkManager 1.36 (Debian Trixie) uses nm-signal-* application icons.
 # Verify each named strength exists, has a distinct number of visible arcs,
 # and carries high-contrast BRASIL colors for the blue panel.
-apps = root / "apps" / "scalable"
+apps = root / "apps" / "24"
 for suffix, expected_arcs in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
     for variant in ("", "-symbolic"):
         path = apps / f"nm-signal-{suffix}{variant}.svg"
         if not path.is_file():
             raise SystemExit(f"Ícone Wi-Fi NetworkManager ausente: {path.name}")
         node = ET.parse(path).getroot()
+        if node.get("viewBox") != "0 0 24 24" or node.get("width") != "24" or node.get("height") != "24":
+            raise SystemExit(f"Ícone Wi-Fi deve usar canvas 24x24 sem deformação: {path.name}")
         ns = "{http://www.w3.org/2000/svg}"
         arcs = [
             item for item in node.findall(f".//{ns}path")
@@ -275,6 +291,7 @@ MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
 grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
 grep -Fq 'nm-applet-status-notifier-1.0.36' "$MIGRATION"
+grep -Fq 'xfce-status-tray-icons-1.0.37' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"' "$MIGRATION"
 grep -Fq 'if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then' "$MIGRATION"
@@ -315,8 +332,10 @@ for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq -- '-gtk-icon-transform: scale(0.94);' "$theme_css"
     grep -Fq '#xfce4-power-manager-plugin image' "$theme_css"
     grep -Fq -- '-gtk-icon-transform: scale(0.86);' "$theme_css"
-    grep -Fq '#sn-button image' "$theme_css"
-    grep -Fq -- '-gtk-icon-transform: translateY(3px) scale(1.25);' "$theme_css"
+    if grep -Fq '#sn-button image' "$theme_css"; then
+        echo "A escala global dos itens StatusNotifier deve permanecer sem transformações." >&2
+        exit 1
+    fi
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
@@ -406,9 +425,11 @@ systray = plugin_map["plugin-4"]
 if systray.get("type") != "string" or systray.get("value") != "systray":
     raise SystemExit("O plugin original de bandeja XFCE deve ser preservado.")
 systray_expected = {
-    "icon-size": ("int", "24"),
+    "icon-size": ("int", "0"),
+    "size-max": ("uint", "24"),
     "single-row": ("bool", "true"),
     "square-icons": ("bool", "true"),
+    "symbolic-icons": ("bool", "false"),
 }
 for name, (kind, value) in systray_expected.items():
     setting = prop(systray, name)

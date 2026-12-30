@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img">
+  <title>BRASIL Linux Wi-Fi signal 25%</title>
+  <g fill="none" stroke="#123f5b" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.6 16.0 C11 14.8 13 14.8 14.4 16.0"/>
+  </g>
+  <g fill="none" stroke="#f5fcff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.6 16.0 C11 14.8 13 14.8 14.4 16.0"/>
+  </g>
+  <circle cx="12" cy="20.2" r="1.25" fill="#ffc96d" stroke="#123f5b" stroke-width="0.5"/>
+</svg>

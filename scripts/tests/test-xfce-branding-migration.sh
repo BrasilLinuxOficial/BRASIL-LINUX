@@ -132,6 +132,10 @@ printf '%s\n' "'default'" >"$TMP/default-color-scheme"
 cat >"$STATE_DEFAULT" <<STATE
 xfce4-panel	/plugins/plugin-2/show-labels	true
 xfce4-panel	/plugins/plugin-1	whiskermenu
+xfce4-panel	/plugins/plugin-4	systray
+xfce4-panel	/plugins/plugin-4/icon-size	24
+xfce4-panel	/plugins/plugin-4/single-row	true
+xfce4-panel	/plugins/plugin-4/square-icons	true
 xsettings	/Net/ThemeName	BRASIL-Classico
 xsettings	/Net/IconThemeName	breeze
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
@@ -185,6 +189,10 @@ grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
 grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
 grep -Fqx '1.0.36' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_DEFAULT/.config/autostart/nm-applet.desktop"
+grep -Fqx '1.0.37' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
@@ -225,6 +233,12 @@ xfce4-desktop	/desktop-icons/file-icons/show-home	false
 xfce4-desktop	/desktop-icons/icon-size	64
 xfce4-panel	/plugins/plugin-1	launcher
 xfce4-panel	/plugins/plugin-1/items	custom-menu.desktop
+xfce4-panel	/plugins/plugin-4	systray
+xfce4-panel	/plugins/plugin-4/icon-size	20
+xfce4-panel	/plugins/plugin-4/size-max	20
+xfce4-panel	/plugins/plugin-4/symbolic-icons	true
+xfce4-panel	/plugins/plugin-4/single-row	true
+xfce4-panel	/plugins/plugin-4/square-icons	true
 STATE
 PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
     XDG_CONFIG_HOME="$HOME_CUSTOM/.config" XDG_STATE_HOME="$HOME_CUSTOM/.local/state" \
@@ -237,6 +251,10 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
 grep -Fqx 'Exec=/usr/bin/nm-applet --user-custom-option' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
+grep -Fqx '1.0.37' "$HOME_CUSTOM/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t20' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\ttrue' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -255,14 +273,23 @@ HOME_MIGRATED="$TMP/home-migrated"
 mkdir -p "$HOME_MIGRATED/.config" "$HOME_MIGRATED/.local/state/brasil-linux"
 printf '%s\n' '1.0.25' >"$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
 STATE_MIGRATED="$TMP/xfconf-migrated"
-: >"$STATE_MIGRATED"
+cat >"$STATE_MIGRATED" <<'STATE'
+xfce4-panel	/plugins/plugin-4	systray
+xfce4-panel	/plugins/plugin-4/icon-size	24
+STATE
 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     XDG_CONFIG_HOME="$HOME_MIGRATED/.config" XDG_STATE_HOME="$HOME_MIGRATED/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_MIGRATED" \
+    BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
 grep -Fqx '1.0.36' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
+grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_MIGRATED"
+[[ -e "$TMP/panel-migrated-restarted" ]]
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
 # color scheme is still untouched.
