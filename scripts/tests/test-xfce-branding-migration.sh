@@ -61,9 +61,23 @@ if [[ "$setting" == "true" ]]; then
     mv "$temporary" "$state"
     exit 0
 fi
+TAB=$'\t'
 found_values=()
 array_marker=false
-while IFS=
+while IFS= read -r row; do
+    property_prefix="\${channel}\${TAB}\${property}\${TAB}"
+    [[ "\${row}" == "\${property_prefix}"* ]] || continue
+    value_and_marker="\${row#"\${property_prefix}"}"
+    if [[ "\${value_and_marker}" == *"\${TAB}"* ]]; then
+        stored_value="\${value_and_marker%%"\${TAB}"*}"
+        stored_marker="\${value_and_marker#*"\${TAB}"}"
+    else
+        stored_value="\${value_and_marker}"
+        stored_marker=""
+    fi
+    found_values+=("\${stored_value}")
+    [[ "\${stored_marker}" == "array" ]] && array_marker=true
+done <"\${state}"
 if (("${#found_values[@]}" == 0)); then
     exit 1
 elif (("${#found_values[@]}" -gt 1)) || [[ "$array_marker" == "true" ]]; then
