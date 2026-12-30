@@ -70,7 +70,7 @@ Cada release 6.18.y publica:
 | `linux-brasil-6.18` | Metapacote que aponta para a revisão 6.18.y atual |
 | `brasil-linux-kernel-mok` | Certificado público MOK |
 
-O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-4` para `6.18.71-5`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-5`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
+O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-5` para `6.18.71-6`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-6`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
 
 A ISO principal adiciona a fonte assinada automaticamente e instala
 `linux-brasil-6.18` durante a construção. O pacote e seus módulos entram no
@@ -117,9 +117,31 @@ sua configuração e seus arquivos em `EFI/debian`. O primeiro boot instalado
 usa o kernel Debian assinado; o kernel Debian permanece como recuperação
 mesmo depois de autorizar o kernel BRASIL.
 
-O pacote `brasil-linux-kernel-mok` instala um assistente gráfico do KDE,
-disponível no menu do sistema e executado no primeiro login após a instalação.
-Ele não aparece no Live. Com Secure Boot ativo, o assistente:
+**O padrão do GRUB acompanha automaticamente as atualizações.** O pacote
+`brasil-linux-kernel-mok` instala o helper
+`/usr/libexec/brasil-linux-kernel-grub-default` e o hook
+`/etc/initramfs/post-update.d/brasil-grub-default`. Depois que
+`initramfs-tools` cria, atualiza ou remove um initramfs, esse hook seleciona
+a imagem mais nova que tenha um initramfs correspondente. Antes da inscrição
+MOK, ou quando o Secure Boot não está ativo, o padrão continua sendo o kernel
+Debian assinado mais recente. Quando o Secure Boot está ativo e
+`mokutil --test-key` confirma a inscrição, o helper escolhe o kernel BRASIL
+6.18 mais recente que esteja inicializável. O hook apenas atualiza
+`GRUB_TOP_LEVEL`; em seguida, o hook oficial do Debian
+`zz-update-grub` regenera `grub.cfg`. Assim, não há concorrência com os
+hooks do Debian nem necessidade de executar `update-grub` por fora.
+
+Ao atualizar o pacote MOK para uma versão que contenha essa correção, seu
+script `postinst` também executa uma reconciliação única do padrão atual.
+Isso recupera instalações que já tinham ficado presas a um caminho de kernel
+antigo antes da correção. O helper preserva os demais parâmetros de
+`/etc/default/grub`, faz backup antes de regenerar o menu e restaura a
+configuração anterior se `update-grub` falhar. Kernels antigos não são
+removidos: continuam disponíveis no submenu de opções avançadas do GRUB.
+
+O pacote `brasil-linux-kernel-mok` instala um assistente gráfico para KDE
+Plasma ou XFCE, disponível no menu do sistema e executado no primeiro login
+após a instalação. Ele não aparece no Live. Com Secure Boot ativo, o assistente:
 
 1. Explica por que a chave do projeto é necessária e pede autorização.
 2. Solicita uma senha temporária de 8 a 16 caracteres alfanuméricos.

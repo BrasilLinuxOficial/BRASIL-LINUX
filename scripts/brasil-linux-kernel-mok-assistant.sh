@@ -108,7 +108,16 @@ if ! grep -Fq "SecureBoot enabled" <<<"$SB_STATE"; then
 fi
 
 if mok_key_is_enrolled; then
-    LATEST_KERNEL_IMAGE="$(find /boot -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print | sort -V | tail -n 1)"
+    LATEST_KERNEL_IMAGE="$(
+        find /boot -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print |
+            sort -V |
+            while IFS= read -r image; do
+                release="${image##*/vmlinuz-}"
+                [[ -s "/boot/initrd.img-$release" ]] || continue
+                printf '%s\n' "$image"
+            done |
+            tail -n 1
+    )"
     if [[ -z "$LATEST_KERNEL_IMAGE" || ! -s "$LATEST_KERNEL_IMAGE" ]]; then
         if [[ "$AUTOSTART" == false ]]; then
             show_info "A chave do BRASIL Linux já está autorizada, mas nenhuma imagem do kernel 6.18 foi encontrada em /boot. Instale ou atualize o pacote linux-brasil-6.18 para continuar."

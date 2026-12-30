@@ -99,7 +99,9 @@ required = [
     "scripts/build-upstream-kernel-deb.sh",
     "scripts/brasil-linux-kernel-mok-assistant.sh",
     "scripts/brasil-linux-kernel-mok-root.sh",
+    "scripts/brasil-linux-kernel-grub-default.sh",
     "scripts/tests/test-kernel-mok-assistant.sh",
+    "scripts/tests/test-kernel-grub-default.sh",
     "build/brasil-kernel-mok/assistant.desktop",
     "build/brasil-kernel-mok/autostart.desktop",
     "scripts/tests/test-build-apt-repository.sh",
@@ -1415,6 +1417,7 @@ python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
 bash scripts/tests/test-upstream-kernel-policy.sh
+bash scripts/tests/test-kernel-grub-default.sh
 bash scripts/tests/test-kernel-mok-assistant.sh
 python3 scripts/tests/test-qemu-screen-check.py
 python3 scripts/tests/test-qemu-live-menu-entry.py

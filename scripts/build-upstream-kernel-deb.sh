@@ -171,7 +171,7 @@ echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="5"
+DEBIAN_PACKAGE_REVISION="6"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -268,10 +268,11 @@ MOK_PACKAGE_ROOT="$WORK_ROOT/mok-package"
 install -d -m 0755 "$MOK_PACKAGE_ROOT/DEBIAN" "$MOK_PACKAGE_ROOT/usr/share/keyrings" \
     "$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok" \
     "$MOK_PACKAGE_ROOT/usr/bin" "$MOK_PACKAGE_ROOT/usr/libexec" \
-    "$MOK_PACKAGE_ROOT/usr/share/applications" "$MOK_PACKAGE_ROOT/etc/xdg/autostart"
+    "$MOK_PACKAGE_ROOT/usr/share/applications" "$MOK_PACKAGE_ROOT/etc/xdg/autostart" \
+    "$MOK_PACKAGE_ROOT/etc/initramfs/post-update.d"
 cat >"$MOK_PACKAGE_ROOT/DEBIAN/control" <<'EOF'
 Package: brasil-linux-kernel-mok
-Version: 1.1.1
+Version: 1.1.2
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: admin
@@ -294,6 +295,29 @@ install -m 0644 "$ROOT/build/brasil-kernel-mok/assistant.desktop" \
     "$MOK_PACKAGE_ROOT/usr/share/applications/brasil-linux-kernel-mok-assistant.desktop"
 install -m 0644 "$ROOT/build/brasil-kernel-mok/autostart.desktop" \
     "$MOK_PACKAGE_ROOT/etc/xdg/autostart/brasil-linux-kernel-mok-assistant.desktop"
+install -m 0755 "$ROOT/scripts/brasil-linux-kernel-grub-default.sh" \
+    "$MOK_PACKAGE_ROOT/usr/libexec/brasil-linux-kernel-grub-default"
+install -m 0755 "$ROOT/build/brasil-kernel-mok/brasil-grub-default" \
+    "$MOK_PACKAGE_ROOT/etc/initramfs/post-update.d/brasil-grub-default"
+cat >"$MOK_PACKAGE_ROOT/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -eu
+
+case "${1:-}" in
+    configure)
+        # On an installed system, immediately repair a stale pinned kernel.
+        # During ISO construction no target GRUB menu exists yet; Calamares
+        # establishes the signed Debian default later in the target system.
+        if [ -s /boot/grub/grub.cfg ] &&
+            [ -f /etc/default/grub ] && [ ! -L /etc/default/grub ]; then
+            /usr/libexec/brasil-linux-kernel-grub-default --refresh
+        fi
+        ;;
+esac
+
+exit 0
+EOF
+chmod 0755 "$MOK_PACKAGE_ROOT/DEBIAN/postinst"
 cat >"$MOK_PACKAGE_ROOT/usr/share/doc/brasil-linux-kernel-mok/README" <<'EOF'
 BRASIL Linux kernel Secure Boot assistant
 
@@ -307,6 +331,13 @@ After enrollment, the assistant verifies the key with mokutil --test-key.
 Only then can it offer to make the BRASIL Linux 6.18 kernel the GRUB default.
 The Debian-signed kernel remains installed as a recovery option.
 
+After a kernel update, the Debian initramfs post-update hook refreshes
+GRUB_TOP_LEVEL before Debian's own zz-update-grub hook rebuilds grub.cfg.
+Before MOK enrollment, the newest bootable Debian amd64 kernel remains the
+default. After Secure Boot is enabled and the MOK key is enrolled, the newest
+bootable BRASIL 6.18 kernel becomes the default automatically. Older Debian
+kernels remain available in the GRUB advanced menu.
+
 The assistant never disables Secure Boot and never stores or ships the
 private signing key. For manual enrollment, use:
 
@@ -314,7 +345,7 @@ private signing key. For manual enrollment, use:
 
 The private signing key is never included in this package.
 EOF
-MOK_PACKAGE_VERSION="1.1.1"
+MOK_PACKAGE_VERSION="1.1.2"
 MOK_PACKAGE="$ARTIFACT_DIR/brasil-linux-kernel-mok_${MOK_PACKAGE_VERSION}_all.deb"
 dpkg-deb --root-owner-group --build "$MOK_PACKAGE_ROOT" "$MOK_PACKAGE" >/dev/null
 
