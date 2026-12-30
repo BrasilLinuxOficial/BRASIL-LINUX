@@ -10,6 +10,8 @@ on:
       - "scripts/build-upstream-kernel-deb.sh"
       - "scripts/brasil-linux-kernel-mok-assistant.sh"
       - "scripts/brasil-linux-kernel-mok-root.sh"
+      - "scripts/brasil-linux-kernel-grub-default.sh"
+      - "scripts/tests/test-kernel-grub-default.sh"
       - "build/brasil-kernel-mok/**"
       - "scripts/build-apt-repository.sh"
       - "scripts/build-brasil-packages.sh"
