@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Reorganiza o Menu BRASIL em duas colunas no padrão clássico: programas à esquerda, perfil e atalhos à direita, pesquisa e desligamento na base; pacote XFCE 1.0.27.
 - Exibe as contas disponíveis no LightDM para evitar confusão entre nome completo e nome de login; pacote XFCE 1.0.26.
 - Configura o Thunar com trilha de pastas, painel lateral, lista detalhada, barra de status e confirmação da lixeira; pacote XFCE 1.0.25.
 - Introduz o tema de ícones BRASIL para pastas, locais e dispositivos, com fallback Breeze e migração que preserva temas personalizados; pacote XFCE 1.0.24.
