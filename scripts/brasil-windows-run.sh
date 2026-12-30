@@ -60,10 +60,12 @@ if ! command -v wine >/dev/null 2>&1; then
     install_wine_support() {
         printf '%s\n' "# Solicitando autorização e instalando os pacotes oficiais do Debian..."
         if pkexec "$INSTALL_HELPER" >>"$install_log" 2>&1; then
-            printf '%s\n' "100" "# Compatibilidade instalada."
+            printf '%s\n' "# Compatibilidade instalada."
+            printf '%s\n' "100"
         else
             status=$?
-            printf '%s\n' "100" "# A instalação não foi concluída."
+            printf '%s\n' "# A instalação não foi concluída."
+            printf '%s\n' "100"
             return "$status"
         fi
     }
