@@ -33,6 +33,17 @@ while (($#)); do
     esac
 done
 state="${BRASIL_TEST_XFCONF_STATE:?}"
+if [[ -n "${BRASIL_TEST_XFCONF_TRACE_FILE:-}" ]]; then
+    {
+        printf 'CALL channel=%q property=%q state=%q\n' "$channel" "$property" "$state"
+        if [[ "$list" != "true" ]]; then
+            awk -F '\t' -v ch="$channel" -v prop="$property" '
+                $1 == ch && $2 == prop { printf "MATCH value=<%s> marker=<%s>\n", $3, $4; found=1 }
+                END { if (!found) print "NO_MATCH" }
+            ' "$state"
+        fi
+    } >>"$BRASIL_TEST_XFCONF_TRACE_FILE"
+fi
 if [[ "$list" == "true" ]]; then
     awk -F '\t' -v wanted_channel="$channel" '$1 == wanted_channel { print $2 }' "$state" | sort -u
     exit 0
@@ -207,6 +218,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
+    BRASIL_TEST_XFCONF_TRACE_FILE="$TMP/xfconf-query.trace" \
     bash -x "$MIGRATOR" 2>"$TMP/default-migration.trace"
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
