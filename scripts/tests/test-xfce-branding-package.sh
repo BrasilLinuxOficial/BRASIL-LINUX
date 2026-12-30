@@ -253,43 +253,46 @@ for icon in icons:
         raise SystemExit(f"SVG inválido em {icon}: {exc}")
     if not node.tag.endswith("svg") or not node.get("viewBox"):
         raise SystemExit(f"SVG sem raiz ou viewBox escalável: {icon}")
-# NetworkManager uses nm-signal-* application icons. Each strength must light
-# exactly the corresponding number of ascending bars, while inactive bars stay
-# visible with a muted fill. Regular and symbolic names share the same artwork.
-apps = root / "apps" / "24"
-for suffix, expected_active in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
-    for variant in ("", "-symbolic"):
-        path = apps / f"nm-signal-{suffix}{variant}.svg"
-        symbolic_path = apps / f"nm-signal-{suffix}-symbolic.svg"
-        if not path.is_file():
-            raise SystemExit(f"Ícone Wi-Fi NetworkManager ausente: {path.name}")
-        node = ET.parse(path).getroot()
-        if node.get("viewBox") != "0 0 24 24" or node.get("width") != "24" or node.get("height") != "24":
-            raise SystemExit(f"Ícone Wi-Fi deve usar canvas 24x24 sem deformação: {path.name}")
-        ns = "{http://www.w3.org/2000/svg}"
-        bars = node.findall(f".//{ns}rect")
-        if len(bars) != 4:
-            raise SystemExit(f"Ícone Wi-Fi deve conter quatro barras: {path.name}")
-        gradients = {item.get("id"): item for item in node.findall(f".//{ns}linearGradient")}
-        if not {"bar-active", "bar-inactive"}.issubset(gradients):
-            raise SystemExit(f"Gradientes de sinal ativo/inativo ausentes: {path.name}")
-        for gradient_id, expected_stops in (("bar-active", {"#ffffff", "#c5dbe8"}), ("bar-inactive", {"#b5c6cf", "#718b99"})):
-            stops = {item.get("stop-color") for item in gradients[gradient_id].findall(f"{ns}stop")}
-            if not expected_stops.issubset(stops):
-                raise SystemExit(f"Gradiente {gradient_id} sem contraste esperado: {path.name}")
-        for index, bar in enumerate(bars):
-            classes = set((bar.get("class") or "").split())
-            active = index < expected_active
-            expected_class = "signal-active" if active else "signal-inactive"
-            expected_fill = "url(#bar-active)" if active else "url(#bar-inactive)"
-            if "signal-bar" not in classes or expected_class not in classes or bar.get("fill") != expected_fill:
-                raise SystemExit(f"Estado da barra {index + 1} incorreto em {path.name}.")
-            if bar.get("stroke") != "#123f5b":
-                raise SystemExit(f"Contorno de alto contraste ausente em {path.name}.")
-        if variant == "" and path.read_bytes() != symbolic_path.read_bytes():
-            raise SystemExit(f"Ícones regular e simbólico devem ser idênticos: {suffix}")
-print("Ícones Wi-Fi NetworkManager validados: cinco níveis, quatro barras progressivas e variantes regulares/simbólicas idênticas.")
-print(f"Família de ícones BRASIL validada: {len(icons)} SVGs escaláveis.")
+# NetworkManager uses nm-signal-* application icons. Validate both the fixed
+# panel-size artwork and the scalable fallback so signal states never diverge.
+for apps, expected_viewbox, expected_dimensions in (
+    (root / "apps" / "24", "0 0 24 24", ("24", "24")),
+    (root / "apps" / "scalable", "0 0 64 64", ("64", "64")),
+):
+    for suffix, expected_active in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
+        for variant in ("", "-symbolic"):
+            path = apps / f"nm-signal-{suffix}{variant}.svg"
+            symbolic_path = apps / f"nm-signal-{suffix}-symbolic.svg"
+            if not path.is_file():
+                raise SystemExit(f"Ícone Wi-Fi NetworkManager ausente: {path.name}")
+            node = ET.parse(path).getroot()
+            dimensions = (node.get("width"), node.get("height"))
+            if node.get("viewBox") != expected_viewbox or dimensions != expected_dimensions:
+                raise SystemExit(f"Ícone Wi-Fi fora da dimensão esperada: {path.name}")
+            ns = "{http://www.w3.org/2000/svg}"
+            bars = node.findall(f".//{ns}rect")
+            if len(bars) != 4:
+                raise SystemExit(f"Ícone Wi-Fi deve conter quatro barras: {path.name}")
+            gradients = {item.get("id"): item for item in node.findall(f".//{ns}linearGradient")}
+            if not {"bar-active", "bar-inactive"}.issubset(gradients):
+                raise SystemExit(f"Gradientes de sinal ativo/inativo ausentes: {path.name}")
+            for gradient_id, expected_stops in (("bar-active", {"#ffffff", "#c5dbe8"}), ("bar-inactive", {"#b5c6cf", "#718b99"})):
+                stops = {item.get("stop-color") for item in gradients[gradient_id].findall(f"{ns}stop")}
+                if not expected_stops.issubset(stops):
+                    raise SystemExit(f"Gradiente {gradient_id} sem contraste esperado: {path.name}")
+            for index, bar in enumerate(bars):
+                classes = set((bar.get("class") or "").split())
+                active = index < expected_active
+                expected_class = "signal-active" if active else "signal-inactive"
+                expected_fill = "url(#bar-active)" if active else "url(#bar-inactive)"
+                if "signal-bar" not in classes or expected_class not in classes or bar.get("fill") != expected_fill:
+                    raise SystemExit(f"Estado da barra {index + 1} incorreto em {path.name}.")
+                if bar.get("stroke") != "#123f5b":
+                    raise SystemExit(f"Contorno de alto contraste ausente em {path.name}.")
+            if variant == "" and path.read_bytes() != symbolic_path.read_bytes():
+                raise SystemExit(f"Ícones regular e simbólico devem ser idênticos: {suffix}")
+print("Ícones Wi-Fi NetworkManager validados: cinco níveis, barras progressivas em 24x24 e 64x64 e variantes regulares/simbólicas idênticas.")
+
 PY
 THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
 THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
