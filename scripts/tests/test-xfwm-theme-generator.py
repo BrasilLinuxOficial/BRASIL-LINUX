@@ -45,6 +45,41 @@ def check_variant(variant: str, directory: Path) -> None:
             if shape == "bottom-right" and rows[height - 1][width - 1] != ".":
                 raise SystemExit(f"Canto inferior direito sem transparência: {path}")
 
+    # Xfwm4 tiles side and bottom strips to fill arbitrary window sizes.
+    # Only the physical outside edge may use the border color; borders on the
+    # opposite edge or on each tile's first/last row create visible seams.
+    for shape, outside_edge in (("left", "left"), ("right", "right"), ("bottom", "bottom")):
+        for state in ("active", "inactive"):
+            path = directory / f"{shape}-{state}.xpm"
+            width, height, rows = read_xpm(path)
+            if shape == "left":
+                if any(row[-1] == "A" for row in rows):
+                    raise SystemExit(f"Emenda interna na borda direita da textura esquerda: {path}")
+                if any(pixel == "A" for pixel in rows[-1][1:]):
+                    raise SystemExit(f"Emenda horizontal na textura lateral esquerda: {path}")
+                if "B" in rows[0]:
+                    raise SystemExit(f"Realce superior repetido na textura lateral esquerda: {path}")
+            elif shape == "right":
+                if any(row[0] == "A" for row in rows):
+                    raise SystemExit(f"Emenda interna na borda esquerda da textura direita: {path}")
+                if any(pixel == "A" for pixel in rows[-1][:-1]):
+                    raise SystemExit(f"Emenda horizontal na textura lateral direita: {path}")
+                if "B" in rows[0]:
+                    raise SystemExit(f"Realce superior repetido na textura lateral direita: {path}")
+            else:
+                if any(row[0] == "A" or row[-1] == "A" for row in rows):
+                    raise SystemExit(f"Emenda vertical na textura inferior: {path}")
+                if any(pixel == "A" for row in rows[:-1] for pixel in row):
+                    raise SystemExit(f"Borda interna repetida na textura inferior: {path}")
+                if "B" in rows[0]:
+                    raise SystemExit(f"Realce repetido na textura inferior: {path}")
+            if outside_edge == "bottom" and any(pixel != "A" for pixel in rows[-1]):
+                raise SystemExit(f"Borda externa inferior descontínua: {path}")
+            if outside_edge == "left" and any(row[0] != "A" for row in rows):
+                raise SystemExit(f"Borda externa esquerda descontínua: {path}")
+            if outside_edge == "right" and any(row[-1] != "A" for row in rows):
+                raise SystemExit(f"Borda externa direita descontínua: {path}")
+
     for kind in ("close", "hide", "maximize", "maximize-toggled", "menu"):
         expected_size = 16 if kind == "menu" else 20
         rasters = {}
@@ -107,4 +142,4 @@ with tempfile.TemporaryDirectory(prefix="brasil-xfwm-test-") as temp:
     check_variant("light", base / "light")
     check_variant("dark", base / "dark")
 
-print("Xfwm4 BRASIL: cantos arredondados, botões 20 px, ícone 16 px, estados ativo/inativo/hover/pressionado e gradientes aprovados.")
+print("Xfwm4 BRASIL: texturas sem emendas, bordas externas contínuas, cantos arredondados, botões 20 px, ícone 16 px, estados ativo/inativo/hover/pressionado e gradientes aprovados.")
