@@ -213,7 +213,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_DEFAULT"
-grep -Fqx 
+grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\t/usr/share/applications/brasil-start-menu.desktop\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tBRASIL' "$STATE_DEFAULT"
 grep -Fqx 'gtk-icon-theme-name=BRASIL' "$HOME_DEFAULT/.config/gtk-3.0/settings.ini"
 grep -Fqx 'gtk-icon-theme-name=BRASIL' "$HOME_DEFAULT/.config/gtk-4.0/settings.ini"
