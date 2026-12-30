@@ -97,6 +97,10 @@ for file in "$PANEL_XML" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS"
         exit 1
     }
 done
+[[ -x "$START_MENU_APP" ]] || {
+    echo "O aplicativo do menu BRASIL precisa ser executável." >&2
+    exit 1
+}
 for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
     [[ -s "$file" ]] || {
         echo "Ativo do tema escuro ausente no pacote: $file" >&2
