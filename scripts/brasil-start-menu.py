@@ -522,7 +522,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
                 self.add_program(info)
         self.program_list.show_all()
         self.all_programs_button.set_label(
-            "Programas favoritos  ‹" if self.show_all_apps else "Todos os programas  ›"
+            "Programas principais  ‹" if self.show_all_apps else "Todos os programas  ›"
         )
         self.all_programs_button.set_sensitive(not bool(query))
         self.programs_title.set_text(title)
