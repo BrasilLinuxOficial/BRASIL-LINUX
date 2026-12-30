@@ -50,6 +50,30 @@ for feature in required_features:
     if feature not in source:
         raise SystemExit(f"Funcionalidade do menu BRASIL ausente: {feature}")
 
+# GIO returns NULL for some invalid/unsupported .desktop files. PyGObject
+# surfaces that NULL pointer as TypeError; the menu must skip only that entry.
+loader = next(
+    node for node in tree.body
+    if isinstance(node, ast.FunctionDef) and node.name == "all_desktop_apps"
+)
+constructor_error_is_handled = any(
+    isinstance(node, ast.Try)
+    and any(
+        isinstance(child, ast.Call)
+        and isinstance(child.func, ast.Attribute)
+        and child.func.attr == "new_from_filename"
+        for statement in node.body
+        for child in ast.walk(statement)
+    )
+    and any(
+        isinstance(handler.type, ast.Name) and handler.type.id == "TypeError"
+        for handler in node.handlers
+    )
+    for node in ast.walk(loader)
+)
+if not constructor_error_is_handled:
+    raise SystemExit("O menu precisa ignorar entradas .desktop inválidas sem encerrar.")
+
 if "Gdk.WindowTypeHint.POPUP_MENU" in source:
     raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
