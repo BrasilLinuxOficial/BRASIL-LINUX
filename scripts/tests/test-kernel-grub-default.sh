@@ -101,6 +101,13 @@ grep -Fqx '# GRUB_TOP_LEVEL="/boot/vmlinuz-commented"' "$ETC/grub"
 "$HELPER" --refresh
 [[ "$(wc -l <"$TMP/update-grub.log")" == "1" ]]
 
+# Secure Boot alone is insufficient: without the enrolled MOK the signed
+# Debian kernel remains the default, even though a BRASIL kernel is installed.
+touch "$STATE/secureboot-enabled"
+"$HELPER" --refresh
+grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.12.128+deb13-amd64"' "$ETC/grub"
+[[ "$(wc -l <"$TMP/update-grub.log")" == "1" ]]
+
 # Once Secure Boot is enabled and the MOK is enrolled, the newest BRASIL
 # kernel with a complete initramfs becomes the default automatically.
 touch "$STATE/secureboot-enabled" "$STATE/mok-enrolled"
