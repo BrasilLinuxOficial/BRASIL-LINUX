@@ -786,6 +786,7 @@ for grub_guard in (
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
     'menuentry "Live system (amd64)"',
     'GRUB_DEFAULT_ENTRY_TITLE=',
+    'BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"',
     'GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE"',
     'GRUB_EXPLICIT_ENTRY_TITLE=',
     'GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE"',
