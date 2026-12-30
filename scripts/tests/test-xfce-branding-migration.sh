@@ -169,7 +169,15 @@ grep -Fqx 'menu-height=520' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
 grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
-grep -Fqx '1.0.24' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.24"
+grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
+grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/last-details-view-visible-columns\tTHUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/last-show-hidden\tfalse' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/last-statusbar-visible\ttrue' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/misc-single-click\tfalse' "$STATE_DEFAULT"
+grep -Fqx $'thunar\t/misc-confirm-move-to-trash\ttrue' "$STATE_DEFAULT"
 
 # Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
 # untouched. Missing secondary icon toggles may still receive safe defaults.
@@ -186,6 +194,7 @@ cat >"$STATE_CUSTOM" <<STATE
 xfce4-panel	/plugins/plugin-2/show-labels	false
 xsettings	/Net/ThemeName	BRASIL-Classico
 xsettings	/Net/IconThemeName	Papirus
+thunar	/last-view	ThunarIconView
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor0/last-image	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$CUSTOM_WALLPAPER
@@ -206,6 +215,8 @@ PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
+grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
+grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/workspace0/last-image	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
 grep -Fqx $'xfce4-desktop\t/desktop-icons/style\t1' "$STATE_CUSTOM"
@@ -234,7 +245,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DARK" \
     bash "$MIGRATOR"
 grep -Fqx -- "--theme dark" "$TMP/dark-theme-selector.log"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tBRASIL' "$STATE_DARK"
-grep -Fqx '1.0.24' "$HOME_DARK/.local/state/brasil-linux/xfce-branding-1.0.24"
+grep -Fqx '1.0.25' "$HOME_DARK/.local/state/brasil-linux/xfce-branding-1.0.25"
 
 # An explicit modern color preference is independent of the current BRASIL
 # theme and must not be overwritten.
@@ -280,4 +291,4 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     bash "$MIGRATOR"
 [[ ! -e "$TMP/panel-restarted-again" && ! -e "$TMP/desktop-reloaded-again" ]]
 
-echo "Migração BRASIL Clássico 1.0.24: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.24 defaults, including the original BRASIL
+# Apply safe BRASIL Clássico 1.0.25 defaults, including Thunar layout and the original BRASIL
 # icon overlay. Explicit user appearance choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
@@ -11,7 +11,7 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.24"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
@@ -144,6 +144,33 @@ sync_icon_theme() {
 # Apply the overlay to existing BRASIL profiles without replacing custom themes.
 sync_icon_theme
 
+# Seed only missing Thunar preferences. Existing user settings are preserved.
+while IFS='|' read -r type property value; do
+    [[ -n "$type" ]] || continue
+    if [[ -z "$(get_property thunar "$property")" ]]; then
+        set_property thunar "$property" "$type" "$value"
+    fi
+done <<'THUNAR_PROPERTIES'
+string|/last-view|ThunarDetailsView
+string|/last-side-pane|ThunarShortcutsPane
+string|/last-location-bar|ThunarLocationButtons
+string|/last-details-view-column-order|THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+string|/last-details-view-visible-columns|THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+bool|/last-details-view-fixed-columns|false
+bool|/last-menubar-visible|true
+bool|/last-show-hidden|false
+bool|/last-statusbar-visible|true
+string|/last-sort-column|THUNAR_COLUMN_NAME
+string|/last-sort-order|GTK_SORT_ASCENDING
+int|/last-window-width|1024
+int|/last-window-height|700
+bool|/last-window-maximized|true
+int|/last-separator-position|210
+bool|/misc-single-click|false
+bool|/misc-folders-first|true
+bool|/misc-confirm-move-to-trash|true
+THUNAR_PROPERTIES
+
 # Migrate the previous factory default to the grouped icon-only tasklist.
 old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
 if [[ "$old_show_labels" == "true" ]]; then
@@ -269,5 +296,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.24' >"$temporary_marker"
+printf '%s\n' '1.0.25' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"

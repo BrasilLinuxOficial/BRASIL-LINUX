@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.24" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.25" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -79,6 +79,7 @@ DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-
 PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK4_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
+THUNAR_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
 DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
@@ -89,7 +90,7 @@ XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xset
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 GREETER_CONF="$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
-for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
+for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
     [[ -s "$file" ]] || {
         echo "Configuração nativa Xfce/LightDM ausente no pacote: $file" >&2
         exit 1
@@ -144,6 +145,36 @@ grep -Fq 'IconTheme=BRASIL' "$GTK_THEME/index.theme"
 grep -Fq 'IconTheme=BRASIL' "$DARK_THEME/index.theme"
 grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK_SETTINGS"
 grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK4_SETTINGS"
+python3 - "$THUNAR_XML" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+if root.tag != "channel" or root.get("name") != "thunar":
+    raise SystemExit("Canal Xfconf do Thunar inválido.")
+
+expected = {
+    "last-view": ("string", "ThunarDetailsView"),
+    "last-side-pane": ("string", "ThunarShortcutsPane"),
+    "last-location-bar": ("string", "ThunarLocationButtons"),
+    "last-details-view-column-order": ("string", "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"),
+    "last-details-view-visible-columns": ("string", "THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED"),
+    "last-menubar-visible": ("bool", "true"),
+    "last-show-hidden": ("bool", "false"),
+    "last-statusbar-visible": ("bool", "true"),
+    "last-sort-column": ("string", "THUNAR_COLUMN_NAME"),
+    "last-sort-order": ("string", "GTK_SORT_ASCENDING"),
+    "last-window-maximized": ("bool", "true"),
+    "misc-single-click": ("bool", "false"),
+    "misc-confirm-move-to-trash": ("bool", "true"),
+}
+properties = {node.get("name"): node for node in root.findall("property")}
+for name, (kind, value) in expected.items():
+    node = properties.get(name)
+    if node is None or node.get("type") != kind or node.get("value") != value:
+        raise SystemExit(f"Preferência Thunar ausente ou incorreta: {name}")
+print("Padrões do Thunar validados: detalhes, trilha de pastas, painel lateral e confirmação da lixeira.")
+PY
 
 BRASIL_ICON_THEME="$XFCE_ROOT/usr/share/icons/BRASIL"
 for icon_file in \
@@ -199,7 +230,8 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.24' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
+grep -Fq 'THUNAR_PROPERTIES' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
@@ -211,6 +243,14 @@ for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-pane
         echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
         exit 1
     }
+done
+for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in '.thunar toolbar button' '.thunar .path-bar > button' '.thunar .sidebar row:selected' '.thunar statusbar'; do
+        grep -Fq "$selector" "$theme_css" || {
+            echo "Integração visual do Thunar incompleta; seletor ausente: $selector" >&2
+            exit 1
+        }
+    done
 done
 
 # Client-side titlebars need explicit, legible window-control states.
