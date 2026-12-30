@@ -134,7 +134,7 @@ refresh_grub_configuration() {
 main() {
     local action="${1:-}"
     [[ "$#" -eq 1 ]] || fail "Uso: $0 --select|--refresh"
-    if [[ "$EUID" -ne 0 && ( -z "${BRASIL_GRUB_BOOT_DIR:-}" || -z "${BRASIL_GRUB_DEFAULT_FILE:-}" ) ]]; then
+    if [[ "$EUID" -ne 0 && (-z "${BRASIL_GRUB_BOOT_DIR:-}" || -z "${BRASIL_GRUB_DEFAULT_FILE:-}") ]]; then
         fail "Esta operação precisa de privilégios administrativos."
     fi
 
