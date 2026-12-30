@@ -143,9 +143,34 @@ menu,
 .menu,
 popover,
 tooltip { color: #eaf1f6; background-color: #243440; border: 1px solid #526b7d; }
-menuitem { min-height: 24px; padding: 4px 8px; }
+menu,
+.menu,
+popover.background,
+tooltip { border-radius: 4px; box-shadow: 0 4px 12px alpha(#000000, 0.42), inset 0 1px alpha(#ffffff, 0.12); }
+menuitem { min-height: 26px; padding: 5px 10px; border: 1px solid transparent; border-radius: 3px; }
 menuitem:hover,
-.menuitem:hover { color: #fff; background-image: linear-gradient(to bottom, #355d77, #28465c); }
+menuitem:focus,
+menuitem:checked,
+.menuitem:hover,
+.menuitem:focus { color: #ffffff; border-color: #5e8ba7; background-image: linear-gradient(to bottom, #3a647e, #29485e); }
+menuitem:disabled { color: #8195a4; background-image: none; }
+menu separator { min-height: 1px; margin: 5px 9px; background-color: #4a6172; }
+
+/* Caixas de mensagem: ações principais e destrutivas têm cores distintas. */
+messagedialog,
+.message-dialog { color: #eaf1f6; background-color: #1d2b36; }
+messagedialog .dialog-action-area,
+.message-dialog .dialog-action-area { padding: 8px 10px; border-top: 1px solid #435b6b; background-image: linear-gradient(to bottom, #263b49, #1e303c); }
+messagedialog .dialog-action-area button,
+.message-dialog .dialog-action-area button { min-width: 84px; min-height: 28px; margin: 3px; padding: 5px 12px; }
+messagedialog .dialog-action-area button.suggested-action,
+.message-dialog .dialog-action-area button.suggested-action { color: #ffffff; border-color: #467f9e; background-image: linear-gradient(to bottom, #477f9e, #1d5576); text-shadow: 0 1px 2px #061927; }
+messagedialog .dialog-action-area button.suggested-action:hover,
+.message-dialog .dialog-action-area button.suggested-action:hover { background-image: linear-gradient(to bottom, #67a8c9, #286b91); }
+messagedialog .dialog-action-area button.destructive-action,
+.message-dialog .dialog-action-area button.destructive-action { color: #ffffff; border-color: #87313b; background-image: linear-gradient(to bottom, #c65d65, #772934); text-shadow: 0 1px 2px #061927; }
+messagedialog .dialog-action-area button.destructive-action:hover,
+.message-dialog .dialog-action-area button.destructive-action:hover { background-image: linear-gradient(to bottom, #dc7076, #94323d); }
 
 .sidebar,
 .sidebar view { color: #e2edf4; background-image: linear-gradient(to right, #263744, #202f3b); }

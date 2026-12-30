@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.28" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.29" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -395,6 +395,16 @@ for task_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq -- '-XfceTasklist-minimized-icon-lucency: 100' "$task_css"
     grep -Fq -- '-XfceTasklist-menu-max-width-chars: 44' "$task_css"
     grep -Fq 'border-bottom-color:' "$task_css"
+done
+for context_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in 'menuitem:focus' 'menuitem:checked' 'menuitem:disabled' 'menu separator' 'popover.background' 'messagedialog' '.message-dialog .dialog-action-area' 'button.suggested-action' 'button.destructive-action'; do
+        grep -Fq "$selector" "$context_css" || {
+            echo "Estilo de menu/diálogo ausente: $selector" >&2
+            exit 1
+        }
+    done
+    grep -Fq 'min-height: 26px' "$context_css"
+    grep -Fq 'min-width: 84px' "$context_css"
 done
 grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
