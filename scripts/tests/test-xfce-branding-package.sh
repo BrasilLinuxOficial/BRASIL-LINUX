@@ -112,6 +112,10 @@ THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.
 grep -Fq 'Name=Alternar tema BRASIL' "$THEME_SELECTOR_DESKTOP"
 grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR_DESKTOP"
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
+MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
+[[ -x "$MIGRATION" ]]
+grep -Fq 'xfce-branding-1.0.12' "$MIGRATION"
+grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
 grep -Fq 'set_gsettings_string gtk-theme "$theme"' "$THEME_SELECTOR"
