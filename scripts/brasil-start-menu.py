@@ -7,8 +7,10 @@ replace Thunar, the XFCE settings manager, or Debian's application metadata.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import gi
@@ -278,6 +280,32 @@ window.brasil-start-menu.dark {
 """
 
 
+def search_tokens(value: str) -> tuple[str, ...]:
+    """Normalize accents and split a search field into complete words."""
+    normalized = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(
+        character for character in normalized
+        if not unicodedata.combining(character)
+    )
+    return tuple(re.findall(r"[^\\W_]+", without_marks, flags=re.UNICODE))
+
+
+def app_matches_search(name: str, description: str, desktop_id: str, query: str) -> bool:
+    """Match every query word against the start of a searchable app word."""
+    terms = search_tokens(query)
+    if not terms:
+        return True
+
+    available_words: set[str] = set()
+    for value in (name, description, desktop_id):
+        available_words.update(search_tokens(value))
+
+    return all(
+        any(word.startswith(term) for word in available_words)
+        for term in terms
+    )
+
+
 def all_desktop_apps() -> list[Gio.DesktopAppInfo]:
     """Return visible desktop entries from XDG application directories."""
     roots = [Path(GLib.get_user_data_dir()) / "applications"]
@@ -506,13 +534,16 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         container.pack_start(button, False, False, 0)
 
     def current_app_list(self) -> list[Gio.DesktopAppInfo]:
-        query = self.search_entry.get_text().strip().casefold()
+        query = self.search_entry.get_text().strip()
         if query:
             return [
                 app for app in self.apps
-                if query in (app.get_name() or "").casefold()
-                or query in (app.get_description() or "").casefold()
-                or query in (app.get_id() or "").casefold()
+                if app_matches_search(
+                    app.get_name() or "",
+                    app.get_description() or "",
+                    app.get_id() or "",
+                    query,
+                )
             ]
         if self.show_all_apps:
             return self.apps
