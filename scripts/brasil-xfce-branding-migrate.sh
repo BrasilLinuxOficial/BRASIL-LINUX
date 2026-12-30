@@ -296,5 +296,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.24' >"$temporary_marker"
+printf '%s\n' '1.0.25' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
