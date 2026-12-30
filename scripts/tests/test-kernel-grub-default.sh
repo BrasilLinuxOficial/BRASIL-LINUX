@@ -90,12 +90,8 @@ export BRASIL_TEST_UPDATE_LOG="$TMP/update-grub.log"
 
 # Until the MOK key is confirmed by firmware, the newest bootable Debian
 # kernel must remain first even when a newer BRASIL kernel is installed.
-bash -x "$HELPER" --refresh
-printf "GRUB default fixture after first refresh:\n" >&2
-cat "$ETC/grub" >&2
-printf "update-grub log:\n" >&2
-cat "$TMP/update-grub.log" >&2
-grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.12.128+deb13-amd64"' "$ETC/grub"
+bash "$HELPER" --refresh
+grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.12.128+deb13-amd64\"" "$ETC/grub"
 grep -Fqx '# Keep this user'\''s note.' "$ETC/grub"
 grep -Fqx '# GRUB_TOP_LEVEL="/boot/vmlinuz-commented"' "$ETC/grub"
 [[ "$(grep -c '^[[:space:]]*GRUB_TOP_LEVEL=' "$ETC/grub")" == "1" ]]
@@ -109,7 +105,7 @@ bash "$HELPER" --refresh
 # Debian kernel remains the default, even though a BRASIL kernel is installed.
 touch "$STATE/secureboot-enabled"
 bash "$HELPER" --refresh
-grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.12.128+deb13-amd64"' "$ETC/grub"
+grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.12.128+deb13-amd64\"" "$ETC/grub"
 [[ "$(wc -l <"$TMP/update-grub.log")" == "1" ]]
 
 # Once Secure Boot is enabled and the MOK is enrolled, the newest BRASIL
@@ -118,7 +114,7 @@ touch "$STATE/secureboot-enabled" "$STATE/mok-enrolled"
 add_kernel '6.18.76-brasil'
 : >"$BOOT/vmlinuz-6.18.99-brasil"
 bash "$HELPER" --refresh
-grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.18.76-brasil"' "$ETC/grub"
+grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.18.76-brasil\"" "$ETC/grub"
 [[ "$(wc -l <"$TMP/update-grub.log")" == "2" ]]
 
 # If GRUB regeneration fails, restore the previous known-good configuration.
@@ -127,14 +123,14 @@ touch "$STATE/fail-update"
 if bash "$HELPER" --refresh >/dev/null 2>&1; then
     fail "A falha simulada de update-grub foi ignorada."
 fi
-grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.18.76-brasil"' "$ETC/grub"
+grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.18.76-brasil\"" "$ETC/grub"
 rm -f "$STATE/fail-update"
 
 # If Secure Boot is turned off or the MOK is no longer enrolled, fail closed
 # and return to the latest Debian kernel instead of preferring the BRASIL one.
 rm -f "$STATE/mok-enrolled" "$STATE/secureboot-enabled"
 bash "$HELPER" --select
-grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.12.128+deb13-amd64"' "$ETC/grub"
+grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.12.128+deb13-amd64\"" "$ETC/grub"
 
 # The initramfs hook changes the preference only; Debian's zz-update-grub
 # remains responsible for rebuilding grub.cfg after the hook completes.
