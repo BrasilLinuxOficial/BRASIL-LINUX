@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Corrige o ícone Wi-Fi espremido e desalinhado: fornece SVG fixo 24×24 com margens, remove a transformação CSS que cortava o glifo e usa `icon-size=0`, `size-max=24` e ícones regulares no Status Tray; migração preserva preferências explícitas; pacote XFCE 1.0.37.
 - Move o nm-applet do ícone legado GtkStatusIcon para StatusNotifier via sobreposição XDG por usuário, com glifo ampliado e alinhado verticalmente na bandeja; mantém intacto o autostart pertencente ao Debian; pacote XFCE 1.0.36.
 - Uniformiza o grupo de indicadores à direita: bandeja XFCE com células quadradas, uma linha e ícones de 24 px; ajusta os glifos de áudio e bateria para a mesma escala visual; pacote XFCE 1.0.35.
 - Corrige o contraste do ícone Wi-Fi do NetworkManager na bandeja XFCE, fornecendo os nomes regulares e simbólicos `nm-signal-*` para os cinco níveis de sinal; pacote XFCE 1.0.34.

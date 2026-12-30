@@ -2,7 +2,12 @@
 Name=BRASIL
 Comment=Conjunto original BRASIL Linux para pastas, locais e dispositivos
 Inherits=breeze,hicolor
-Directories=apps/scalable,places/scalable,devices/scalable,status/scalable
+Directories=apps/24,apps/scalable,places/scalable,devices/scalable,status/scalable
+
+[apps/24]
+Size=24
+Type=Fixed
+Context=Applications
 
 [apps/scalable]
 Size=64
