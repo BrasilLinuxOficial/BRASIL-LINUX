@@ -14,9 +14,101 @@ STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
+NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.38"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
+
+is_networkmanager_legacy_tray_item() {
+    local label="${1,,}"
+    case "$label" in
+    nm-applet | network | networkmanager | network-manager | \
+        "networkmanager applet" | *"networkmanager applet"* | \
+        *"network connection"* | *"wireless connection"* | \
+        *"conexão de rede"* | *"conexao de rede"* | \
+        *"conexão wi-fi"* | *"conexao wi-fi"*)
+        return 0
+        ;;
+    esac
+    return 1
+}
+
+read_xfconf_string_array() {
+    local property="$1"
+    local output line
+    XFCONF_STRING_ARRAY=()
+    output="$(xfconf-query --channel xfce4-panel --property "$property" 2>/dev/null)" || return 0
+
+    if [[ "$output" == "Value is an array with "* ]]; then
+        while IFS= read -r line; do
+            [[ -n "$line" ]] && XFCONF_STRING_ARRAY+=("$line")
+        done < <(printf '%s\n' "$output" | sed -n '3,$p')
+    elif [[ -n "$output" ]]; then
+        XFCONF_STRING_ARRAY=("$output")
+    fi
+}
+
+write_xfconf_string_array() {
+    local property="$1"
+    shift
+    local item
+    local arguments=(--channel xfce4-panel --property "$property" --create)
+
+    if (($# == 0)); then
+        xfconf-query --channel xfce4-panel --property "$property" --reset >/dev/null 2>&1 || true
+        return 0
+    fi
+
+    for item in "$@"; do
+        arguments+=(--type string --set "$item")
+    done
+    if (($# == 1)); then
+        arguments+=(--force-array)
+    fi
+    xfconf-query "${arguments[@]}" >/dev/null
+}
+
+cleanup_networkmanager_legacy_tray_items() {
+    local plugin_path plugin_type item previous_item_value changed
+    local panel_properties
+    local -a known_legacy hidden_legacy remaining_legacy updated_hidden
+
+    panel_properties="$(xfconf-query --channel xfce4-panel --list 2>/dev/null || true)"
+    while IFS= read -r plugin_path; do
+        [[ "$plugin_path" =~ ^/plugins/plugin-[0-9]+$ ]] || continue
+        plugin_type="$(xfconf-query --channel xfce4-panel --property "$plugin_path" 2>/dev/null || true)"
+        [[ "$plugin_type" == "systray" ]] || continue
+
+        read_xfconf_string_array "$plugin_path/known-legacy-items"
+        known_legacy=("${XFCONF_STRING_ARRAY[@]}")
+        read_xfconf_string_array "$plugin_path/hidden-legacy-items"
+        hidden_legacy=("${XFCONF_STRING_ARRAY[@]}")
+        remaining_legacy=()
+        updated_hidden=("${hidden_legacy[@]}")
+        changed=0
+
+        for item in "${known_legacy[@]}"; do
+            if is_networkmanager_legacy_tray_item "$item"; then
+                previous_item_value=""
+                for previous_item_value in "${updated_hidden[@]}"; do
+                    [[ "$previous_item_value" == "$item" ]] && break
+                done
+                if [[ "$previous_item_value" != "$item" ]]; then
+                    updated_hidden+=("$item")
+                fi
+                changed=1
+            else
+                remaining_legacy+=("$item")
+            fi
+        done
+
+        if [[ "$changed" == "1" ]]; then
+            write_xfconf_string_array "$plugin_path/known-legacy-items" "${remaining_legacy[@]}"
+            write_xfconf_string_array "$plugin_path/hidden-legacy-items" "${updated_hidden[@]}"
+            systray_changed=1
+        fi
+    done <<<"$panel_properties"
+}
 
 # Existing accounts may already have completed the legacy desktop migration.
 # Keep this applet change independent, preserving all per-user custom entries.
@@ -31,9 +123,21 @@ if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then
     mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
 fi
 
+# The Status Tray remembers legacy GtkStatusIcon labels across sessions.
+# When nm-applet moves to StatusNotifier, old network labels can remain beside
+# the new icon. Hide only NetworkManager's legacy records; preserve other apps.
+systray_changed=0
+if [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
+    cleanup_networkmanager_legacy_tray_items
+    umask 077
+    mkdir -p "$STATE_DIR"
+    nm_legacy_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-legacy-tray.XXXXXX")"
+    printf '%s\n' '1.0.38' >"$nm_legacy_temporary_marker"
+    mv -f "$nm_legacy_temporary_marker" "$NM_LEGACY_STATE_FILE"
+fi
+
 # Migrate old BRASIL Status Tray defaults independently of the historic
 # desktop marker. Keep explicit user icon sizing and symbolic-icon choices.
-systray_changed=0
 if [[ ! -e "$SYSTRAY_STATE_FILE" ]]; then
     systray_plugin="/plugins/plugin-4"
     systray_type="$(xfconf-query --channel xfce4-panel --property "$systray_plugin" 2>/dev/null || true)"
