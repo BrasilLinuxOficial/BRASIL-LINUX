@@ -19,6 +19,12 @@ required_definitions = {
     "BrasilStartMenuWindow",
     "BrasilStartMenuApp",
     "main",
+    "on_focus_in",
+    "on_focus_out",
+    "schedule_focus_close",
+    "close_if_focus_left",
+    "arm_focus_tracking",
+    "has_visible_transient_window",
 }
 found = {
     node.name
