@@ -87,6 +87,7 @@ grep -Fq 'brasil-linux-kernel-mok' "$ISO_BUILDER"
 # Some systems report the key as enrolled but return status 1 because the
 # kernel trusted keyring cannot be accessed. The enrollment message is the
 # source of truth for these helpers, not mokutil's process status alone.
+CERT="/usr/share/keyrings/brasil-linux-kernel-mok.der"
 for detector in "$ASSISTANT" "$ROOT_HELPER"; do
     source <(sed -n '/^mok_key_is_enrolled() {/,/^}/p' "$detector")
     mokutil() {
