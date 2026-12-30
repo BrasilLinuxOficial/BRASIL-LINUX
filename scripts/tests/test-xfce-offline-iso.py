@@ -77,6 +77,8 @@ for item in (
     "source: /run/calamares/selected-rootfs.squashfs",
     "sourcefs: squashfs",
     'destination: ""',
+    "etc/skel/Desktop/calamares-install-debian.desktop",
+    "usr/share/applications/calamares-install-debian.desktop",
 ):
     require(unpack, item, "extração do mesmo SquashFS no destino")
 
