@@ -33,7 +33,9 @@ update_gtk_preferences() {
         return 1
     fi
 
-    install -d -m 0700 "$config_dir"
+    if [[ ! -d "$config_dir" ]]; then
+        install -d -m 0700 "$config_dir"
+    fi
     temporary="$(mktemp "$config_dir/.settings.ini.XXXXXX")"
     local source_file="/dev/null"
     [[ ! -f "$config_file" ]] || source_file="$config_file"
