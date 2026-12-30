@@ -70,7 +70,7 @@ Cada release 6.18.y publica:
 | `linux-brasil-6.18` | Metapacote que aponta para a revisão 6.18.y atual |
 | `brasil-linux-kernel-mok` | Certificado público MOK |
 
-O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-5` para `6.18.71-6`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-6`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
+O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-6` para `6.18.71-7`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-6`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
 
 A ISO principal adiciona a fonte assinada automaticamente e instala
 `linux-brasil-6.18` durante a construção. O pacote e seus módulos entram no
@@ -144,7 +144,7 @@ Plasma ou XFCE, disponível no menu do sistema e executado no primeiro login
 após a instalação. Ele não aparece no Live. Com Secure Boot ativo, o assistente:
 
 1. Explica por que a chave do projeto é necessária e pede autorização.
-2. Solicita uma senha temporária de 8 a 16 caracteres alfanuméricos.
+2. Solicita uma senha temporária de 8 a 16 dígitos numéricos. O MokManager não mostra os caracteres digitados; o usuário informa a senha inteira e pressiona Enter.
 3. Gera um hash SHA-512 crypt em arquivo temporário protegido e chama
    `mokutil --import` por meio de `pkexec`.
 4. Informa o usuário para reiniciar e confirmar **Enroll MOK** no MokManager.

@@ -211,7 +211,7 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
             META_COUNT=$((META_COUNT + 1))
             ;;
         brasil-linux-kernel-mok)
-            [[ "$package_architecture" == "all" && "$package_version" == "1.1.2" ]] || exit 1
+            [[ "$package_architecture" == "all" && "$package_version" == "1.1.3" ]] || exit 1
             MOK_COUNT=$((MOK_COUNT + 1))
             ;;
         *)
@@ -236,7 +236,7 @@ if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
     META_DEPENDS="$(dpkg-deb -f "$META_FILE" Depends)"
     [[ "$META_DEPENDS" == *"linux-image-$KERNEL_VERSION-brasil (= $KERNEL_DEBIAN_VERSION)"* &&
         "$META_DEPENDS" == *"linux-headers-$KERNEL_VERSION-brasil (= $KERNEL_DEBIAN_VERSION)"* &&
-        "$META_DEPENDS" == *"brasil-linux-kernel-mok (= 1.1.2)"* ]] || {
+        "$META_DEPENDS" == *"brasil-linux-kernel-mok (= 1.1.3)"* ]] || {
         echo "ERRO: metapacote não fixa imagem, headers e certificado MOK correspondentes." >&2
         exit 1
     }
