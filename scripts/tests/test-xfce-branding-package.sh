@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.33" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.34" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -195,7 +195,17 @@ for icon_file in \
     devices/scalable/drive-removable-media-usb.svg \
     devices/scalable/drive-optical.svg \
     status/scalable/network-wireless.svg \
-    status/scalable/network-wired.svg; do
+    status/scalable/network-wired.svg \
+    apps/scalable/nm-signal-00.svg \
+    apps/scalable/nm-signal-25.svg \
+    apps/scalable/nm-signal-50.svg \
+    apps/scalable/nm-signal-75.svg \
+    apps/scalable/nm-signal-100.svg \
+    apps/scalable/nm-signal-00-symbolic.svg \
+    apps/scalable/nm-signal-25-symbolic.svg \
+    apps/scalable/nm-signal-50-symbolic.svg \
+    apps/scalable/nm-signal-75-symbolic.svg \
+    apps/scalable/nm-signal-100-symbolic.svg; do
     [[ -s "$BRASIL_ICON_THEME/$icon_file" ]] || {
         echo "Ícone BRASIL ausente no pacote: $icon_file" >&2
         exit 1
@@ -206,6 +216,8 @@ grep -Fq 'Inherits=breeze,hicolor' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=FileSystems' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=Devices' "$BRASIL_ICON_THEME/index.theme"
 grep -Fq 'Context=Status' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'apps/scalable' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Context=Applications' "$BRASIL_ICON_THEME/index.theme"
 python3 - "$BRASIL_ICON_THEME" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -222,6 +234,30 @@ for icon in icons:
         raise SystemExit(f"SVG inválido em {icon}: {exc}")
     if not node.tag.endswith("svg") or not node.get("viewBox"):
         raise SystemExit(f"SVG sem raiz ou viewBox escalável: {icon}")
+# NetworkManager 1.36 (Debian Trixie) uses nm-signal-* application icons.
+# Verify each named strength exists, has a distinct number of visible arcs,
+# and carries high-contrast BRASIL colors for the blue panel.
+apps = root / "apps" / "scalable"
+for suffix, expected_arcs in (("00", 0), ("25", 1), ("50", 2), ("75", 3), ("100", 4)):
+    for variant in ("", "-symbolic"):
+        path = apps / f"nm-signal-{suffix}{variant}.svg"
+        if not path.is_file():
+            raise SystemExit(f"Ícone Wi-Fi NetworkManager ausente: {path.name}")
+        node = ET.parse(path).getroot()
+        ns = "{http://www.w3.org/2000/svg}"
+        arcs = [
+            item for item in node.findall(f".//{ns}path")
+            if item.get("class") == "signal-arc"
+        ]
+        if len(arcs) != expected_arcs:
+            raise SystemExit(
+                f"Nível de sinal incorreto em {path.name}: "
+                f"esperado {expected_arcs} arcos, encontrado {len(arcs)}."
+            )
+        serialized = path.read_text(encoding="utf-8")
+        if "#f5fcff" not in serialized or "#123f5b" not in serialized:
+            raise SystemExit(f"Ícone Wi-Fi sem contraste no painel azul: {path.name}")
+print("Ícones Wi-Fi NetworkManager validados: cinco níveis de sinal, versões regulares e simbólicas.")
 print(f"Família de ícones BRASIL validada: {len(icons)} SVGs escaláveis.")
 PY
 THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Corrige o contraste do ícone Wi-Fi do NetworkManager na bandeja XFCE, fornecendo os nomes regulares e simbólicos `nm-signal-*` para os cinco níveis de sinal; pacote XFCE 1.0.34.
 - Faz o Menu BRASIL acompanhar em tempo real a troca do tema GTK3 claro/escuro, mesmo quando sua janela é reutilizada pelo processo da aplicação; pacote XFCE 1.0.33.
 - Corrige a pesquisa do Menu BRASIL com correspondência por palavras completas e sem distinção de acentos, evitando falsos resultados como “tema” encontrando “sistema”; pacote XFCE 1.0.32.
 - Melhora o contraste dos nomes dos ícones na área de trabalho, com texto branco sombreado e realce azul na seleção; remove propriedades GTK obsoletas que geravam avisos no daemon de notificações; pacote XFCE 1.0.31.
