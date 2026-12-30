@@ -37,16 +37,19 @@ O script importa a chave, confere a fingerprint completa, exige assinatura váli
 
 ## Configuração e assinatura
 
-A configuração parte de `x86_64_defconfig`, mas não depende apenas dos padrões genéricos. O build fixa explicitamente os recursos necessários ao uso diário da distribuição:
+A base de configuração é o arquivo completo `build/kernel-config/amd64-debian-trixie.config`, fornecido a partir do kernel Debian 6.12.123 amd64 em funcionamento no ThinkPad T495. O construtor copia esse `.config` integral para a árvore Linux 6.18 e executa `make ARCH=x86_64 olddefconfig`. O Kconfig do próprio Linux migra as opções que continuam válidas, descarta símbolos removidos e atribui os padrões upstream às opções novas. Assim, preservamos as escolhas do Debian em vez de começar por `x86_64_defconfig`; não ativamos indiscriminadamente todos os recursos existentes no kernel.
 
-- `CONFIG_BLK_DEV_LOOP`, `CONFIG_ISO9660_FS`, `CONFIG_SQUASHFS_XZ` e `CONFIG_OVERLAY_FS` para o sistema live;
-- `CONFIG_DRM_BOCHS=y`, o driver DRM/KMS do adaptador VGA padrão do QEMU, para validar a inicialização gráfica no smoke UEFI;
-- `CONFIG_USER_NS=y` e `CONFIG_MEMCG=y`, para oferecer namespaces de usuário e controle de memória usados pelo isolamento de serviços;
-- `CONFIG_ZRAM=m`, fornecido como módulo assinado porque a imagem instala `zram-tools`;
-- `CONFIG_FUSE_FS=m`, fornecido como módulo assinado para disponibilizar `/dev/fuse` aos portais de documentos e aplicativos Flatpak;
-- opções EFI stub e assinatura de módulos, hash SHA-512 e certificado MOK usado durante a assinatura.
+A configuração Debian preservada inclui os drivers de hardware relevantes ao T495, entre eles AMDGPU/Radeon Vega, Intel `iwlwifi` e Bluetooth, NVMe, ACPI/ThinkPad, rede Realtek, áudio HDA/AMD e controles AMD de GPIO/pinctrl. O build valida tanto as opções finais quanto a presença dos módulos essenciais `amdgpu`, `iwlwifi`, `iwlmvm`, `nvme`, `nvme-core`, `thinkpad_acpi`, `r8169`, `snd_hda_intel`, `btusb` e `btintel` no pacote.
 
-O pacote valida a presença dos módulos `zram.ko` e `fuse.ko` e verifica as assinaturas de todos os módulos incluídos. Esses ajustes são opções de compilação; não são patches no código do kernel. O código-fonte continua sendo o tarball upstream verificado.
+As diferenças intencionais em relação ao `.config` Debian são limitadas às necessidades de distribuição e empacotamento:
+
+- `CONFIG_BLK_DEV_LOOP`, `CONFIG_ISO9660_FS`, `CONFIG_SQUASHFS`, `CONFIG_SQUASHFS_XZ` e `CONFIG_OVERLAY_FS` são incorporados ao kernel (`=y`) para o boot do sistema live não depender de módulos antes de montar a raiz SquashFS/OverlayFS;
+- `CONFIG_DRM_BOCHS=m` continua modular, como no Debian, e fornece DRM/KMS ao adaptador VGA do QEMU;
+- `CONFIG_USER_NS=y` e `CONFIG_MEMCG=y` são preservados para isolamento de serviços;
+- `CONFIG_ZRAM=m` permanece módulo assinado para `zram-tools`; `CONFIG_FUSE_FS=y` permanece built-in, como na configuração Debian;
+- `CONFIG_MODULE_SIG_ALL=y`, a chave `certs/signing_key.pem` e a assinatura EFI MOK são adicionadas ao processo de compilação. O hash de assinatura de módulos permanece SHA-256, igual ao Debian.
+
+O build mantém as opções de diagnóstico/debug da configuração Debian e usa `dwarves`/`pahole` do ambiente de compilação para BTF. Esses ajustes são opções de compilação; não são patches no código do kernel. O código-fonte continua sendo o tarball upstream verificado.
 
 A chave privada MOK é fornecida pelos secrets `KERNEL_MOK_SIGNING_PEM` e `KERNEL_MOK_PASSPHRASE`. Ela só existe em arquivos temporários protegidos do runner. O workflow remove a chave e o diretório temporário ao terminar, inclusive em caso de falha.
 
@@ -70,7 +73,7 @@ Cada release 6.18.y publica:
 | `linux-brasil-6.18` | Metapacote que aponta para a revisão 6.18.y atual |
 | `brasil-linux-kernel-mok` | Certificado público MOK |
 
-O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-7` para `6.18.71-8`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-8`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
+O metapacote mantém o nome fixo e recebe uma versão Debian crescente. A revisão Debian também aumenta quando há uma correção de configuração ou empacotamento sem mudança na versão upstream — por exemplo, `6.18.71-8` para `6.18.71-9`. Uma nova release upstream começa uma nova série com a revisão de empacotamento vigente, como `6.18.72-9`. O metapacote depende da imagem e dos headers da mesma revisão. Assim, o APT reconhece corretamente cada pacote corrigido sem mudar o nome do pacote que o usuário instala.
 
 A ISO principal adiciona a fonte assinada automaticamente e instala
 `linux-brasil-6.18` durante a construção. O pacote e seus módulos entram no

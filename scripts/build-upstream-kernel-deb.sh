@@ -3,6 +3,7 @@ set -Eeuo pipefail
 umask 077
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEBIAN_KERNEL_CONFIG="$ROOT/build/kernel-config/amd64-debian-trixie.config"
 VERSION="${1:-}"
 OUTPUT_DIR="${2:-$ROOT/build-output-upstream-kernel}"
 EXPECTED_KERNEL_SIGNER_FINGERPRINT="647F28654894E3BD457199BE38DBBDC86092693E"
@@ -20,6 +21,12 @@ fail() {
 }
 
 [[ "$VERSION" =~ ^6\.18\.[0-9]+$ ]] || fail "Somente versões estáveis 6.18.x são aceitas."
+[[ -s "$DEBIAN_KERNEL_CONFIG" && ! -L "$DEBIAN_KERNEL_CONFIG" ]] ||
+    fail "Configuração de referência amd64 do Debian Trixie ausente ou inválida."
+for reference_config in CONFIG_X86_64=y CONFIG_GENERIC_CPU=y CONFIG_DRM_AMDGPU=m CONFIG_IWLWIFI=m CONFIG_THINKPAD_ACPI=m CONFIG_BLK_DEV_NVME=m; do
+    grep -Fqx "$reference_config" "$DEBIAN_KERNEL_CONFIG" ||
+        fail "Configuração Debian de referência não contém: $reference_config"
+done
 [[ "$EUID" -eq 0 ]] || fail "Execute em um runner Debian Trixie com privilégios de root."
 [[ -r "$KERNEL_MOK_SIGNING_PEM_FILE" ]] || fail "Arquivo da chave MOK não está legível."
 [[ -n "$WORK_ROOT" && "$WORK_ROOT" != "/" && "$WORK_ROOT" != "$HOME" && "$WORK_ROOT" != "$ROOT" ]] ||
@@ -101,9 +108,9 @@ openssl x509 -in "$WORK_ROOT/mok-certificate.pem" -noout -ext extendedKeyUsage |
     grep -qi "Code Signing" || fail "O certificado MOK não permite assinatura de código."
 chmod 0600 "$WORK_ROOT/mok-private.pem"
 
-echo "== Configurando o kernel vanilla x86_64 =="
+echo "== Importando configuração de referência amd64 do Debian Trixie =="
 cd "$SOURCE_DIR"
-make ARCH=x86_64 x86_64_defconfig
+install -m 0644 "$DEBIAN_KERNEL_CONFIG" "$SOURCE_DIR/.config"
 install -m 0600 "$WORK_ROOT/mok-private.pem" "$SOURCE_DIR/certs/signing_key.pem"
 cat "$WORK_ROOT/mok-certificate.pem" >>"$SOURCE_DIR/certs/signing_key.pem"
 scripts/config --set-str CONFIG_LOCALVERSION ""
@@ -122,18 +129,16 @@ scripts/config --enable CONFIG_SQUASHFS
 scripts/config --enable CONFIG_SQUASHFS_XZ
 scripts/config --enable CONFIG_OVERLAY_FS
 # The CI display is QEMU stdvga; its KMS driver must be present in this kernel.
-scripts/config --enable CONFIG_DRM_BOCHS
+scripts/config --module CONFIG_DRM_BOCHS
 # systemd service sandboxing uses user namespaces; memory cgroups bound their use.
 scripts/config --enable CONFIG_USER_NS
 scripts/config --enable CONFIG_MEMCG
 # The live base installs zram-tools, so provide its driver as a signed module.
 scripts/config --module CONFIG_ZRAM
 # Flatpak document portals require /dev/fuse for FUSE mounts.
-scripts/config --module CONFIG_FUSE_FS
-scripts/config --set-str CONFIG_MODULE_SIG_HASH "sha512"
+scripts/config --enable CONFIG_FUSE_FS
+scripts/config --set-str CONFIG_MODULE_SIG_HASH "sha256"
 scripts/config --set-str CONFIG_MODULE_SIG_KEY "certs/signing_key.pem"
-scripts/config --disable CONFIG_DEBUG_INFO
-scripts/config --disable CONFIG_DEBUG_INFO_BTF
 make ARCH=x86_64 olddefconfig
 
 KERNEL_RELEASE="$(make -s ARCH=x86_64 LOCALVERSION=-brasil kernelrelease)"
@@ -153,25 +158,37 @@ for required_config in \
     CONFIG_SQUASHFS_XZ=y \
     CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=y \
+    CONFIG_DRM_BOCHS=m \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
     CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=m; do
+    CONFIG_FUSE_FS=y \
+    CONFIG_DRM_AMDGPU=m \
+    CONFIG_IWLWIFI=m \
+    CONFIG_THINKPAD_ACPI=m \
+    CONFIG_BLK_DEV_NVME=m \
+    CONFIG_NVME_CORE=m \
+    CONFIG_BT=m \
+    CONFIG_SND_SOC=m \
+    CONFIG_SND_HDA_INTEL=m \
+    CONFIG_R8169=m \
+    CONFIG_PINCTRL_AMD=y \
+    CONFIG_I2C_PIIX4=m \
+    CONFIG_EXT4_FS=m; do
     grep -Fqx "$required_config" .config || fail "Configuração obrigatória ausente: $required_config"
 done
-grep -Fqx 'CONFIG_MODULE_SIG_HASH="sha512"' .config ||
-    fail "O hash SHA-512 para assinatura de módulos não está habilitado."
+grep -Fqx 'CONFIG_MODULE_SIG_HASH="sha256"' .config ||
+    fail "O hash SHA-256 para assinatura de módulos não está habilitado."
 grep -Fqx 'CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"' .config ||
     fail "A chave MOK não está configurada para assinar os módulos."
 
 echo "Kernel release: $KERNEL_RELEASE"
-echo "Configuração: x86_64_defconfig + suporte live, DRM Bochs, user namespaces/MEMCG, ZRAM/FUSE modulares e assinatura Secure Boot."
+echo "Configuração: Debian Trixie amd64 migrada com olddefconfig; suporte live, drivers T495 e assinatura Secure Boot."
 echo "Código-fonte: tarball oficial verificado; nenhum patch será aplicado."
 
 echo "== Compilando e empacotando para Debian amd64 =="
 BUILD_PARENT="$(dirname "$SOURCE_DIR")"
-DEBIAN_PACKAGE_REVISION="8"
+DEBIAN_PACKAGE_REVISION="9"
 DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"
 make -j"$(nproc)" ARCH=x86_64 LOCALVERSION=-brasil KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION" \
     KDEB_COMPRESS=xz bindeb-pkg
@@ -208,13 +225,15 @@ install -d -m 0755 "$IMAGE_STAGE"
 dpkg-deb --raw-extract "$IMAGE_PACKAGE" "$IMAGE_STAGE"
 MODULE_DIR="$IMAGE_STAGE/lib/modules/$KERNEL_RELEASE"
 ZRAM_MODULE="$(find "$MODULE_DIR" -type f -name 'zram.ko*' -print -quit)"
-FUSE_MODULE="$(find "$MODULE_DIR" -type f -name 'fuse.ko*' -print -quit)"
 KERNEL_IMAGE="$IMAGE_STAGE/boot/vmlinuz-$KERNEL_RELEASE"
 KERNEL_CONFIG="$IMAGE_STAGE/boot/config-$KERNEL_RELEASE"
 [[ -d "$MODULE_DIR" ]] || fail "Diretório de módulos ausente no pacote de imagem."
 [[ -s "$ZRAM_MODULE" ]] || fail "Módulo zram ausente do pacote de kernel, embora zram-tools faça parte da imagem live."
-[[ -s "$FUSE_MODULE" ]] || fail "Módulo FUSE ausente do pacote de kernel; o portal de documentos do Flatpak precisa de /dev/fuse."
 [[ -s "$KERNEL_IMAGE" && -s "$KERNEL_CONFIG" ]] || fail "Imagem EFI ou configuração do kernel ausente."
+for module_name in amdgpu iwlwifi iwlmvm thinkpad_acpi nvme nvme-core r8169 snd_hda_intel btusb btintel; do
+    hardware_module="$(find "$MODULE_DIR" -type f -name "$module_name.ko*" -print -quit)"
+    [[ -s "$hardware_module" ]] || fail "Módulo de hardware essencial ausente do pacote de kernel: $module_name"
+done
 for required_live_config in \
     CONFIG_BLK_DEV_LOOP=y \
     CONFIG_ISO9660_FS=y \
@@ -222,11 +241,23 @@ for required_live_config in \
     CONFIG_SQUASHFS_XZ=y \
     CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=y \
+    CONFIG_DRM_BOCHS=m \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
     CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=m; do
+    CONFIG_FUSE_FS=y \
+    CONFIG_DRM_AMDGPU=m \
+    CONFIG_IWLWIFI=m \
+    CONFIG_THINKPAD_ACPI=m \
+    CONFIG_BLK_DEV_NVME=m \
+    CONFIG_NVME_CORE=m \
+    CONFIG_BT=m \
+    CONFIG_SND_SOC=m \
+    CONFIG_SND_HDA_INTEL=m \
+    CONFIG_R8169=m \
+    CONFIG_PINCTRL_AMD=y \
+    CONFIG_I2C_PIIX4=m \
+    CONFIG_EXT4_FS=m; do
     grep -Fqx "$required_live_config" "$KERNEL_CONFIG" ||
         fail "Pacote de kernel não preservou suporte ao sistema live: $required_live_config"
 done
@@ -234,8 +265,8 @@ module_count=0
 while IFS= read -r -d '' module_file; do
     signer="$(modinfo -F signer "$module_file" 2>/dev/null || true)"
     hash_algorithm="$(modinfo -F sig_hashalgo "$module_file" 2>/dev/null || true)"
-    [[ -n "$signer" && "$hash_algorithm" == "sha512" ]] ||
-        fail "Módulo sem assinatura SHA-512 válida nos metadados: $module_file"
+    [[ -n "$signer" && "$hash_algorithm" == "sha256" ]] ||
+        fail "Módulo sem assinatura SHA-256 válida nos metadados: $module_file"
     module_count=$((module_count + 1))
 done < <(find "$MODULE_DIR" -type f \( -name '*.ko' -o -name '*.ko.xz' -o -name '*.ko.zst' -o -name '*.ko.gz' \) -print0)
 [[ "$module_count" -gt 0 ]] || fail "Nenhum módulo de kernel foi encontrado."
@@ -386,7 +417,9 @@ Kernel.org release-signing key fingerprint: $EXPECTED_KERNEL_SIGNER_FINGERPRINT
 Kernel version: $VERSION
 Kernel release: $KERNEL_RELEASE
 Kernel source changes: none; no patches are applied
-Kernel configuration: upstream x86_64_defconfig plus ISO9660/loop, built-in SquashFS-XZ and OverlayFS, LOCALVERSION, Secure Boot and module-signing options
+Kernel configuration source: build/kernel-config/amd64-debian-trixie.config
+Kernel configuration source SHA-256: $(sha256sum "$DEBIAN_KERNEL_CONFIG" | awk '{print $1}')
+Kernel configuration: Debian Trixie amd64 6.12.123 baseline migrated to Linux 6.18 with make olddefconfig; live-boot and Secure Boot requirements applied
 Architecture: $EXPECTED_ARCH
 Debian package version: $DEBIAN_PACKAGE_VERSION
 Image package: $(basename "$FINAL_IMAGE_PACKAGE")

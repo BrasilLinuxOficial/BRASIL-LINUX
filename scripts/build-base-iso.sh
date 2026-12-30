@@ -533,7 +533,7 @@ echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será r
 
 BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 BUILD_KERNEL_PACKAGE_VERSION="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-8"
+EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-9"
 if [[ "$BUILD_KERNEL_PACKAGE_VERSION" != "$EXPECTED_BUILD_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: a ISO exige a revisão Debian corrigida do kernel BRASIL: $EXPECTED_BUILD_KERNEL_PACKAGE_VERSION; encontrada: $BUILD_KERNEL_PACKAGE_VERSION." >&2
     exit 1
@@ -546,11 +546,23 @@ for required_live_config in \
     CONFIG_SQUASHFS_XZ=y \
     CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=y \
+    CONFIG_DRM_BOCHS=m \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
+    CONFIG_DRM_AMDGPU=m \
+    CONFIG_IWLWIFI=m \
+    CONFIG_THINKPAD_ACPI=m \
+    CONFIG_BLK_DEV_NVME=m \
+    CONFIG_NVME_CORE=m \
+    CONFIG_BT=m \
+    CONFIG_SND_SOC=m \
+    CONFIG_SND_HDA_INTEL=m \
+    CONFIG_R8169=m \
+    CONFIG_PINCTRL_AMD=y \
+    CONFIG_I2C_PIIX4=m \
+    CONFIG_EXT4_FS=m \
     CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=m; do
+    CONFIG_FUSE_FS=y; do
     if ! grep -Fqx "$required_live_config" "$BUILD_KERNEL_CONFIG"; then
         echo "ERRO: o kernel BRASIL instalado não contém suporte ao sistema live: $required_live_config" >&2
         exit 1
@@ -805,7 +817,7 @@ if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
 fi
 LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
 LIVE_BRASIL_PACKAGE_VERSION="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-8"
+EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-9"
 if [[ "$LIVE_BRASIL_PACKAGE_VERSION" != "$EXPECTED_LIVE_KERNEL_PACKAGE_VERSION" ]]; then
     echo "ERRO: o snapshot live não preservou a revisão corrigida do kernel: $EXPECTED_LIVE_KERNEL_PACKAGE_VERSION; encontrada: $LIVE_BRASIL_PACKAGE_VERSION." >&2
     exit 1
@@ -818,11 +830,23 @@ for required_live_config in \
     CONFIG_SQUASHFS_XZ=y \
     CONFIG_XZ_DEC=y \
     CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=y \
+    CONFIG_DRM_BOCHS=m \
     CONFIG_USER_NS=y \
     CONFIG_MEMCG=y \
+    CONFIG_DRM_AMDGPU=m \
+    CONFIG_IWLWIFI=m \
+    CONFIG_THINKPAD_ACPI=m \
+    CONFIG_BLK_DEV_NVME=m \
+    CONFIG_NVME_CORE=m \
+    CONFIG_BT=m \
+    CONFIG_SND_SOC=m \
+    CONFIG_SND_HDA_INTEL=m \
+    CONFIG_R8169=m \
+    CONFIG_PINCTRL_AMD=y \
+    CONFIG_I2C_PIIX4=m \
+    CONFIG_EXT4_FS=m \
     CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=m; do
+    CONFIG_FUSE_FS=y; do
     if ! grep -Fqx "$required_live_config" "$LIVE_KERNEL_CONFIG"; then
         echo "ERRO: o snapshot live não preservou suporte ao sistema live: $required_live_config" >&2
         exit 1

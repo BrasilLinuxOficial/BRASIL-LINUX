@@ -10,8 +10,9 @@ WORKFLOW="$ROOT/.github/workflows/publish-upstream-kernel-apt.yml"
 GRUB_DEFAULT_HELPER="$ROOT/scripts/brasil-linux-kernel-grub-default.sh"
 GRUB_POST_UPDATE_HOOK="$ROOT/build/brasil-kernel-mok/brasil-grub-default"
 GRUB_DEFAULT_TEST="$ROOT/scripts/tests/test-kernel-grub-default.sh"
+DEBIAN_KERNEL_CONFIG="$ROOT/build/kernel-config/amd64-debian-trixie.config"
 
-[[ -s "$BUILDER" && -s "$APT_BUILDER" && -s "$WORKFLOW" && -s "$GRUB_DEFAULT_HELPER" && -s "$GRUB_POST_UPDATE_HOOK" && -s "$GRUB_DEFAULT_TEST" ]] || {
+[[ -s "$BUILDER" && -s "$APT_BUILDER" && -s "$WORKFLOW" && -s "$GRUB_DEFAULT_HELPER" && -s "$GRUB_POST_UPDATE_HOOK" && -s "$GRUB_DEFAULT_TEST" && -s "$DEBIAN_KERNEL_CONFIG" ]] || {
     echo "Fluxo de empacotamento upstream 6.18 incompleto." >&2
     exit 1
 }
@@ -21,11 +22,23 @@ grep -Fq '647F28654894E3BD457199BE38DBBDC86092693E' "$BUILDER"
 grep -Fq 'linux-$VERSION.tar.sign' "$BUILDER"
 grep -Fq 'xz -cd "$ARCHIVE"' "$BUILDER"
 grep -Fq 'gpg --batch --homedir "$GNUPG_HOME" --status-fd 1 --verify "$SIGNATURE" -' "$BUILDER"
-grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
+grep -Fq 'DEBIAN_KERNEL_CONFIG="$ROOT/build/kernel-config/amd64-debian-trixie.config"' "$BUILDER"
+grep -Fq 'install -m 0644 "$DEBIAN_KERNEL_CONFIG" "$SOURCE_DIR/.config"' "$BUILDER"
+grep -Fq 'make ARCH=x86_64 olddefconfig' "$BUILDER"
+if grep -Fq 'x86_64_defconfig' "$BUILDER"; then
+    echo "O construtor não pode retornar à configuração genérica mínima x86_64_defconfig." >&2
+    exit 1
+fi
+for reference_config in CONFIG_X86_64=y CONFIG_GENERIC_CPU=y CONFIG_DRM_AMDGPU=m CONFIG_IWLWIFI=m CONFIG_THINKPAD_ACPI=m CONFIG_BLK_DEV_NVME=m CONFIG_NVME_CORE=m CONFIG_BT=m CONFIG_SND_SOC=m CONFIG_R8169=m; do
+    grep -Fqx "$reference_config" "$DEBIAN_KERNEL_CONFIG" || {
+        echo "Configuração Debian de referência ausente: $reference_config" >&2
+        exit 1
+    }
+done
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
-grep -Fq 'DEBIAN_PACKAGE_REVISION="8"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="9"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
 grep -Fq 'MOK_PACKAGE_VERSION="1.1.4"' "$BUILDER"
 grep -Fq 'brasil-linux-kernel-mok (= 1.1.4)' "$APT_BUILDER"
@@ -39,6 +52,15 @@ grep -Fq 'brasil-linux-kernel-mok-root.sh' "$BUILDER"
 grep -Fq 'assistant.desktop' "$BUILDER"
 grep -Fq 'autostart.desktop' "$BUILDER"
 grep -Fq 'CONFIG_MODULE_SIG_ALL=y' "$BUILDER"
+grep -Fq 'CONFIG_MODULE_SIG_HASH="sha256"' "$BUILDER"
+grep -Fq 'hash_algorithm" == "sha256"' "$BUILDER"
+for required_t495_config in CONFIG_DRM_AMDGPU=m CONFIG_IWLWIFI=m CONFIG_THINKPAD_ACPI=m CONFIG_BLK_DEV_NVME=m CONFIG_NVME_CORE=m CONFIG_BT=m CONFIG_SND_SOC=m CONFIG_SND_HDA_INTEL=m CONFIG_R8169=m CONFIG_PINCTRL_AMD=y CONFIG_I2C_PIIX4=m CONFIG_EXT4_FS=m; do
+    grep -Fq "$required_t495_config" "$BUILDER" || {
+        echo "Opção de hardware Debian/T495 ausente do kernel: $required_t495_config" >&2
+        exit 1
+    }
+done
+grep -Fq 'Módulo de hardware essencial ausente do pacote de kernel' "$BUILDER"
 # The live ISO root is SquashFS/XZ and live-boot mounts it through OverlayFS.
 # These features must be built into the BRASIL kernel, not left at x86_64_defconfig's unset defaults.
 for live_kernel_config in \
@@ -60,16 +82,28 @@ for live_kernel_config in \
 done
 # The vanilla defconfig omits core desktop/live features that must be explicit.
 for desktop_kernel_config in \
-    'scripts/config --enable CONFIG_DRM_BOCHS' \
+    'scripts/config --module CONFIG_DRM_BOCHS' \
+    'scripts/config --enable CONFIG_FUSE_FS' \
     'scripts/config --enable CONFIG_USER_NS' \
     'scripts/config --enable CONFIG_MEMCG' \
     'scripts/config --module CONFIG_ZRAM' \
-    'scripts/config --module CONFIG_FUSE_FS' \
-    'CONFIG_DRM_BOCHS=y' \
+    'CONFIG_DRM_BOCHS=m' \
+    'CONFIG_FUSE_FS=y' \
     'CONFIG_USER_NS=y' \
     'CONFIG_MEMCG=y' \
-    'CONFIG_ZRAM=m' \
-    'CONFIG_FUSE_FS=m'; do
+    'CONFIG_DRM_AMDGPU=m' \
+    'CONFIG_IWLWIFI=m' \
+    'CONFIG_THINKPAD_ACPI=m' \
+    'CONFIG_BLK_DEV_NVME=m' \
+    'CONFIG_NVME_CORE=m' \
+    'CONFIG_BT=m' \
+    'CONFIG_SND_SOC=m' \
+    'CONFIG_SND_HDA_INTEL=m' \
+    'CONFIG_R8169=m' \
+    'CONFIG_PINCTRL_AMD=y' \
+    'CONFIG_I2C_PIIX4=m' \
+    'CONFIG_EXT4_FS=m' \
+    'CONFIG_ZRAM=m'; do
     grep -Fq "$desktop_kernel_config" "$BUILDER" || {
         echo "Configuração de desktop/serviços ausente do kernel: $desktop_kernel_config" >&2
         exit 1
@@ -77,8 +111,6 @@ for desktop_kernel_config in \
 done
 grep -Fq 'ZRAM_MODULE=' "$BUILDER"
 grep -Fq "Módulo zram ausente do pacote de kernel" "$BUILDER"
-grep -Fq 'FUSE_MODULE=' "$BUILDER"
-grep -Fq "Módulo FUSE ausente do pacote de kernel" "$BUILDER"
 grep -Fq 'sbsign --key' "$BUILDER"
 grep -Fq 'sbverify --cert' "$BUILDER"
 grep -Fq 'linux-brasil-6.18' "$BUILDER"
@@ -100,7 +132,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
-grep -Fq 'EXPECTED_VERSION="${VERSION}-8"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-9"' "$WORKFLOW"
 grep -Fq 'package_version: ${{ steps.resolve.outputs.package_version }}' "$WORKFLOW"
 grep -Fq 'echo "package_version=$EXPECTED_VERSION" >>"$GITHUB_OUTPUT"' "$WORKFLOW"
 grep -Fq 'PACKAGE_VERSION: ${{ needs.resolve.outputs.package_version }}' "$WORKFLOW"
@@ -114,6 +146,7 @@ for reuse_guard in \
     'kernel_rebuild: ${{ steps.resolve.outputs.kernel_rebuild }}' \
     'KERNEL_REBUILD=false' \
     'scripts/build-upstream-kernel-deb.sh|' \
+    'build/kernel-config/amd64-debian-trixie.config|' \
     'apt-get download' \
     'APT_SANDBOX_GROUP="$(id -gn _apt)"' \
     'install -d -o _apt -g "$APT_SANDBOX_GROUP" -m 0700 "$RUNNER_TEMP/kernel-packages"' \
@@ -241,8 +274,8 @@ if brasil_grub_entry_references_path "$GRUB_FIXTURE" linux "/live/vmlinuz-6.12.1
 fi
 grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"' "$ISO_BUILDER"
 grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-8"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-8"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-9"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-9"' "$ISO_BUILDER"
 # Installed-system kernel updates must refresh GRUB before Debian rebuilds grub.cfg.
 bash -n "$GRUB_DEFAULT_HELPER"
 sh -n "$GRUB_POST_UPDATE_HOOK"
@@ -267,11 +300,23 @@ for required_live_config in \
     'CONFIG_SQUASHFS_XZ=y' \
     'CONFIG_XZ_DEC=y' \
     'CONFIG_OVERLAY_FS=y' \
-    'CONFIG_DRM_BOCHS=y' \
+    'CONFIG_DRM_BOCHS=m' \
     'CONFIG_USER_NS=y' \
     'CONFIG_MEMCG=y' \
+    'CONFIG_DRM_AMDGPU=m' \
+    'CONFIG_IWLWIFI=m' \
+    'CONFIG_THINKPAD_ACPI=m' \
+    'CONFIG_BLK_DEV_NVME=m' \
+    'CONFIG_NVME_CORE=m' \
+    'CONFIG_BT=m' \
+    'CONFIG_SND_SOC=m' \
+    'CONFIG_SND_HDA_INTEL=m' \
+    'CONFIG_R8169=m' \
+    'CONFIG_PINCTRL_AMD=y' \
+    'CONFIG_I2C_PIIX4=m' \
+    'CONFIG_EXT4_FS=m' \
     'CONFIG_ZRAM=m' \
-    'CONFIG_FUSE_FS=m'; do
+    'CONFIG_FUSE_FS=y'; do
     grep -Fq "$required_live_config" "$ISO_BUILDER" || {
         echo "A validação da ISO não exige suporte completo ao kernel live: $required_live_config" >&2
         exit 1

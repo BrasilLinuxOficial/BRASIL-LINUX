@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/publish-upstream-kernel-apt.yml"
       - "scripts/build-upstream-kernel-deb.sh"
+      - "build/kernel-config/amd64-debian-trixie.config"
       - "scripts/brasil-linux-kernel-mok-assistant.sh"
       - "scripts/brasil-linux-kernel-mok-root.sh"
       - "scripts/brasil-linux-kernel-grub-default.sh"
@@ -88,7 +89,7 @@ jobs:
             ')"
           fi
 
-          EXPECTED_VERSION="${VERSION}-8"
+          EXPECTED_VERSION="${VERSION}-9"
           SHOULD_PUBLISH=false
           KERNEL_REBUILD=false
           KERNEL_INPUT_CHANGED=false
@@ -117,6 +118,7 @@ jobs:
             while IFS= read -r changed_path; do
               case "$changed_path" in
                 scripts/build-upstream-kernel-deb.sh|\
+                build/kernel-config/amd64-debian-trixie.config|\
                 scripts/brasil-linux-kernel-mok-assistant.sh|\
                 scripts/brasil-linux-kernel-mok-root.sh|\
                 scripts/brasil-linux-kernel-grub-default.sh|\
