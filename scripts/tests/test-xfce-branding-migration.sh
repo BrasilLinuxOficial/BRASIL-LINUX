@@ -97,6 +97,7 @@ STATE_DEFAULT="$TMP/xfconf-default"
 printf '%s\n' "'default'" >"$TMP/default-color-scheme"
 cat >"$STATE_DEFAULT" <<STATE
 xfce4-panel	/plugins/plugin-2/show-labels	false
+xsettings	/Net/ThemeName	BRASIL-Classico
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor0/last-image	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$DEBIAN_DEFAULT
