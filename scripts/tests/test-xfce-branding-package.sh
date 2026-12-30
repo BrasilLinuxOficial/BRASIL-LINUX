@@ -387,7 +387,7 @@ grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
 grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
 for task_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq '.xfce4-panel .tasklist .toggle' "$task_css"
-    grep -Fq '.tasklist .toggle:hover' "$task_css" || grep -Fq '.tasklist .toggle:hover' "$task_css"
+    grep -Fq '.xfce4-panel .tasklist .toggle:hover' "$task_css"
     grep -Fq '.tasklist .toggle:checked' "$task_css"
     grep -Fq '.tasklist .toggle:active' "$task_css"
     grep -Fq 'min-width: 48px' "$task_css"
