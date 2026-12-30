@@ -143,10 +143,10 @@ case "${1:-}" in
     case "$2" in
     light) apply_theme "$LIGHT_THEME" "claro" false ;;
     dark) apply_theme "$DARK_THEME" "escuro" true ;;
-        *)
-            echo "Tema inválido: $2. Use light ou dark." >&2
-            exit 2
-            ;;
+    *)
+        echo "Tema inválido: $2. Use light ou dark." >&2
+        exit 2
+        ;;
     esac
     ;;
 "")
