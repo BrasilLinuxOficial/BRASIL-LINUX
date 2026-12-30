@@ -284,11 +284,12 @@ for required_dependency in (
     "gsettings-desktop-schemas",
     "dconf-gsettings-backend",
     "libglib2.0-bin",
-    "wine",
     "desktop-file-utils",
 ):
     if required_dependency not in xfce_branding:
         raise SystemExit(f"O perfil Xfce não inclui uma dependência necessária: {required_dependency}.")
+if "Recommends: wine" not in xfce_branding:
+    raise SystemExit("O perfil Xfce deve recomendar Wine, sem torná-lo uma dependência obrigatória do desktop.")
 for forbidden_dependency in ("sddm", "plasma-workspace", "kdialog", "task-xfce-desktop", "task-kde-desktop"):
     if forbidden_dependency in xfce_branding:
         raise SystemExit(f"O perfil Xfce não pode depender de: {forbidden_dependency}.")
