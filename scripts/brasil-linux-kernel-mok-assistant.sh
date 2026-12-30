@@ -168,12 +168,12 @@ if ! ask_yes_no "O computador está protegido pelo Secure Boot e iniciou usando 
     exit 0
 fi
 
-PASSWORD="$(ask_password "Crie uma senha temporária de 8 a 16 caracteres, usando somente letras e números.\n\nVocê precisará digitá-la uma única vez na tela azul do MokManager após reiniciar." \
+PASSWORD="$(ask_password "Crie uma senha temporária de 8 a 16 dígitos, usando somente números de 0 a 9.\n\nNa tela azul do MokManager, os caracteres digitados não aparecem. Digite a senha inteira e pressione Enter." \
     "BRASIL Linux — Senha temporária")" || exit 0
 
-if [[ ! "$PASSWORD" =~ ^[A-Za-z0-9]{8,16}$ ]]; then
+if [[ ! "$PASSWORD" =~ ^[0-9]{8,16}$ ]]; then
     unset PASSWORD
-    show_error "Use de 8 a 16 caracteres, somente letras sem acento e números. Essa senha é temporária e será usada apenas para confirmar o cadastro no MokManager."
+    show_error "Use uma senha temporária de 8 a 16 dígitos, somente números de 0 a 9. No MokManager, a senha não aparece na tela enquanto você digita."
     exit 1
 fi
 
@@ -199,4 +199,4 @@ unset PASSWORD_HASH SALT
 
 mkdir -p "$STATE_DIR"
 : >"$ENROLL_OFFERED"
-show_info "Pedido preparado com sucesso.\n\nAgora reinicie o computador. Na tela azul do MokManager:\n\n1. Escolha Enroll MOK.\n2. Escolha Continue.\n3. Confirme Yes.\n4. Digite a senha temporária que acabou de criar.\n5. Escolha Reboot.\n\nDepois que o sistema iniciar, o assistente verificará o cadastro. Só então oferecerá ativar o kernel BRASIL Linux 6.18 como padrão. O kernel Debian continuará disponível para recuperação."
+show_info "Pedido preparado com sucesso.\n\nAgora reinicie o computador. Na tela azul do MokManager:\n\n1. Escolha Enroll MOK.\n2. Escolha Continue.\n3. Confirme Yes.\n4. Digite a senha temporária numérica. O MokManager não mostra caracteres nem asteriscos enquanto você digita; informe a senha inteira e pressione Enter.\n5. Escolha Reboot.\n\nDepois que o sistema iniciar, o assistente verificará o cadastro. Só então oferecerá ativar o kernel BRASIL Linux 6.18 como padrão. O kernel Debian continuará disponível para recuperação."
