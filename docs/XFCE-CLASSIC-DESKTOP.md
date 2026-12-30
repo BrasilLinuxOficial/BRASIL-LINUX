@@ -19,7 +19,7 @@ O pacote oferece duas variantes nativas e selecionáveis pelo XFCE:
 - **BRASIL Clássico**: superfícies claras, controles claros e painel azul em acabamento vítreo.
 - **BRASIL Clássico Escuro**: fundos azul-carvão, texto claro, campos de edição escuros, realce azul e bordas de janela coordenadas.
 
-As duas variantes incluem CSS GTK3 e decoração própria do Xfwm4. No desktop, abra **Alternar tema BRASIL** no menu de aplicativos para aplicar GTK e bordas de janelas de uma vez. A mesma opção também aparece em **Configurações → Aparência → Estilo** e em **Configurações → Gerenciador de Janelas → Estilo**.
+As duas variantes incluem CSS GTK3 e decoração própria do Xfwm4. A decoração foi ajustada para reservar 16 px para o ícone real do aplicativo na barra de título, usar botões de 20 px e fornecer arquivos próprios para os estados ativo, inativo, hover e pressionado. Os botões pressionados mantêm o gradiente na orientação correta e os quatro cantos das molduras têm recorte arredondado. No desktop, abra **Alternar tema BRASIL** no menu de aplicativos para aplicar GTK e bordas de janelas de uma vez. A mesma opção também aparece em **Configurações → Aparência → Estilo** e em **Configurações → Gerenciador de Janelas → Estilo**.
 
 Ao alternar o tema, o seletor também atualiza:
 - o tema GTK3 do XFCE e a preferência de tema escuro do GTK3;
