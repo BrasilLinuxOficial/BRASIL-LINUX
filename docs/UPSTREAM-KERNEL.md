@@ -144,7 +144,7 @@ Plasma ou XFCE, disponível no menu do sistema e executado no primeiro login
 após a instalação. Ele não aparece no Live. Com Secure Boot ativo, o assistente:
 
 1. Explica por que a chave do projeto é necessária e pede autorização.
-2. Solicita uma senha temporária de 8 a 16 caracteres alfanuméricos.
+2. Solicita uma senha temporária de 8 a 16 dígitos numéricos. O MokManager não mostra os caracteres digitados; o usuário informa a senha inteira e pressiona Enter.
 3. Gera um hash SHA-512 crypt em arquivo temporário protegido e chama
    `mokutil --import` por meio de `pkexec`.
 4. Informa o usuário para reiniciar e confirmar **Enroll MOK** no MokManager.
