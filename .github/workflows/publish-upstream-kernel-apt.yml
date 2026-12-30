@@ -264,7 +264,10 @@ jobs:
             -o Acquire::AllowInsecureRepositories=false \
             -o Acquire::Languages=none
 
-          install -d -m 0755 "$RUNNER_TEMP/kernel-packages"
+          # apt-get download drops privileges to _apt while writing into
+          # the current directory. Make the dedicated destination private to
+          # that account instead of falling back to an unsandboxed root download.
+          install -d -o _apt -g _apt -m 0700 "$RUNNER_TEMP/kernel-packages"
           cd "$RUNNER_TEMP/kernel-packages"
           apt-get download \
             "linux-image-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
