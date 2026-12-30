@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import re
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +17,8 @@ desktop = DESKTOP.read_text(encoding="utf-8")
 
 required_definitions = {
     "all_desktop_apps",
+    "search_tokens",
+    "app_matches_search",
     "special_directory",
     "BrasilStartMenuWindow",
     "BrasilStartMenuApp",
@@ -66,6 +70,79 @@ required_features = (
 for feature in required_features:
     if feature not in source:
         raise SystemExit(f"Funcionalidade do menu BRASIL ausente: {feature}")
+
+# Execute the pure search helpers without importing GTK/GObject, so these
+# regression tests also run in the minimal Debian validation container.
+search_nodes = [
+    node for node in tree.body
+    if isinstance(node, ast.FunctionDef)
+    and node.name in {"search_tokens", "app_matches_search"}
+]
+if len(search_nodes) != 2:
+    raise SystemExit("Helpers puros da pesquisa do Menu BRASIL ausentes.")
+search_namespace = {"re": re, "unicodedata": unicodedata}
+search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
+exec(compile(search_module, str(SOURCE), "exec"), search_namespace)
+app_matches_search = search_namespace["app_matches_search"]
+
+search_cases = (
+    (
+        "Alternar tema BRASIL",
+        "Alterna o tema claro e escuro do sistema",
+        "brasil-theme-selector.desktop",
+        "tema",
+        True,
+    ),
+    (
+        "Gerenciador de arquivos",
+        "Navegue pelo sistema de arquivos",
+        "org.xfce.Thunar.desktop",
+        "tema",
+        False,
+    ),
+    (
+        "Gerenciador de arquivos Thunar",
+        "Gerenciador do sistema de arquivos",
+        "thunar.desktop",
+        "tema",
+        False,
+    ),
+    (
+        "Alternar tema BRASIL",
+        "Preferências visuais do sistema",
+        "brasil-theme-selector.desktop",
+        "alternar tema",
+        True,
+    ),
+    (
+        "Configurações de aparência",
+        "Preferências do ambiente",
+        "xfce-appearance-settings.desktop",
+        "configuracoes",
+        True,
+    ),
+    (
+        "Gerenciador de arquivos Thunar",
+        "Navegar pelo sistema de arquivos",
+        "org.xfce.Thunar.desktop",
+        "thun",
+        True,
+    ),
+    (
+        "Alternar tema BRASIL",
+        "Preferências visuais",
+        "brasil-theme-selector.desktop",
+        "tema arquivo",
+        False,
+    ),
+)
+for name, description, desktop_id, query, expected in search_cases:
+    actual = app_matches_search(name, description, desktop_id, query)
+    if actual is not expected:
+        raise SystemExit(
+            f"Busca do Menu BRASIL incorreta para {query!r} em {name!r}: "
+            f"esperado {expected}, recebido {actual}."
+        )
 
 # GIO returns NULL for some invalid/unsupported .desktop files. PyGObject
 # surfaces that NULL pointer as TypeError; the menu must skip only that entry.
