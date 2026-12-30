@@ -29,16 +29,16 @@ if ! file_path="$(realpath -e -- "$1" 2>/dev/null)" || [[ ! -f "$file_path" || !
 fi
 
 case "${file_path,,}" in
-    *.exe)
-        wine_command=(wine "$file_path")
-        ;;
-    *.msi)
-        wine_command=(wine msiexec /i "$file_path")
-        ;;
-    *)
-        show_error "Formato não reconhecido. Selecione um arquivo .exe ou .msi."
-        exit 2
-        ;;
+*.exe)
+    wine_command=(wine "$file_path")
+    ;;
+*.msi)
+    wine_command=(wine msiexec /i "$file_path")
+    ;;
+*)
+    show_error "Formato não reconhecido. Selecione um arquivo .exe ou .msi."
+    exit 2
+    ;;
 esac
 
 if ! zenity --question \
