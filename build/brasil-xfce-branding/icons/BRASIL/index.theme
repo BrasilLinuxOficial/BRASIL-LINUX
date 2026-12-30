@@ -9,7 +9,7 @@ Size=64
 Type=Scalable
 MinSize=16
 MaxSize=256
-Context=Places
+Context=FileSystems
 
 [devices/scalable]
 Size=64
