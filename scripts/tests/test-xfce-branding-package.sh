@@ -33,12 +33,17 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin wine desktop-file-utils; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin desktop-file-utils; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
     }
 done
+XFCE_RECOMMENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Recommends)"
+[[ "$XFCE_RECOMMENDS" == *"wine"* ]] || {
+    echo "O perfil Xfce deve recomendar Wine para a compatibilidade Windows padrão." >&2
+    exit 1
+}
 if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'mate-desktop-environment|mate-session-manager|mate-panel'; then
     echo "O pacote Xfce pode usar mate-polkit, mas não deve instalar o ambiente MATE." >&2
     exit 1
@@ -51,6 +56,7 @@ fi
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
+    apt-get install --simulate "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
 elif [[ "$#" -gt 0 ]]; then
     echo "Uso: $0 [--apt-simulate]" >&2
     exit 2
