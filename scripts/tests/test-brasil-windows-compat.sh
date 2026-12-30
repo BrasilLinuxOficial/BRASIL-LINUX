@@ -80,7 +80,7 @@ EXE="$TMP/instalador de teste.exe"
 MSI="$TMP/pacote de teste.msi"
 touch "$EXE" "$MSI"
 
-"$RUNNER" "$EXE"
+bash "$RUNNER" "$EXE"
 mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 [[ "${#WINE_ARGS[@]}" -eq 1 && "${WINE_ARGS[0]}" == "$EXE" ]] || {
     echo "O arquivo .exe precisa chegar ao Wine como um único argumento, preservando espaços." >&2
@@ -88,7 +88,7 @@ mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 }
 
 rm -f "$WINE_CAPTURE"
-"$RUNNER" "$MSI"
+bash "$RUNNER" "$MSI"
 mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 [[ "${#WINE_ARGS[@]}" -eq 3 &&
     "${WINE_ARGS[0]}" == "msiexec" &&
@@ -101,7 +101,7 @@ mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 rm -f "$WINE_CAPTURE"
 ZENITY_EXEC_DECISION="no"
 export ZENITY_EXEC_DECISION
-"$RUNNER" "$EXE"
+bash "$RUNNER" "$EXE"
 [[ ! -e "$WINE_CAPTURE" ]] || {
     echo "Cancelar a confirmação de execução não pode iniciar o Wine." >&2
     exit 1
@@ -111,7 +111,7 @@ ZENITY_EXEC_DECISION="yes"
 export ZENITY_EXEC_DECISION
 UNSUPPORTED="$TMP/documento.txt"
 touch "$UNSUPPORTED"
-if "$RUNNER" "$UNSUPPORTED"; then
+if bash "$RUNNER" "$UNSUPPORTED"; then
     echo "Um arquivo que não é .exe/.msi foi aceito." >&2
     exit 1
 else
@@ -130,7 +130,7 @@ mv "$FAKE_BIN/wine" "$FAKE_BIN/wine.saved"
 ZENITY_INSTALL_DECISION="no"
 export ZENITY_INSTALL_DECISION
 rm -f "$PKEXEC_CAPTURE"
-"$RUNNER" "$EXE"
+bash "$RUNNER" "$EXE"
 [[ ! -e "$PKEXEC_CAPTURE" ]] || {
     echo "Cancelar a instalação não pode executar pkexec." >&2
     exit 1
@@ -144,7 +144,7 @@ ZENITY_INSTALL_DECISION="yes"
 export ZENITY_INSTALL_DECISION
 PKEXEC_EXIT_CODE=42
 export PKEXEC_EXIT_CODE
-if "$RUNNER" "$EXE"; then
+if bash "$RUNNER" "$EXE"; then
     echo "Uma falha simulada na instalação do Wine foi reportada como sucesso." >&2
     exit 1
 else
@@ -160,7 +160,7 @@ grep -Fq -- "--text-info" "$ZENITY_CAPTURE"
 PKEXEC_EXIT_CODE=0
 export PKEXEC_EXIT_CODE
 rm -f "$WINE_CAPTURE"
-"$RUNNER" "$EXE"
+bash "$RUNNER" "$EXE"
 mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 [[ "${#WINE_ARGS[@]}" -eq 1 && "${WINE_ARGS[0]}" == "$EXE" ]] || {
     echo "Após instalar o Wine pela interface, o arquivo .exe deve ser executado." >&2
@@ -169,7 +169,7 @@ mapfile -d '' -t WINE_ARGS <"$WINE_CAPTURE"
 
 WINE_EXIT_CODE=37
 export WINE_EXIT_CODE
-if "$RUNNER" "$EXE"; then
+if bash "$RUNNER" "$EXE"; then
     echo "Uma falha simulada do Wine foi reportada como sucesso." >&2
     exit 1
 else
