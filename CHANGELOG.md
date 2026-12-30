@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Introduz o tema de ícones BRASIL para pastas, locais e dispositivos, com fallback Breeze e migração que preserva temas personalizados; pacote XFCE 1.0.24.
 - Refina botões de controle das titlebars GTK e unifica visualmente a bandeja do painel; pacote XFCE 1.0.23.
 - Faz o Menu BRASIL fechar após perder o foco, com atraso e proteção contra a transição inicial do painel e submenus; pacote XFCE 1.0.22.
 - Corrige a abertura do Menu BRASIL ao ignorar entradas .desktop inválidas durante a enumeração de aplicativos; pacote XFCE 1.0.21.
