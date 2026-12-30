@@ -50,7 +50,6 @@ required = [
     "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css",
     "build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/index.theme",
     "build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/gtk-3.0/gtk.css",
-    "build/brasil-xfce-branding/themes/BRASIL-Classico-Escuro/gtk-3.0/settings.ini",
     "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini",
     "build/brasil-xfce-branding/icons/brasil-linux-menu.svg",
     "scripts/generate-brasil-xfwm-theme.py",
