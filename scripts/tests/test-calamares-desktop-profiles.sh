@@ -113,6 +113,8 @@ for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-d
     grep -Fq "$helper" "$UNPACK_CONF" || fail "Helper exclusivo do Live não excluído do destino: $helper"
 done
 for live_only_path in \
+    "etc/skel/Desktop/calamares-install-debian.desktop" \
+    "usr/share/applications/calamares-install-debian.desktop" \
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer" \
