@@ -20,7 +20,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 APP_ID = "org.brasillinux.StartMenu"
 MENU_WIDTH = 620
-MENU_HEIGHT = 520
+MENU_HEIGHT = 540
 PANEL_HEIGHT = 48
 FOCUS_OUT_CLOSE_DELAY_MS = 180
 OPEN_FOCUS_GRACE_MS = 400
@@ -380,19 +380,34 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         shell.get_style_context().add_class("menu-shell")
         self.add(shell)
 
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        header.get_style_context().add_class("menu-header")
-        header.set_size_request(-1, 52)
-        avatar = Gtk.Image.new_from_icon_name("avatar-default", Gtk.IconSize.DIALOG)
-        avatar.set_pixel_size(34)
-        header.pack_start(avatar, False, False, 2)
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        body.get_style_context().add_class("menu-body")
+        shell.pack_start(body, True, True, 0)
+
+        # Windows 7-inspired two-column composition: white program list on
+        # the left, blue navigation/account rail on the right.
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        left.set_size_request(380, -1)
+        left.get_style_context().add_class("programs-pane")
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        right.set_size_request(240, -1)
+        right.get_style_context().add_class("places-pane")
+        body.pack_start(left, True, True, 0)
+        body.pack_start(right, False, False, 0)
 
         real_name = GLib.get_real_name() or GLib.get_user_name() or "Usuário"
         if real_name.strip().casefold() in ("debian live user", "live user", "user"):
             real_name = GLib.get_user_name() or "Usuário"
-        name_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+        header.get_style_context().add_class("menu-header")
+        header.set_size_request(-1, 68)
+        avatar = Gtk.Image.new_from_icon_name("avatar-default", Gtk.IconSize.DIALOG)
+        avatar.set_pixel_size(48)
+        header.pack_start(avatar, False, False, 2)
+        name_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         name = Gtk.Label(label=real_name)
         name.set_xalign(0)
+        name.set_ellipsize(Pango.EllipsizeMode.END)
         name.get_style_context().add_class("header-name")
         brand = Gtk.Label(label="BRASIL Linux")
         brand.set_xalign(0)
@@ -400,22 +415,9 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         name_box.pack_start(name, True, True, 0)
         name_box.pack_start(brand, True, True, 0)
         header.pack_start(name_box, True, True, 0)
-        shell.pack_start(header, False, False, 0)
+        right.pack_start(header, False, False, 0)
 
-        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        body.get_style_context().add_class("menu-body")
-        shell.pack_start(body, True, True, 0)
-
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        left.set_size_request(360, -1)
-        left.get_style_context().add_class("programs-pane")
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        right.set_size_request(260, -1)
-        right.get_style_context().add_class("places-pane")
-        body.pack_start(left, True, True, 0)
-        body.pack_start(right, False, False, 0)
-
-        self.programs_title = Gtk.Label(label="PROGRAMAS")
+        self.programs_title = Gtk.Label(label="PROGRAMAS PRINCIPAIS")
         self.programs_title.set_xalign(0)
         self.programs_title.get_style_context().add_class("section-title")
         left.pack_start(self.programs_title, False, False, 0)
@@ -424,7 +426,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_shadow_type(Gtk.ShadowType.NONE)
-        scroll.set_min_content_height(342)
+        scroll.set_min_content_height(390)
         scroll.add(self.program_list)
         left.pack_start(scroll, True, True, 0)
 
@@ -443,16 +445,15 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Pesquisar programas")
+        self.search_entry.set_placeholder_text("Pesquisar programas e arquivos")
         self.search_entry.get_style_context().add_class("search-entry")
         self.search_entry.connect("search-changed", self.on_search_changed)
         footer.pack_start(self.search_entry, True, True, 0)
 
-        power_button = Gtk.Button()
+        power_button = Gtk.Button(label="Desligar")
         power_button.set_tooltip_text("Opções de energia e sessão")
         power_button.set_relief(Gtk.ReliefStyle.NONE)
         power_button.get_style_context().add_class("power-button")
-        power_button.set_image(Gtk.Image.new_from_icon_name("system-shutdown", Gtk.IconSize.BUTTON))
         power_button.connect("clicked", self.show_power_menu)
         footer.pack_end(power_button, False, False, 0)
         shell.pack_end(footer, False, False, 0)
@@ -515,7 +516,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             ]
         if self.show_all_apps:
             return self.apps
-        return sorted(self.apps, key=app_priority)[:9]
+        return sorted(self.apps, key=app_priority)[:10]
 
     def render_programs(self) -> None:
         for child in self.program_list.get_children():
@@ -528,7 +529,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         elif self.show_all_apps:
             title = "TODOS OS PROGRAMAS"
         else:
-            title = "PROGRAMAS MAIS USADOS"
+            title = "PROGRAMAS PRINCIPAIS"
         # Keep the pane label informative without changing the panel configuration.
         children = self.program_list.get_children()
         if not apps:
