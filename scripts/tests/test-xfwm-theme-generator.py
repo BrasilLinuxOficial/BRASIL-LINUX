@@ -79,6 +79,14 @@ def check_variant(variant: str, directory: Path) -> None:
                 raise SystemExit(f"Borda externa esquerda descontínua: {path}")
             if outside_edge == "right" and any(row[-1] != "A" for row in rows):
                 raise SystemExit(f"Borda externa direita descontínua: {path}")
+            if shape in {"left", "right"} and len(set(rows)) != 1:
+                raise SystemExit(
+                    f"Textura lateral reinicia o gradiente e gera emendas horizontais: {path}"
+                )
+            if shape == "bottom" and any(len(set(row)) != 1 for row in rows):
+                raise SystemExit(
+                    f"Textura inferior varia horizontalmente e gera emendas verticais: {path}"
+                )
 
     for kind in ("close", "hide", "maximize", "maximize-toggled", "menu"):
         expected_size = 16 if kind == "menu" else 20
@@ -142,4 +150,4 @@ with tempfile.TemporaryDirectory(prefix="brasil-xfwm-test-") as temp:
     check_variant("light", base / "light")
     check_variant("dark", base / "dark")
 
-print("Xfwm4 BRASIL: texturas sem emendas, bordas externas contínuas, cantos arredondados, botões 20 px, ícone 16 px, estados ativo/inativo/hover/pressionado e gradientes aprovados.")
+print("Xfwm4 BRASIL: laterais constantes ao longo da repetição vertical, base uniforme ao longo da repetição horizontal, bordas externas contínuas, cantos arredondados e botões claros/escuros aprovados.")
