@@ -154,7 +154,8 @@ mkdir -p \
     "$XFCE_ROOT/etc/lightdm/lightdm.conf.d" \
     "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d" \
     "$XFCE_ROOT/usr/libexec/brasil-linux" \
-    "$XFCE_ROOT/etc/xdg/autostart"
+    "$XFCE_ROOT/etc/xdg/autostart" \
+    "$XFCE_ROOT/usr/share/applications"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/copyright" \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding/copyright"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
