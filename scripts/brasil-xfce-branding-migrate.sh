@@ -13,7 +13,7 @@ STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
-NM_AUTOSTART_TEMPLATE="\${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
+NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
