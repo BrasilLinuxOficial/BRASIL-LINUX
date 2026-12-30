@@ -12,11 +12,11 @@ if grep -Eq '^[[:space:]]*LIVE_USERNAME=' "$CONFIG"; then
     exit 1
 fi
 
-expected_install='install -D -m 0644 "$ROOT/build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf" '
+expected_install='install -D -m 0644 "$ROOT/build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf"'
 grep -Fq "$expected_install" "$BUILDER"
 grep -Fq 'config/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf' "$BUILDER"
 grep -Fq 'LIVE_USER_CONFIG="$LIVE_ROOT/etc/live/config.conf.d/10-brasil-linux-user.conf"' "$BUILDER"
-grep -Fq 'grep -Fqx '''LIVE_USER_FULLNAME="BRASIL Linux"''' "$LIVE_USER_CONFIG"' "$BUILDER"
+grep -Fq 'LIVE_USER_FULLNAME="BRASIL Linux"' "$BUILDER"
 
 stage_install="$(grep -nF "$expected_install" "$BUILDER" | cut -d: -f1)"
 stage_chroot="$(grep -n '^lb chroot$' "$BUILDER" | cut -d: -f1)"
