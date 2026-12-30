@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.32" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.33" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -425,6 +425,10 @@ grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML
 grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-start-menu' "$START_MENU_DESKTOP"
 grep -Fq 'Icon=brasil-linux-menu' "$START_MENU_DESKTOP"
 grep -Fq 'Gtk.Application' "$START_MENU_APP"
+grep -Fq 'notify::gtk-theme-name' "$START_MENU_APP"
+grep -Fq 'css = LIGHT_CSS + DARK_CSS' "$START_MENU_APP"
+grep -Fq 'style.remove_class("dark")' "$START_MENU_APP"
+grep -Fq 'style.add_class("dark")' "$START_MENU_APP"
 grep -Fq 'Gio.DesktopAppInfo' "$START_MENU_APP"
 grep -Fq 'computer:///' "$START_MENU_APP"
 grep -Fq 'network:///' "$START_MENU_APP"

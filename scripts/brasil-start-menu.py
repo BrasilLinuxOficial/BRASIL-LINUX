@@ -377,6 +377,8 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.dark_mode = "escuro" in (theme_name or "").casefold()
         if self.dark_mode:
             self.get_style_context().add_class("dark")
+        if settings is not None:
+            settings.connect("notify::gtk-theme-name", self.on_gtk_theme_changed)
         self.load_css()
 
         self.apps = all_desktop_apps()
@@ -396,12 +398,24 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
 
     def load_css(self) -> None:
         provider = Gtk.CssProvider()
-        css = LIGHT_CSS + (DARK_CSS if self.dark_mode else "")
+        # Load both variants once; the GTK theme notification toggles the
+        # window's .dark class without reconstructing the menu or restarting GTK.
+        css = LIGHT_CSS + DARK_CSS
         provider.load_from_data(css.encode("utf-8"))
         Gtk.StyleContext.add_provider_for_screen(
             self.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
         self.css_provider = provider
+
+    def on_gtk_theme_changed(self, settings: Gtk.Settings, _property) -> None:
+        """Update the menu palette when XFCE changes the active GTK3 theme."""
+        theme_name = settings.get_property("gtk-theme-name") or ""
+        self.dark_mode = "escuro" in theme_name.casefold()
+        style = self.get_style_context()
+        if self.dark_mode:
+            style.add_class("dark")
+        else:
+            style.remove_class("dark")
 
     def build_interface(self) -> None:
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
