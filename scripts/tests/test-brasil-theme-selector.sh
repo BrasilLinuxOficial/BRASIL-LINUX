@@ -43,6 +43,8 @@ gtk-key-theme-name=Emacs
 [Other]
 keep-this=value
 INI
+chmod 0750 "$HOME_DARK/.config/gtk-3.0"
+chmod 0640 "$HOME_DARK/.config/gtk-3.0/settings.ini"
 
 PATH="$BIN:$PATH" HOME="$HOME_DARK" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
@@ -52,6 +54,8 @@ grep -Fqx 'gtk-application-prefer-dark-theme=true' "$HOME_DARK/.config/gtk-3.0/s
 grep -Fqx 'gtk-font-name=Sans 11' "$HOME_DARK/.config/gtk-3.0/settings.ini"
 grep -Fqx 'gtk-key-theme-name=Emacs' "$HOME_DARK/.config/gtk-3.0/settings.ini"
 grep -Fqx 'keep-this=value' "$HOME_DARK/.config/gtk-3.0/settings.ini"
+[[ "$(stat -c '%a' "$HOME_DARK/.config/gtk-3.0")" == "750" ]]
+[[ "$(stat -c '%a' "$HOME_DARK/.config/gtk-3.0/settings.ini")" == "640" ]]
 
 : >"$LOG"
 HOME_LIGHT="$TMP/home-light"
