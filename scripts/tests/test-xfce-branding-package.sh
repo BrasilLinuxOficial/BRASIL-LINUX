@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.12" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.13" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -300,6 +300,18 @@ for frame in top-left-active.xpm top-right-active.xpm title-1-active.xpm title-5
     grep -Fq '/* XPM */' "$XFWM_THEME/$frame"
 done
 grep -Fq 'active_text_color=#ffffff' "$XFWM_THEME/themerc"
+for theme_root in "$XFWM_THEME" "$DARK_XFWM_THEME"; do
+    for button in close hide maximize maximize-toggled menu; do
+        for state in active inactive prelight pressed; do
+            [[ -s "$theme_root/$button-$state.xpm" ]] || {
+                echo "Estado Xfwm4 ausente: $theme_root/$button-$state.xpm" >&2
+                exit 1
+            }
+        done
+    done
+    grep -Fq '"16 16 ' "$theme_root/menu-active.xpm"
+    grep -Fq '"20 20 ' "$theme_root/close-active.xpm"
+done
 
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
