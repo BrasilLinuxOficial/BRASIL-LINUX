@@ -38,7 +38,7 @@ set_property() {
 sync_modern_color_scheme() {
     local current_theme
     local current_scheme
-    local selector="/usr/libexec/brasil-linux/brasil-theme-selector"
+    local selector="${BRASIL_THEME_SELECTOR:-/usr/libexec/brasil-linux/brasil-theme-selector}"
     local selected_mode
 
     command -v gsettings >/dev/null 2>&1 || return 0
@@ -192,5 +192,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.10' >"$temporary_marker"
+printf '%s\n' '1.0.12' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
