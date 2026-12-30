@@ -196,6 +196,12 @@ install -m 0755 "$ROOT/scripts/brasil-theme-selector.sh" \
     "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-theme-selector.desktop" \
     "$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
+install -m 0755 "$ROOT/scripts/brasil-windows-run.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-windows-run"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-windows-run.desktop" \
+    "$XFCE_ROOT/usr/share/applications/brasil-windows-run.desktop"
+install -m 0644 "$ROOT/build/brasil-xfce-branding/mimeapps.list" \
+    "$XFCE_ROOT/usr/share/applications/mimeapps.list"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
