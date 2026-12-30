@@ -22,7 +22,7 @@ grep -Fq 'make ARCH=x86_64 x86_64_defconfig' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil kernelrelease' "$BUILDER"
 grep -Fq 'LOCALVERSION=-brasil KDEB_PKGVERSION=' "$BUILDER"
 grep -Fq 'KDEB_PKGVERSION="$DEBIAN_PACKAGE_VERSION"' "$BUILDER"
-grep -Fq 'DEBIAN_PACKAGE_REVISION="5"' "$BUILDER"
+grep -Fq 'DEBIAN_PACKAGE_REVISION="6"' "$BUILDER"
 grep -Fq 'DEBIAN_PACKAGE_VERSION="$VERSION-$DEBIAN_PACKAGE_REVISION"' "$BUILDER"
 grep -Fq 'MOK_PACKAGE_VERSION="1.1.2"' "$BUILDER"
 grep -Fq 'brasil-linux-kernel-mok (= 1.1.2)' "$APT_BUILDER"
@@ -97,7 +97,7 @@ grep -Fq 'linux-brasil-6.18' "$ROOT/scripts/tests/test-build-apt-repository.sh"
 grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
-grep -Fq 'EXPECTED_VERSION="${VERSION}-5"' "$WORKFLOW"
+grep -Fq 'EXPECTED_VERSION="${VERSION}-6"' "$WORKFLOW"
 # Package-only pushes must republish the APT repository without compiling the
 # upstream kernel. Reuse is permitted only through the authenticated APT source.
 for reuse_guard in \
@@ -231,8 +231,8 @@ if brasil_grub_entry_references_path "$GRUB_FIXTURE" linux "/live/vmlinuz-6.12.1
 fi
 grep -Fq 'CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"' "$ISO_BUILDER"
 grep -Fq 'build/installer/calamares-bootloader-config' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
-grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-5"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-6"' "$ISO_BUILDER"
+grep -Fq 'EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-6"' "$ISO_BUILDER"
 for required_live_config in \
     'CONFIG_BLK_DEV_LOOP=y' \
     'CONFIG_ISO9660_FS=y' \
