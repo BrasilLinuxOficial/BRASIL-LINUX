@@ -114,7 +114,7 @@ if mok_key_is_enrolled; then
             while IFS= read -r image; do
                 release="${image##*/vmlinuz-}"
                 [[ -s "/boot/initrd.img-$release" ]] || continue
-                printf '%s\\n' "$image"
+                printf '%s\n' "$image"
             done |
             tail -n 1
     )"
