@@ -6,7 +6,8 @@ HELPER="/usr/libexec/brasil-linux-kernel-grub-default"
 # Debian initramfs-tools calls this hook with:
 #   1. the kernel ABI version
 #   2. the absolute path to the initramfs just generated
-# It runs before /etc/kernel/postinst.d/zz-update-grub, so update the
+# initramfs-tools dispatches this directory with run-parts. It runs before
+# /etc/kernel/postinst.d/zz-update-grub, so update the
 # preferred kernel here and let Debian's own final hook rebuild grub.cfg.
 [ "$#" -eq 2 ] || exit 0
 [ -x "$HELPER" ] || exit 0
