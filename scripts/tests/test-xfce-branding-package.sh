@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.23" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.24" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -139,6 +139,53 @@ grep -Fq 'Name=BRASIL Clássico' "$GTK_THEME/index.theme"
 grep -Fq 'GtkTheme=BRASIL-Classico' "$GTK_THEME/index.theme"
 grep -Fq 'Name=BRASIL Clássico Escuro' "$DARK_THEME/index.theme"
 grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
+grep -Fq 'IconTheme=BRASIL' "$GTK_THEME/index.theme"
+grep -Fq 'IconTheme=BRASIL' "$DARK_THEME/index.theme"
+grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK_SETTINGS"
+
+BRASIL_ICON_THEME="$XFCE_ROOT/usr/share/icons/BRASIL"
+for icon_file in \
+    index.theme \
+    places/scalable/folder.svg \
+    places/scalable/folder-documents.svg \
+    places/scalable/folder-download.svg \
+    places/scalable/folder-pictures.svg \
+    places/scalable/folder-music.svg \
+    places/scalable/folder-videos.svg \
+    places/scalable/user-home.svg \
+    places/scalable/computer.svg \
+    places/scalable/network-workgroup.svg \
+    places/scalable/user-trash.svg \
+    devices/scalable/drive-harddisk.svg \
+    devices/scalable/drive-removable-media-usb.svg \
+    devices/scalable/drive-optical.svg \
+    status/scalable/network-wireless.svg \
+    status/scalable/network-wired.svg; do
+    [[ -s "$BRASIL_ICON_THEME/$icon_file" ]] || {
+        echo "Ícone BRASIL ausente no pacote: $icon_file" >&2
+        exit 1
+    }
+done
+grep -Fq 'Name=BRASIL' "$BRASIL_ICON_THEME/index.theme"
+grep -Fq 'Inherits=breeze,hicolor' "$BRASIL_ICON_THEME/index.theme"
+python3 - "$BRASIL_ICON_THEME" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+root = Path(sys.argv[1])
+icons = sorted(root.rglob("*.svg"))
+if len(icons) < 20:
+    raise SystemExit(f"A família BRASIL deveria ter pelo menos 20 ícones SVG; encontrados {len(icons)}.")
+for icon in icons:
+    try:
+        node = ET.parse(icon).getroot()
+    except (ET.ParseError, OSError) as exc:
+        raise SystemExit(f"SVG inválido em {icon}: {exc}")
+    if not node.tag.endswith("svg") or not node.get("viewBox"):
+        raise SystemExit(f"SVG sem raiz ou viewBox escalável: {icon}")
+print(f"Família de ícones BRASIL validada: {len(icons)} SVGs escaláveis.")
+PY
 THEME_SELECTOR="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-theme-selector"
 THEME_SELECTOR_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-theme-selector.desktop"
 [[ -x "$THEME_SELECTOR" && -s "$THEME_SELECTOR_DESKTOP" ]]
@@ -147,7 +194,7 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.17' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.24' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
@@ -337,7 +384,7 @@ fi
 
 grep -Fq '/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$DESKTOP_XML"
 grep -Fq 'value="BRASIL-Classico"' "$XSETTINGS_XML"
-grep -Fq 'value="breeze"' "$XSETTINGS_XML"
+grep -Fq 'value="BRASIL"' "$XSETTINGS_XML"
 grep -Fq 'value="BRASIL-Classico"' "$XFWM_XML"
 
 [[ -s "$XFWM_THEME/themerc" && -s "$XFWM_THEME/README" ]]
@@ -365,7 +412,7 @@ done
 grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
 grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
 grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
-grep -Fq 'icon-theme-name=breeze' "$GREETER_CONF"
+grep -Fq 'icon-theme-name=BRASIL' "$GREETER_CONF"
 grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"
 
 if dpkg-deb --contents "$XFCE_PACKAGE" |
