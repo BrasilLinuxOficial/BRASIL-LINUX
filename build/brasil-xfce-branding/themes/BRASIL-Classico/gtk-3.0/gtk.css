@@ -482,7 +482,7 @@ switch slider {
    Os controles de áudio, energia e relógio compartilham a mesma superfície. */
 #clock-button,
 #pulseaudio-button,
-#power-manager-button,
+#xfce4-power-manager-plugin,
 .xfce4-panel .systray {
   padding-left: 8px;
   padding-right: 8px;
@@ -492,6 +492,16 @@ switch slider {
 .xfce4-panel .systray {
   padding-left: 11px;
   border-left: 1px solid alpha(#e4f8ff, 0.28);
+}
+
+/* Alinhamento óptico dos três indicadores no painel de 48 px.
+   A bandeja usa células quadradas; estes fatores uniformizam só os glifos. */
+#pulseaudio-button > box > image {
+  -gtk-icon-transform: scale(0.94);
+}
+
+#xfce4-power-manager-plugin image {
+  -gtk-icon-transform: scale(0.86);
 }
 
 #clock-button {

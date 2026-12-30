@@ -290,7 +290,7 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
 /* Uma única divisória marca o início da área de notificação. */
 #clock-button,
 #pulseaudio-button,
-#power-manager-button,
+#xfce4-power-manager-plugin,
 .xfce4-panel .systray {
   padding-left: 8px;
   padding-right: 8px;
@@ -299,6 +299,14 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
 .xfce4-panel .systray {
   padding-left: 11px;
   border-left: 1px solid alpha(#d7f3ff, 0.28);
+}
+
+#pulseaudio-button > box > image {
+  -gtk-icon-transform: scale(0.94);
+}
+
+#xfce4-power-manager-plugin image {
+  -gtk-icon-transform: scale(0.86);
 }
 #clock-button { margin-left: 3px; }
 #clock-button label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #061927; }
