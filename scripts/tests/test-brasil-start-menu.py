@@ -49,6 +49,12 @@ required_features = (
     "gtk-theme-name",
     "MENU_WIDTH = 620",
     "MENU_HEIGHT = 520",
+    "FOCUS_OUT_CLOSE_DELAY_MS = 180",
+    "OPEN_FOCUS_GRACE_MS = 400",
+    'self.connect("focus-in-event", self.on_focus_in)',
+    'self.connect("focus-out-event", self.on_focus_out)',
+    "self.has_toplevel_focus()",
+    "self.power_menu_open",
     "Todos os programas",
     "Pesquisar programas",
 )
