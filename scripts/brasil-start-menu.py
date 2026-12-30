@@ -346,11 +346,12 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.apps_by_id = {item.get_id(): item for item in self.apps if item.get_id()}
         self.show_all_apps = False
         self.window_is_closing = False
-        self.power_menu_open = False
 
         self.build_interface()
         self.connect("delete-event", self.on_delete)
-        self.connect("focus-out-event", self.on_focus_out)
+        # Keep the menu mapped when Xfwm4 reports a transient focus change.
+        # Some panel activation paths do not activate an undecorated window;
+        # auto-hiding on focus-out made the process survive with no visible UI.
         self.connect("key-press-event", self.on_key_press)
 
     def load_css(self) -> None:
@@ -622,30 +623,12 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             item = Gtk.MenuItem(label=label)
             item.connect("activate", lambda _item, argv=command: self.open_command(argv))
             menu.append(item)
-        self.power_menu_open = True
-        menu.connect("deactivate", self.on_power_menu_deactivate)
         menu.show_all()
         menu.popup_at_widget(button, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
-
-    def on_power_menu_deactivate(self, _menu: Gtk.Menu) -> None:
-        self.power_menu_open = False
 
     def on_delete(self, *_args) -> bool:
         self.hide()
         return True
-
-    def on_focus_out(self, *_args) -> bool:
-        # Allow Xfwm4 to finish focus/activation transitions before deciding
-        # whether a click was made outside the menu.
-        GLib.timeout_add(250, self.hide_if_inactive)
-        return False
-
-    def hide_if_inactive(self) -> bool:
-        if self.power_menu_open:
-            return GLib.SOURCE_REMOVE
-        if self.get_visible() and not self.is_active():
-            self.hide()
-        return GLib.SOURCE_REMOVE
 
     def on_key_press(self, _window, event) -> bool:
         if event.keyval == Gdk.KEY_Escape:
