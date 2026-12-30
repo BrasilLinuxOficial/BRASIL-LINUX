@@ -57,7 +57,7 @@ sync_modern_color_scheme() {
     case "$current_scheme" in
         "'default'"|default)
             [[ -x "$selector" ]] || return 0
-            "$selector" --theme "$selected_mode" >/dev/null 2>&1 || true
+            "$selector" --theme "$selected_mode" >/dev/null 2>&1
             ;;
     esac
 }
