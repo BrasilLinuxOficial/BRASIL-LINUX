@@ -34,19 +34,19 @@ while (($#)); do
 done
 state="${BRASIL_TEST_XFCONF_STATE:?}"
 if [[ "$list" == "true" ]]; then
-    awk -F '\t' -v channel="$channel" '$1 == channel { print $2 }' "$state" | sort -u
+    awk -F '\t' -v wanted_channel="$channel" '$1 == wanted_channel { print $2 }' "$state" | sort -u
     exit 0
 fi
 temporary="$state.tmp"
 if [[ "$reset" == "true" ]]; then
-    awk -F '\t' -v channel="$channel" -v property="$property" \
-        '$1 != channel || $2 != property { print }' "$state" >"$temporary"
+    awk -F '\t' -v wanted_channel="$channel" -v wanted_property="$property" \
+        '$1 != wanted_channel || $2 != wanted_property { print }' "$state" >"$temporary"
     mv "$temporary" "$state"
     exit 0
 fi
 if [[ "$setting" == "true" ]]; then
-    awk -F '\t' -v channel="$channel" -v property="$property" \
-        '$1 != channel || $2 != property { print }' "$state" >"$temporary"
+    awk -F '\t' -v wanted_channel="$channel" -v wanted_property="$property" \
+        '$1 != wanted_channel || $2 != wanted_property { print }' "$state" >"$temporary"
     array_marker=""
     if [[ "$force_array" == "true" || "${#set_values[@]}" -gt 1 ]]; then
         array_marker="array"
@@ -62,8 +62,8 @@ if [[ "$setting" == "true" ]]; then
     exit 0
 fi
 mapfile -t found_values < <(
-    awk -F '\t' -v channel="$channel" -v property="$property" \
-        '$1 == channel && $2 == property { print $3; if ($4 == "array") is_array=1 } END { if (is_array) print "__XFCONF_ARRAY__" }' "$state"
+    awk -F '\t' -v wanted_channel="$channel" -v wanted_property="$property" \
+        '$1 == wanted_channel && $2 == wanted_property { print $3; if ($4 == "array") is_array=1 } END { if (is_array) print "__XFCONF_ARRAY__" }' "$state"
 )
 array_marker=false
 if (("${#found_values[@]}" > 0)) && [[ "${found_values[-1]}" == "__XFCONF_ARRAY__" ]]; then
