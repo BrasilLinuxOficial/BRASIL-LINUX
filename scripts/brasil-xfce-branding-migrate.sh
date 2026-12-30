@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.17 defaults and synchronize modern app
-# color-scheme for existing XFCE profiles. Explicit user choices are kept.
+# Apply safe BRASIL Clássico 1.0.24 defaults, including the original BRASIL
+# icon overlay. Explicit user appearance choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
     exit 0
@@ -11,12 +11,14 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.17"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.24"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
+BRASIL_ICON_THEME="BRASIL"
+LEGACY_ICON_THEME="breeze"
 changed_desktop=0
 changed_panel=0
 
@@ -79,6 +81,79 @@ set_if_default_or_missing() {
 # Synchronize GTK4/Libadwaita and portal-aware applications for the
 # currently selected BRASIL theme, but preserve explicit user preferences.
 sync_modern_color_scheme
+
+update_gtk_icon_theme_default() {
+    local file="$1"
+    local directory
+    local temporary
+
+    directory="$(dirname "$file")"
+    [[ -d "$directory" && ! -L "$directory" ]] || return 0
+    [[ -f "$file" && ! -L "$file" ]] || return 0
+    grep -Fqx "gtk-icon-theme-name=$LEGACY_ICON_THEME" "$file" || return 0
+
+    temporary="$(mktemp "$directory/.settings.ini.XXXXXX")"
+    if ! awk -v old="$LEGACY_ICON_THEME" -v new="$BRASIL_ICON_THEME" '
+        {
+            if ($0 == "gtk-icon-theme-name=" old) {
+                print "gtk-icon-theme-name=" new
+                changed = 1
+            } else {
+                print
+            }
+        }
+        END {
+            if (!changed) exit 1
+        }
+    ' "$file" >"$temporary"; then
+        rm -f -- "$temporary"
+        return 0
+    fi
+
+    chmod --reference="$file" "$temporary"
+    mv -f -- "$temporary" "$file"
+}
+
+sync_icon_theme() {
+    local current_theme
+    local current_icon_theme
+    local current_gsettings_icon_theme
+
+    current_theme="$(get_property xsettings /Net/ThemeName)"
+    case "$current_theme" in
+    BRASIL-Classico|BRASIL-Classico-Escuro) ;;
+    *) return 0 ;;
+    esac
+
+    current_icon_theme="$(get_property xsettings /Net/IconThemeName)"
+    # Only replace the former BRASIL factory default (Breeze). A different
+    # icon theme is an explicit user choice and must remain untouched.
+    case "$current_icon_theme" in
+    ""|"$LEGACY_ICON_THEME")
+        set_property xsettings /Net/IconThemeName string "$BRASIL_ICON_THEME"
+        changed_desktop=1
+        update_gtk_icon_theme_default "$CONFIG_HOME/gtk-3.0/settings.ini"
+        update_gtk_icon_theme_default "$CONFIG_HOME/gtk-4.0/settings.ini"
+        ;;
+    *)
+        return 0
+        ;;
+    esac
+
+    if command -v gsettings >/dev/null 2>&1 &&
+        gsettings list-schemas 2>/dev/null | grep -Fxq org.gnome.desktop.interface &&
+        [[ "$(gsettings writable org.gnome.desktop.interface icon-theme 2>/dev/null || true)" == true ]]; then
+        current_gsettings_icon_theme="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || true)"
+        case "$current_gsettings_icon_theme" in
+        "'$LEGACY_ICON_THEME'"|"$LEGACY_ICON_THEME")
+            gsettings set org.gnome.desktop.interface icon-theme "'$BRASIL_ICON_THEME'" >/dev/null 2>&1 || true
+            ;;
+        esac
+    fi
+}
+
+# Apply the overlay to existing BRASIL profiles without replacing custom themes.
+sync_icon_theme
 
 # Migrate the previous factory default to the grouped icon-only tasklist.
 old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
@@ -205,5 +280,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.17' >"$temporary_marker"
+printf '%s\n' '1.0.24' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
