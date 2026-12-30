@@ -101,6 +101,13 @@ grep -Fq 'debhelper' "$WORKFLOW"
 grep -Fq 'https://www.kernel.org/releases.json' "$WORKFLOW"
 grep -Fq 'moniker == "longterm"' "$WORKFLOW"
 grep -Fq 'EXPECTED_VERSION="${VERSION}-6"' "$WORKFLOW"
+grep -Fq 'package_version: ${{ steps.resolve.outputs.package_version }}' "$WORKFLOW"
+grep -Fq 'echo "package_version=$EXPECTED_VERSION" >>"$GITHUB_OUTPUT"' "$WORKFLOW"
+grep -Fq 'PACKAGE_VERSION: ${{ needs.resolve.outputs.package_version }}' "$WORKFLOW"
+if grep -Fq 'PACKAGE_VERSION="${KERNEL_VERSION}-5"' "$WORKFLOW"; then
+    echo "A reutilização APT não pode fixar uma revisão diferente da versão validada pelo resolver." >&2
+    exit 1
+fi
 # Package-only pushes must republish the APT repository without compiling the
 # upstream kernel. Reuse is permitted only through the authenticated APT source.
 for reuse_guard in \
