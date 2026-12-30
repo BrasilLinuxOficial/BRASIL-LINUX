@@ -26,7 +26,7 @@ ETC="$TMP/etc/default"
 BIN="$TMP/bin"
 STATE="$TMP/state"
 mkdir -p "$BOOT" "$ETC" "$BIN" "$STATE"
-touch "$TMP/mok.der"
+printf "test certificate fixture\n" >"$TMP/mok.der"
 
 cat >"$BIN/mokutil" <<'STUB'
 #!/usr/bin/env bash
