@@ -392,7 +392,7 @@ if [[ "$BUILD_T495_KDE_STATUS" == "install ok installed" ]]; then
     echo "ERRO: launcher de energia específico do KDE não pode ser instalado na sessão XFCE." >&2
     exit 1
 fi
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas libglib2.0-bin; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente obrigatório da sessão XFCE ausente: $package ($status)." >&2
@@ -420,6 +420,12 @@ for theme_file in \
         exit 1
     }
 done
+
+PORTAL_CONFIG="$BUILD_ROOT/usr/share/xdg-desktop-portal/xfce-portals.conf"
+[[ -s "$PORTAL_CONFIG" ]] && grep -Fq 'default=gtk;' "$PORTAL_CONFIG" || {
+    echo "ERRO: o XFCE precisa do backend GTK do XDG Desktop Portal para publicar a preferência de tema escuro." >&2
+    exit 1
+}
 
 echo "Verificando a infraestrutura Flatpak no desktop XFCE..."
 BUILD_FLATPAK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' flatpak 2>/dev/null || true)"
@@ -663,7 +669,7 @@ LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas libglib2.0-bin; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente XFCE ausente no snapshot final: $package ($status)." >&2
@@ -687,6 +693,11 @@ for theme_file in \
         exit 1
     }
 done
+LIVE_PORTAL_CONFIG="$LIVE_ROOT/usr/share/xdg-desktop-portal/xfce-portals.conf"
+[[ -s "$LIVE_PORTAL_CONFIG" ]] && grep -Fq 'default=gtk;' "$LIVE_PORTAL_CONFIG" || {
+    echo "ERRO: o snapshot Live não contém a seleção GTK do XDG Desktop Portal." >&2
+    exit 1
+}
 echo "XFCE único, LightDM, painel BRASIL, tema GTK/Xfwm4 e menu original presentes; pacotes KDE ausentes."
 
 echo "Conferindo locale PT-BR e teclado ABNT2 no snapshot final da ISO..."
