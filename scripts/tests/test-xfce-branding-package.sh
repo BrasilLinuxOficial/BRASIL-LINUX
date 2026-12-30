@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.34" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.35" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -301,6 +301,10 @@ for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     done
     grep -Fq '.xfce4-panel .systray {' "$theme_css"
     grep -Fq 'border-left: none;' "$theme_css"
+    grep -Fq '#pulseaudio-button > box > image' "$theme_css"
+    grep -Fq '-gtk-icon-transform: scale(0.94);' "$theme_css"
+    grep -Fq '#xfce4-power-manager-plugin image' "$theme_css"
+    grep -Fq '-gtk-icon-transform: scale(0.86);' "$theme_css"
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
@@ -386,6 +390,19 @@ names = [node.get("name") for node in plugins]
 if len(names) != len(set(names)):
     raise SystemExit("O canal não pode declarar o mesmo plugin mais de uma vez.")
 plugin_map = {node.get("name"): node for node in plugins}
+systray = plugin_map["plugin-4"]
+if systray.get("type") != "string" or systray.get("value") != "systray":
+    raise SystemExit("O plugin original de bandeja XFCE deve ser preservado.")
+systray_expected = {
+    "icon-size": ("int", "24"),
+    "single-row": ("bool", "true"),
+    "square-icons": ("bool", "true"),
+}
+for name, (kind, value) in systray_expected.items():
+    setting = prop(systray, name)
+    if setting.get("type") != kind or setting.get("value") != value:
+        raise SystemExit(f"Alinhamento da bandeja XFCE incorreto: {name}={value}")
+
 for plugin_id in plugin_ids:
     if f"plugin-{plugin_id}" not in plugin_map:
         raise SystemExit(f"Configuração ausente para plugin-{plugin_id}.")
