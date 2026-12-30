@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.27" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.28" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -386,9 +386,15 @@ grep -Fq 'value="tasklist"' "$PANEL_XML"
 grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
 grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
 for task_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
-    grep -Fq '.tasklist button' "$task_css"
+    grep -Fq '.xfce4-panel .tasklist .toggle' "$task_css"
+    grep -Fq '.tasklist .toggle:hover' "$task_css" || grep -Fq '.tasklist .toggle:hover' "$task_css"
+    grep -Fq '.tasklist .toggle:checked' "$task_css"
+    grep -Fq '.tasklist .toggle:active' "$task_css"
     grep -Fq 'min-width: 48px' "$task_css"
     grep -Fq 'min-height: 42px' "$task_css"
+    grep -Fq -- '-XfceTasklist-minimized-icon-lucency: 100' "$task_css"
+    grep -Fq -- '-XfceTasklist-menu-max-width-chars: 44' "$task_css"
+    grep -Fq 'border-bottom-color:' "$task_css"
 done
 grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
