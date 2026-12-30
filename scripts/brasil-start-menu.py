@@ -14,7 +14,7 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 
 APP_ID = "org.brasillinux.StartMenu"
@@ -332,6 +332,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.apps_by_id = {item.get_id(): item for item in self.apps if item.get_id()}
         self.show_all_apps = False
         self.window_is_closing = False
+        self.power_menu_open = False
 
         self.build_interface()
         self.connect("delete-event", self.on_delete)
@@ -387,10 +388,10 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         body.pack_start(left, True, True, 0)
         body.pack_start(right, False, False, 0)
 
-        programs_title = Gtk.Label(label="PROGRAMAS")
-        programs_title.set_xalign(0)
-        programs_title.get_style_context().add_class("section-title")
-        left.pack_start(programs_title, False, False, 0)
+        self.programs_title = Gtk.Label(label="PROGRAMAS")
+        self.programs_title.set_xalign(0)
+        self.programs_title.get_style_context().add_class("section-title")
+        left.pack_start(self.programs_title, False, False, 0)
 
         self.program_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         scroll = Gtk.ScrolledWindow()
@@ -516,7 +517,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             "Programas favoritos  ‹" if self.show_all_apps else "Todos os programas  ›"
         )
         self.all_programs_button.set_sensitive(not bool(query))
-        self.programs_title_text = title
+        self.programs_title.set_text(title)
 
     def add_program(self, info: Gio.DesktopAppInfo) -> None:
         button = Gtk.Button()
@@ -534,7 +535,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
 
         label = Gtk.Label(label=info.get_name() or info.get_id() or "Aplicativo")
         label.set_xalign(0)
-        label.set_ellipsize(3)
+        label.set_ellipsize(Pango.EllipsizeMode.END)
         label.get_style_context().add_class("program-label")
         row.pack_start(icon, False, False, 0)
         row.pack_start(label, True, True, 0)
@@ -607,8 +608,13 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             item = Gtk.MenuItem(label=label)
             item.connect("activate", lambda _item, argv=command: self.open_command(argv))
             menu.append(item)
+        self.power_menu_open = True
+        menu.connect("deactivate", self.on_power_menu_deactivate)
         menu.show_all()
         menu.popup_at_widget(button, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+
+    def on_power_menu_deactivate(self, _menu: Gtk.Menu) -> None:
+        self.power_menu_open = False
 
     def on_delete(self, *_args) -> bool:
         self.hide()
@@ -619,6 +625,8 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         return False
 
     def hide_if_inactive(self) -> bool:
+        if self.power_menu_open:
+            return GLib.SOURCE_REMOVE
         if self.get_visible() and not self.is_active():
             self.hide()
         return GLib.SOURCE_REMOVE
