@@ -62,7 +62,7 @@ if [[ ! -e "$SYSTRAY_STATE_FILE" ]]; then
         umask 077
         mkdir -p "$STATE_DIR"
         systray_temporary_marker="$(mktemp "$STATE_DIR/.xfce-status-tray.XXXXXX")"
-        printf '%s\\n' '1.0.37' >"$systray_temporary_marker"
+        printf '%s\n' '1.0.37' >"$systray_temporary_marker"
         mv -f "$systray_temporary_marker" "$SYSTRAY_STATE_FILE"
     fi
 fi
