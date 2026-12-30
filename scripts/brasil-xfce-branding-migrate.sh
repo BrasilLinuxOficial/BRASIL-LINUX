@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.16 defaults and synchronize modern app
+# Apply safe BRASIL Clássico 1.0.17 defaults and synchronize modern app
 # color-scheme for existing XFCE profiles. Explicit user choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
@@ -11,7 +11,7 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.16"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.17"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
@@ -84,6 +84,16 @@ sync_modern_color_scheme
 old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
 if [[ "$old_show_labels" == "true" ]]; then
     set_property xfce4-panel /plugins/plugin-2/show-labels bool false
+    changed_panel=1
+fi
+
+# Replace the old Whisker start button only when it is still the factory
+# plugin. Existing launcher/custom plugins are left untouched.
+old_start_plugin="$(get_property xfce4-panel /plugins/plugin-1)"
+if [[ "$old_start_plugin" == "whiskermenu" ]]; then
+    set_property xfce4-panel /plugins/plugin-1 string launcher
+    xfconf-query --channel xfce4-panel --property /plugins/plugin-1/items \
+        --create --type string --set "brasil-start-menu.desktop" --force-array >/dev/null
     changed_panel=1
 fi
 
@@ -195,5 +205,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.16' >"$temporary_marker"
+printf '%s\n' '1.0.17' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
