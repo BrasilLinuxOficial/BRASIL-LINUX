@@ -166,8 +166,10 @@ install -m 0644 "$ROOT/build/brasil-xfce-branding/xfwm4.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-panel.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-install -D -m 0644 "$ROOT/build/brasil-xfce-branding/whiskermenu-1.rc" \
-    "$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+install -D -m 0755 "$ROOT/scripts/brasil-start-menu.py" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-start-menu.desktop" \
+    "$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/index.theme" \
     "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/index.theme"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/gtk.css" \

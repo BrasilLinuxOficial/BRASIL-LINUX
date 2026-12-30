@@ -1,0 +1,686 @@
+#!/usr/bin/python3
+"""Native BRASIL start menu for the XFCE panel.
+
+The menu uses installed desktop entries and standard XDG locations. It does not
+replace Thunar, the XFCE settings manager, or Debian's application metadata.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+
+
+APP_ID = "org.brasillinux.StartMenu"
+MENU_WIDTH = 620
+MENU_HEIGHT = 520
+PANEL_HEIGHT = 48
+
+PRIORITY_TERMS = (
+    ("firefox", "navegador"),
+    ("thunderbird", "e-mail", "email", "mail"),
+    ("thunar", "gerenciador de arquivos", "file manager", "arquivos"),
+    ("terminal",),
+    ("libreoffice writer", "writer", "processador de texto"),
+    ("libreoffice calc", "calc", "planilha"),
+    ("captura de tela", "screenshooter", "screenshot"),
+    ("configurações", "settings manager", "settings"),
+    ("gerenciador de arquivos", "file-roller", "archive manager"),
+)
+
+
+LIGHT_CSS = """
+window.brasil-start-menu {
+  background-color: #eaf1f6;
+  color: #183247;
+  border: 1px solid #174d72;
+  border-radius: 5px;
+}
+.brasil-start-menu .menu-header {
+  padding: 8px 12px;
+  background-image: linear-gradient(to bottom, #9bdcf5 0%, #4b9bc5 42%, #15527f 100%);
+  border-bottom: 1px solid #0e4169;
+}
+.brasil-start-menu .header-name {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #082d49;
+}
+.brasil-start-menu .header-brand {
+  color: #e8f8ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.brasil-start-menu .menu-body {
+  background-color: #f7fafc;
+}
+.brasil-start-menu .programs-pane {
+  padding: 8px;
+  background-color: #ffffff;
+}
+.brasil-start-menu .places-pane {
+  padding: 8px 7px;
+  background-image: linear-gradient(to right, #e9f2f8, #d9e7f0);
+  border-left: 1px solid #bdcfdb;
+}
+.brasil-start-menu .section-title {
+  color: #315d78;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 5px 6px 5px;
+}
+.brasil-start-menu button.program-row,
+.brasil-start-menu button.place-row {
+  padding: 5px 7px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-image: none;
+  background-color: transparent;
+  color: #183247;
+  box-shadow: none;
+  text-shadow: none;
+}
+.brasil-start-menu button.place-row {
+  min-height: 32px;
+  padding: 3px 7px;
+}
+.brasil-start-menu button.program-row:hover,
+.brasil-start-menu button.place-row:hover {
+  border-color: #91bad2;
+  background-image: linear-gradient(to bottom, #ffffff, #cde9f8);
+  color: #123b59;
+  box-shadow: inset 0 1px #ffffff, 0 1px 3px alpha(#194b70, 0.18);
+}
+.brasil-start-menu button.program-row:active,
+.brasil-start-menu button.place-row:active {
+  background-image: linear-gradient(to bottom, #c3e3f3, #eaf7fd);
+  border-color: #6a9dbb;
+}
+.brasil-start-menu .program-label,
+.brasil-start-menu .place-label {
+  color: inherit;
+  font-size: 12px;
+}
+.brasil-start-menu button.all-programs {
+  margin-top: 5px;
+  padding: 5px 8px;
+  min-height: 30px;
+  color: #245879;
+  border: 1px solid #bed1de;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #ffffff, #e0edf5);
+}
+.brasil-start-menu button.all-programs:hover {
+  border-color: #77a9c6;
+  background-image: linear-gradient(to bottom, #ffffff, #cbe7f7);
+}
+.brasil-start-menu .menu-footer {
+  padding: 7px 9px;
+  background-image: linear-gradient(to bottom, #eaf1f6, #d1e0ea);
+  border-top: 1px solid #b3c8d7;
+}
+.brasil-start-menu entry.search-entry {
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid #8eacbf;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #183247;
+  box-shadow: inset 0 1px 2px alpha(#164d78, 0.12);
+}
+.brasil-start-menu button.power-button {
+  min-width: 38px;
+  min-height: 34px;
+  padding: 2px 8px;
+  color: #ffffff;
+  border: 1px solid #174f78;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #74bce2, #246b9c);
+  box-shadow: inset 0 1px alpha(#ffffff, 0.45);
+}
+.brasil-start-menu button.power-button:hover {
+  background-image: linear-gradient(to bottom, #9bd7f3, #337eaf);
+}
+.brasil-start-menu .empty-label {
+  color: #627b8d;
+  padding: 14px 8px;
+}
+"""
+
+DARK_CSS = """
+window.brasil-start-menu.dark {
+  background-color: #1c2a35;
+  color: #e7f1f7;
+  border: 1px solid #0a1b27;
+  border-radius: 5px;
+}
+.brasil-start-menu.dark .menu-header {
+  background-image: linear-gradient(to bottom, #34647f 0%, #204b65 48%, #12344b 100%);
+  border-bottom: 1px solid #0b283a;
+}
+.brasil-start-menu.dark .header-name {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000000;
+}
+.brasil-start-menu.dark .header-brand {
+  color: #bcd9e8;
+  font-size: 11px;
+  font-weight: 600;
+}
+.brasil-start-menu.dark .menu-body {
+  background-color: #17252f;
+}
+.brasil-start-menu.dark .programs-pane {
+  padding: 8px;
+  background-color: #17252f;
+}
+.brasil-start-menu.dark .places-pane {
+  padding: 8px 7px;
+  background-image: linear-gradient(to right, #213541, #182b37);
+  border-left: 1px solid #304b5b;
+}
+.brasil-start-menu.dark .section-title {
+  color: #a9c8da;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 5px 6px 5px;
+}
+.brasil-start-menu.dark button.program-row,
+.brasil-start-menu.dark button.place-row {
+  padding: 5px 7px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-image: none;
+  background-color: transparent;
+  color: #e2edf3;
+  box-shadow: none;
+  text-shadow: none;
+}
+.brasil-start-menu.dark button.place-row {
+  min-height: 32px;
+  padding: 3px 7px;
+}
+.brasil-start-menu.dark button.program-row:hover,
+.brasil-start-menu.dark button.place-row:hover {
+  border-color: #547e98;
+  background-image: linear-gradient(to bottom, #35576d, #254459);
+  color: #ffffff;
+  box-shadow: inset 0 1px alpha(#ffffff, 0.22), 0 1px 3px alpha(#000000, 0.22);
+}
+.brasil-start-menu.dark button.program-row:active,
+.brasil-start-menu.dark button.place-row:active {
+  background-image: linear-gradient(to bottom, #203b4e, #31566d);
+  border-color: #6995af;
+}
+.brasil-start-menu.dark .program-label,
+.brasil-start-menu.dark .place-label {
+  color: inherit;
+  font-size: 12px;
+}
+.brasil-start-menu.dark button.all-programs {
+  margin-top: 5px;
+  padding: 5px 8px;
+  min-height: 30px;
+  color: #c9e4f3;
+  border: 1px solid #405d70;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #304a5b, #223b4b);
+}
+.brasil-start-menu.dark button.all-programs:hover {
+  border-color: #6a93aa;
+  background-image: linear-gradient(to bottom, #3e6178, #29485c);
+}
+.brasil-start-menu.dark .menu-footer {
+  padding: 7px 9px;
+  background-image: linear-gradient(to bottom, #263d4d, #1a2e3b);
+  border-top: 1px solid #3c5668;
+}
+.brasil-start-menu.dark entry.search-entry {
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid #526e80;
+  border-radius: 4px;
+  background-color: #111e27;
+  color: #eff8fd;
+  box-shadow: inset 0 1px 2px alpha(#000000, 0.3);
+}
+.brasil-start-menu.dark button.power-button {
+  min-width: 38px;
+  min-height: 34px;
+  padding: 2px 8px;
+  color: #ffffff;
+  border: 1px solid #315b75;
+  border-radius: 4px;
+  background-image: linear-gradient(to bottom, #477e9f, #254e69);
+  box-shadow: inset 0 1px alpha(#ffffff, 0.24);
+}
+.brasil-start-menu.dark button.power-button:hover {
+  background-image: linear-gradient(to bottom, #5a94b7, #30627f);
+}
+.brasil-start-menu.dark .empty-label {
+  color: #9ab5c5;
+  padding: 14px 8px;
+}
+"""
+
+
+def all_desktop_apps() -> list[Gio.DesktopAppInfo]:
+    """Return visible desktop entries from XDG application directories."""
+    roots = [Path(GLib.get_user_data_dir()) / "applications"]
+    roots.extend(Path(root) / "applications" for root in GLib.get_system_data_dirs())
+    apps: dict[str, Gio.DesktopAppInfo] = {}
+    for root in roots:
+        if not root.is_dir():
+            continue
+        try:
+            paths = root.rglob("*.desktop")
+            for path in paths:
+                try:
+                    info = Gio.DesktopAppInfo.new_from_filename(str(path))
+                    if info is None or not info.should_show():
+                        continue
+                    desktop_id = info.get_id() or path.name
+                    if desktop_id == "brasil-start-menu.desktop":
+                        continue
+                    apps.setdefault(desktop_id, info)
+                except (GLib.Error, OSError):
+                    continue
+        except OSError:
+            continue
+    return sorted(apps.values(), key=lambda item: (item.get_name() or "").casefold())
+
+
+def app_priority(info: Gio.DesktopAppInfo) -> tuple[int, str]:
+    identity = " ".join((info.get_id() or "", info.get_name() or "")).casefold()
+    for position, terms in enumerate(PRIORITY_TERMS):
+        if any(term in identity for term in terms):
+            return position, (info.get_name() or "").casefold()
+    return len(PRIORITY_TERMS), (info.get_name() or "").casefold()
+
+
+def special_directory(user_directory: GLib.UserDirectory, fallback: str) -> str:
+    path = GLib.get_user_special_dir(user_directory)
+    if not path:
+        path = os.path.join(GLib.get_home_dir(), fallback)
+    return path
+
+
+class BrasilStartMenuWindow(Gtk.ApplicationWindow):
+    def __init__(self, application: Gtk.Application):
+        super().__init__(application=application, title="Menu BRASIL")
+        self.set_default_size(MENU_WIDTH, MENU_HEIGHT)
+        self.set_size_request(MENU_WIDTH, MENU_HEIGHT)
+        self.set_resizable(False)
+        self.set_decorated(False)
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_type_hint(Gdk.WindowTypeHint.POPUP_MENU)
+        self.get_style_context().add_class("brasil-start-menu")
+
+        settings = Gtk.Settings.get_default()
+        theme_name = settings.get_property("gtk-theme-name") if settings else ""
+        self.dark_mode = "escuro" in (theme_name or "").casefold()
+        if self.dark_mode:
+            self.get_style_context().add_class("dark")
+        self.load_css()
+
+        self.apps = all_desktop_apps()
+        self.apps_by_id = {item.get_id(): item for item in self.apps if item.get_id()}
+        self.show_all_apps = False
+        self.window_is_closing = False
+        self.power_menu_open = False
+
+        self.build_interface()
+        self.connect("delete-event", self.on_delete)
+        self.connect("focus-out-event", self.on_focus_out)
+        self.connect("key-press-event", self.on_key_press)
+
+    def load_css(self) -> None:
+        provider = Gtk.CssProvider()
+        css = LIGHT_CSS + (DARK_CSS if self.dark_mode else "")
+        provider.load_from_data(css.encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_screen(
+            self.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+        self.css_provider = provider
+
+    def build_interface(self) -> None:
+        shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        shell.get_style_context().add_class("menu-shell")
+        self.add(shell)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        header.get_style_context().add_class("menu-header")
+        header.set_size_request(-1, 52)
+        avatar = Gtk.Image.new_from_icon_name("avatar-default", Gtk.IconSize.DIALOG)
+        avatar.set_pixel_size(34)
+        header.pack_start(avatar, False, False, 2)
+
+        real_name = GLib.get_real_name() or GLib.get_user_name() or "Usuário"
+        if real_name.strip().casefold() in ("debian live user", "live user", "user"):
+            real_name = GLib.get_user_name() or "Usuário"
+        name_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        name = Gtk.Label(label=real_name)
+        name.set_xalign(0)
+        name.get_style_context().add_class("header-name")
+        brand = Gtk.Label(label="BRASIL Linux")
+        brand.set_xalign(0)
+        brand.get_style_context().add_class("header-brand")
+        name_box.pack_start(name, True, True, 0)
+        name_box.pack_start(brand, True, True, 0)
+        header.pack_start(name_box, True, True, 0)
+        shell.pack_start(header, False, False, 0)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        body.get_style_context().add_class("menu-body")
+        shell.pack_start(body, True, True, 0)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        left.set_size_request(360, -1)
+        left.get_style_context().add_class("programs-pane")
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        right.set_size_request(260, -1)
+        right.get_style_context().add_class("places-pane")
+        body.pack_start(left, True, True, 0)
+        body.pack_start(right, False, False, 0)
+
+        self.programs_title = Gtk.Label(label="PROGRAMAS")
+        self.programs_title.set_xalign(0)
+        self.programs_title.get_style_context().add_class("section-title")
+        left.pack_start(self.programs_title, False, False, 0)
+
+        self.program_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_shadow_type(Gtk.ShadowType.NONE)
+        scroll.set_min_content_height(342)
+        scroll.add(self.program_list)
+        left.pack_start(scroll, True, True, 0)
+
+        self.all_programs_button = Gtk.Button(label="Todos os programas  ›")
+        self.all_programs_button.set_relief(Gtk.ReliefStyle.NONE)
+        self.all_programs_button.get_style_context().add_class("all-programs")
+        self.all_programs_button.connect("clicked", self.toggle_all_programs)
+        left.pack_start(self.all_programs_button, False, False, 0)
+
+        places_title = Gtk.Label(label="LOCAIS E CONFIGURAÇÕES")
+        places_title.set_xalign(0)
+        places_title.get_style_context().add_class("section-title")
+        right.pack_start(places_title, False, False, 0)
+        self.build_places(right)
+
+        footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        footer.get_style_context().add_class("menu-footer")
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text("Pesquisar programas")
+        self.search_entry.get_style_context().add_class("search-entry")
+        self.search_entry.connect("search-changed", self.on_search_changed)
+        footer.pack_start(self.search_entry, True, True, 0)
+
+        power_button = Gtk.Button()
+        power_button.set_tooltip_text("Opções de energia e sessão")
+        power_button.set_relief(Gtk.ReliefStyle.NONE)
+        power_button.get_style_context().add_class("power-button")
+        power_button.set_image(Gtk.Image.new_from_icon_name("system-shutdown", Gtk.IconSize.BUTTON))
+        power_button.connect("clicked", self.show_power_menu)
+        footer.pack_end(power_button, False, False, 0)
+        shell.pack_end(footer, False, False, 0)
+
+        self.render_programs()
+
+    def build_places(self, container: Gtk.Box) -> None:
+        places = [
+            ("Pasta pessoal", "user-home", Gio.File.new_for_path(GLib.get_home_dir()).get_uri()),
+            ("Documentos", "folder-documents", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_DOCUMENTS, "Documentos")).get_uri()),
+            ("Imagens", "folder-pictures", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_PICTURES, "Imagens")).get_uri()),
+            ("Músicas", "folder-music", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_MUSIC, "Músicas")).get_uri()),
+            ("Vídeos", "folder-videos", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_VIDEOS, "Vídeos")).get_uri()),
+            ("Downloads", "folder-download", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_DOWNLOAD, "Downloads")).get_uri()),
+            ("Computador", "computer", "computer:///"),
+            ("Rede", "network-workgroup", "network:///"),
+        ]
+        for label, icon_name, uri in places:
+            self.add_place(container, label, icon_name, uri)
+
+        separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        container.pack_start(separator, False, False, 7)
+        self.add_place(container, "Painel de controle", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
+
+    def add_place(
+        self,
+        container: Gtk.Box,
+        label: str,
+        icon_name: str,
+        uri: str | None,
+        command: list[str] | None = None,
+    ) -> None:
+        button = Gtk.Button()
+        button.set_relief(Gtk.ReliefStyle.NONE)
+        button.get_style_context().add_class("place-row")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+        icon = Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.LARGE_TOOLBAR)
+        icon.set_pixel_size(24)
+        text = Gtk.Label(label=label)
+        text.set_xalign(0)
+        text.get_style_context().add_class("place-label")
+        row.pack_start(icon, False, False, 0)
+        row.pack_start(text, True, True, 0)
+        button.add(row)
+        if uri:
+            button.connect("clicked", lambda _button, target=uri: self.open_uri(target))
+        elif command:
+            button.connect("clicked", lambda _button, argv=command: self.open_command(argv))
+        container.pack_start(button, False, False, 0)
+
+    def current_app_list(self) -> list[Gio.DesktopAppInfo]:
+        query = self.search_entry.get_text().strip().casefold()
+        if query:
+            return [
+                app for app in self.apps
+                if query in (app.get_name() or "").casefold()
+                or query in (app.get_description() or "").casefold()
+                or query in (app.get_id() or "").casefold()
+            ]
+        if self.show_all_apps:
+            return self.apps
+        return sorted(self.apps, key=app_priority)[:9]
+
+    def render_programs(self) -> None:
+        for child in self.program_list.get_children():
+            self.program_list.remove(child)
+
+        query = self.search_entry.get_text().strip()
+        apps = self.current_app_list()
+        if query:
+            title = "RESULTADOS"
+        elif self.show_all_apps:
+            title = "TODOS OS PROGRAMAS"
+        else:
+            title = "PROGRAMAS MAIS USADOS"
+        # Keep the pane label informative without changing the panel configuration.
+        children = self.program_list.get_children()
+        if not apps:
+            empty = Gtk.Label(label="Nenhum programa encontrado.")
+            empty.set_xalign(0)
+            empty.get_style_context().add_class("empty-label")
+            self.program_list.pack_start(empty, False, False, 0)
+        else:
+            for info in apps:
+                self.add_program(info)
+        self.program_list.show_all()
+        self.all_programs_button.set_label(
+            "Programas principais  ‹" if self.show_all_apps else "Todos os programas  ›"
+        )
+        self.all_programs_button.set_sensitive(not bool(query))
+        self.programs_title.set_text(title)
+
+    def add_program(self, info: Gio.DesktopAppInfo) -> None:
+        button = Gtk.Button()
+        button.set_relief(Gtk.ReliefStyle.NONE)
+        button.get_style_context().add_class("program-row")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+
+        icon = Gtk.Image()
+        app_icon = info.get_icon()
+        if app_icon is not None:
+            icon.set_from_gicon(app_icon, Gtk.IconSize.DIALOG)
+        else:
+            icon.set_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
+        icon.set_pixel_size(32)
+
+        label = Gtk.Label(label=info.get_name() or info.get_id() or "Aplicativo")
+        label.set_xalign(0)
+        label.set_ellipsize(Pango.EllipsizeMode.END)
+        label.get_style_context().add_class("program-label")
+        row.pack_start(icon, False, False, 0)
+        row.pack_start(label, True, True, 0)
+        button.add(row)
+        button.set_tooltip_text(info.get_description() or info.get_name())
+        button.connect("clicked", lambda _button, app=info: self.launch_app(app))
+        self.program_list.pack_start(button, False, False, 0)
+
+    def toggle_all_programs(self, _button: Gtk.Button) -> None:
+        self.show_all_apps = not self.show_all_apps
+        self.render_programs()
+
+    def on_search_changed(self, _entry: Gtk.SearchEntry) -> None:
+        self.render_programs()
+
+    def launch_app(self, info: Gio.DesktopAppInfo) -> None:
+        try:
+            info.launch([], None)
+            self.hide()
+        except GLib.Error as error:
+            self.show_error("Não foi possível abrir o aplicativo.", str(error))
+
+    def open_uri(self, uri: str) -> None:
+        try:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+            self.hide()
+        except GLib.Error as error:
+            self.show_error("Não foi possível abrir este local.", str(error))
+
+    def open_command(self, argv: list[str]) -> None:
+        executable = GLib.find_program_in_path(argv[0])
+        if executable is None:
+            self.show_error("Recurso indisponível", "O componente solicitado não está instalado.")
+            return
+        try:
+            subprocess.Popen(
+                [executable, *argv[1:]],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            self.hide()
+        except OSError as error:
+            self.show_error("Não foi possível iniciar o recurso.", str(error))
+
+    def show_error(self, primary: str, secondary: str) -> None:
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE,
+            text=primary,
+        )
+        dialog.format_secondary_text(secondary)
+        dialog.run()
+        dialog.destroy()
+        self.present()
+
+    def show_power_menu(self, button: Gtk.Button) -> None:
+        menu = Gtk.Menu()
+        actions = [
+            ("Bloquear sessão", ["xflock4"]),
+            ("Suspender", ["xfce4-session-logout", "--suspend"]),
+            ("Encerrar sessão", ["xfce4-session-logout", "--logout"]),
+            ("Reiniciar", ["xfce4-session-logout", "--reboot"]),
+            ("Desligar", ["xfce4-session-logout", "--halt"]),
+        ]
+        for label, command in actions:
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", lambda _item, argv=command: self.open_command(argv))
+            menu.append(item)
+        self.power_menu_open = True
+        menu.connect("deactivate", self.on_power_menu_deactivate)
+        menu.show_all()
+        menu.popup_at_widget(button, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+
+    def on_power_menu_deactivate(self, _menu: Gtk.Menu) -> None:
+        self.power_menu_open = False
+
+    def on_delete(self, *_args) -> bool:
+        self.hide()
+        return True
+
+    def on_focus_out(self, *_args) -> bool:
+        GLib.timeout_add(120, self.hide_if_inactive)
+        return False
+
+    def hide_if_inactive(self) -> bool:
+        if self.power_menu_open:
+            return GLib.SOURCE_REMOVE
+        if self.get_visible() and not self.is_active():
+            self.hide()
+        return GLib.SOURCE_REMOVE
+
+    def on_key_press(self, _window, event) -> bool:
+        if event.keyval == Gdk.KEY_Escape:
+            self.hide()
+            return True
+        return False
+
+    def position_at_panel(self) -> None:
+        screen = self.get_screen()
+        monitor = screen.get_primary_monitor()
+        geometry = screen.get_monitor_geometry(monitor)
+        width, height = self.get_size()
+        x = geometry.x
+        y = geometry.y + geometry.height - height - PANEL_HEIGHT
+        self.move(x, max(geometry.y, y))
+
+    def focus_search(self) -> bool:
+        if self.get_visible():
+            self.search_entry.grab_focus()
+        return GLib.SOURCE_REMOVE
+
+
+class BrasilStartMenuApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window: BrasilStartMenuWindow | None = None
+
+    def do_activate(self) -> None:
+        if self.window is None:
+            self.window = BrasilStartMenuWindow(self)
+        if self.window.get_visible():
+            self.window.hide()
+            return
+        self.window.show_all()
+        self.window.present()
+        self.window.position_at_panel()
+        GLib.idle_add(self.window.focus_search)
+
+
+def main() -> int:
+    app = BrasilStartMenuApp()
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

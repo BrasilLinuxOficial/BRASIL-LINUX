@@ -30,7 +30,11 @@
     </property>
   </property>
   <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <property name="plugin-1" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="/usr/share/applications/brasil-start-menu.desktop"/>
+      </property>
+    </property>
     <property name="plugin-8" type="string" value="launcher">
       <property name="items" type="array">
         <value type="string" value="xfce4-file-manager.desktop"/>

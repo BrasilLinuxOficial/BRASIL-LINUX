@@ -33,7 +33,7 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
+for dependency in brasil-wallpaper xfce4 xfce4-terminal python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.16" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.17" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -71,7 +71,6 @@ done
 
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-WHISKER_RC="$XFCE_ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
@@ -90,12 +89,18 @@ for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$LIGHTDM_CONF" "$GREETE
     }
 done
 
-for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
+START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
+START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
+for file in "$PANEL_XML" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
     [[ -s "$file" ]] || {
         echo "Ativo BRASIL Clássico ausente no pacote: $file" >&2
         exit 1
     }
 done
+[[ -x "$START_MENU_APP" ]] || {
+    echo "O aplicativo do menu BRASIL precisa ser executável." >&2
+    exit 1
+}
 for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
     [[ -s "$file" ]] || {
         echo "Ativo do tema escuro ausente no pacote: $file" >&2
@@ -114,7 +119,7 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.16' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.17' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
@@ -234,7 +239,8 @@ for plugin_id, desktop_file in (
 
 print("Estrutura Xfconf do painel válida: painel único na borda inferior, IDs e plugins sem duplicações.")
 PY
-grep -Fq 'value="whiskermenu"' "$PANEL_XML"
+grep -Fq 'plugin-1" type="string" value="launcher"' "$PANEL_XML"
+grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
 grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-10" type="string" value="launcher"' "$PANEL_XML"
@@ -256,20 +262,18 @@ grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
 grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
 grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
-grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
-grep -Fq 'show-button-title=false' "$WHISKER_RC"
-grep -Fq 'menu-width=580' "$WHISKER_RC"
-grep -Fq 'menu-height=520' "$WHISKER_RC"
-grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
-grep -Fq 'button-single-row=true' "$WHISKER_RC"
-grep -Fq 'position-search-alternate=true' "$WHISKER_RC"
-grep -Fq 'position-commands-alternate=true' "$WHISKER_RC"
-grep -Fq 'position-categories-alternate=false' "$WHISKER_RC"
-grep -Fq 'position-categories-horizontal=false' "$WHISKER_RC"
-grep -Fq 'menu-opacity=97' "$WHISKER_RC"
-grep -Fq 'show-command-shutdown=true' "$WHISKER_RC"
-grep -Fq 'show-command-restart=true' "$WHISKER_RC"
-grep -Fq 'show-command-logout=false' "$WHISKER_RC"
+grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
+grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-start-menu' "$START_MENU_DESKTOP"
+grep -Fq 'Icon=brasil-linux-menu' "$START_MENU_DESKTOP"
+grep -Fq 'Gtk.Application' "$START_MENU_APP"
+grep -Fq 'Gio.DesktopAppInfo' "$START_MENU_APP"
+grep -Fq 'computer:///' "$START_MENU_APP"
+grep -Fq 'network:///' "$START_MENU_APP"
+grep -Fq 'xfce4-session-logout' "$START_MENU_APP"
+if grep -Fq 'shell=True' "$START_MENU_APP"; then
+    echo "O menu BRASIL não deve iniciar comandos por shell." >&2
+    exit 1
+fi
 grep -Fq 'gtk-theme-name=BRASIL-Classico' "$GTK_SETTINGS"
 grep -Fq 'background-image: linear-gradient' "$GTK_THEME/gtk-3.0/gtk.css"
 for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.right' '.search-area' '.commands-area'; do
@@ -286,7 +290,7 @@ AUTOSTART="$XFCE_ROOT/etc/xdg/autostart/brasil-xfce-branding-migrate.desktop"
 [[ -x "$MIGRATION" && -s "$AUTOSTART" ]]
 grep -Fq 'Exec=/usr/libexec/brasil-linux/xfce-branding-migrate' "$AUTOSTART"
 grep -Fq 'OnlyShowIn=XFCE;' "$AUTOSTART"
-if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$WHISKER_RC"; then
+if grep -Eiq 'microsoft|windows|(^|[^a-z])start[[:space:]_-]*orb' "$MENU_ICON" "$GTK_THEME/gtk-3.0/gtk.css" "$PANEL_XML" "$START_MENU_DESKTOP"; then
     echo "A identidade visual não pode incluir marcas ou símbolos proprietários." >&2
     exit 1
 fi
