@@ -288,7 +288,14 @@ def all_desktop_apps() -> list[Gio.DesktopAppInfo]:
             paths = root.rglob("*.desktop")
             for path in paths:
                 try:
-                    info = Gio.DesktopAppInfo.new_from_filename(str(path))
+                    try:
+                        info = Gio.DesktopAppInfo.new_from_filename(str(path))
+                    except TypeError:
+                        # PyGObject raises TypeError when the underlying
+                        # GIO constructor returns NULL for an invalid or
+                        # unsupported desktop entry. Skip that entry and
+                        # keep scanning the remaining applications.
+                        continue
                     if info is None or not info.should_show():
                         continue
                     desktop_id = info.get_id() or path.name
