@@ -65,9 +65,21 @@ case "${1:-}" in
     list-schemas)
         echo org.gnome.desktop.interface
         ;;
+    writable)
+        [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == icon-theme ]] || exit 2
+        echo true
+        ;;
     get)
-        [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == color-scheme ]] || exit 2
-        cat "${BRASIL_TEST_GSETTINGS_SCHEME:?}"
+        [[ "${2:-}" == org.gnome.desktop.interface ]] || exit 2
+        case "${3:-}" in
+            color-scheme) cat "${BRASIL_TEST_GSETTINGS_SCHEME:?}" ;;
+            icon-theme) cat "${BRASIL_TEST_GSETTINGS_ICON_THEME:?}" ;;
+            *) exit 2 ;;
+        esac
+        ;;
+    set)
+        [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == icon-theme ]] || exit 2
+        printf '%s\n' "${4:?}" >"${BRASIL_TEST_GSETTINGS_ICON_THEME:?}"
         ;;
     *) exit 2 ;;
 esac
