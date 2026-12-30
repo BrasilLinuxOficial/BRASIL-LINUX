@@ -180,8 +180,60 @@ grep -Fqx 'menu-height=600' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 [[ ! -e "$TMP/panel-custom-restarted" ]]
 
-# The one-time marker prevents repeating migration after a successful run.
-printf 'false\n' >"$TMP/should-not-be-used"
+# An existing dark BRASIL profile migrates to prefer-dark if the modern
+# color scheme is still untouched.
+HOME_DARK="$TMP/home-dark"
+mkdir -p "$HOME_DARK/.config"
+STATE_DARK="$TMP/xfconf-dark"
+printf '%s\t%s\t%s\n' xsettings /Net/ThemeName BRASIL-Classico-Escuro >"$STATE_DARK"
+printf '%s\n' "'default'" >"$TMP/dark-color-scheme"
+PATH="$STUBS:$PATH" HOME="$HOME_DARK" \
+    XDG_CONFIG_HOME="$HOME_DARK/.config" XDG_STATE_HOME="$HOME_DARK/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_DARK" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/dark-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/dark-theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
+    BRASIL_TEST_PANEL_RESTART="$TMP/dark-panel-restarted" \
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/dark-desktop-reloaded" \
+    bash "$MIGRATOR"
+grep -Fqx -- "--theme dark" "$TMP/dark-theme-selector.log"
+grep -Fqx '1.0.12' "$HOME_DARK/.local/state/brasil-linux/xfce-branding-1.0.12"
+
+# An explicit modern color preference is independent of the current BRASIL
+# theme and must not be overwritten.
+HOME_EXPLICIT="$TMP/home-explicit"
+mkdir -p "$HOME_EXPLICIT/.config"
+STATE_EXPLICIT="$TMP/xfconf-explicit"
+printf '%s\t%s\t%s\n' xsettings /Net/ThemeName BRASIL-Classico-Escuro >"$STATE_EXPLICIT"
+printf '%s\n' "'prefer-light'" >"$TMP/explicit-color-scheme"
+PATH="$STUBS:$PATH" HOME="$HOME_EXPLICIT" \
+    XDG_CONFIG_HOME="$HOME_EXPLICIT/.config" XDG_STATE_HOME="$HOME_EXPLICIT/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_EXPLICIT" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/explicit-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/explicit-theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
+    BRASIL_TEST_PANEL_RESTART="$TMP/explicit-panel-restarted" \
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/explicit-desktop-reloaded" \
+    bash "$MIGRATOR"
+[[ ! -e "$TMP/explicit-theme-selector.log" ]]
+
+# A non-BRASIL GTK theme is not changed by this one-time profile migration.
+HOME_OTHER="$TMP/home-other"
+mkdir -p "$HOME_OTHER/.config"
+STATE_OTHER="$TMP/xfconf-other"
+printf '%s\t%s\t%s\n' xsettings /Net/ThemeName Adwaita-dark >"$STATE_OTHER"
+PATH="$STUBS:$PATH" HOME="$HOME_OTHER" \
+    XDG_CONFIG_HOME="$HOME_OTHER/.config" XDG_STATE_HOME="$HOME_OTHER/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_OTHER" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/default-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/other-theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
+    BRASIL_TEST_PANEL_RESTART="$TMP/other-panel-restarted" \
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/other-desktop-reloaded" \
+    bash "$MIGRATOR"
+[[ ! -e "$TMP/other-theme-selector.log" ]]
+
+# The one-time marker prevents repeating migration after a successful run.printf 'false\n' >"$TMP/should-not-be-used"
 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$TMP/should-not-be-used" \
