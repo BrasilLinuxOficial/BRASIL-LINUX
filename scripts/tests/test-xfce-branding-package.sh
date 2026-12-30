@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.10" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.11" ]]
 
 for image in \
     "$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" \
@@ -87,6 +87,27 @@ for file in "$PANEL_XML" "$WHISKER_RC" "$GTK_SETTINGS" "$GTK_THEME/index.theme" 
         exit 1
     }
 done
+for file in "$DARK_THEME/index.theme" "$DARK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/settings.ini" "$DARK_XFWM_THEME/themerc" "$DARK_XFWM_THEME/README"; do
+    [[ -s "$file" ]] || {
+        echo "Ativo do tema escuro ausente no pacote: $file" >&2
+        exit 1
+    }
+done
+grep -Fq 'Name=BRASIL Clássico' "$GTK_THEME/index.theme"
+grep -Fq 'GtkTheme=BRASIL-Classico' "$GTK_THEME/index.theme"
+grep -Fq 'Name=BRASIL Clássico Escuro' "$DARK_THEME/index.theme"
+grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
+grep -Fq 'gtk-application-prefer-dark-theme=true' "$DARK_THEME/gtk-3.0/settings.ini"
+for selector in 'headerbar' 'button:hover' 'entry' 'menuitem:hover' '.xfce4-panel' '#whiskermenu-window' '.categories.right' '.search-area' '.commands-area' '.thunar .sidebar'; do
+    grep -Fq "$selector" "$DARK_THEME/gtk-3.0/gtk.css" || {
+        echo "Estilo escuro incompleto; seletor não encontrado: $selector" >&2
+        exit 1
+    }
+done
+grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
+grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
+grep -Fq 'active_text_color=#ffffff' "$DARK_XFWM_THEME/themerc"
+grep -Fq '#153c56' "$DARK_XFWM_THEME/title-1-active.xpm"
 python3 - "$DESKTOP_XML" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
@@ -274,4 +295,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: tema GTK, tema Xfwm4 original, painel inferior Aero, menu BRASIL em dois painéis, wallpapers, Xfconf e LightDM verificados."
+echo "Pacote Xfce: temas claro/escuro GTK e Xfwm4, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."
