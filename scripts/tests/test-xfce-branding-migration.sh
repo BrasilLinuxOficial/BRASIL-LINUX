@@ -32,18 +32,18 @@ while (($#)); do
 done
 state="${BRASIL_TEST_XFCONF_STATE:?}"
 if [[ "$list" == "true" ]]; then
-    awk -F '\\t' -v channel="$channel" '$1 == channel { print $2 }' "$state" | sort -u
+    awk -F '\t' -v channel="$channel" '$1 == channel { print $2 }' "$state" | sort -u
     exit 0
 fi
 temporary="$state.tmp"
 if [[ "$reset" == "true" ]]; then
-    awk -F '\\t' -v channel="$channel" -v property="$property" \\
+    awk -F '\t' -v channel="$channel" -v property="$property" \
         '$1 != channel || $2 != property { print }' "$state" >"$temporary"
     mv "$temporary" "$state"
     exit 0
 fi
 if [[ "$setting" == "true" ]]; then
-    awk -F '\\t' -v channel="$channel" -v property="$property" \\
+    awk -F '\t' -v channel="$channel" -v property="$property" \
         '$1 != channel || $2 != property { print }' "$state" >"$temporary"
     array_marker=""
     if [[ "$force_array" == "true" || "${#set_values[@]}" -gt 1 ]]; then
@@ -51,16 +51,16 @@ if [[ "$setting" == "true" ]]; then
     fi
     for value in "${set_values[@]}"; do
         if [[ -n "$array_marker" ]]; then
-            printf '%s\\t%s\\t%s\\t%s\\n' "$channel" "$property" "$value" "$array_marker" >>"$temporary"
+            printf '%s\t%s\t%s\t%s\n' "$channel" "$property" "$value" "$array_marker" >>"$temporary"
         else
-            printf '%s\\t%s\\t%s\\n' "$channel" "$property" "$value" >>"$temporary"
+            printf '%s\t%s\t%s\n' "$channel" "$property" "$value" >>"$temporary"
         fi
     done
     mv "$temporary" "$state"
     exit 0
 fi
 mapfile -t found_values < <(
-    awk -F '\\t' -v channel="$channel" -v property="$property" \\
+    awk -F '\t' -v channel="$channel" -v property="$property" \
         '$1 == channel && $2 == property { print $3; if ($4 == "array") is_array=1 } END { if (is_array) print "__XFCONF_ARRAY__" }' "$state"
 )
 array_marker=false
@@ -71,10 +71,10 @@ fi
 if (("${#found_values[@]}" == 0)); then
     exit 1
 elif (("${#found_values[@]}" -gt 1)) || [[ "$array_marker" == "true" ]]; then
-    printf 'Value is an array with %s items:\\n\\n' "${#found_values[@]}"
-    printf '%s\\n' "${found_values[@]}"
+    printf 'Value is an array with %s items:\n\n' "${#found_values[@]}"
+    printf '%s\n' "${found_values[@]}"
 else
-    printf '%s\\n' "${found_values[0]}"
+    printf '%s\n' "${found_values[0]}"
 fi
 STUB
 

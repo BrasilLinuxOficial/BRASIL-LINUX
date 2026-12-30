@@ -41,7 +41,7 @@ read_xfconf_string_array() {
     if [[ "$output" == "Value is an array with "* ]]; then
         while IFS= read -r line; do
             [[ -n "$line" ]] && XFCONF_STRING_ARRAY+=("$line")
-        done < <(printf '%s\\n' "$output" | sed -n '3,$p')
+        done < <(printf '%s\n' "$output" | sed -n '3,$p')
     elif [[ -n "$output" ]]; then
         XFCONF_STRING_ARRAY=("$output")
     fi
@@ -131,7 +131,7 @@ if [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
     umask 077
     mkdir -p "$STATE_DIR"
     nm_legacy_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-legacy-tray.XXXXXX")"
-    printf '%s\\n' '1.0.38' >"$nm_legacy_temporary_marker"
+    printf '%s\n' '1.0.38' >"$nm_legacy_temporary_marker"
     mv -f "$nm_legacy_temporary_marker" "$NM_LEGACY_STATE_FILE"
 fi
 
