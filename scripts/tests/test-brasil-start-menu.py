@@ -45,7 +45,7 @@ required_features = (
     "Gdk.WindowTypeHint.NORMAL",
     'settings.connect("notify::gtk-theme-name", self.on_gtk_theme_changed)',
     "css = LIGHT_CSS + DARK_CSS",
-    'self.get_style_context().remove_class("dark")',
+    'style.remove_class("dark")',
     "self.set_accept_focus(True)",
     "self.set_focus_on_map(True)",
     "Gio.DesktopAppInfo",
