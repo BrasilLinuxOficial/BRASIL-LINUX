@@ -72,6 +72,14 @@ grep -Fq 'Name=Instalar BRASIL Linux' "$launcher" || fail "Nome do atalho de ins
 grep -Fq 'Exec=calamares-install-debian' "$launcher" || fail "Comando do atalho incorreto."
 grep -Fq 'Versão experimental: use um disco de teste sem dados importantes.' "$launcher" || fail "Aviso do instalador ausente."
 grep -Fq 'calamares-install-debian.desktop' "$build_script" || fail "O atalho Calamares não está no Live."
+for live_only_launcher in \
+    'etc/skel/Desktop/calamares-install-debian.desktop' \
+    'usr/share/applications/calamares-install-debian.desktop'; do
+    grep -Fq -- "$live_only_launcher" build/installer/unpackfs-profiles.conf ||
+        fail "O instalador deve ser excluído da instalação, mas permanecer no Live: $live_only_launcher"
+done
+grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$build_script" ||
+    fail "O atalho precisa continuar no desktop Live da ISO."
 
 for package in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
     grep -Fqx "$package" build/packages/target-common.list ||

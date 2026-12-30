@@ -633,6 +633,8 @@ if [[ ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
     ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG" ||
+    ! grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
+    ! grep -Fq 'usr/share/applications/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
     grep -Eiq 'packagechooser|brasil-profile' "$LIVE_SETTINGS"; then
     echo "ERRO: configuração Calamares XFCE offline não foi preservada no snapshot." >&2
     exit 1
