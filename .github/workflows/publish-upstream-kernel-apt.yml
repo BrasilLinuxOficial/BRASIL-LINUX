@@ -267,7 +267,8 @@ jobs:
           # apt-get download drops privileges to _apt while writing into
           # the current directory. Make the dedicated destination private to
           # that account instead of falling back to an unsandboxed root download.
-          install -d -o _apt -g _apt -m 0700 "$RUNNER_TEMP/kernel-packages"
+          APT_SANDBOX_GROUP="$(id -gn _apt)"
+          install -d -o _apt -g "$APT_SANDBOX_GROUP" -m 0700 "$RUNNER_TEMP/kernel-packages"
           cd "$RUNNER_TEMP/kernel-packages"
           apt-get download \
             "linux-image-${KERNEL_VERSION}-brasil=${PACKAGE_VERSION}" \
