@@ -35,6 +35,7 @@ A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTU
 
 ## Ambiente gráfico
 - **BRASIL Linux Clássico:** XFCE como ambiente único no Live e no sistema instalado, com painel inferior, menu BRASIL, tema GTK e decoração Xfwm4 originais. O Calamares instala offline a partir do SquashFS incluído na ISO.
+- **Compatibilidade Windows:** integração opcional por clique duplo de arquivos `.exe` e `.msi` usando o Wine oficial do Debian; consulte [Compatibilidade com aplicativos do Windows](docs/WINDOWS-COMPATIBILITY.md) para limites e segurança.
 - A loja gráfica será escolhida após avaliação de maturidade, segurança e integração com APT/Flatpak; Discover e Plasma não são dependências do XFCE.
 - Veja [Ambiente gráfico](docs/DESKTOP-ENVIRONMENTS.md) para a arquitetura e os limites de validação.
 
