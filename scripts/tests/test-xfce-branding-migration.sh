@@ -94,6 +94,7 @@ menu-height=620
 recent-items-max=10
 RC
 STATE_DEFAULT="$TMP/xfconf-default"
+printf '%s\n' "'default'" >"$TMP/default-color-scheme"
 cat >"$STATE_DEFAULT" <<STATE
 xfce4-panel	/plugins/plugin-2/show-labels	false
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
@@ -108,6 +109,9 @@ STATE
 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/default-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
     bash "$MIGRATOR"
@@ -135,7 +139,8 @@ grep -Fqx 'menu-width=700' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'menu-height=560' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
-grep -Fqx '1.0.10' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.10"
+grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
+grep -Fqx '1.0.12' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.12"
 
 # Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
 # untouched. Missing secondary icon toggles may still receive safe defaults.
@@ -185,4 +190,4 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     bash "$MIGRATOR"
 [[ ! -e "$TMP/panel-restarted-again" && ! -e "$TMP/desktop-reloaded-again" ]]
 
-echo "Migração BRASIL Clássico 1.0.10: corrige fundo/ícones e preserva personalizações."
+echo "Migração BRASIL Clássico 1.0.12: sincroniza o esquema moderno e preserva personalizações."
