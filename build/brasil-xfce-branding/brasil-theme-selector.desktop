@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Alternar tema BRASIL
+GenericName=Aparência do sistema
+Comment=Escolha entre os estilos BRASIL Clássico claro e escuro
+Exec=/usr/libexec/brasil-linux/brasil-theme-selector
+TryExec=/usr/libexec/brasil-linux/brasil-theme-selector
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+OnlyShowIn=XFCE;
+StartupNotify=true
