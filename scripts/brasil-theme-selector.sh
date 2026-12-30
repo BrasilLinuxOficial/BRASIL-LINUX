@@ -135,46 +135,46 @@ apply_theme() {
 }
 
 case "${1:-}" in
-    --theme)
-        [[ "$#" -eq 2 ]] || {
-            echo "Uso: $0 --theme light|dark" >&2
-            exit 2
-        }
-        case "$2" in
-            light) apply_theme "$LIGHT_THEME" "claro" false ;;
-            dark) apply_theme "$DARK_THEME" "escuro" true ;;
-            *)
-                echo "Tema inválido: $2. Use light ou dark." >&2
-                exit 2
-                ;;
-        esac
-        ;;
-    "")
-        command -v zenity >/dev/null 2>&1 || {
-            echo "O seletor gráfico requer o Zenity." >&2
-            exit 1
-        }
-        [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || {
-            echo "O seletor precisa ser executado dentro de uma sessão gráfica XFCE." >&2
-            exit 1
-        }
-
-        choice="$(zenity --list --radiolist \
-            --title="Aparência BRASIL Linux" \
-            --text="Escolha o estilo visual do desktop:" \
-            --column="Ativar" --column="Tema" \
-            TRUE "BRASIL Clássico (Claro)" \
-            FALSE "BRASIL Clássico Escuro" \
-            --width=440 --height=260)" || exit 0
-
-        case "$choice" in
-            "BRASIL Clássico (Claro)") apply_theme "$LIGHT_THEME" "claro" false ;;
-            "BRASIL Clássico Escuro") apply_theme "$DARK_THEME" "escuro" true ;;
-            *) exit 0 ;;
-        esac
-        ;;
-    *)
-        echo "Uso: $0 [--theme light|dark]" >&2
+--theme)
+    [[ "$#" -eq 2 ]] || {
+        echo "Uso: $0 --theme light|dark" >&2
         exit 2
-        ;;
+    }
+    case "$2" in
+    light) apply_theme "$LIGHT_THEME" "claro" false ;;
+    dark) apply_theme "$DARK_THEME" "escuro" true ;;
+        *)
+            echo "Tema inválido: $2. Use light ou dark." >&2
+            exit 2
+            ;;
+    esac
+    ;;
+"")
+    command -v zenity >/dev/null 2>&1 || {
+        echo "O seletor gráfico requer o Zenity." >&2
+        exit 1
+    }
+    [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] || {
+        echo "O seletor precisa ser executado dentro de uma sessão gráfica XFCE." >&2
+        exit 1
+    }
+
+    choice="$(zenity --list --radiolist \
+        --title="Aparência BRASIL Linux" \
+        --text="Escolha o estilo visual do desktop:" \
+        --column="Ativar" --column="Tema" \
+        TRUE "BRASIL Clássico (Claro)" \
+        FALSE "BRASIL Clássico Escuro" \
+        --width=440 --height=260)" || exit 0
+
+    case "$choice" in
+    "BRASIL Clássico (Claro)") apply_theme "$LIGHT_THEME" "claro" false ;;
+    "BRASIL Clássico Escuro") apply_theme "$DARK_THEME" "escuro" true ;;
+    *) exit 0 ;;
+    esac
+    ;;
+*)
+    echo "Uso: $0 [--theme light|dark]" >&2
+    exit 2
+    ;;
 esac
