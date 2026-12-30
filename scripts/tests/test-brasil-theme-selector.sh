@@ -47,7 +47,7 @@ INI
 chmod 0750 "$HOME_DARK/.config/gtk-3.0"
 chmod 0640 "$HOME_DARK/.config/gtk-3.0/settings.ini"
 
-PATH="$BIN:$PATH" HOME="$HOME_DARK" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
+PATH="$BIN:$PATH" HOME="$HOME_DARK" XDG_CONFIG_HOME="$HOME_DARK/.config" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fqx 'gtk-theme-name=BRASIL-Classico-Escuro' "$HOME_DARK/.config/gtk-3.0/settings.ini"
@@ -60,7 +60,7 @@ grep -Fqx 'keep-this=value' "$HOME_DARK/.config/gtk-3.0/settings.ini"
 
 : >"$LOG"
 HOME_LIGHT="$TMP/home-light"
-PATH="$BIN:$PATH" HOME="$HOME_LIGHT" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme light
+PATH="$BIN:$PATH" HOME="$HOME_LIGHT" XDG_CONFIG_HOME="$HOME_LIGHT/.config" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme light
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico' "$LOG"
 grep -Fqx '[Settings]' "$HOME_LIGHT/.config/gtk-3.0/settings.ini"
@@ -69,7 +69,7 @@ grep -Fqx 'gtk-application-prefer-dark-theme=false' "$HOME_LIGHT/.config/gtk-3.0
 
 : >"$LOG"
 HOME_GUI="$TMP/home-gui"
-PATH="$BIN:$PATH" HOME="$HOME_GUI" DISPLAY=:99 BRASIL_TEST_LOG="$LOG" \
+PATH="$BIN:$PATH" HOME="$HOME_GUI" XDG_CONFIG_HOME="$HOME_GUI/.config" DISPLAY=:99 BRASIL_TEST_LOG="$LOG" \
     BRASIL_TEST_ZENITY_LOG="$TMP/zenity.log" \
     BRASIL_TEST_ACTIVE_THEME="BRASIL-Classico-Escuro" \
     BRASIL_TEST_ZENITY_CHOICE="BRASIL Clássico Escuro" bash "$SCRIPT"
