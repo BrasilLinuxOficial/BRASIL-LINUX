@@ -135,12 +135,22 @@ def frame_piece(width: int, height: int, active: bool, shape: str) -> list[str]:
         for x in range(width):
             if outside_rounded_corner(x, y):
                 row.append(".")
-            elif shape == "title" and y == 0:
+            elif shape in {"title", "top-left", "top-right"} and y == 0:
                 row.append("B")
-            elif shape != "title" and (x == 0 or x == width - 1 or y == height - 1):
+            elif shape == "left" and x == 0:
                 row.append("A")
-            elif y == 0:
-                row.append("B")
+            elif shape == "right" and x == width - 1:
+                row.append("A")
+            elif shape == "bottom" and y == height - 1:
+                row.append("A")
+            elif shape == "top-left" and (x == 0 or y == height - 1):
+                row.append("A")
+            elif shape == "top-right" and (x == width - 1 or y == height - 1):
+                row.append("A")
+            elif shape == "bottom-left" and (x == 0 or y == height - 1):
+                row.append("A")
+            elif shape == "bottom-right" and (x == width - 1 or y == height - 1):
+                row.append("A")
             else:
                 row.append(fill)
         pixels.append("".join(row))
