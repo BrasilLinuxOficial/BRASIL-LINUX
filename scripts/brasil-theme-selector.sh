@@ -54,14 +54,14 @@ update_gtk_preferences() {
             theme_seen = 0
             dark_seen = 0
         }
-        /^\\[Settings\\][[:space:]]*$/ {
+        index($0, "[Settings]") == 1 {
             if (in_settings) write_missing()
             in_settings = 1
             found_settings = 1
             print
             next
         }
-        /^\\[/ {
+        substr($0, 1, 1) == "[" {
             if (in_settings) {
                 write_missing()
                 in_settings = 0
