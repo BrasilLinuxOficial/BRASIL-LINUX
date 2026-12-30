@@ -78,6 +78,7 @@ done
 DESKTOP_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 PANEL_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
+GTK4_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
 DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
@@ -119,7 +120,7 @@ grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
-for file in "$PANEL_XML" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
+for file in "$PANEL_XML" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK4_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
     [[ -s "$file" ]] || {
         echo "Ativo BRASIL Clássico ausente no pacote: $file" >&2
         exit 1
@@ -142,6 +143,7 @@ grep -Fq 'GtkTheme=BRASIL-Classico-Escuro' "$DARK_THEME/index.theme"
 grep -Fq 'IconTheme=BRASIL' "$GTK_THEME/index.theme"
 grep -Fq 'IconTheme=BRASIL' "$DARK_THEME/index.theme"
 grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK_SETTINGS"
+grep -Fq 'gtk-icon-theme-name=BRASIL' "$GTK4_SETTINGS"
 
 BRASIL_ICON_THEME="$XFCE_ROOT/usr/share/icons/BRASIL"
 for icon_file in \
