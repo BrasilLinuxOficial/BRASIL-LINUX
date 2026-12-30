@@ -159,13 +159,21 @@ case "${1:-}" in
         exit 1
     }
 
+    current_theme="$(xfconf-query --channel xsettings --property /Net/ThemeName 2>/dev/null || true)"
+    light_selected=TRUE
+    dark_selected=FALSE
+    if [[ "$current_theme" == "$DARK_THEME" ]]; then
+        light_selected=FALSE
+        dark_selected=TRUE
+    fi
+
     choice="$(zenity --list --radiolist \
         --title="Aparência BRASIL Linux" \
         --text="Escolha o estilo visual do desktop:" \
         --column="Ativar" --column="Tema" \
-        TRUE "BRASIL Clássico (Claro)" \
-        FALSE "BRASIL Clássico Escuro" \
-        --width=440 --height=260)" || exit 0
+        "$light_selected" "BRASIL Clássico (Claro)" \
+        "$dark_selected" "BRASIL Clássico Escuro" \
+        --print-column=2 --width=440 --height=260)" || exit 0
 
     case "$choice" in
     "BRASIL Clássico (Claro)") apply_theme "$LIGHT_THEME" "claro" false ;;
