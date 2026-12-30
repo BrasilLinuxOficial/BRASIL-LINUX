@@ -102,7 +102,6 @@ required = [
     "scripts/brasil-linux-kernel-grub-default.sh",
     "scripts/tests/test-kernel-mok-assistant.sh",
     "scripts/tests/test-kernel-grub-default.sh",
-    "scripts/tests/test-kernel-grub-default.sh",
     "build/brasil-kernel-mok/assistant.desktop",
     "build/brasil-kernel-mok/autostart.desktop",
     "scripts/tests/test-build-apt-repository.sh",
