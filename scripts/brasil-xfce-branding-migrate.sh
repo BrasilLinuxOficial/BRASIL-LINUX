@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply only the presentation defaults introduced by BRASIL Clássico 1.0.9.
-# Existing settings are changed only when they still equal the old package
-# defaults; unrelated and user-customized values are left untouched.
+# Apply safe BRASIL Clássico 1.0.10 defaults to existing XFCE profiles.
+# Explicit user choices are kept; only Debian desktop-base fallbacks and
+# missing desktop-icon defaults are changed.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
     exit 0
@@ -12,16 +12,49 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.9"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.10"
 [[ ! -e "$STATE_FILE" ]] || exit 0
-
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
-changed=0
-old_show_labels="$(xfconf-query -c xfce4-panel -p /plugins/plugin-2/show-labels 2>/dev/null || true)"
+BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
+changed_desktop=0
+changed_panel=0
+
+get_property() {
+    local channel="$1"
+    local property="$2"
+    xfconf-query --channel "$channel" --property "$property" 2>/dev/null || true
+}
+
+set_property() {
+    local channel="$1"
+    local property="$2"
+    local type="$3"
+    local value="$4"
+    xfconf-query --channel "$channel" --property "$property" \
+        --create --type "$type" --set "$value" >/dev/null
+}
+
+set_if_default_or_missing() {
+    local channel="$1"
+    local property="$2"
+    local type="$3"
+    local value="$4"
+    local old_value
+
+    old_value="$(get_property "$channel" "$property")"
+    if [[ -z "$old_value" || "$old_value" == "$DEBIAN_DEFAULT" ]]; then
+        set_property "$channel" "$property" "$type" "$value"
+        changed_desktop=1
+    fi
+}
+
+# Keep the previous safe migration for task labels and menu proportions.
+old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
 if [[ "$old_show_labels" == "false" ]]; then
-    xfconf-query -c xfce4-panel -p /plugins/plugin-2/show-labels -s true >/dev/null
-    changed=1
+    set_property xfce4-panel /plugins/plugin-2/show-labels bool true
+    changed_panel=1
 fi
 
 update_rc_default() {
@@ -57,20 +90,77 @@ update_rc_default() {
 
     chmod --reference="$file" "$temporary"
     mv -f "$temporary" "$file"
-    changed=1
+    changed_panel=1
 }
 
 WHISKER_RC="$CONFIG_HOME/xfce4/panel/whiskermenu-1.rc"
 update_rc_default "$WHISKER_RC" menu-width 640 700
 update_rc_default "$WHISKER_RC" menu-height 620 560
 
-if [[ "$changed" -eq 1 ]] && command -v xfce4-panel >/dev/null 2>&1; then
-    # Reload once, after the current session has received the new defaults.
+# Discover every monitor already known by Xfconf. Update only untouched
+# Debian defaults; any custom image on a monitor/workspace blocks migration
+# for that monitor.
+monitor_bases="$(
+    xfconf-query --channel xfce4-desktop --list 2>/dev/null |
+        sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+)/.*#\1#p' |
+        sort -u
+)"
+while IFS= read -r monitor_base; do
+    [[ -n "$monitor_base" ]] || continue
+
+    workspace_image="$(get_property xfce4-desktop "$monitor_base/workspace0/last-image")"
+    legacy_image_path="$(get_property xfce4-desktop "$monitor_base/image-path")"
+    legacy_last_image="$(get_property xfce4-desktop "$monitor_base/last-image")"
+    legacy_single_image="$(get_property xfce4-desktop "$monitor_base/last-single-image")"
+
+    custom_wallpaper=false
+    for current in "$workspace_image" "$legacy_image_path" "$legacy_last_image" "$legacy_single_image"; do
+        if [[ -n "$current" && "$current" != "$DEBIAN_DEFAULT" && "$current" != "$BRASIL_WALLPAPER" ]]; then
+            custom_wallpaper=true
+            break
+        fi
+    done
+    [[ "$custom_wallpaper" == "false" ]] || continue
+
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-path" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/last-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/last-single-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-show" bool true
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/last-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/color-style" int 0
+done <<<"$monitor_bases"
+
+# Set only absent icon preferences. Explicit false/alternate values are
+# deliberate user choices and remain untouched.
+while IFS='|' read -r type property value; do
+    [[ -n "$type" ]] || continue
+    if [[ -z "$(get_property xfce4-desktop "$property")" ]]; then
+        set_property xfce4-desktop "$property" "$type" "$value"
+        changed_desktop=1
+    fi
+done <<'PROPERTIES'
+int|/desktop-icons/style|2
+bool|/desktop-icons/file-icons/show-home|true
+bool|/desktop-icons/file-icons/show-filesystem|true
+bool|/desktop-icons/file-icons/show-removable|true
+bool|/desktop-icons/file-icons/show-trash|true
+uint|/desktop-icons/icon-size|48
+bool|/desktop-icons/use-custom-font-size|true
+double|/desktop-icons/font-size|9.0
+double|/desktop-icons/tooltip-size|64.0
+PROPERTIES
+
+if [[ "$changed_panel" == "1" ]] && command -v xfce4-panel >/dev/null 2>&1; then
     xfce4-panel -r >/dev/null 2>&1 || true
+fi
+if [[ "$changed_desktop" == "1" ]] && command -v xfdesktop >/dev/null 2>&1; then
+    xfdesktop --reload >/dev/null 2>&1 || true
 fi
 
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.9' >"$temporary_marker"
+printf '%s\n' '1.0.10' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
