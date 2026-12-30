@@ -129,6 +129,18 @@ def frame_piece(width: int, height: int, active: bool, shape: str) -> list[str]:
         dy = radius - 1 - corner_y
         return dx * dx + dy * dy > (radius - 1) ** 2
 
+    # Xfwm4 tiles left/right frame strips vertically. A vertical gradient
+    # inside a 22px strip restarts at every tile and appears as periodic
+    # horizontal dashes. Use a fixed bevel across the 5px width instead, so
+    # every repeated row is pixel-identical and the outer edge stays seamless.
+    if shape in {"left", "right"}:
+        side_palette = ("A", "C", "D", "E", "N") if active else ("A", "F", "G", "H", "N")
+        if shape == "right":
+            side_palette = tuple(reversed(side_palette))
+        if width != len(side_palette):
+            raise ValueError(f"unexpected Xfwm4 {shape} strip width: {width}")
+        return ["".join(side_palette) for _ in range(height)]
+
     for y in range(height):
         row = []
         fill = blend_row(y, height, active)
