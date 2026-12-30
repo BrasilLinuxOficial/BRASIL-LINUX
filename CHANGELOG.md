@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Corrige a abertura do Menu BRASIL ao ignorar entradas .desktop inválidas durante a enumeração de aplicativos; pacote XFCE 1.0.21.
 - Rebatiza a distribuição como BRASIL Linux; adiciona identidade `brasil-release` preservando a base Debian.
 - Atualiza os rótulos da ISO, nomes dos aplicativos e textos de diagnóstico para BRASIL.
 - Restringe o build privilegiado da ISO a main; checkout do CI não persiste credenciais Git.
