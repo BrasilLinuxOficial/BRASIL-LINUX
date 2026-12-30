@@ -198,7 +198,62 @@ for path, expected_foreground in ((Path(sys.argv[1]), "#17364b"), (Path(sys.argv
     stops = re.findall(r"#[0-9a-fA-F]{6}", gradient.group(0))
     if not stops or min(contrast(foreground.group(1), color) for color in stops) < 4.5:
         raise SystemExit(f"Contraste WCAG AA insuficiente na barra de título GTK: {path}")
-print("GTK3 BRASIL: contraste mínimo 4,5:1 validado nas barras de título clara e escura.")
+def extract_rule(css, selector_pattern, description):
+    match = re.search(selector_pattern + r"\s*\{([^}]*)\}", css, flags=re.DOTALL)
+    if match is None:
+        raise SystemExit(f"Regra GTK ausente: {description}")
+    return match.group(1)
+
+
+def check_gradient_contrast(block, foreground, description):
+    gradient = re.search(r"background-image:\s*linear-gradient\(([^;]+)\)", block)
+    if gradient is None:
+        raise SystemExit(f"Gradiente GTK ausente: {description}")
+    stops = re.findall(r"#[0-9a-fA-F]{6}", gradient.group(1))
+    if not stops or min(contrast(foreground, color) for color in stops) < 4.5:
+        raise SystemExit(f"Contraste WCAG AA insuficiente: {description}")
+
+
+for path, foreground, dark_mode in (
+    (Path(sys.argv[1]), "#17364b", False),
+    (Path(sys.argv[2]), "#ffffff", True),
+):
+    css = path.read_text(encoding="utf-8")
+    active_header = extract_rule(css, r"headerbar,\s*\.titlebar", "barra de título ativa")
+    active_labels = extract_rule(css, r"headerbar label,\s*\.titlebar label", "texto da barra de título ativa")
+    if not re.search(r"color:\s*" + re.escape(foreground) + r"\b", active_labels):
+        raise SystemExit(f"Cor do texto da barra de título incorreta: {path}")
+    check_gradient_contrast(active_header, foreground, f"{path}: barra ativa")
+
+    backdrop_header = extract_rule(css, r"headerbar:backdrop,\s*\.titlebar:backdrop", "barra inativa")
+    if dark_mode:
+        backdrop_labels = extract_rule(css, r"headerbar label,\s*\.titlebar label", "texto da barra inativa escura")
+        backdrop_foreground = "#ffffff"
+    else:
+        backdrop_labels = extract_rule(css, r"headerbar:backdrop label,\s*\.titlebar:backdrop label", "texto da barra inativa clara")
+        backdrop_foreground = "#17364b"
+    if not re.search(r"color:\s*" + re.escape(backdrop_foreground) + r"\b", backdrop_labels):
+        raise SystemExit(f"Cor do texto da barra inativa incorreta: {path}")
+    check_gradient_contrast(backdrop_header, backdrop_foreground, f"{path}: barra inativa")
+
+    titlebutton_rules = (
+        (r"headerbar button\.titlebutton,\s*\.titlebar button\.titlebutton", foreground, "controle da barra"),
+        (r"headerbar button\.titlebutton:hover,\s*\.titlebar button\.titlebutton:hover", foreground, "controle hover"),
+        (r"headerbar button\.titlebutton:active,\s*\.titlebar button\.titlebutton:active", foreground, "controle pressionado"),
+    )
+    for selector, button_foreground, label in titlebutton_rules:
+        block = extract_rule(css, selector, label)
+        check_gradient_contrast(block, button_foreground, f"{path}: {label}")
+
+    for selector, label in (
+        (r"headerbar button\.titlebutton\.close,\s*\.titlebar button\.titlebutton\.close", "fechar"),
+        (r"headerbar button\.titlebutton\.close:hover,\s*\.titlebar button\.titlebutton\.close:hover", "fechar hover"),
+        (r"headerbar button\.titlebutton\.close:active,\s*\.titlebar button\.titlebutton\.close:active", "fechar pressionado"),
+    ):
+        block = extract_rule(css, selector, label)
+        check_gradient_contrast(block, "#ffffff", f"{path}: {label}")
+
+print("GTK3 BRASIL: contraste WCAG AA validado em barras ativas/inativas e controles CSD normais, hover, pressionados e fechar.")
 PY
 python3 - "$THUNAR_XML" <<'PY'
 import sys
