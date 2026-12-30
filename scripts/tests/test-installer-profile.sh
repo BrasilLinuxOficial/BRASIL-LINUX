@@ -27,7 +27,7 @@ for package in calamares calamares-settings-debian x11-xserver-utils squashfs-to
 done
 
 desktop="build/packages/desktop.list.chroot"
-for package in xfce4 xfce4-whiskermenu-plugin xfce4-terminal lightdm lightdm-gtk-greeter thunar network-manager-gnome flatpak fwupd; do
+for package in xfce4 xfce4-terminal lightdm lightdm-gtk-greeter thunar network-manager-gnome flatpak fwupd; do
     grep -Eq "^[[:space:]]*${package}[[:space:]]*$" "$desktop" ||
         fail "Pacote XFCE ausente da sessão Live: $package"
 done
@@ -90,7 +90,7 @@ for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-wor
         fail "O sistema instalado não pode depender do KDE: $package"
     fi
 done
-for package in 'brasil-xfce-branding' 'xfce4' 'xfce4-whiskermenu-plugin'; do
+for package in 'brasil-xfce-branding' 'xfce4' 'python3-gi' 'gir1.2-gtk-3.0'; do
     grep -Fq "$package" build/brasil-xfce-branding/control || fail "Branding XFCE incompleto: $package"
 done
 
