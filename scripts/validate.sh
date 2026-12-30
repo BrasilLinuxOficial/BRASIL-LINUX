@@ -373,6 +373,17 @@ for cleanup_guard in ('case "$SELECTED_TARGET" in', 'rm -f -- "$SELECTED_IMAGE"'
     if cleanup_guard not in cleanup_script:
         raise SystemExit(f"Limpeza segura do link offline incompleta: {cleanup_guard}.")
 build_script = Path("scripts/build-base-iso.sh").read_text()
+if "xfce4-whiskermenu-plugin" in build_script:
+    raise SystemExit("A validação da ISO não pode exigir o antigo Whisker após a adoção do Menu BRASIL.")
+for start_menu_guard in (
+    'verify_brasil_start_menu "$BUILD_ROOT"',
+    'verify_brasil_start_menu "$LIVE_ROOT"',
+    'local menu_binary="$root/usr/libexec/brasil-linux/brasil-start-menu"',
+    'local menu_desktop="$root/usr/share/applications/brasil-start-menu.desktop"',
+    "Exec=/usr/libexec/brasil-linux/brasil-start-menu",
+):
+    if start_menu_guard not in build_script:
+        raise SystemExit(f"A verificação da sessão Live deve validar o Menu BRASIL: {start_menu_guard}")
 for required_helper in (
     'install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh"',
     'install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh"',

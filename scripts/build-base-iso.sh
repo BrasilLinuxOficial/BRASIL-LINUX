@@ -21,6 +21,25 @@ for cmd in lb xorriso debootstrap sha256sum chroot dpkg-query dpkg-deb python3 c
     }
 done
 
+verify_brasil_start_menu() {
+    local root="$1"
+    local menu_binary="$root/usr/libexec/brasil-linux/brasil-start-menu"
+    local menu_desktop="$root/usr/share/applications/brasil-start-menu.desktop"
+
+    [[ -x "$menu_binary" ]] || {
+        echo "ERRO: o Menu BRASIL não está instalado ou não é executável: $menu_binary." >&2
+        return 1
+    }
+    [[ -s "$menu_desktop" ]] || {
+        echo "ERRO: o atalho gráfico do Menu BRASIL está ausente: $menu_desktop." >&2
+        return 1
+    }
+    grep -Fqx 'Exec=/usr/libexec/brasil-linux/brasil-start-menu' "$menu_desktop" || {
+        echo "ERRO: o atalho gráfico não aponta para o executável oficial do Menu BRASIL." >&2
+        return 1
+    }
+}
+
 rm -rf "$WORK"
 mkdir -p "$WORK" "$OUT" "$OUT/provenance"
 rm -f "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
@@ -392,13 +411,14 @@ if [[ "$BUILD_T495_KDE_STATUS" == "install ok installed" ]]; then
     echo "ERRO: launcher de energia específico do KDE não pode ser instalado na sessão XFCE." >&2
     exit 1
 fi
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente obrigatório da sessão XFCE ausente: $package ($status)." >&2
         exit 1
     }
 done
+verify_brasil_start_menu "$BUILD_ROOT"
 for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
     status="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
     if [[ "$status" == "install ok installed" ]]; then
@@ -680,13 +700,14 @@ LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
-for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter xfce4-whiskermenu-plugin brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
+for package in xfce4-session xfce4-panel xfwm4 xfdesktop4 thunar lightdm lightdm-gtk-greeter brasil-xfce-branding xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)"
     [[ "$status" == "install ok installed" ]] || {
         echo "ERRO: componente XFCE ausente no snapshot final: $package ($status)." >&2
         exit 1
     }
 done
+verify_brasil_start_menu "$LIVE_ROOT"
 for desktop_package in task-kde-desktop plasma-workspace plasma-desktop sddm plasma-welcome plasma-discover plasma-discover-backend-flatpak plasma-discover-backend-fwupd brasil-t495-power-kde; do
     status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$desktop_package" 2>/dev/null || true)"
     if [[ "$status" == "install ok installed" ]]; then
