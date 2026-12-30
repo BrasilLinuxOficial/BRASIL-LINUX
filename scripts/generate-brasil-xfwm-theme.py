@@ -45,6 +45,21 @@ COLORS = {
     "L": "#9d101b",
     "M": "#710b16",
     "N": "#17364d",
+    "P": "#2b7298",
+    "Q": "#205977",
+    "R": "#153f57",
+    "S": "#d1efff",
+    "T": "#86c9ea",
+    "U": "#3d8db7",
+    "V": "#a4d9f3",
+    "W": "#ffc4c4",
+    "X": "#ef7777",
+    "Y": "#c32c38",
+    "Z": "#7a1520",
+    "a": "#b9232d",
+    "b": "#8f1822",
+    "c": "#65101a",
+    "d": "#460b13",
 }
 
 LIGHT_COLORS = COLORS
@@ -65,6 +80,21 @@ DARK_COLORS = {
     "L": "#9e1d28",
     "M": "#6d111d",
     "N": "#162b3a",
+    "P": "#1e526d",
+    "Q": "#173e55",
+    "R": "#102d40",
+    "S": "#9edaf3",
+    "T": "#5d9fc2",
+    "U": "#285e7b",
+    "V": "#80c3e2",
+    "W": "#ffc0c0",
+    "X": "#e96868",
+    "Y": "#ae2631",
+    "Z": "#711923",
+    "a": "#a91f2b",
+    "b": "#821722",
+    "c": "#5b111a",
+    "d": "#3f0b12",
 }
 
 
@@ -77,51 +107,101 @@ def blend_row(y: int, height: int, active: bool) -> str:
 
 def frame_piece(width: int, height: int, active: bool, shape: str) -> list[str]:
     pixels: list[str] = []
-    radius = 4 if shape in {"top-left", "top-right"} else 0
+    radius = 4
+    corners = {"top-left", "top-right", "bottom-left", "bottom-right"}
+
+    def outside_rounded_corner(x: int, y: int) -> bool:
+        if shape not in corners:
+            return False
+
+        if shape == "top-left":
+            corner_x, corner_y = x, y
+        elif shape == "top-right":
+            corner_x, corner_y = width - 1 - x, y
+        elif shape == "bottom-left":
+            corner_x, corner_y = x, height - 1 - y
+        else:
+            corner_x, corner_y = width - 1 - x, height - 1 - y
+
+        if corner_x >= radius or corner_y >= radius:
+            return False
+        dx = radius - 1 - corner_x
+        dy = radius - 1 - corner_y
+        return dx * dx + dy * dy > (radius - 1) ** 2
+
     for y in range(height):
         row = []
         fill = blend_row(y, height, active)
         for x in range(width):
-            transparent = False
-            if shape == "top-left" and x < radius and y < radius:
-                transparent = (radius - x - 1) ** 2 + (radius - y - 1) ** 2 > radius * radius
-            elif shape == "top-right" and x >= width - radius and y < radius:
-                transparent = (x - (width - radius)) ** 2 + (radius - y - 1) ** 2 > radius * radius
-            if transparent:
+            if outside_rounded_corner(x, y):
                 row.append(".")
+            elif shape == "title" and y == 0:
+                row.append("B")
+            elif shape != "title" and (x == 0 or x == width - 1 or y == height - 1):
+                row.append("A")
             elif y == 0:
                 row.append("B")
-            elif (shape != "title" and (x == 0 or x == width - 1)) or y == height - 1:
-                row.append("A")
             else:
                 row.append(fill)
         pixels.append("".join(row))
     return pixels
 
+def button_pixels(kind: str, state: str, size: int | None = None) -> list[str]:
+    # The window icon is deliberately smaller: with show_app_icon=true,
+    # Xfwm4 composites the application icon into the menu*.xpm allocation.
+    if size is None:
+        size = 16 if kind == "menu" else 20
 
-def button_pixels(kind: str, state: str, size: int = 24) -> list[str]:
     pixels = [["." for _ in range(size)] for _ in range(size)]
-    pressed = state == "pressed"
-    if kind == "close":
-        fill_top, fill_mid, fill_bottom, border = "J", "K", "L", "M"
-    else:
-        fill_top, fill_mid, fill_bottom, border = "C", "D", "E", "A"
-    if state == "inactive":
-        fill_top, fill_mid, fill_bottom, border = "F", "G", "H", "A"
     pad = 2 if kind == "menu" else 1
+    radius = 3 if kind == "menu" else 4
+
+    if kind == "close":
+        palettes = {
+            "active": ("J", "K", "L", "M"),
+            "inactive": ("F", "G", "H", "A"),
+            "prelight": ("W", "X", "Y", "Z"),
+            "pressed": ("a", "b", "c", "d"),
+        }
+    else:
+        palettes = {
+            "active": ("C", "D", "E", "A"),
+            "inactive": ("F", "G", "H", "A"),
+            "prelight": ("S", "T", "U", "V"),
+            "pressed": ("P", "Q", "R", "A"),
+        }
+
+    top, middle, bottom, border = palettes[state]
+
+    def outside_rounded_corner(x: int, y: int) -> bool:
+        local_x = x - pad
+        local_y = y - pad
+        right_x = size - pad - 1 - x
+        bottom_y = size - pad - 1 - y
+        if local_x < radius and local_y < radius:
+            dx, dy = radius - 1 - local_x, radius - 1 - local_y
+        elif right_x < radius and local_y < radius:
+            dx, dy = radius - 1 - right_x, radius - 1 - local_y
+        elif local_x < radius and bottom_y < radius:
+            dx, dy = radius - 1 - local_x, radius - 1 - bottom_y
+        elif right_x < radius and bottom_y < radius:
+            dx, dy = radius - 1 - right_x, radius - 1 - bottom_y
+        else:
+            return False
+        return dx * dx + dy * dy > (radius - 1) ** 2
+
     for y in range(pad, size - pad):
+        ratio = (y - pad) / max(1, size - 2 * pad - 1)
+        fill = top if ratio < 0.25 else middle if ratio < 0.75 else bottom
         for x in range(pad, size - pad):
-            corner = min(x - pad, y - pad, size - pad - 1 - x, size - pad - 1 - y)
-            if corner < 2 and (x - pad in {0, 1} or y - pad in {0, 1} or x >= size - pad - 2 or y >= size - pad - 2):
-                if corner == 0:
-                    continue
-            if y == pad or x == pad or x == size - pad - 1 or y == size - pad - 1:
+            if outside_rounded_corner(x, y):
+                continue
+            if x in {pad, size - pad - 1} or y in {pad, size - pad - 1}:
                 pixels[y][x] = border
+            elif y == pad + 1:
+                pixels[y][x] = "B"
             else:
-                ratio = (y - pad) / max(1, size - 2 * pad - 1)
-                pixels[y][x] = fill_top if ratio < 0.25 else fill_mid if ratio < 0.75 else fill_bottom
-    if pressed:
-        pixels = [list(reversed(row)) for row in reversed(pixels)]
+                pixels[y][x] = fill
 
     def put(x: int, y: int, char: str = "I") -> None:
         if 0 <= x < size and 0 <= y < size:
@@ -129,10 +209,11 @@ def button_pixels(kind: str, state: str, size: int = 24) -> list[str]:
 
     center = size // 2
     if kind == "close":
+        # A crisp two-pixel X remains legible at standard 96-DPI scaling.
         for offset in range(-4, 5):
             put(center + offset, center + offset)
-            put(center + offset, center - offset)
             put(center + offset + 1, center + offset)
+            put(center + offset, center - offset)
             put(center + offset + 1, center - offset)
     elif kind == "hide":
         for x in range(center - 5, center + 5):
@@ -146,22 +227,23 @@ def button_pixels(kind: str, state: str, size: int = 24) -> list[str]:
             put(center - 4, y)
             put(center + 4, y)
     elif kind == "maximize-toggled":
-        for x in range(center - 3, center + 6):
+        # Two offset outlines indicate the restore action, not a second maximize.
+        for x in range(center - 2, center + 6):
             put(x, center - 5)
-            put(x, center + 4)
-        for y in range(center - 5, center + 5):
-            put(center - 3, y)
+            put(x, center + 2)
+        for y in range(center - 5, center + 3):
             put(center + 5, y)
         for x in range(center - 6, center + 2):
-            put(x, center - 2)
-        for y in range(center - 2, center + 5):
+            put(x, center - 1)
+            put(x, center + 6)
+        for y in range(center - 1, center + 7):
             put(center - 6, y)
-    elif kind == "menu":
-        for y in (center - 4, center, center + 4):
-            for x in range(center - 5, center + 6):
-                put(x, y)
-    return ["".join(row) for row in pixels]
+            put(center + 1, y)
+    # menu*.xpm contains only the small rounded background; Xfwm4 draws the
+    # real application icon over it when show_app_icon=true. A faux glyph here
+    # would overlap the icon and make the titlebar look cluttered.
 
+    return ["".join(row) for row in pixels]
 
 def write_xpm(path: Path, pixels: list[str]) -> None:
     if not pixels or not pixels[0]:
@@ -201,10 +283,7 @@ def generate(output: Path, variant: str = "light") -> None:
             write_xpm(output / f"title-{index}-{state}.xpm", frame_piece(width, 28, active, "title"))
 
     for kind in ("close", "hide", "maximize", "maximize-toggled", "menu"):
-        states = ("active", "inactive", "pressed")
-        if kind == "maximize-toggled":
-            states = ("active", "inactive", "pressed")
-        for state in states:
+        for state in ("active", "inactive", "prelight", "pressed"):
             write_xpm(output / f"{kind}-{state}.xpm", button_pixels(kind, state))
 
     themerc = """# Original BRASIL Classico Xfwm4 theme.
