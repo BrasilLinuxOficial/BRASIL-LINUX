@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-trap 'status=$?; echo "ERRO: test-xfce-branding-migration.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; if [[ -n "${STATE_DEFAULT:-}" && -f "${STATE_DEFAULT:-}" ]]; then echo "===== Xfconf default =====" >&2; cat "$STATE_DEFAULT" >&2; fi; if [[ -n "${HOME_DEFAULT:-}" ]]; then echo "===== State markers =====" >&2; find "$HOME_DEFAULT/.local/state/brasil-linux" -maxdepth 1 -type f -printf "%f\\n" 2>/dev/null | sort >&2 || true; fi; exit "$status"' ERR
+trap 'status=$?; echo "ERRO: test-xfce-branding-migration.sh falhou na linha ${LINENO}: ${BASH_COMMAND} (status ${status})." >&2; if [[ -s "$TMP/default-migration.trace" ]]; then echo "===== Xfconf migration trace =====" >&2; tail -n 160 "$TMP/default-migration.trace" >&2; fi; if [[ -n "${STATE_DEFAULT:-}" && -f "${STATE_DEFAULT:-}" ]]; then echo "===== Xfconf default =====" >&2; cat "$STATE_DEFAULT" >&2; fi; if [[ -n "${HOME_DEFAULT:-}" ]]; then echo "===== State markers =====" >&2; find "$HOME_DEFAULT/.local/state/brasil-linux" -maxdepth 1 -type f -printf "%f\\n" 2>/dev/null | sort >&2 || true; fi; exit "$status"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
@@ -199,7 +199,7 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
-    bash "$MIGRATOR"
+    bash -x "$MIGRATOR" 2>"$TMP/default-migration.trace"
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_DEFAULT"
