@@ -72,37 +72,21 @@ if [[ "$setting" == "true" ]]; then
     mv "$temporary" "$state"
     exit 0
 fi
-mapfile -t found_values < <(
-    awk -F '\t' -v ch="$channel" -v prop="$property" '
-        $1 == ch && $2 == prop {
-            values[++count] = $3
-            if ($4 == "array") is_array = 1
+awk -F '\t' -v ch="$channel" -v prop="$property" '
+    $1 == ch && $2 == prop {
+        values[++count] = $3
+        if ($4 == "array") is_array = 1
+    }
+    END {
+        if (!count) exit 1
+        if (is_array) {
+            printf "Value is an array with %d items:\\n\\n", count
+            for (i = 1; i <= count; i++) print values[i]
+        } else {
+            print values[1]
         }
-        END {
-            if (!count) exit 1
-            if (is_array) {
-                printf "Value is an array with %d items:\\n\\n", count
-                for (i = 1; i <= count; i++) print values[i]
-            } else {
-                print values[1]
-            }
-        }
-    ' "$state"
-)
-array_marker=false
-if (( ${#found_values[@]} > 0 )) && [[ "${found_values[0]}" == "Value is an array with "* ]]; then
-    array_marker=true
-    unset 'found_values[0]'
-    unset 'found_values[0]'
-fi
-if (("${#found_values[@]}" == 0)); then
-    exit 1
-elif (("${#found_values[@]}" -gt 1)) || [[ "$array_marker" == "true" ]]; then
-    printf 'Value is an array with %s items:\n\n' "${#found_values[@]}"
-    printf '%s\n' "${found_values[@]}"
-else
-    printf '%s\n' "${found_values[0]}"
-fi
+    }
+' "$state"
 STUB
 
 cat >"$STUBS/xfce4-panel" <<'STUB'
