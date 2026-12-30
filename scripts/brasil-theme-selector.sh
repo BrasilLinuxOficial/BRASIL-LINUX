@@ -35,6 +35,8 @@ update_gtk_preferences() {
 
     install -d -m 0700 "$config_dir"
     temporary="$(mktemp "$config_dir/.settings.ini.XXXXXX")"
+    local source_file="/dev/null"
+    [[ ! -f "$config_file" ]] || source_file="$config_file"
     if ! awk -v theme="$theme" -v prefer_dark="$prefer_dark" '
         function write_missing() {
             if (!theme_seen) {
@@ -87,7 +89,7 @@ update_gtk_preferences() {
                 write_missing()
             }
         }
-    ' "$config_file" >"$temporary"; then
+    ' "$source_file" >"$temporary"; then
         rm -f -- "$temporary"
         show_error "Não foi possível atualizar as preferências GTK pessoais."
         return 1
@@ -166,8 +168,8 @@ case "${1:-}" in
             --width=440 --height=260)" || exit 0
 
         case "$choice" in
-            "BRASIL Clássico (Claro)") apply_theme "$LIGHT_THEME" "claro" ;;
-            "BRASIL Clássico Escuro") apply_theme "$DARK_THEME" "escuro" ;;
+            "BRASIL Clássico (Claro)") apply_theme "$LIGHT_THEME" "claro" false ;;
+            "BRASIL Clássico Escuro") apply_theme "$DARK_THEME" "escuro" true ;;
             *) exit 0 ;;
         esac
         ;;
