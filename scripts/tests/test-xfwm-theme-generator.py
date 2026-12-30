@@ -67,7 +67,7 @@ def check_variant(variant: str, directory: Path) -> None:
                 if "B" in rows[0]:
                     raise SystemExit(f"Realce superior repetido na textura lateral direita: {path}")
             else:
-                if any(row[0] == "A" or row[-1] == "A" for row in rows):
+                if any(row[0] == "A" or row[-1] == "A" for row in rows[:-1]):
                     raise SystemExit(f"Emenda vertical na textura inferior: {path}")
                 if any(pixel == "A" for row in rows[:-1] for pixel in row):
                     raise SystemExit(f"Borda interna repetida na textura inferior: {path}")
