@@ -67,26 +67,16 @@ activate)
     [[ -s "/boot/initrd.img-$KERNEL_RELEASE" ]] ||
         fail "O initramfs correspondente ao kernel $KERNEL_RELEASE está ausente."
 
+    GRUB_DEFAULT_HELPER="/usr/libexec/brasil-linux-kernel-grub-default"
+    [[ -x "$GRUB_DEFAULT_HELPER" ]] ||
+        fail "O atualizador dinâmico do padrão GRUB não está instalado."
+    "$GRUB_DEFAULT_HELPER" --refresh ||
+        fail "Não foi possível atualizar a seleção do GRUB. Nenhum kernel foi removido."
+
+    CURRENT_TOP_LEVEL="$(sed -n 's/^[[:space:]]*GRUB_TOP_LEVEL="\\([^"]*\\)"[[:space:]]*$/\\1/p' "$GRUB_DEFAULT" | tail -n 1)"
     EXPECTED_TOP_LEVEL="/boot/vmlinuz-$KERNEL_RELEASE"
-    if grep -Fqx "GRUB_TOP_LEVEL=\"$EXPECTED_TOP_LEVEL\"" "$GRUB_DEFAULT"; then
-        printf '%s\n' "O kernel BRASIL Linux 6.18 já está configurado como padrão."
-        exit 0
-    fi
-
-    BACKUP="$(mktemp /etc/default/grub.brasil-mok.XXXXXX)"
-    cp -a "$GRUB_DEFAULT" "$BACKUP"
-    sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$GRUB_DEFAULT"
-    printf '\n# Prefer the MOK-authorized BRASIL Linux kernel; Debian remains installed as fallback.\nGRUB_TOP_LEVEL="%s"\n' \
-        "$EXPECTED_TOP_LEVEL" >>"$GRUB_DEFAULT"
-
-    if ! update-grub; then
-        cp -a "$BACKUP" "$GRUB_DEFAULT"
-        rm -f "$BACKUP"
-        update-grub >/dev/null 2>&1 || true
-        fail "Não foi possível gerar o menu do GRUB. A configuração anterior foi restaurada."
-    fi
-
-    rm -f "$BACKUP"
+    [[ "$CURRENT_TOP_LEVEL" == "$EXPECTED_TOP_LEVEL" ]] ||
+        fail "O kernel BRASIL Linux $KERNEL_RELEASE não ficou selecionado como padrão."
     printf '%s\n' "Kernel BRASIL Linux $KERNEL_RELEASE selecionado como padrão. O kernel Debian foi mantido como fallback."
     ;;
 
