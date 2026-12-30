@@ -302,9 +302,9 @@ for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq '.xfce4-panel .systray {' "$theme_css"
     grep -Fq 'border-left: none;' "$theme_css"
     grep -Fq '#pulseaudio-button > box > image' "$theme_css"
-    grep -Fq '-gtk-icon-transform: scale(0.94);' "$theme_css"
+    grep -Fq -- '-gtk-icon-transform: scale(0.94);' "$theme_css"
     grep -Fq '#xfce4-power-manager-plugin image' "$theme_css"
-    grep -Fq '-gtk-icon-transform: scale(0.86);' "$theme_css"
+    grep -Fq -- '-gtk-icon-transform: scale(0.86);' "$theme_css"
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
