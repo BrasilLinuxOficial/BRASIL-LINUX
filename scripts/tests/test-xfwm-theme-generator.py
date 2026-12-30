@@ -91,9 +91,10 @@ def check_variant(variant: str, directory: Path) -> None:
             "pressed": ("c" if kind == "close" else "R"),
         }
         for state in ("active", "inactive", "prelight", "pressed"):
-            if rasters[state][top_y][center] != top_symbols[state]:
+            sample_x = center + 4
+            if rasters[state][top_y][sample_x] != top_symbols[state]:
                 raise SystemExit(f"Gradiente superior incorreto em {kind}-{state}.")
-            if rasters[state][bottom_y][center] != bottom_symbols[state]:
+            if rasters[state][bottom_y][sample_x] != bottom_symbols[state]:
                 raise SystemExit(f"Gradiente invertido/inconsistente em {kind}-{state}.")
 
     menu_width, menu_height, _ = read_xpm(directory / "menu-active.xpm")
