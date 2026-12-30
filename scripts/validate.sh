@@ -7,7 +7,7 @@ cd "$ROOT"
 for script in scripts/*.sh scripts/tests/*.sh; do
     bash -n "$script"
 done
-python3 -m py_compile scripts/generate-brasil-xfwm-theme.py scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py scripts/qemu_live_menu_entry.py build/brasil-wallpaper/sync-wallpaper.py
+python3 -m py_compile scripts/generate-brasil-xfwm-theme.py scripts/tests/test-xfwm-theme-generator.py scripts/blackstar-redact.py scripts/blackstar-bug-report.py scripts/blackstar-nvidia-gpu-report.py scripts/blackstar-t495-power.py scripts/blackstar-t495-cpufreq-report.py scripts/qemu_live_menu_entry.py build/brasil-wallpaper/sync-wallpaper.py
 
 python3 - <<'PY'
 from pathlib import Path
@@ -53,6 +53,7 @@ required = [
     "build/brasil-xfce-branding/themes/BRASIL-Classico/gtk-3.0/settings.ini",
     "build/brasil-xfce-branding/icons/brasil-linux-menu.svg",
     "scripts/generate-brasil-xfwm-theme.py",
+    "scripts/tests/test-xfwm-theme-generator.py",
     "docs/XFCE-CLASSIC-DESKTOP.md",
     "docs/XFCE-OFFLINE-INSTALL.md",
     "scripts/tests/test-xfce-offline-iso.py",
@@ -1356,6 +1357,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
+python3 scripts/tests/test-xfwm-theme-generator.py
 bash scripts/tests/test-brasil-theme-selector.sh
 bash scripts/tests/test-xfce-branding-migration.sh
 bash scripts/tests/test-live-user-branding.sh
