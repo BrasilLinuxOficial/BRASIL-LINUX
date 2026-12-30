@@ -140,8 +140,14 @@ headerbar:backdrop button.titlebutton.close,
 headerbar:backdrop,
 .titlebar:backdrop {
   background-image: linear-gradient(to bottom, #dbe9f1, #8aa8bb);
-  color: #f8fbfd;
+  color: #17364b;
   box-shadow: none;
+}
+
+headerbar:backdrop label,
+.titlebar:backdrop label {
+  color: #17364b;
+  text-shadow: 0 1px 1px alpha(#ffffff, 0.55);
 }
 
 button {
@@ -169,6 +175,18 @@ button:checked {
 button:disabled {
   color: #8397a7;
   background-image: linear-gradient(to bottom, #edf1f4, #e2e8ed);
+}
+
+/* Foco de teclado perceptível em controles interativos, sem depender da cor
+   de preenchimento do estado normal/hover/pressionado. */
+button:focus,
+menuitem:focus,
+check:focus,
+radio:focus,
+switch:focus,
+.thunar .path-bar > button:focus {
+  border-color: #075d91;
+  box-shadow: 0 0 0 2px alpha(#075d91, 0.42), inset 0 1px alpha(#ffffff, 0.45);
 }
 
 entry,
