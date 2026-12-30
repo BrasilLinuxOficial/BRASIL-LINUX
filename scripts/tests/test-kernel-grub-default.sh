@@ -90,7 +90,11 @@ export BRASIL_TEST_UPDATE_LOG="$TMP/update-grub.log"
 
 # Until the MOK key is confirmed by firmware, the newest bootable Debian
 # kernel must remain first even when a newer BRASIL kernel is installed.
-bash "$HELPER" --refresh
+bash -x "$HELPER" --refresh
+printf "GRUB default fixture after first refresh:\n" >&2
+cat "$ETC/grub" >&2
+printf "update-grub log:\n" >&2
+cat "$TMP/update-grub.log" >&2
 grep -Fqx 'GRUB_TOP_LEVEL="/boot/vmlinuz-6.12.128+deb13-amd64"' "$ETC/grub"
 grep -Fqx '# Keep this user'\''s note.' "$ETC/grub"
 grep -Fqx '# GRUB_TOP_LEVEL="/boot/vmlinuz-commented"' "$ETC/grub"
