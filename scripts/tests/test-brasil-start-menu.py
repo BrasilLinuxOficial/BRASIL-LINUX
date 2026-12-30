@@ -19,6 +19,7 @@ required_definitions = {
     "all_desktop_apps",
     "search_tokens",
     "app_matches_search",
+    "on_gtk_theme_changed",
     "special_directory",
     "BrasilStartMenuWindow",
     "BrasilStartMenuApp",
@@ -42,6 +43,9 @@ if missing:
 required_features = (
     'gi.require_version("Gdk", "3.0")',
     "Gdk.WindowTypeHint.NORMAL",
+    'settings.connect("notify::gtk-theme-name", self.on_gtk_theme_changed)',
+    "css = LIGHT_CSS + DARK_CSS",
+    'self.get_style_context().remove_class("dark")',
     "self.set_accept_focus(True)",
     "self.set_focus_on_map(True)",
     "Gio.DesktopAppInfo",
@@ -70,6 +74,20 @@ required_features = (
 for feature in required_features:
     if feature not in source:
         raise SystemExit(f"Funcionalidade do menu BRASIL ausente: {feature}")
+
+theme_handler = next(
+    node for node in ast.walk(tree)
+    if isinstance(node, ast.FunctionDef) and node.name == "on_gtk_theme_changed"
+)
+theme_handler_calls = {
+    node.func.attr
+    for node in ast.walk(theme_handler)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+}
+if not {"get_property", "add_class", "remove_class"}.issubset(theme_handler_calls):
+    raise SystemExit("O Menu BRASIL precisa atualizar a classe visual quando o tema GTK3 muda.")
+if "DARK_CSS if self.dark_mode" in source:
+    raise SystemExit("O CSS escuro deve permanecer carregado para permitir alternar o tema sem recriar a janela.")
 
 # Execute the pure search helpers without importing GTK/GObject, so these
 # regression tests also run in the minimal Debian validation container.
