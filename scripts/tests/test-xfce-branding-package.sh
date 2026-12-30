@@ -47,7 +47,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.15" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.16" ]]
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -114,7 +114,7 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.12' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.16' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
@@ -246,15 +246,20 @@ for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4
 done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
 grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
-grep -Fq 'show-labels" type="bool" value="true"' "$PANEL_XML"
+grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
+for task_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    grep -Fq '.tasklist button' "$task_css"
+    grep -Fq 'min-width: 48px' "$task_css"
+    grep -Fq 'min-height: 42px' "$task_css"
+done
 grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
 grep -Fq 'digital-time-format" type="string" value="%H:%M"' "$PANEL_XML"
 grep -Fq 'digital-date-format" type="string" value="%d/%m/%Y"' "$PANEL_XML"
 grep -Fq 'button-title=BRASIL' "$WHISKER_RC"
 grep -Fq 'show-button-title=false' "$WHISKER_RC"
-grep -Fq 'menu-width=700' "$WHISKER_RC"
-grep -Fq 'menu-height=560' "$WHISKER_RC"
+grep -Fq 'menu-width=580' "$WHISKER_RC"
+grep -Fq 'menu-height=520' "$WHISKER_RC"
 grep -Fq 'button-icon=brasil-linux-menu' "$WHISKER_RC"
 grep -Fq 'button-single-row=true' "$WHISKER_RC"
 grep -Fq 'position-search-alternate=true' "$WHISKER_RC"

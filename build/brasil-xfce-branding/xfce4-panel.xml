@@ -48,7 +48,7 @@
     </property>
     <property name="plugin-2" type="string" value="tasklist">
       <property name="grouping" type="bool" value="true"/>
-      <property name="show-labels" type="bool" value="true"/>
+      <property name="show-labels" type="bool" value="false"/>
       <property name="show-handle" type="bool" value="false"/>
     </property>
     <property name="plugin-3" type="string" value="separator">

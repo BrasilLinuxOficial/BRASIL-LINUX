@@ -280,10 +280,10 @@ switch slider {
 }
 
 .tasklist button {
-  min-width: 76px;
-  min-height: 38px;
-  margin: 2px;
-  padding: 2px 9px;
+  min-width: 48px;
+  min-height: 42px;
+  margin: 2px 1px;
+  padding: 2px 5px;
   border: 1px solid alpha(#e3f8ff, 0.4);
   border-radius: 4px;
 }
