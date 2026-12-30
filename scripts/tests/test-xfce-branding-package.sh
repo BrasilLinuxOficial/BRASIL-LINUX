@@ -114,7 +114,7 @@ grep -Fq 'Exec=/usr/libexec/brasil-linux/brasil-theme-selector' "$THEME_SELECTOR
 grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
-grep -Fq 'xfce-branding-1.0.12' "$MIGRATION"
+grep -Fq 'xfce-branding-1.0.16' "$MIGRATION"
 grep -Fq 'BRASIL_THEME_SELECTOR' "$MIGRATION"
 grep -Fq 'xfconf-query --channel xsettings' "$THEME_SELECTOR"
 grep -Fq 'xfconf-query --channel xfwm4' "$THEME_SELECTOR"
