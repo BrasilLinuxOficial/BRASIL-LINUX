@@ -135,7 +135,7 @@ grep -Fqx "GRUB_TOP_LEVEL=\"$BOOT/vmlinuz-6.12.128+deb13-amd64\"" "$ETC/grub"
 # The initramfs hook changes the preference only; Debian's zz-update-grub
 # remains responsible for rebuilding grub.cfg after the hook completes.
 grep -Fq 'run-parts' "$HOOK"
-grep -Fq 'exec bash "$HELPER" --select' "$HOOK"
+grep -Fq 'exec "$HELPER" --select' "$HOOK"
 grep -Fq '/etc/initramfs/post-update.d' "$BUILDER"
 grep -Fq 'brasil-grub-default' "$BUILDER"
 grep -Fq 'brasil-linux-kernel-grub-default.sh' "$BUILDER"
