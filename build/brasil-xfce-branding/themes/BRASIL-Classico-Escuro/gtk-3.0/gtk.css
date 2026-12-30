@@ -35,6 +35,68 @@ headerbar,
 }
 headerbar label,
 .titlebar label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #071c2a; }
+
+/* Botões de controle para aplicações GTK que desenham a própria titlebar. */
+headerbar button.titlebutton,
+.titlebar button.titlebutton {
+  min-width: 26px;
+  min-height: 22px;
+  margin: 2px 3px;
+  padding: 0;
+  color: #ffffff;
+  border: 1px solid #79a9c2;
+  border-radius: 3px;
+  background-image: linear-gradient(to bottom, #6d9fba 0%, #356b88 52%, #1d455f 100%);
+  box-shadow: inset 0 1px 1px alpha(#ffffff, 0.28), 0 1px 2px alpha(#000000, 0.34);
+}
+
+headerbar button.titlebutton:hover,
+.titlebar button.titlebutton:hover {
+  border-color: #b9e8fb;
+  background-image: linear-gradient(to bottom, #91c7e2 0%, #4e8eaf 52%, #275d7c 100%);
+  box-shadow: inset 0 1px 2px alpha(#ffffff, 0.6), 0 0 4px alpha(#8fd7fa, 0.4);
+}
+
+headerbar button.titlebutton:active,
+.titlebar button.titlebutton:active {
+  border-color: #0b2638;
+  background-image: linear-gradient(to bottom, #15384e, #2a607e);
+  box-shadow: inset 0 2px 3px alpha(#000000, 0.52);
+}
+
+headerbar button.titlebutton.close,
+.titlebar button.titlebutton.close {
+  border-color: #87323a;
+  background-image: linear-gradient(to bottom, #d17a7d 0%, #a63e49 54%, #74242f 100%);
+  box-shadow: inset 0 1px 1px alpha(#ffffff, 0.35), 0 1px 2px alpha(#000000, 0.35);
+}
+
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover {
+  border-color: #f1a1a3;
+  background-image: linear-gradient(to bottom, #f29b9b 0%, #d84c58 52%, #9f1f2d 100%);
+  box-shadow: inset 0 1px 2px alpha(#ffffff, 0.55), 0 0 5px alpha(#f27c86, 0.45);
+}
+
+headerbar button.titlebutton.close:active,
+.titlebar button.titlebutton.close:active {
+  background-image: linear-gradient(to bottom, #70212b, #a63d48);
+  box-shadow: inset 0 2px 3px alpha(#000000, 0.55);
+}
+
+headerbar:backdrop button.titlebutton,
+.titlebar:backdrop button.titlebutton {
+  border-color: #526a7b;
+  background-image: linear-gradient(to bottom, #485f70, #304553 55%, #243744);
+  box-shadow: inset 0 1px alpha(#ffffff, 0.15);
+}
+
+headerbar:backdrop button.titlebutton.close,
+.titlebar:backdrop button.titlebutton.close {
+  border-color: #75434a;
+  background-image: linear-gradient(to bottom, #89535a, #693a42 55%, #4d2b32);
+}
+
 headerbar:backdrop,
 .titlebar:backdrop { background-image: linear-gradient(to bottom, #3b4d5b, #263744); color: #c7d3dc; box-shadow: none; }
 
@@ -145,10 +207,20 @@ switch slider { background-image: linear-gradient(to bottom, #f8fcff, #b9cbd7); 
 .tasklist button:hover { border-color: #bfeaff; background-image: linear-gradient(to bottom, alpha(#fff, 0.32), alpha(#6fb7db, 0.2)); }
 .tasklist button:checked,
 .tasklist button:active { border-color: #c7efff; background-image: linear-gradient(to bottom, alpha(#d9f5ff, 0.4), alpha(#337fa6, 0.36)); box-shadow: inset 0 1px alpha(#fff, 0.5), inset 0 -2px 4px alpha(#061927, 0.4); }
+/* Uma única divisória marca o início da área de notificação. */
 #clock-button,
 #pulseaudio-button,
 #power-manager-button,
-.xfce4-panel .systray { padding-left: 7px; padding-right: 7px; border-left: 1px solid alpha(#d7f3ff, 0.2); }
+.xfce4-panel .systray {
+  padding-left: 8px;
+  padding-right: 8px;
+  border-left: none;
+}
+.xfce4-panel .systray {
+  padding-left: 11px;
+  border-left: 1px solid alpha(#d7f3ff, 0.28);
+}
+#clock-button { margin-left: 3px; }
 #clock-button label { color: #fff; font-weight: 600; text-shadow: 0 1px 2px #061927; }
 
 /* Menu BRASIL escuro: lista, categorias, pesquisa e botões de energia. */
