@@ -52,7 +52,9 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.29" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.30" ]]
+# Notifications use the daemon already shipped in the single XFCE desktop profile.
+grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -405,6 +407,15 @@ for context_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; d
     done
     grep -Fq 'min-height: 26px' "$context_css"
     grep -Fq 'min-width: 84px' "$context_css"
+done
+for notify_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in '#XfceNotifyWindow.xfce4-notifyd' '#XfceNotifyWindow #summary' '#XfceNotifyWindow #body' '#XfceNotifyWindow button:hover' '#XfceNotifyWindow button:active' '#XfceNotifyWindow progressbar trough' '#XfceNotifyWindow progressbar progress'; do
+        grep -Fq "$selector" "$notify_css" || {
+            echo "Estilo de notificação XFCE ausente: $selector" >&2
+            exit 1
+        }
+    done
+    grep -Fq 'border-radius: 8px' "$notify_css"
 done
 grep -Fq 'show-handle" type="bool" value="false"' "$PANEL_XML"
 grep -Fq 'digital-layout" type="uint" value="1"' "$PANEL_XML"
