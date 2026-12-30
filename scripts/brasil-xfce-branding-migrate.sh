@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Apply safe BRASIL Clássico 1.0.12 defaults and synchronize modern app
+# Apply safe BRASIL Clássico 1.0.16 defaults and synchronize modern app
 # color-scheme for existing XFCE profiles. Explicit user choices are kept.
 
 if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
@@ -11,7 +11,7 @@ fi
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
-STATE_FILE="$STATE_DIR/xfce-branding-1.0.12"
+STATE_FILE="$STATE_DIR/xfce-branding-1.0.16"
 [[ ! -e "$STATE_FILE" ]] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
@@ -80,10 +80,10 @@ set_if_default_or_missing() {
 # currently selected BRASIL theme, but preserve explicit user preferences.
 sync_modern_color_scheme
 
-# Keep the previous safe migration for task labels and menu proportions.
+# Migrate the previous factory default to the grouped icon-only tasklist.
 old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
-if [[ "$old_show_labels" == "false" ]]; then
-    set_property xfce4-panel /plugins/plugin-2/show-labels bool true
+if [[ "$old_show_labels" == "true" ]]; then
+    set_property xfce4-panel /plugins/plugin-2/show-labels bool false
     changed_panel=1
 fi
 
@@ -124,8 +124,11 @@ update_rc_default() {
 }
 
 WHISKER_RC="$CONFIG_HOME/xfce4/panel/whiskermenu-1.rc"
+# Carry factory defaults forward through both known package generations.
 update_rc_default "$WHISKER_RC" menu-width 640 700
+update_rc_default "$WHISKER_RC" menu-width 700 580
 update_rc_default "$WHISKER_RC" menu-height 620 560
+update_rc_default "$WHISKER_RC" menu-height 560 520
 
 # Discover every monitor already known by Xfconf. Update only untouched
 # Debian defaults; any custom image on a monitor/workspace blocks migration
@@ -192,5 +195,5 @@ fi
 umask 077
 mkdir -p "$STATE_DIR"
 temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
-printf '%s\n' '1.0.12' >"$temporary_marker"
+printf '%s\n' '1.0.16' >"$temporary_marker"
 mv -f "$temporary_marker" "$STATE_FILE"
