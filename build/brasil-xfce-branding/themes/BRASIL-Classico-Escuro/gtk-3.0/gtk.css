@@ -54,7 +54,7 @@ headerbar,
   min-height: 28px;
   padding: 3px 8px;
   color: #f7fbff;
-  background-image: linear-gradient(to bottom, #477e9f, #28536f 48%, #17364c);
+  background-image: linear-gradient(to bottom, #3f6f8c, #28536f 48%, #17364c);
   border-top: 1px solid #8ec8e7;
   border-bottom: 1px solid #0a202f;
   box-shadow: inset 0 1px 2px alpha(#ffffff, 0.25);
@@ -72,14 +72,14 @@ headerbar button.titlebutton,
   color: #ffffff;
   border: 1px solid #79a9c2;
   border-radius: 3px;
-  background-image: linear-gradient(to bottom, #6d9fba 0%, #356b88 52%, #1d455f 100%);
+  background-image: linear-gradient(to bottom, #426b82 0%, #35627b 52%, #28546c 100%);
   box-shadow: inset 0 1px 1px alpha(#ffffff, 0.28), 0 1px 2px alpha(#000000, 0.34);
 }
 
 headerbar button.titlebutton:hover,
 .titlebar button.titlebutton:hover {
   border-color: #b9e8fb;
-  background-image: linear-gradient(to bottom, #91c7e2 0%, #4e8eaf 52%, #275d7c 100%);
+  background-image: linear-gradient(to bottom, #516a7a 0%, #426b82 52%, #35627b 100%);
   box-shadow: inset 0 1px 2px alpha(#ffffff, 0.6), 0 0 4px alpha(#8fd7fa, 0.4);
 }
 
@@ -146,7 +146,13 @@ menuitem:focus,
 check:focus,
 radio:focus,
 switch:focus,
-.thunar .path-bar > button:focus {
+combobox:focus,
+scale:focus,
+.view:focus,
+notebook > header tab:focus,
+.thunar .path-bar > button:focus,
+headerbar button.titlebutton:focus,
+.titlebar button.titlebutton:focus {
   border-color: #a5def7;
   box-shadow: 0 0 0 2px alpha(#8bd5f5, 0.48), inset 0 1px alpha(#ffffff, 0.18);
 }
@@ -167,7 +173,7 @@ entry,
 spinbutton { min-height: 25px; padding: 3px 7px; }
 entry:focus,
 spinbutton:focus,
-textview:focus { border-color: #68b8e1; box-shadow: 0 0 0 1px alpha(#68b8e1, 0.35); }
+textview:focus { border-color: #8bd5f5; box-shadow: 0 0 0 2px alpha(#8bd5f5, 0.48); }
 entry:disabled,
 textview:disabled { background-color: #263440; color: #8295a4; }
 selection,
