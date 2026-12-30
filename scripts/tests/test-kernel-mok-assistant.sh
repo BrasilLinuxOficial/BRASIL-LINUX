@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ASSISTANT="$ROOT/scripts/brasil-linux-kernel-mok-assistant.sh"
 ROOT_HELPER="$ROOT/scripts/brasil-linux-kernel-mok-root.sh"
+GRUB_HELPER="$ROOT/scripts/brasil-linux-kernel-grub-default.sh"
 PACKAGE_BUILDER="$ROOT/scripts/build-upstream-kernel-deb.sh"
 ISO_BUILDER="$ROOT/scripts/build-base-iso.sh"
 DESKTOP="$ROOT/build/brasil-kernel-mok/assistant.desktop"
@@ -14,12 +15,13 @@ fail() {
     exit 1
 }
 
-for file in "$ASSISTANT" "$ROOT_HELPER" "$PACKAGE_BUILDER" "$ISO_BUILDER" "$DESKTOP" "$AUTOSTART"; do
+for file in "$ASSISTANT" "$ROOT_HELPER" "$GRUB_HELPER" "$PACKAGE_BUILDER" "$ISO_BUILDER" "$DESKTOP" "$AUTOSTART"; do
     [[ -s "$file" ]] || fail "Arquivo necessário ao assistente MOK ausente: $file"
 done
 
 bash -n "$ASSISTANT"
 bash -n "$ROOT_HELPER"
+bash -n "$GRUB_HELPER"
 grep -Fq 'mokutil --sb-state' "$ASSISTANT"
 grep -Fq 'mok_key_is_enrolled' "$ASSISTANT"
 grep -Fq "grep -Fq 'is already enrolled'" "$ASSISTANT"
@@ -41,6 +43,8 @@ grep -Fq 'PKEXEC_UID' "$ROOT_HELPER"
 grep -Fq 'mok_key_is_enrolled' "$ROOT_HELPER"
 grep -Fq "grep -Fq 'is already enrolled'" "$ROOT_HELPER"
 grep -Fq 'GRUB_DEFAULT_HELPER="/usr/libexec/brasil-linux-kernel-grub-default"' "$ROOT_HELPER"
+grep -Fq 'find_latest_kernel_image' "$GRUB_HELPER"
+grep -Fq 'update-grub' "$GRUB_HELPER"
 grep -Fq 'LATEST_KERNEL_IMAGE="$(find /boot' "$ASSISTANT"
 grep -Fq '[[ "$CURRENT_TOP_LEVEL" == "$LATEST_KERNEL_IMAGE" ]]' "$ASSISTANT"
 grep -Fq 'cat "$ACTIVATION_DISMISSED"' "$ASSISTANT"
@@ -61,6 +65,9 @@ fi
 
 grep -Fq 'brasil-linux-kernel-mok-assistant.sh' "$PACKAGE_BUILDER"
 grep -Fq 'brasil-linux-kernel-mok-root.sh' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-linux-kernel-grub-default.sh' "$PACKAGE_BUILDER"
+grep -Fq 'brasil-grub-default' "$PACKAGE_BUILDER"
+grep -Fq 'DEBIAN/postinst' "$PACKAGE_BUILDER"
 grep -Fq 'pkexec' "$PACKAGE_BUILDER"
 grep -Fq 'kdialog | zenity' "$PACKAGE_BUILDER"
 grep -Fq 'DIALOG_BACKEND=kdialog' "$ASSISTANT"
