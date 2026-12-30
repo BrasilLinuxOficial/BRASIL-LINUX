@@ -22,6 +22,8 @@ APP_ID = "org.brasillinux.StartMenu"
 MENU_WIDTH = 620
 MENU_HEIGHT = 520
 PANEL_HEIGHT = 48
+FOCUS_OUT_CLOSE_DELAY_MS = 180
+OPEN_FOCUS_GRACE_MS = 400
 
 PRIORITY_TERMS = (
     ("firefox", "navegador"),
@@ -353,12 +355,15 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.apps_by_id = {item.get_id(): item for item in self.apps if item.get_id()}
         self.show_all_apps = False
         self.window_is_closing = False
+        self.focus_close_source = 0
+        self.ignore_focus_out_until = 0
+        self.power_menu_open = False
 
         self.build_interface()
         self.connect("delete-event", self.on_delete)
-        # Keep the menu mapped when Xfwm4 reports a transient focus change.
-        # Some panel activation paths do not activate an undecorated window;
-        # auto-hiding on focus-out made the process survive with no visible UI.
+        self.connect("focus-in-event", self.on_focus_in)
+        self.connect("focus-out-event", self.on_focus_out)
+        self.connect("hide", self.on_window_hidden)
         self.connect("key-press-event", self.on_key_press)
 
     def load_css(self) -> None:
@@ -617,8 +622,68 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         dialog.destroy()
         self.present()
 
+    def cancel_focus_close(self) -> None:
+        if self.focus_close_source:
+            GLib.source_remove(self.focus_close_source)
+            self.focus_close_source = 0
+
+    def arm_focus_tracking(self) -> None:
+        # The panel launcher can cause a brief focus transition while the
+        # undecorated window is being presented. Ignore only that opening
+        # transition; a pending close is rechecked after the grace period.
+        self.ignore_focus_out_until = (
+            GLib.get_monotonic_time() + OPEN_FOCUS_GRACE_MS * 1000
+        )
+        self.cancel_focus_close()
+
+    def on_focus_in(self, _window, _event) -> bool:
+        self.cancel_focus_close()
+        return False
+
+    def on_focus_out(self, _window, _event) -> bool:
+        self.schedule_focus_close()
+        return False
+
+    def schedule_focus_close(self) -> None:
+        if not self.get_visible() or self.power_menu_open:
+            return
+        self.cancel_focus_close()
+        remaining_us = self.ignore_focus_out_until - GLib.get_monotonic_time()
+        grace_ms = max(0, (remaining_us + 999) // 1000)
+        delay_ms = max(FOCUS_OUT_CLOSE_DELAY_MS, grace_ms)
+        self.focus_close_source = GLib.timeout_add(
+            delay_ms, self.close_if_focus_left
+        )
+
+    def has_visible_transient_window(self) -> bool:
+        for window in Gtk.Window.list_toplevels():
+            if window is self or not window.get_visible():
+                continue
+            if window.get_transient_for() is self:
+                return True
+        return False
+
+    def close_if_focus_left(self) -> bool:
+        self.focus_close_source = 0
+        if not self.get_visible() or self.power_menu_open:
+            return GLib.SOURCE_REMOVE
+        if self.has_toplevel_focus() or self.has_visible_transient_window():
+            return GLib.SOURCE_REMOVE
+        self.hide()
+        return GLib.SOURCE_REMOVE
+
+    def on_power_menu_deactivate(self, _menu: Gtk.Menu) -> None:
+        self.power_menu_open = False
+        self.schedule_focus_close()
+
+    def on_window_hidden(self, *_args) -> None:
+        self.cancel_focus_close()
+        self.power_menu_open = False
+
     def show_power_menu(self, button: Gtk.Button) -> None:
         menu = Gtk.Menu()
+        menu.connect("deactivate", self.on_power_menu_deactivate)
+        self.power_menu_open = True
         actions = [
             ("Bloquear sessão", ["xflock4"]),
             ("Suspender", ["xfce4-session-logout", "--suspend"]),
@@ -669,6 +734,7 @@ class BrasilStartMenuApp(Gtk.Application):
         if self.window.get_visible():
             self.window.hide()
             return
+        self.window.arm_focus_tracking()
         self.window.show_all()
         self.window.present()
         self.window.position_at_panel()

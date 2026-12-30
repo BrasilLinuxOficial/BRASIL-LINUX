@@ -19,10 +19,16 @@ required_definitions = {
     "BrasilStartMenuWindow",
     "BrasilStartMenuApp",
     "main",
+    "on_focus_in",
+    "on_focus_out",
+    "schedule_focus_close",
+    "close_if_focus_left",
+    "arm_focus_tracking",
+    "has_visible_transient_window",
 }
 found = {
     node.name
-    for node in tree.body
+    for node in ast.walk(tree)
     if isinstance(node, (ast.FunctionDef, ast.ClassDef))
 }
 missing = required_definitions - found
@@ -43,6 +49,12 @@ required_features = (
     "gtk-theme-name",
     "MENU_WIDTH = 620",
     "MENU_HEIGHT = 520",
+    "FOCUS_OUT_CLOSE_DELAY_MS = 180",
+    "OPEN_FOCUS_GRACE_MS = 400",
+    'self.connect("focus-in-event", self.on_focus_in)',
+    'self.connect("focus-out-event", self.on_focus_out)',
+    "self.has_toplevel_focus()",
+    "self.power_menu_open",
     "Todos os programas",
     "Pesquisar programas",
 )
@@ -74,11 +86,37 @@ constructor_error_is_handled = any(
 if not constructor_error_is_handled:
     raise SystemExit("O menu precisa ignorar entradas .desktop inválidas sem encerrar.")
 
+# Closing is delayed and rechecked after focus transitions, never performed
+# immediately by focus-out; this protects the panel-to-window activation path.
+focus_out_handler = next(
+    node for node in ast.walk(tree)
+    if isinstance(node, ast.FunctionDef) and node.name == "on_focus_out"
+)
+if any(
+    isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "hide"
+    for node in ast.walk(focus_out_handler)
+):
+    raise SystemExit("O handler focus-out não pode ocultar o menu imediatamente.")
+
+close_handler = next(
+    node for node in ast.walk(tree)
+    if isinstance(node, ast.FunctionDef) and node.name == "close_if_focus_left"
+)
+if not any(
+    isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute)
+    and node.func.attr == "has_toplevel_focus"
+    for node in ast.walk(close_handler)
+):
+    raise SystemExit("O fechamento precisa confirmar que o menu realmente perdeu o foco.")
+
 if "Gdk.WindowTypeHint.POPUP_MENU" in source:
     raise SystemExit("O menu BRASIL não deve usar hint de popup não focalizável no Xfwm4.")
 
-if 'self.connect("focus-out-event"' in source or "def on_focus_out(" in source or "def hide_if_inactive(" in source:
-    raise SystemExit("O menu BRASIL não pode se ocultar automaticamente em uma perda transitória de foco do Xfwm4.")
+if "def hide_if_inactive(" in source:
+    raise SystemExit("O menu BRASIL não pode usar um callback de ocultação sem verificar o estado de foco.")
 
 if "Gdk.KEY_Escape" not in source or "self.window.hide()" not in source:
     raise SystemExit("O menu BRASIL precisa manter um mecanismo explícito de alternância/fechamento.")
