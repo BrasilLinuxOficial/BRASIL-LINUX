@@ -58,6 +58,26 @@ set -Eeuo pipefail
 STUB
 chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel" "$STUBS/xfdesktop"
 
+cat >"$STUBS/gsettings" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+case "${1:-}" in
+    list-schemas) printf '%s\\n' org.gnome.desktop.interface ;;
+    get)
+        [[ "${2:-}" == org.gnome.desktop.interface && "${3:-}" == color-scheme ]] || exit 2
+        cat "${BRASIL_TEST_GSETTINGS_SCHEME:?}"
+        ;;
+    *) exit 2 ;;
+esac
+STUB
+
+cat >"$STUBS/brasil-theme-selector" <<'STUB'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+printf '%s\\n' "$*" >>"${BRASIL_TEST_THEME_SELECTOR_LOG:?}"
+STUB
+chmod 0755 "$STUBS/gsettings" "$STUBS/brasil-theme-selector"
+
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
 MIGRATOR="$ROOT/scripts/brasil-xfce-branding-migrate.sh"
@@ -72,6 +92,7 @@ menu-height=620
 recent-items-max=10
 RC
 STATE_DEFAULT="$TMP/xfconf-default"
+printf '%s\\n' "'default'" >"$TMP/default-color-scheme"
 cat >"$STATE_DEFAULT" <<STATE
 xfce4-panel	/plugins/plugin-2/show-labels	false
 xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
@@ -86,6 +107,9 @@ STATE
 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/default-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
     bash "$MIGRATOR"
@@ -113,7 +137,8 @@ grep -Fqx 'menu-width=700' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'menu-height=560' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1.rc"
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
-grep -Fqx '1.0.10' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.10"
+grep -Fqx -- '--theme light' "$TMP/theme-selector.log"
+grep -Fqx '1.0.12' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.12"
 
 # Custom wallpaper, icon layout, menu sizing and a hidden Home icon remain
 # untouched. Missing secondary icon toggles may still receive safe defaults.
