@@ -1,0 +1,11 @@
+[Default Applications]
+application/x-ms-dos-executable=brasil-windows-run.desktop;
+application/vnd.microsoft.portable-executable=brasil-windows-run.desktop;
+application/x-msdownload=brasil-windows-run.desktop;
+application/x-msi=brasil-windows-run.desktop;
+
+[Added Associations]
+application/x-ms-dos-executable=brasil-windows-run.desktop;
+application/vnd.microsoft.portable-executable=brasil-windows-run.desktop;
+application/x-msdownload=brasil-windows-run.desktop;
+application/x-msi=brasil-windows-run.desktop;
