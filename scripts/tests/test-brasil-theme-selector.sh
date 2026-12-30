@@ -24,23 +24,48 @@ STUB
 chmod 0755 "$BIN/"*
 
 LOG="$TMP/xfconf.log"
-PATH="$BIN:$PATH" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
+HOME_DARK="$TMP/home-dark"
+mkdir -p "$HOME_DARK/.config/gtk-3.0"
+cat >"$HOME_DARK/.config/gtk-3.0/settings.ini" <<'INI'
+[Settings]
+gtk-theme-name=OldTheme
+gtk-icon-theme-name=breeze
+gtk-font-name=Sans 11
+gtk-application-prefer-dark-theme=false
+gtk-key-theme-name=Emacs
+
+[Other]
+keep-this=value
+INI
+PATH="$BIN:$PATH" HOME="$HOME_DARK" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme dark
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico-Escuro' "$LOG"
+grep -Fqx 'gtk-theme-name=BRASIL-Classico-Escuro' "$HOME_DARK/.config/gtk-3.0/settings.ini"
+grep -Fqx 'gtk-application-prefer-dark-theme=true' "$HOME_DARK/.config/gtk-3.0/settings.ini"
+grep -Fqx 'gtk-font-name=Sans 11' "$HOME_DARK/.config/gtk-3.0/settings.ini"
+grep -Fqx 'gtk-key-theme-name=Emacs' "$HOME_DARK/.config/gtk-3.0/settings.ini"
+grep -Fqx 'keep-this=value' "$HOME_DARK/.config/gtk-3.0/settings.ini"
 
 : >"$LOG"
-PATH="$BIN:$PATH" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme light
+HOME_LIGHT="$TMP/home-light"
+PATH="$BIN:$PATH" HOME="$HOME_LIGHT" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme light
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico' "$LOG"
+grep -Fqx '[Settings]' "$HOME_LIGHT/.config/gtk-3.0/settings.ini"
+grep -Fqx 'gtk-theme-name=BRASIL-Classico' "$HOME_LIGHT/.config/gtk-3.0/settings.ini"
+grep -Fqx 'gtk-application-prefer-dark-theme=false' "$HOME_LIGHT/.config/gtk-3.0/settings.ini"
 
 : >"$LOG"
-PATH="$BIN:$PATH" DISPLAY=:99 BRASIL_TEST_LOG="$LOG" BRASIL_TEST_ZENITY_CHOICE="BRASIL Clássico Escuro" bash "$SCRIPT"
+HOME_GUI="$TMP/home-gui"
+PATH="$BIN:$PATH" HOME="$HOME_GUI" DISPLAY=:99 BRASIL_TEST_LOG="$LOG" \
+    BRASIL_TEST_ZENITY_CHOICE="BRASIL Clássico Escuro" bash "$SCRIPT"
 grep -Fq -- '--channel xsettings --property /Net/ThemeName --create --type string --set BRASIL-Classico-Escuro' "$LOG"
 grep -Fq -- '--channel xfwm4 --property /general/theme --create --type string --set BRASIL-Classico-Escuro' "$LOG"
+grep -Fqx 'gtk-application-prefer-dark-theme=true' "$HOME_GUI/.config/gtk-3.0/settings.ini"
 
-if PATH="$BIN:$PATH" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme unknown >/dev/null 2>&1; then
+if PATH="$BIN:$PATH" HOME="$TMP/home-invalid" BRASIL_TEST_LOG="$LOG" bash "$SCRIPT" --theme unknown >/dev/null 2>&1; then
     echo "ERRO: o seletor aceitou um tema inexistente." >&2
     exit 1
 fi
 
-echo "Seletor gráfico BRASIL: temas claro/escuro aplicados em GTK e Xfwm4."
+echo "Seletor gráfico BRASIL: temas claro/escuro aplicados em GTK e Xfwm4, preservando outras preferências."
