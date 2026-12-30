@@ -27,6 +27,10 @@ Os ícones gerais usam o tema Breeze, empacotado pelo Debian e redistribuído so
 - Tema GTK BRASIL-Classico: cores, gradientes, controles e estilos do menu.
 - Emblema brasil-linux-menu.svg: ícone original do botão de menu.
 
+## Identidade da sessão Live
+
+A conta temporária criada pelo Debian Live continua usando o username técnico padrão, mas seu nome completo exibido na sessão é definido por `LIVE_USER_FULLNAME="BRASIL Linux"` em `/etc/live/config.conf.d/`. O `live-config` aplica esse valor quando cria a conta de autologin no boot Live. Isso muda o cabeçalho do Whisker Menu sem renomear a conta, alterar o login do sistema instalado ou interferir no perfil criado pelo Calamares.
+
 ## Configuração por usuário
 
 As configurações padrão são instaladas em /etc/skel, para que novos usuários recebam o perfil na primeira criação. O pacote não substitui arquivos de configuração pertencentes aos pacotes Debian em /etc/xdg. O perfil grava o papel de parede nos caminhos de compatibilidade por monitor e no caminho por área de trabalho usado pelo XFCE 4.20; também ativa explicitamente a visualização de ícones e os atalhos padrão de pasta pessoal, sistema de arquivos, mídias removíveis e lixeira.
