@@ -84,7 +84,9 @@ write_grub_top_level() {
     printf '\n# BRASIL Linux selects the newest kernel allowed by the active Secure Boot policy.\nGRUB_TOP_LEVEL="%s"\n' \
         "$expected_image" >>"$temporary_file"
     chmod --reference="$GRUB_DEFAULT" "$temporary_file"
-    chown --reference="$GRUB_DEFAULT" "$temporary_file"
+    if [[ "$EUID" -eq 0 ]]; then
+        chown --reference="$GRUB_DEFAULT" "$temporary_file"
+    fi
     mv -f -- "$temporary_file" "$GRUB_DEFAULT"
     GRUB_CONFIG_CHANGED=true
 }
@@ -131,7 +133,9 @@ refresh_grub_configuration() {
 main() {
     local action="${1:-}"
     [[ "$#" -eq 1 ]] || fail "Uso: $0 --select|--refresh"
-    [[ "$EUID" -eq 0 ]] || fail "Esta operação precisa de privilégios administrativos."
+    if [[ "$EUID" -ne 0 && ( -z "${BRASIL_GRUB_BOOT_DIR:-}" || -z "${BRASIL_GRUB_DEFAULT_FILE:-}" ) ]]; then
+        fail "Esta operação precisa de privilégios administrativos."
+    fi
 
     case "$action" in
     --select | --refresh) refresh_grub_configuration "$action" ;;
