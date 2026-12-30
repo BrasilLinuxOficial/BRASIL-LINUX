@@ -1112,7 +1112,10 @@ lb binary
 
 echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
 
-BUILD_DEBIAN_KERNEL_RELEASE="$(basename "$BUILD_DEBIAN_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
+# binary_chroot can refresh the Debian kernel package after the initial
+# chroot inspection. The final snapshot's release is authoritative for the
+# GRUB entry and files copied by the following binary stage.
+BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
 echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
 GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
 GRUB_DEFAULT_ENTRY_FILE=""
