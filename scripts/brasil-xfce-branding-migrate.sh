@@ -117,7 +117,6 @@ update_gtk_icon_theme_default() {
 sync_icon_theme() {
     local current_theme
     local current_icon_theme
-    local current_gsettings_icon_theme
 
     current_theme="$(get_property xsettings /Net/ThemeName)"
     case "$current_theme" in
@@ -140,16 +139,6 @@ sync_icon_theme() {
         ;;
     esac
 
-    if command -v gsettings >/dev/null 2>&1 &&
-        gsettings list-schemas 2>/dev/null | grep -Fxq org.gnome.desktop.interface &&
-        [[ "$(gsettings writable org.gnome.desktop.interface icon-theme 2>/dev/null || true)" == true ]]; then
-        current_gsettings_icon_theme="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || true)"
-        case "$current_gsettings_icon_theme" in
-        "'$LEGACY_ICON_THEME'"|"$LEGACY_ICON_THEME")
-            gsettings set org.gnome.desktop.interface icon-theme "'$BRASIL_ICON_THEME'" >/dev/null 2>&1 || true
-            ;;
-        esac
-    fi
 }
 
 # Apply the overlay to existing BRASIL profiles without replacing custom themes.
