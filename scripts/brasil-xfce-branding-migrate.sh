@@ -93,7 +93,7 @@ old_start_plugin="$(get_property xfce4-panel /plugins/plugin-1)"
 if [[ "$old_start_plugin" == "whiskermenu" ]]; then
     set_property xfce4-panel /plugins/plugin-1 string launcher
     xfconf-query --channel xfce4-panel --property /plugins/plugin-1/items \
-        --create --type string --set "brasil-start-menu.desktop" --force-array >/dev/null
+        --create --type string --set "/usr/share/applications/brasil-start-menu.desktop" --force-array >/dev/null
     changed_panel=1
 fi
 
