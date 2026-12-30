@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.30" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.31" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -434,6 +434,21 @@ if grep -Fq 'shell=True' "$START_MENU_APP"; then
     exit 1
 fi
 grep -Fq 'gtk-theme-name=BRASIL-Classico' "$GTK_SETTINGS"
+for desktop_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in 'XfdesktopIconView.view' 'XfdesktopIconView.view .label' 'XfdesktopIconView.view .label:active' 'XfdesktopIconView.view .label:selected' 'XfdesktopIconView.rubberband'; do
+        grep -Fq "$selector" "$desktop_css" || {
+            echo "Estilo de ícones da área de trabalho ausente: $selector" >&2
+            exit 1
+        }
+    done
+    grep -Fq 'color: #ffffff' "$desktop_css"
+    grep -Fq 'text-shadow: 0 1px 3px #041725' "$desktop_css"
+    if grep -Eq -- '-GtkWidget-focus-(line-width|padding)' "$desktop_css"; then
+        echo "O tema contém propriedades GTK obsoletas que geram avisos de análise." >&2
+        exit 1
+    fi
+done
+
 grep -Fq 'background-image: linear-gradient' "$GTK_THEME/gtk-3.0/gtk.css"
 for selector in '#whiskermenu-window' '.title-area' '.contents' '.categories.right' '.search-area' '.commands-area'; do
     grep -Fq "$selector" "$GTK_THEME/gtk-3.0/gtk.css" || {
