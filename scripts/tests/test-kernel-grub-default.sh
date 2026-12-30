@@ -61,8 +61,8 @@ chmod 0755 "$BIN/mokutil" "$BIN/update-grub"
 
 add_kernel() {
     local release="$1"
-    : >"$BOOT/vmlinuz-$release"
-    : >"$BOOT/initrd.img-$release"
+    printf "kernel image fixture\n" >"$BOOT/vmlinuz-$release"
+    printf "initramfs fixture\n" >"$BOOT/initrd.img-$release"
 }
 
 add_kernel '6.12.122+deb13-amd64'
