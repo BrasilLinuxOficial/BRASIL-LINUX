@@ -88,6 +88,10 @@ window.brasil-start-menu {
   box-shadow: none;
   text-shadow: none;
 }
+.brasil-start-menu button.place-row {
+  min-height: 32px;
+  padding: 3px 7px;
+}
 .brasil-start-menu button.program-row:hover,
 .brasil-start-menu button.place-row:hover {
   border-color: #91bad2;
@@ -202,6 +206,10 @@ window.brasil-start-menu.dark {
   color: #e2edf3;
   box-shadow: none;
   text-shadow: none;
+}
+.brasil-start-menu.dark button.place-row {
+  min-height: 32px;
+  padding: 3px 7px;
 }
 .brasil-start-menu.dark button.program-row:hover,
 .brasil-start-menu.dark button.place-row:hover {
@@ -382,7 +390,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         left.set_size_request(360, -1)
         left.get_style_context().add_class("programs-pane")
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         right.set_size_request(260, -1)
         right.get_style_context().add_class("places-pane")
         body.pack_start(left, True, True, 0)
