@@ -8,7 +8,7 @@ Build, QEMU, teste físico e instalação são evidências independentes. Uma ap
 
 ## Proteção da branch main
 
-O ruleset `main está ativo e se aplica a `refs/heads/main`. A política exige que os checks abaixo passem antes da integração, sem aceitar status antigo da base:
+O ruleset `main` está ativo e se aplica a `refs/heads/main`. A política exige que os checks abaixo passem antes da integração, sem aceitar status antigo da base:
 
 - `validate`
 - `validate-calamares-apt-debian`
