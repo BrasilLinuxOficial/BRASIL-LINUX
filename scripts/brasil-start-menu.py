@@ -487,7 +487,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Digite aqui para encontrar programas e arquivos")
+        self.search_entry.set_placeholder_text("Digite o nome de um programa")
         self.search_entry.get_style_context().add_class("search-entry")
         self.search_entry.connect("search-changed", self.on_search_changed)
         footer.pack_start(self.search_entry, True, True, 0)
@@ -570,11 +570,11 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         query = self.search_entry.get_text().strip()
         apps = self.current_app_list()
         if query:
-            title = "RESULTADOS"
+            title = "Resultados da pesquisa"
         elif self.show_all_apps:
-            title = "TODOS OS PROGRAMAS"
+            title = "Todos os programas"
         else:
-            title = "PROGRAMAS PRINCIPAIS"
+            title = "Programas mais usados"
         # Keep the pane label informative without changing the panel configuration.
         children = self.program_list.get_children()
         if not apps:
@@ -587,7 +587,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
                 self.add_program(info)
         self.program_list.show_all()
         self.all_programs_button.set_label(
-            "Programas principais  ‹" if self.show_all_apps else "Todos os programas  ›"
+            "Ver programas mais usados  ‹" if self.show_all_apps else "Ver todos os programas  ›"
         )
         self.all_programs_button.set_sensitive(not bool(query))
         self.programs_title.set_text(title)
