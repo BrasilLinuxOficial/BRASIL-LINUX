@@ -30,6 +30,7 @@ on:
       - "scripts/tests/test-build-apt-repository.sh"
       - "build/apt/**"
       - "build/brasil-linux-archive-keyring/**"
+      - "build/brasil-security-updates/**"
       - "build/hooks/**"
       - "scripts/configure-brasil-live-os-release.sh"
       - "scripts/configure-qemu-diagnostic-readiness.sh"
