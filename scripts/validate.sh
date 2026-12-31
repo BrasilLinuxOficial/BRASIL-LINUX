@@ -181,6 +181,7 @@ required = [
     "build/installer/calamares-bootloader.conf",
     "scripts/tests/test-calamares-secure-boot.sh",
     "scripts/tests/test-system-defaults.sh",
+    "scripts/tests/test-apparmor-policy.sh",
     "scripts/configure-qemu-diagnostic-readiness.sh",
     "scripts/tests/test-qemu-diagnostic-readiness.sh",
     "scripts/qemu_live_menu_entry.py",
@@ -236,6 +237,10 @@ if "debian-archive-keyring" not in base:
     raise SystemExit("Chaveiro oficial Debian ausente do manifesto base.")
 if "systemd-timesyncd" not in base:
     raise SystemExit("Cliente NTP oficial systemd-timesyncd ausente do manifesto base.")
+if "apparmor" not in base:
+    raise SystemExit("Pacote AppArmor oficial Debian ausente do manifesto Live.")
+if {"apparmor-profiles", "apparmor-profiles-extra"} & base:
+    raise SystemExit("Perfis AppArmor experimentais não devem ser instalados por padrão.")
 expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "locales", "console-setup", "keyboard-configuration", "xkb-data",
@@ -352,7 +357,7 @@ if "usr/libexec/brasil-linux/configure-security-auto-updates" in unpack_config:
     raise SystemExit("O helper do pacote de atualizações de segurança precisa permanecer no sistema instalado.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
-    "linux-image-amd64", "powermgmt-base", "unattended-upgrades",
+    "linux-image-amd64", "apparmor", "powermgmt-base", "unattended-upgrades",
     "brasil-release", "brasil-security-updates", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "pipewire-audio",
@@ -577,6 +582,18 @@ for time_sync_guard in (
 ):
     if time_sync_guard not in build_script:
         raise SystemExit(f"Sincronização automática NTP não integrada corretamente: {time_sync_guard}")
+for apparmor_guard in (
+    'LIVE_APPARMOR_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/apparmor.service"',
+    'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable apparmor.service',
+    'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service',
+    "ConditionSecurity=apparmor",
+    "ConditionPathExists=!/run/live/overlay/work",
+):
+    if apparmor_guard not in build_script:
+        raise SystemExit(f"AppArmor Debian não está habilitado/verificado no rootfs: {apparmor_guard}")
+if "apparmor=1" in build_script or "security=apparmor" in build_script:
+    raise SystemExit("AppArmor Debian não deve exigir parâmetros personalizados no kernel/GRUB.")
+
 for apt_installer_guard in (
     'CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"',
     'chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename',
@@ -1487,6 +1504,7 @@ bash scripts/tests/test-bug-report.sh
 python3 scripts/tests/test-bug-report-zenity.py
 bash scripts/tests/test-installer-profile.sh
 bash scripts/tests/test-system-defaults.sh
+bash scripts/tests/test-apparmor-policy.sh
 bash scripts/tests/test-installer-apt-sources.sh
 bash scripts/tests/test-security-auto-updates.sh
 bash scripts/tests/test-calamares-helper-diversion.sh
