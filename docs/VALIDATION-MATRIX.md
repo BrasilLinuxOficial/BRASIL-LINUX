@@ -28,7 +28,7 @@ A regra também bloqueia exclusão e force-push da branch, permite somente merge
 | Repositório APT BRASIL | Metadados InRelease e Release.gpg | Verificação GPG e índice Packages | Publicação assinada; verificar após alterações em pacotes |
 | Proveniência | Manifesto, ferramentas, fontes e revisão de origem | provenance/source-revision.txt e arquivos de proveniência | Gerada no build |
 | SHA-256 | Verificação após download | Comparação local com SHA256SUMS | Manual, obrigatória antes de gravar a ISO |
-| Boot UEFI Secure Boot | Um único smoke test QEMU com OVMF, SMM e pflash protegido | Kernel Debian amd64, SecureBoot enabled, marcador XFCE e VGA visível | **Aprovado na candidata #456** (run 53008532028; commit e SHA-256 registrados abaixo); não representa BIOS ou firmware físico |
+| Boot UEFI Secure Boot | Um único smoke test QEMU com OVMF, SMM e pflash protegido | Kernel Debian amd64, SecureBoot enabled, marcador XFCE e VGA visível | **Aprovado na candidata #460** (run 53016424363; SHA-256 `1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d`); não representa BIOS ou firmware físico |
 | Boot BIOS/Legacy | Hardware que ofereça esse modo | Registro do equipamento e firmware | Não é testado pelo smoke test QEMU atual |
 | Boot físico XFCE | Pendrive no ThinkPad T495 e, quando útil, Machinist | ISO/commit/hash e relato por equipamento | Pendente para a arquitetura XFCE atual |
 | Sessão XFCE/LightDM | Uso da sessão Live | Login, painel, menu, janelas e estabilidade | Manual |
@@ -51,6 +51,19 @@ A regra também bloqueia exclusão e force-push da branch, permite somente merge
 O workflow executa somente um smoke test UEFI com Secure Boot. O teste seleciona a entrada do kernel Debian amd64 depois de confirmar visualmente o menu, verifica SecureBoot enabled dentro do convidado e exige o marcador BLACKSTAR_QEMU_XFCE_SESSION_READY com kernel terminado em -amd64.
 
 O verificador VGA exige conteúdo visível no quadro inteiro, na região central e no painel; um painel isolado em desktop preto não é suficiente. O helper de prontidão é inerte em hardware físico: exige virtualização e /dev/ttyS0. A linha de boot normal continua boot=live components. O resultado QEMU não comprova instalação, rede real, GPU física, áudio, suspensão ou compatibilidade universal.
+
+## Candidata XFCE atual — #460 — 31/12/2026
+
+A execução [#460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363) construiu a ISO principal com Calamares no commit `eb641a995b7f8357e92653b26d6e4e9414c12631`.
+
+- Artefato da ISO: `brasil-linux-calamares-amd64-experimental`, ID `18350823730` (aproximadamente 1,9 GB).
+- SHA-256 da ISO, registrado no `SHA256SUMS` e verificado novamente antes do QEMU: `1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d`.
+- O pacote `brasil-xfce-branding 1.0.48` foi instalado no Live e conferido como candidato `1.0.48` do repositório APT BRASIL assinado.
+- O único smoke test QEMU UEFI terminou com sucesso: Secure Boot ativo dentro da VM, kernel Debian amd64, marcador de prontidão XFCE e conteúdo VGA visível. Logs e capturas: artefato `brasil-linux-iso-boot-test`, ID `18350504608`.
+
+O digest `sha256:fdb8fb155f35edf88c74c813ca2952fe380cf6f70efbcb851b580d4f4a58cc25` é o digest do artefato compactado do GitHub, não o SHA-256 da ISO. O checksum da imagem é o valor acima.
+
+**Limite:** essa evidência aprova a construção e o smoke test virtual da candidata #460. Não comprova boot em computador físico, instalação Calamares em hardware, periféricos, rede real, áudio, GPU ou suspensão/retomada. Esses itens continuam pendentes para esta ISO.
 
 ## Evidências anteriores — não transferíveis à arquitetura XFCE
 
