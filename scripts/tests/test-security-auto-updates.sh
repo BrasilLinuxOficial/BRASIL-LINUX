@@ -174,8 +174,8 @@ for expected in \
     'APT::Periodic::Download-Upgradeable-Packages "0";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
     'APT::Periodic::AutocleanInterval "7";' \
-    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie,label=Debian-Security";' \
-    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie-security,label=Debian-Security";' \
+    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
     'Unattended-Upgrade::Automatic-Reboot "false";' \
     'Unattended-Upgrade::OnlyOnACPower "true";'; do
     grep -Fqx "$expected" "$TMP/apt-config.dump" || fail "Valor final de apt-config incorreto: $expected"
