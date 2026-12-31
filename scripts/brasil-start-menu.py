@@ -361,8 +361,17 @@ def menu_size_for_resolution(width: int, height: int) -> dict[str, int]:
     else:
         profile = (640, 520, 370, 240, 8)
     menu_width, menu_height, left_width, right_width, app_limit = profile
+    actual_width = min(menu_width, max(1, width - 24))
+    # Preserve the standard proportions, but shrink both panes together on
+    # unusually narrow displays so their combined minimum requests cannot
+    # force the menu wider than the available screen area.
+    pane_budget = max(1, actual_width - 24)
+    preferred_panes = left_width + right_width
+    if preferred_panes > pane_budget:
+        left_width = max(1, round(pane_budget * left_width / preferred_panes))
+        right_width = max(1, pane_budget - left_width)
     return {
-        "width": min(menu_width, max(1, width - 24)),
+        "width": actual_width,
         "height": min(menu_height, max(1, height - PANEL_HEIGHT - 24)),
         "left_width": left_width,
         "right_width": right_width,
