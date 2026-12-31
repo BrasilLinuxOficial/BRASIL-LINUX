@@ -214,9 +214,16 @@ stage_migration() {
 
     disable_legacy_grub_hook
 
-    if [[ -s "$OLD_MOK_CERT" && ! -L "$OLD_MOK_CERT" && ! -s "$MOK_CERT" ]]; then
+    if [[ -e "$OLD_MOK_CERT" || -L "$OLD_MOK_CERT" ]]; then
+        [[ -f "$OLD_MOK_CERT" && ! -L "$OLD_MOK_CERT" && -s "$OLD_MOK_CERT" ]] ||
+            fail "o certificado público MOK antigo não é um arquivo regular; a migração foi interrompida."
         install -d -m 0755 "$STATE_DIR"
-        install -m 0644 "$OLD_MOK_CERT" "$MOK_CERT"
+        if [[ -e "$MOK_CERT" || -L "$MOK_CERT" ]]; then
+            [[ -f "$MOK_CERT" && ! -L "$MOK_CERT" && -s "$MOK_CERT" ]] ||
+                fail "a cópia preservada do certificado MOK não é um arquivo regular."
+        else
+            install -m 0644 "$OLD_MOK_CERT" "$MOK_CERT"
+        fi
     fi
 
     write_grub_default "$release"
