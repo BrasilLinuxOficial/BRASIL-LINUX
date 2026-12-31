@@ -16,19 +16,32 @@ done
 BASE_MANIFEST="build/packages/base-live.list.chroot"
 TARGET_MANIFEST="build/packages/target-common.list"
 PACKAGE_CONTROL="build/brasil-security-updates/control"
+LIVE_APT_POLICY="build/includes.chroot/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic"
 PACKAGE_POSTINST="build/brasil-security-updates/postinst"
 PACKAGE_POSTRM="build/brasil-security-updates/postrm"
 HELPER="scripts/configure-security-auto-updates.sh"
 CALAMARES_SCRIPT="build/installer/security-updates.conf"
 UNPACKFS="build/installer/unpackfs-profiles.conf"
 PROFILE_CONFIG="scripts/configure-calamares-desktop-profiles.sh"
-for file in "$BASE_MANIFEST" "$TARGET_MANIFEST" "$HELPER" "$CALAMARES_SCRIPT" "$UNPACKFS" "$PROFILE_CONFIG" "$PACKAGE_CONTROL" "$PACKAGE_POSTINST" "$PACKAGE_POSTRM"; do
+for file in "$BASE_MANIFEST" "$TARGET_MANIFEST" "$HELPER" "$CALAMARES_SCRIPT" "$UNPACKFS" "$PROFILE_CONFIG" "$PACKAGE_CONTROL" "$PACKAGE_POSTINST" "$PACKAGE_POSTRM" "$LIVE_APT_POLICY"; do
     [[ -s "$file" && ! -L "$file" ]] || fail "Arquivo de política de atualizações ausente: $file"
 done
 grep -Fxq 'unattended-upgrades' "$BASE_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto Live usado pelo Calamares."
 grep -Fxq 'powermgmt-base' "$BASE_MANIFEST" ||
     fail "powermgmt-base ausente do manifesto Live."
+for disabled in \
+    'APT::Periodic::Update-Package-Lists "0";' \
+    'APT::Periodic::Download-Upgradeable-Packages "0";' \
+    'APT::Periodic::Unattended-Upgrade "0";' \
+    'APT::Periodic::AutocleanInterval "0";'; do
+    grep -Fqx "$disabled" "$LIVE_APT_POLICY" ||
+        fail "A sessão Live precisa manter APT periódico desativado: $disabled"
+done
+grep -Fq '99brasil-live-disable-apt-periodic' "$ROOT/scripts/build-base-iso.sh" ||
+    fail "A política temporária APT não foi instalada na sessão Live."
+grep -Fq 'etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic' "$UNPACKFS" ||
+    fail "O override Live precisa ser excluído do sistema instalado."
 grep -Fxq 'unattended-upgrades' "$TARGET_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto do sistema instalado."
 grep -Fxq 'powermgmt-base' "$TARGET_MANIFEST" ||
