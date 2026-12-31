@@ -142,8 +142,8 @@ APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_C
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
     for expected in \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie,label=Debian-Security";' \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
         'Unattended-Upgrade::Automatic-Reboot "false";' \
         'Unattended-Upgrade::OnlyOnACPower "true";'; do
         grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
@@ -229,8 +229,8 @@ APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_C
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
     for expected in \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie,label=Debian-Security";' \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=trixie-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
         'Unattended-Upgrade::Automatic-Reboot "false";' \
         'Unattended-Upgrade::OnlyOnACPower "true";'; do
         grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
