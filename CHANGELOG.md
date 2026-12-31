@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Adiciona unattended-upgrades ao sistema instalado pelo Calamares e aplica atualizações automáticas somente dos repositórios Debian Security; não atualiza automaticamente pacotes Stable gerais, BRASIL/Flathub/fwupd e não reinicia o sistema; a sessão Live permanece sem política periódica ativada.
 - Seleciona GNOME Software como loja unificada para usuários iniciantes, com plugins Debian para APT, Flatpak e fwupd; mantém XFCE como único desktop, não instala uma sessão GNOME completa e inclui as dependências no pacote de branding para atualizar instalações existentes; pacote XFCE 1.0.47.
 - Restaura a visibilidade dos controles deslizantes de saída e microfone no menu do xfce4-pulseaudio-plugin: define largura mínima e estilos de trilho, preenchimento e alça nos temas BRASIL claro e escuro; pacote XFCE 1.0.46.
 - Corrige a permanência do ícone Wi-Fi legado quando o NetworkManager já foi iniciado antes da migração de sessão: encerra somente instâncias `nm-applet` sem `--indicator` e inicia a instância moderna quando necessário, sem duplicar uma instância moderna ativa; pacote XFCE 1.0.45.
