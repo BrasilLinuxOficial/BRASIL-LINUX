@@ -333,6 +333,8 @@ SEARCH_ALIASES = {
     "energia": ("xfce4-settings-manager", "power manager"),
     "impressora": ("system-config-printer", "print settings", "printer"),
     "imprimir": ("system-config-printer", "print settings", "printer"),
+    "bluetooth": ("blueman-manager", "bluetooth", "dispositivos bluetooth"),
+    "fone": ("blueman-manager", "bluetooth", "headset"),
     "ajuda": ("brasil-comecar", "help"),
 }
 
@@ -626,6 +628,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
         self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
         self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])
+        self.add_place(container, "Bluetooth", "bluetooth", None, ["blueman-manager"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
 
     def add_place(
