@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Adiciona ao Menu BRASIL o atalho permanente **Comece aqui**, que reabre o guia inicial a qualquer momento sem depender da primeira sessão; pacote XFCE 1.0.65.
 - Adiciona ao Menu BRASIL um atalho **Atualizações** que abre diretamente a área de atualizações da Loja de aplicativos; a busca também reconhece atualizar, atualização e atualizações; pacote XFCE 1.0.64.
 - Abre automaticamente o guia “Comece aqui” apenas na primeira sessão de contas novas, sem alterar o início de sessão de utilizadores existentes; permite tentar novamente se o navegador não abrir; pacote XFCE 1.0.63.
 - Adiciona acesso direto às configurações de acessibilidade pelo Menu BRASIL e permite encontrá-las pesquisando por “acessibilidade” ou “acessível”; pacote XFCE 1.0.62.
