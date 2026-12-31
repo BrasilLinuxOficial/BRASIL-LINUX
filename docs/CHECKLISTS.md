@@ -24,7 +24,7 @@ Este documento resume os portões do projeto. A [matriz de validação](VALIDATI
 
 Enquanto o run #463 não terminar com build e smoke test aprovados, a #460 permanece a última candidata com evidência QEMU aprovada; os registros de testes físicos abaixo não devem ser transferidos para uma imagem diferente.
 
-## Última candidata com smoke test aprovado — ISO #460
+## Candidata XFCE atual — ISO #460
 
 - [x] Build principal concluído: [workflow #460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363).
 - [x] Provenìência registrada para o commit `eb641a995b7f8357e92653b26d6e4e9414c12631`.
