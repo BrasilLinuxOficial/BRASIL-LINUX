@@ -12,28 +12,47 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
-NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
+NM_STATE_FILE="$STATE_DIR/nm-applet-modern-only-1.0.44"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
-NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.43"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
-NM_SYSTEM_AUTOSTART="${BRASIL_NM_SYSTEM_AUTOSTART:-/etc/xdg/autostart/nm-applet.desktop}"
+NM_AUTOSTART_BACKUP_FILE="$NM_AUTOSTART_FILE.bak"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
-# Do not hide GtkStatusIcon entries when the effective autostart intentionally
-# selects Debian's legacy NetworkManager applet without --indicator.
-is_nm_status_notifier_autostart() {
-    local autostart_file="$NM_AUTOSTART_FILE"
+# BRASIL has one supported NetworkManager tray mode: AppIndicator/StatusNotifier.
+# Replace any previous per-user GtkStatusIcon/custom command with the shipped
+# modern entry; the Debian-owned system autostart remains untouched and shadowed.
+ensure_modern_networkmanager_autostart() {
+    local temporary
 
-    if [[ ! -f "$autostart_file" ]]; then
-        autostart_file="$NM_SYSTEM_AUTOSTART"
-    fi
-    [[ -r "$autostart_file" ]] || return 1
-    if grep -Eiq '^[[:space:]]*Hidden[[:space:]]*=[[:space:]]*true[[:space:]]*$' "$autostart_file"; then
+    [[ -s "$NM_AUTOSTART_TEMPLATE" && ! -L "$NM_AUTOSTART_TEMPLATE" ]] || {
+        echo "ERRO: modelo moderno do NetworkManager ausente ou inválido: $NM_AUTOSTART_TEMPLATE" >&2
         return 1
+    }
+    grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet.*--indicator([[:space:]]|$)' "$NM_AUTOSTART_TEMPLATE" || {
+        echo "ERRO: o modelo do NetworkManager não inicia StatusNotifier com --indicator." >&2
+        return 1
+    }
+
+    if [[ -f "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]] &&
+        cmp -s "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"; then
+        :
+    else
+        mkdir -p "$(dirname "$NM_AUTOSTART_FILE")"
+        temporary="$(mktemp "$NM_AUTOSTART_FILE".XXXXXX)"
+        if ! install -m 0644 "$NM_AUTOSTART_TEMPLATE" "$temporary"; then
+            rm -f -- "$temporary"
+            return 1
+        fi
+        mv -f -- "$temporary" "$NM_AUTOSTART_FILE"
     fi
 
-    grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet.*--indicator([[:space:]]|$)' "$autostart_file"
+    # Remove only the obsolete NetworkManager desktop-entry backup, never
+    # touching unrelated autostart files or symlinks.
+    if [[ -f "$NM_AUTOSTART_BACKUP_FILE" && ! -L "$NM_AUTOSTART_BACKUP_FILE" ]] &&
+        grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet' "$NM_AUTOSTART_BACKUP_FILE"; then
+        rm -f -- "$NM_AUTOSTART_BACKUP_FILE"
+    fi
 }
 
 is_networkmanager_legacy_tray_item() {
@@ -87,9 +106,9 @@ write_xfconf_string_array() {
 }
 
 cleanup_networkmanager_legacy_tray_items() {
-    local plugin_path plugin_type item previous_item_value changed
+    local plugin_path plugin_type item changed
     local panel_properties
-    local -a known_legacy hidden_legacy remaining_legacy updated_hidden
+    local -a known_legacy hidden_legacy remaining_legacy remaining_hidden
 
     panel_properties="$(xfconf-query --channel xfce4-panel --list 2>/dev/null || true)"
     while IFS= read -r plugin_path; do
@@ -102,59 +121,52 @@ cleanup_networkmanager_legacy_tray_items() {
         read_xfconf_string_array "$plugin_path/hidden-legacy-items"
         hidden_legacy=("${XFCONF_STRING_ARRAY[@]}")
         remaining_legacy=()
-        updated_hidden=("${hidden_legacy[@]}")
+        remaining_hidden=()
         changed=0
 
         for item in "${known_legacy[@]}"; do
             if is_networkmanager_legacy_tray_item "$item"; then
-                previous_item_value=""
-                for previous_item_value in "${updated_hidden[@]}"; do
-                    [[ "$previous_item_value" == "$item" ]] && break
-                done
-                if [[ "$previous_item_value" != "$item" ]]; then
-                    updated_hidden+=("$item")
-                fi
                 changed=1
             else
                 remaining_legacy+=("$item")
             fi
         done
+        for item in "${hidden_legacy[@]}"; do
+            if is_networkmanager_legacy_tray_item "$item"; then
+                changed=1
+            else
+                remaining_hidden+=("$item")
+            fi
+        done
 
         if [[ "$changed" == "1" ]]; then
             write_xfconf_string_array "$plugin_path/known-legacy-items" "${remaining_legacy[@]}"
-            write_xfconf_string_array "$plugin_path/hidden-legacy-items" "${updated_hidden[@]}"
+            write_xfconf_string_array "$plugin_path/hidden-legacy-items" "${remaining_hidden[@]}"
             systray_changed=1
         fi
     done <<<"$panel_properties"
 }
 
-# Existing accounts may already have completed the legacy desktop migration.
-# Keep this applet change independent, preserving all per-user custom entries.
-if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then
-    if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
-        install -D -m 0644 "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"
-    fi
-    umask 077
-    mkdir -p "$STATE_DIR"
-    nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-status-notifier.XXXXXX")"
-    printf '%s\n' '1.0.36' >"$nm_temporary_marker"
-    mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
-fi
+# Enforce the modern applet for every profile, including accounts that
+# previously selected Debian's GtkStatusIcon command or a custom Exec line.
+ensure_modern_networkmanager_autostart
 
-# The Status Tray remembers legacy GtkStatusIcon labels across sessions.
-# When nm-applet moves to StatusNotifier, old network labels can remain beside
-# the new icon. Read xfconf arrays under a stable C locale and recognize labels
-# in the user's language; hide only NetworkManager records and preserve others.
-# A user who selected Debian's legacy nm-applet must keep that active icon.
+# Remove obsolete migration markers that described the legacy-preservation path.
+mkdir -p "$STATE_DIR"
+rm -f -- "$STATE_DIR/nm-applet-status-notifier-1.0.36"
+for legacy_marker in "$STATE_DIR"/nm-applet-legacy-tray-cleanup-*; do
+    [[ -f "$legacy_marker" && ! -L "$legacy_marker" ]] && rm -f -- "$legacy_marker"
+done
+
 systray_changed=0
-if is_nm_status_notifier_autostart && [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
-    cleanup_networkmanager_legacy_tray_items
+cleanup_networkmanager_legacy_tray_items
+
+if [[ ! -e "$NM_STATE_FILE" ]]; then
     umask 077
-    mkdir -p "$STATE_DIR"
-    nm_legacy_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-legacy-tray.XXXXXX")"
-    printf '%s\n' '1.0.43' >"$nm_legacy_temporary_marker"
-    mv -f "$nm_legacy_temporary_marker" "$NM_LEGACY_STATE_FILE"
-fi
+    nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-modern-only.XXXXXX")"
+    printf '%s\n' '1.0.44' >"$nm_temporary_marker"
+    mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
+fi}
 
 # Migrate old BRASIL Status Tray defaults independently of the historic
 # desktop marker. Keep explicit user icon sizing and symbolic-icon choices.
