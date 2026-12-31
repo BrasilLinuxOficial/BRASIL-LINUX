@@ -140,6 +140,14 @@ grep -Fq 'application/x-msi' "$WINDOWS_DESKTOP"
 grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPPS"
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
+grep -Fq 'Digite o nome de um programa' "$START_MENU_APP"
+grep -Fq 'Resultados da pesquisa' "$START_MENU_APP"
+grep -Fq 'Programas mais usados' "$START_MENU_APP"
+grep -Fq 'Ver todos os programas' "$START_MENU_APP"
+if grep -Fq '("terminal",)' "$START_MENU_APP"; then
+    echo "O terminal não deve ser um programa de destaque para iniciantes." >&2
+    exit 1
+fi
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
 for file in "$PANEL_XML" "$NM_APPLET_AUTOSTART" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK4_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
