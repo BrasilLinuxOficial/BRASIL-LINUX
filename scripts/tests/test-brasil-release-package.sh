@@ -19,8 +19,9 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.de
     echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
     exit 1
 }
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.3" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.4" ]]
 [[ "$(dpkg-deb -f "$PACKAGE" Depends)" == *"linux-image-amd64"* ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Depends)" == *"brasil-security-updates (>= 1.0.0)"* ]]
 dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
 PACKAGE_CONTENT="$TMP/package-content"
 dpkg-deb -x "$PACKAGE" "$PACKAGE_CONTENT"
