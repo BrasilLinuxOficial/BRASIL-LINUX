@@ -69,6 +69,8 @@ jobs:
         run: bash scripts/tests/test-fwupd-package.sh
       - name: Verify beginner-friendly GNOME Software store on Debian Trixie
         run: bash scripts/tests/test-gnome-software-store.sh --apt-simulate
+      - name: Verify XFCE bug reporter Zenity dialog on Debian Trixie
+        run: bash scripts/tests/test-bug-report.sh --apt-simulate
       - name: Verify Flatpak and Flathub resolve from Debian Trixie
         run: bash scripts/tests/test-flatpak-flathub.sh --apt-simulate
       - name: Verify Brazilian Portuguese localization resolves from Debian Trixie
