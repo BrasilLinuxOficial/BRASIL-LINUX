@@ -64,7 +64,7 @@ fi
 GRUB_DEFAULT="$CHROOT/etc/default/grub"
 EXPECTED_TOP_LEVEL="/boot/vmlinuz-$DEBIAN_KERNEL_RELEASE"
 sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$GRUB_DEFAULT"
-printf '\n# Keep the Debian-signed kernel as default until the BRASIL MOK is enrolled.\nGRUB_TOP_LEVEL="%s"\n' \
+printf '\n# Keep the official Debian-signed kernel as the default.\nGRUB_TOP_LEVEL="%s"\n' \
     "$EXPECTED_TOP_LEVEL" >>"$GRUB_DEFAULT"
 grep -Fqx "GRUB_TOP_LEVEL=\"$EXPECTED_TOP_LEVEL\"" "$GRUB_DEFAULT" ||
     fail "Não foi possível selecionar o kernel Debian assinado como padrão inicial."

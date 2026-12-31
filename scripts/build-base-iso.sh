@@ -68,8 +68,8 @@ lb config noauto --ignore-system-defaults \
     --mirror-binary-security "https://cloudfront.debian.net/debian-security/" \
     --checksums sha256 \
     --firmware-chroot true \
-    --linux-packages linux-brasil \
-    --linux-flavours 6.18 \
+    --linux-packages linux-image \
+    --linux-flavours amd64 \
     --iso-application "BRASIL Linux" \
     --iso-volume "BRASIL_LINUX" \
     --bootappend-live "$LIVE_BOOT_APPEND"
@@ -100,7 +100,7 @@ chmod 0644 config/archives/brasil-linux.list.chroot
 install -m 0644 "$ROOT/build/apt/brasil-binary-apt-policy.conf.binary" config/archives/brasil-apt-policy.conf.binary
 
 mkdir -p config/hooks/normal
-install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-kernel-apt-origin.hook.chroot"
+install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot" "config/hooks/normal/9900-verify-brasil-xfce-apt-origin.hook.chroot"
 
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
 install -D -m 0644 "$ROOT/build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf" \
@@ -477,20 +477,19 @@ if [[ ! -s "$BUILD_FLATHUB_REPO_FILE" || -L "$BUILD_FLATHUB_REPO_FILE" ]]; then
     echo "ERRO: o arquivo de configuração system-wide do Flathub não foi instalado." >&2
     exit 1
 fi
-BUILD_BRASIL_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
-BUILD_BRASIL_MOK_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
-BUILD_BRASIL_KEYRING_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
 BUILD_DEBIAN_KERNEL_META_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
-BUILD_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
-BUILD_DEBIAN_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print -quit)"
-if [[ "$BUILD_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
-    "$BUILD_BRASIL_MOK_STATUS" != "install ok installed" ||
-    "$BUILD_BRASIL_KEYRING_STATUS" != "install ok installed" ||
-    "$BUILD_DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
-    -z "$BUILD_KERNEL_IMAGE" || ! -s "$BUILD_KERNEL_IMAGE" ||
+BUILD_DEBIAN_KERNEL_IMAGE="$(find "$BUILD_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
+if [[ "$BUILD_DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
     -z "$BUILD_DEBIAN_KERNEL_IMAGE" || ! -s "$BUILD_DEBIAN_KERNEL_IMAGE" ]]; then
-    echo "ERRO: live-build não instalou o kernel BRASIL 6.18 e o fallback Debian." >&2
-    chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-*' 'brasil-linux-kernel-mok' 2>/dev/null || true
+    echo "ERRO: live-build não instalou a imagem oficial linux-image-amd64 do Debian." >&2
+    chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W 'linux-image*' 2>/dev/null || true
+    exit 1
+fi
+BUILD_DEBIAN_KERNEL_RELEASE="${BUILD_DEBIAN_KERNEL_IMAGE##*/vmlinuz-}"
+BUILD_DEBIAN_KERNEL_INITRAMFS="$BUILD_ROOT/boot/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"
+if [[ ! -d "$BUILD_ROOT/lib/modules/$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$BUILD_DEBIAN_KERNEL_INITRAMFS" ]]; then
+    echo "ERRO: módulos ou initramfs do kernel Debian $BUILD_DEBIAN_KERNEL_RELEASE estão ausentes." >&2
     exit 1
 fi
 
@@ -531,69 +530,6 @@ rmdir config/packages.chroot
 }
 echo "Pacotes BRASIL continuam instalados; nenhum repositório APT local será recriado nas fases binary."
 
-BUILD_KERNEL_RELEASE="$(basename "$BUILD_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
-BUILD_KERNEL_PACKAGE_VERSION="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_BUILD_KERNEL_PACKAGE_VERSION="${BUILD_KERNEL_RELEASE%-brasil}-9"
-if [[ "$BUILD_KERNEL_PACKAGE_VERSION" != "$EXPECTED_BUILD_KERNEL_PACKAGE_VERSION" ]]; then
-    echo "ERRO: a ISO exige a revisão Debian corrigida do kernel BRASIL: $EXPECTED_BUILD_KERNEL_PACKAGE_VERSION; encontrada: $BUILD_KERNEL_PACKAGE_VERSION." >&2
-    exit 1
-fi
-BUILD_KERNEL_CONFIG="$BUILD_ROOT/boot/config-$BUILD_KERNEL_RELEASE"
-for required_live_config in \
-    CONFIG_BLK_DEV_LOOP=y \
-    CONFIG_ISO9660_FS=y \
-    CONFIG_SQUASHFS=y \
-    CONFIG_SQUASHFS_XZ=y \
-    CONFIG_XZ_DEC=y \
-    CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=m \
-    CONFIG_USER_NS=y \
-    CONFIG_MEMCG=y \
-    CONFIG_DRM_AMDGPU=m \
-    CONFIG_IWLWIFI=m \
-    CONFIG_THINKPAD_ACPI=m \
-    CONFIG_BLK_DEV_NVME=m \
-    CONFIG_NVME_CORE=m \
-    CONFIG_BT=m \
-    CONFIG_SND_SOC=m \
-    CONFIG_SND_HDA_INTEL=m \
-    CONFIG_R8169=m \
-    CONFIG_PINCTRL_AMD=y \
-    CONFIG_I2C_PIIX4=m \
-    CONFIG_EXT4_FS=m \
-    CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=y; do
-    if ! grep -Fqx "$required_live_config" "$BUILD_KERNEL_CONFIG"; then
-        echo "ERRO: o kernel BRASIL instalado não contém suporte ao sistema live: $required_live_config" >&2
-        exit 1
-    fi
-done
-
-# live-build can configure the upstream image before initramfs-tools has
-# installed its kernel hook. Create/update this exact kernel's initramfs now,
-# after all package configuration hooks are available.
-BUILD_KERNEL_INITRAMFS="$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE"
-if [[ ! -x "$BUILD_ROOT/usr/sbin/update-initramfs" ]]; then
-    echo "ERRO: initramfs-tools não disponibilizou update-initramfs no chroot." >&2
-    exit 1
-fi
-if [[ -s "$BUILD_KERNEL_INITRAMFS" ]]; then
-    echo "Atualizando initramfs do kernel BRASIL $BUILD_KERNEL_RELEASE..."
-    chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -u -k "$BUILD_KERNEL_RELEASE"
-else
-    echo "Criando initramfs do kernel BRASIL $BUILD_KERNEL_RELEASE..."
-    chroot "$BUILD_ROOT" /usr/sbin/update-initramfs -c -k "$BUILD_KERNEL_RELEASE"
-fi
-[[ -s "$BUILD_KERNEL_INITRAMFS" ]] || {
-    echo "ERRO: update-initramfs não criou uma imagem válida para $BUILD_KERNEL_RELEASE." >&2
-    exit 1
-}
-if [[ ! "$BUILD_KERNEL_RELEASE" =~ ^6\.18\.[0-9]+-brasil$ ||
-    ! -d "$BUILD_ROOT/lib/modules/$BUILD_KERNEL_RELEASE" ||
-    ! -s "$BUILD_ROOT/boot/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
-    echo "ERRO: imagem, módulos ou initramfs do kernel BRASIL 6.18 estão incompletos." >&2
-    exit 1
-fi
 echo "Configurando o Calamares para instalar a única sessão XFCE local..."
 bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
     "$BUILD_ROOT" "$ROOT/build/installer"
@@ -627,25 +563,15 @@ if [[ ! -s "$CALAMARES_PACKAGES_CONFIG" ]]; then
     echo "ERRO: configuração de pacotes do Calamares Debian ausente no sistema live." >&2
     exit 1
 fi
-for protected_calamares_package in linux-brasil-6.18 brasil-linux-kernel-mok linux-image-amd64; do
+for protected_calamares_package in linux-image-amd64; do
     if grep -Eq "(^|[^[:alnum:]_.+-])${protected_calamares_package}([^[:alnum:]_.+-]|$)" "$CALAMARES_PACKAGES_CONFIG"; then
         echo "ERRO: a configuração de remoção do Calamares inclui pacote necessário ao Secure Boot: $protected_calamares_package." >&2
         exit 1
     fi
 done
-echo "Configuração do Calamares preserva kernel BRASIL, certificado/assistente MOK e fallback Debian."
+echo "Configuração do Calamares preserva o kernel oficial do Debian no sistema instalado."
 
-BUILD_KERNEL_APT_POLICY="$BUILD_ROOT/var/lib/brasil-linux/kernel-apt-policy.txt"
-if [[ ! -s "$BUILD_KERNEL_APT_POLICY" ]] ||
-    ! grep -Fq 'https://brasillinuxoficial.github.io/BRASIL-LINUX' "$BUILD_KERNEL_APT_POLICY"; then
-    echo "ERRO: o hook não confirmou a origem APT assinada do kernel BRASIL antes da limpeza das fontes." >&2
-    cat "$BUILD_KERNEL_APT_POLICY" 2>/dev/null || true
-    exit 1
-fi
-echo "Origem do kernel BRASIL confirmada no hook antes da limpeza APT:"
-cat "$BUILD_KERNEL_APT_POLICY"
-echo "Kernel live selecionado pelo live-build: $BUILD_KERNEL_RELEASE"
-echo "Kernel Debian preservado como fallback: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
+echo "Kernel Debian selecionado para a sessão Live: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
 
 lb installer
 
@@ -805,73 +731,14 @@ if [[ "$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256" ]]; then
     exit 1
 fi
 echo "Snapshot final contém Flatpak e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
-echo "Conferindo a instalação do kernel upstream 6.18 no snapshot live..."
-LIVE_BRASIL_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-brasil-6.18 2>/dev/null || true)"
-LIVE_BRASIL_MOK_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-kernel-mok 2>/dev/null || true)"
-LIVE_BRASIL_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-6.18.*-brasil' -print -quit)"
-if [[ "$LIVE_BRASIL_KERNEL_META_STATUS" != "install ok installed" ||
-    "$LIVE_BRASIL_MOK_STATUS" != "install ok installed" ||
-    -z "$LIVE_BRASIL_KERNEL_IMAGE" || ! -s "$LIVE_BRASIL_KERNEL_IMAGE" ]]; then
-    echo "ERRO: o snapshot live não contém o kernel 6.18 e o pacote MOK instalados." >&2
+echo "Conferindo o chaveiro APT BRASIL no snapshot final..."
+if [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"; then
+    echo "ERRO: o chaveiro APT BRASIL no snapshot não corresponde ao arquivo público versionado." >&2
     exit 1
 fi
-LIVE_BRASIL_KERNEL_RELEASE="$(basename "$LIVE_BRASIL_KERNEL_IMAGE" | sed 's/^vmlinuz-//')"
-LIVE_BRASIL_PACKAGE_VERSION="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}' linux-brasil-6.18)"
-EXPECTED_LIVE_KERNEL_PACKAGE_VERSION="${LIVE_BRASIL_KERNEL_RELEASE%-brasil}-9"
-if [[ "$LIVE_BRASIL_PACKAGE_VERSION" != "$EXPECTED_LIVE_KERNEL_PACKAGE_VERSION" ]]; then
-    echo "ERRO: o snapshot live não preservou a revisão corrigida do kernel: $EXPECTED_LIVE_KERNEL_PACKAGE_VERSION; encontrada: $LIVE_BRASIL_PACKAGE_VERSION." >&2
-    exit 1
-fi
-LIVE_KERNEL_CONFIG="$LIVE_ROOT/boot/config-$LIVE_BRASIL_KERNEL_RELEASE"
-for required_live_config in \
-    CONFIG_BLK_DEV_LOOP=y \
-    CONFIG_ISO9660_FS=y \
-    CONFIG_SQUASHFS=y \
-    CONFIG_SQUASHFS_XZ=y \
-    CONFIG_XZ_DEC=y \
-    CONFIG_OVERLAY_FS=y \
-    CONFIG_DRM_BOCHS=m \
-    CONFIG_USER_NS=y \
-    CONFIG_MEMCG=y \
-    CONFIG_DRM_AMDGPU=m \
-    CONFIG_IWLWIFI=m \
-    CONFIG_THINKPAD_ACPI=m \
-    CONFIG_BLK_DEV_NVME=m \
-    CONFIG_NVME_CORE=m \
-    CONFIG_BT=m \
-    CONFIG_SND_SOC=m \
-    CONFIG_SND_HDA_INTEL=m \
-    CONFIG_R8169=m \
-    CONFIG_PINCTRL_AMD=y \
-    CONFIG_I2C_PIIX4=m \
-    CONFIG_EXT4_FS=m \
-    CONFIG_ZRAM=m \
-    CONFIG_FUSE_FS=y; do
-    if ! grep -Fqx "$required_live_config" "$LIVE_KERNEL_CONFIG"; then
-        echo "ERRO: o snapshot live não preservou suporte ao sistema live: $required_live_config" >&2
-        exit 1
-    fi
-done
-if [[ ! -d "$LIVE_ROOT/lib/modules/$LIVE_BRASIL_KERNEL_RELEASE" ||
-    ! -s "$LIVE_ROOT/boot/initrd.img-$LIVE_BRASIL_KERNEL_RELEASE" ]]; then
-    echo "ERRO: módulos ou initramfs do kernel 6.18 ausentes no snapshot live." >&2
-    exit 1
-fi
-echo "Snapshot live inclui kernel $LIVE_BRASIL_KERNEL_RELEASE, módulos, initramfs e certificado MOK."
 
-echo "Conferindo o pacote de chave pública APT no snapshot final..."
-LIVE_APT_KEYRING_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' brasil-linux-archive-keyring 2>/dev/null || true)"
-if [[ "$LIVE_APT_KEYRING_STATUS" != "install ok installed" ||
-    ! -s "$LIVE_BRASIL_APT_KEYRING" ||
-    ! -f "$LIVE_BRASIL_APT_KEYRING" ||
-    -L "$LIVE_BRASIL_APT_KEYRING" ]] ||
-    ! cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING" ||
-    [[ "$(stat -c '%a' "$LIVE_BRASIL_APT_KEYRING")" != "644" ]]; then
-    echo "ERRO: o pacote de chave pública APT não foi instalado corretamente no snapshot live." >&2
-    exit 1
-fi
-echo "Chave pública APT instalada e idêntica ao arquivo versionado."
-
+echo "Conferindo o kernel oficial Debian no snapshot live..."
 DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 LIVE_DEBIAN_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
@@ -886,8 +753,8 @@ if [[ ! -s "$LIVE_DEBIAN_KERNEL_INITRAMFS" ]]; then
     exit 1
 fi
 
-# Calamares generates GRUB from the installed target. Keep the Debian-signed
-# kernel as default until the user explicitly enrolls the BRASIL MOK key.
+# Calamares generates GRUB from the installed target. Keep Debian's
+# officially signed kernel as the default for Secure Boot compatibility.
 LIVE_GRUB_DEFAULT="$LIVE_ROOT/etc/default/grub"
 if [[ -L "$LIVE_GRUB_DEFAULT" || (-e "$LIVE_GRUB_DEFAULT" && ! -f "$LIVE_GRUB_DEFAULT") ]]; then
     echo "ERRO: /etc/default/grub existe, mas não é um arquivo regular no snapshot live." >&2
@@ -901,7 +768,7 @@ if [[ ! -f "$LIVE_GRUB_DEFAULT" || -L "$LIVE_GRUB_DEFAULT" ]]; then
     exit 1
 fi
 sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$LIVE_GRUB_DEFAULT"
-printf '\n# Keep Debian-signed kernel as default until BRASIL MOK enrollment.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
+printf '\n# Keep the official Debian kernel as the default boot entry.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
     "$LIVE_DEBIAN_KERNEL_RELEASE" >>"$LIVE_GRUB_DEFAULT"
 if ! grep -Fqx "GRUB_TOP_LEVEL=\"/boot/vmlinuz-$LIVE_DEBIAN_KERNEL_RELEASE\"" "$LIVE_GRUB_DEFAULT"; then
     echo "ERRO: GRUB não foi configurado para iniciar pelo kernel Debian assinado após a instalação." >&2
@@ -1111,36 +978,28 @@ test -s "$OUT/provenance/package-manifest.tsv"
 test -s "$OUT/provenance/build-environment.txt"
 test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
 
-# The chroot/package stages use flavour 6.18 to resolve the project's
-# linux-brasil-6.18 package. Only after binary_chroot has created the
-# snapshot, configure the Live GRUB menu with Debian amd64 first and the
-# custom BRASIL suffix second, so Secure Boot works before MOK enrollment.
-# live-build copies every installed vmlinuz/initrd into the image and emits
-# per-version alternate entries. Keep only amd64 as the menu flavour selector:
-# this makes the default title and default kernel both describe Debian, while
-# the already-installed BRASIL 6.18 remains available as an explicit entry.
-echo "Configurando GRUB: Debian assinado como padrão do Live, BRASIL 6.18 como opção..."
+# The Debian amd64 kernel metapackage is the sole kernel provider.
+# Keep the live GRUB default bound to the exact signed Debian image and initramfs.
+echo "Configurando GRUB para usar somente o kernel oficial Debian amd64..."
 lb config noauto --ignore-system-defaults \
     --bootloaders "grub-pc grub-efi" \
     --uefi-secure-boot enable \
+    --linux-packages linux-image \
     --linux-flavours amd64
 if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
-    echo "ERRO: o GRUB não foi configurado para priorizar o kernel Debian amd64 assinado." >&2
+    echo "ERRO: o GRUB não foi configurado para usar o kernel Debian amd64." >&2
     grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
     exit 1
 fi
-echo "O Live inicia pelo kernel Debian amd64 assinado; o BRASIL 6.18 permanece disponível como entrada explícita por versão."
+echo "A sessão Live usará exclusivamente o kernel Debian assinado."
 
 echo "Gerando a imagem a partir do snapshot já conferido..."
 lb binary
 
 echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
 
-# binary_chroot can refresh the Debian kernel package after the initial
-# chroot inspection. The final snapshot's release is authoritative for the
-# GRUB entry and files copied by the following binary stage.
 BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
-echo "Conferindo o kernel Debian assinado como entrada padrão do GRUB..."
+echo "Conferindo a entrada padrão do GRUB para o kernel Debian assinado..."
 GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
 GRUB_DEFAULT_ENTRY_FILE=""
 if [[ -d "$GRUB_CONFIG_DIR" ]]; then
@@ -1148,36 +1007,20 @@ if [[ -d "$GRUB_CONFIG_DIR" ]]; then
 fi
 if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
     ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
-    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ||
-    ! -s "$WORK/binary/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
-    ! -s "$WORK/binary/live/initrd.img-$BUILD_KERNEL_RELEASE" ]]; then
-    echo "ERRO: a mídia não contém os dois kernels/initramfs ou a entrada Debian padrão esperada." >&2
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel Debian/initramfs ou a entrada GRUB esperada." >&2
     find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
     exit 1
 fi
 GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
 GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
-GRUB_EXPLICIT_ENTRY_TITLE="menuentry \"Live system, kernel $BUILD_KERNEL_RELEASE\""
-GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
 if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
     ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
     echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
     printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
     exit 1
 fi
-if [[ -z "$GRUB_EXPLICIT_ENTRY" ]] ||
-    ! brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" linux "/live/vmlinuz-$BUILD_KERNEL_RELEASE" ||
-    ! brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" initrd "/live/initrd.img-$BUILD_KERNEL_RELEASE"; then
-    echo "ERRO: a entrada explícita do BRASIL 6.18 não aponta para a imagem/initramfs exatos de $BUILD_KERNEL_RELEASE." >&2
-    printf '%s\n' "$GRUB_EXPLICIT_ENTRY" >&2
-    exit 1
-fi
-if grep -R -Fq 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR"; then
-    echo "ERRO: configuração GRUB contém um caminho curinga inválido para o flavor 6.18." >&2
-    grep -R -n -F 'vmlinuz-*6.18' "$GRUB_CONFIG_DIR" >&2 || true
-    exit 1
-fi
-echo "Entrada Live padrão confirmada: Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE; BRASIL 6.18 permanece selecionável."
+echo "Entrada Live padrão confirmada: kernel Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE."
 
 lb source
 

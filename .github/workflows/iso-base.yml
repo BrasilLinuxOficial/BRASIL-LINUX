@@ -16,13 +16,7 @@ on:
       - "build/installer/calamares-bootloader-config"
       - "build/installer/calamares-bootloader.conf"
       - "scripts/tests/test-calamares-secure-boot.sh"
-      - "scripts/build-upstream-kernel-deb.sh"
-      - "scripts/brasil-linux-kernel-mok-assistant.sh"
-      - "scripts/brasil-linux-kernel-mok-root.sh"
-      - "scripts/brasil-linux-kernel-grub-default.sh"
-      - "scripts/tests/test-kernel-mok-assistant.sh"
-      - "scripts/tests/test-kernel-grub-default.sh"
-      - "build/brasil-kernel-mok/**"
+      - "scripts/tests/test-debian-kernel-policy.sh"
       - "scripts/configure-flathub-remote.sh"
       - "scripts/configure-ptbr-defaults.sh"
       - "scripts/tests/test-ptbr-localization.sh"
@@ -85,7 +79,7 @@ on:
       - "docs/VIDEO-ACCELERATION.md"
   workflow_run:
     workflows:
-      - Publish upstream Linux 6.18 LTS APT repository
+      - Publish BRASIL Linux APT repository
     types:
       - completed
     branches:
@@ -150,11 +144,7 @@ jobs:
           package_changes=()
           while IFS= read -r changed_path; do
             case "$changed_path" in
-              .github/workflows/publish-upstream-kernel-apt.yml|\
-              scripts/build-upstream-kernel-deb.sh|\
-              scripts/brasil-linux-kernel-mok-assistant.sh|\
-              scripts/brasil-linux-kernel-mok-root.sh|\
-              build/brasil-kernel-mok/*|\
+              .github/workflows/publish-brasil-apt.yml|\
               scripts/build-apt-repository.sh|\
               scripts/build-brasil-packages.sh|\
               scripts/generate-brasil-xfwm-theme.py|\

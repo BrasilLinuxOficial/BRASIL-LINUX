@@ -3,22 +3,11 @@ set -eu
 
 ROOT_PREFIX="${BRASIL_HOOK_ROOT:-}"
 POLICY_DIR="$ROOT_PREFIX/var/lib/brasil-linux"
-KERNEL_POLICY_FILE="$POLICY_DIR/kernel-apt-policy.txt"
 XFCE_POLICY_FILE="$POLICY_DIR/xfce-branding-apt-policy.txt"
 XFCE_EXPECTED_VERSION_FILE="$ROOT_PREFIX/usr/share/brasil-linux/xfce-branding-expected-version"
 REPOSITORY_URI='https://brasillinuxoficial.github.io/BRASIL-LINUX'
 
 mkdir -p "$POLICY_DIR"
-
-echo "Verificando a origem APT do metapacote do kernel BRASIL antes da limpeza das fontes..."
-KERNEL_POLICY="$(apt-cache policy linux-brasil-6.18)"
-printf '%s\n' "$KERNEL_POLICY"
-if ! printf '%s\n' "$KERNEL_POLICY" | grep -Fq "$REPOSITORY_URI"; then
-    echo "ERRO: linux-brasil-6.18 não aparece como candidato no repositório BRASIL assinado." >&2
-    exit 1
-fi
-printf '%s\n' "$KERNEL_POLICY" >"$KERNEL_POLICY_FILE"
-chmod 0644 "$KERNEL_POLICY_FILE"
 
 # live-build removes APT sources and indexes when lb chroot finishes. Verify
 # the Xfce package while the signed index is still available, then persist the
@@ -49,4 +38,3 @@ fi
 printf '%s\n' "$XFCE_POLICY" >"$XFCE_POLICY_FILE"
 chmod 0644 "$XFCE_POLICY_FILE"
 echo "Origem APT de brasil-xfce-branding confirmada: $XFCE_CANDIDATE."
-

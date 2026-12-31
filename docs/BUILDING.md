@@ -4,25 +4,27 @@
 
 O único fluxo de construção tratado como referência para a ISO-base experimental é `.github/workflows/iso-base.yml`, que executa `scripts/build-base-iso.sh`. O fluxo legado foi removido para evitar builds concorrentes com opções diferentes. Use somente o workflow `.github/workflows/iso-base.yml`.
 
-O script-base usa Debian 13 Trixie (Stable), solicita o repositório oficial
-de segurança e exige a verificação APT. Depois de `lb bootstrap` e antes de
-`lb chroot`, instala o chaveiro público BRASIL conferido pela fingerprint
-versionada tanto no chroot quanto no cache de bootstrap, porque o primeiro
-`apt-get update` interno do live-build ocorre antes da etapa de inclusão de
-arquivos do sistema. A fonte BRASIL usa `Signed-By`; nenhuma opção de
-repositório inseguro ou confiança global é utilizada. O live-build então
-instala `linux-brasil-6.18` como kernel selecionado, mantendo
-`linux-image-amd64` como fallback. O hook `9900` confirma a origem assinada
-do kernel e também a versão exata de `brasil-xfce-branding` enquanto os índices
-APT ainda estão disponíveis. O hook salva a saída de `apt-cache policy`; o
-`live-build` limpa as fontes ao terminar `lb chroot`, então o builder confere
-a evidência salva e não consulta um cache já removido. O helper final do
-Calamares cria ou preserva a fonte assinada no sistema instalado. O
-configurador mantém a lista `modules-search` do pacote Debian: exige a
+O script-base usa Debian 13 Trixie (Stable), solicita os repositórios
+oficiais principal e de segurança e exige a verificação APT. Depois de
+`lb bootstrap` e antes de `lb chroot`, instala o chaveiro público BRASIL
+conferido pela fingerprint versionada tanto no chroot quanto no cache de
+bootstrap, porque o primeiro `apt-get update` interno do live-build ocorre
+antes da etapa de inclusão de arquivos do sistema. A fonte BRASIL usa
+`Signed-By`; nenhuma opção de repositório inseguro ou confiança global é
+utilizada. O metapacote Debian `linux-image-amd64` é o único kernel da sessão
+Live e do sistema instalado. A build confirma a imagem, os módulos e o
+initramfs do kernel Debian e valida que a entrada GRUB principal aponta para
+essa imagem. O hook `9900` confirma a versão exata e a origem assinada de
+`brasil-xfce-branding` enquanto os índices APT ainda estão disponíveis. O
+hook salva a saída de `apt-cache policy`; o live-build limpa as fontes ao
+terminar `lb chroot`, então o builder confere a evidência salva e não consulta
+um cache já removido. O helper final do Calamares cria ou preserva as fontes
+APT assinadas e mantém o shim, GRUB e kernel oficiais Debian para Secure Boot.
+O configurador mantém a lista `modules-search` do pacote Debian: exige a
 entrada `local`, mas preserva caminhos absolutos adicionais como
 `/usr/lib/calamares/modules`. **Não considerar a imagem apta para distribuição**
-até a build, o teste UEFI com o
-kernel 6.18 e a verificação dos arquivos de proveniência serem aprovados.
+até a build, o smoke test UEFI com o kernel Debian e a verificação dos arquivos
+de proveniência serem aprovados.
 
 ## Build automatizada
 
@@ -65,7 +67,7 @@ pacotes produzidos por essa receita. O pacote de wallpaper também instala o
 sincronizador de variantes clara/escura com o esquema de cores do Plasma. Não
 mantenha um segundo empacotador para publicação APT.
 
-A geração dos `.deb` não publica nem assina o repositório APT. O workflow de publicação é uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A chave MOK usada para Secure Boot do kernel não deve ser reutilizada para assinar o repositório.
+A geração dos `.deb` não publica nem assina o repositório APT. O workflow de publicação é uma etapa separada, com metadados `InRelease` assinados por uma chave GPG dedicada. A assinatura do repositório APT é exclusiva do arquivo BRASIL e não é usada para assinar kernels ou componentes de boot.
 
 ## Repositório APT
 
@@ -91,9 +93,9 @@ O artefato registra a versão Debian pontual e a identidade `Debian 13 Trixie`, 
 - [ ] Atualização dos índices e verificação de assinaturas APT passam.
 - [ ] Build termina sem erro.
 - [ ] ISO e SHA256SUMS são gerados.
-- [ ] O único teste automático da ISO: boot QEMU BIOS, UEFI e Secure Boot alcança userspace/login.
+- [ ] O smoke test UEFI com Secure Boot confirma a inicialização da sessão XFCE com o kernel oficial Debian.
 - [ ] SHA-256 confere no computador após download.
-- [ ] Sessão Plasma, rede, armazenamento, GPU, áudio e periféricos são testados no hardware físico.
+- [ ] Sessão XFCE, rede, armazenamento, GPU, áudio e periféricos são testados no hardware físico.
 - [ ] Logs e evidências são registrados na matriz de validação.
 
 Consulte também [STABILITY-POLICY.md](STABILITY-POLICY.md), [TESTING.md](TESTING.md), [VALIDATION-MATRIX.md](VALIDATION-MATRIX.md) e [SECURITY.md](SECURITY.md).

@@ -34,7 +34,7 @@
 - Usar contents: read por padrão; conceder escrita somente a jobs que realmente publiquem releases.
 - Preservar logs e proveniência dos artefatos.
 - Não armazenar credenciais de assinatura em logs ou artefatos.
-- O canal de kernel upstream Linux 6.18 valida a assinatura OpenPGP do tarball oficial antes da compilação, não aplica patches ao código-fonte e gera pacotes Debian com módulos e imagem EFI assinados pela MOK do BRASIL Linux. Os segredos `KERNEL_MOK_SIGNING_PEM` e `KERNEL_MOK_PASSPHRASE` são usados somente nos runners do GitHub Actions; chaves privadas não entram no Git nem nos artefatos. A assinatura dos metadados APT usa uma chave separada. A inscrição MOK é confirmada manualmente em cada computador. O kernel Debian permanece como fallback, e o kernel upstream não deve ser embutido como padrão na ISO antes da validação física.
+- O BRASIL Linux usa exclusivamente o kernel oficial Debian `linux-image-amd64`. A imagem do kernel, os módulos, o shim e o GRUB EFI são fornecidos e assinados pela cadeia de confiança do Debian. O projeto não gera nem distribui uma chave MOK própria, não solicita inscrição MOK e não compila ou publica um kernel alternativo. Manter Secure Boot ativo e as verificações de assinatura APT habilitadas.
 - O único teste funcional automatizado da ISO é a inicialização QEMU em BIOS, UEFI e UEFI Secure Boot, usando OVMF, chaves provisionadas, SMM e pflash protegido. Não há mais inspeção automatizada de SquashFS, pacotes ou assinaturas EFI isoladas. A aprovação do boot demonstra inicialização virtual com a configuração indicada; não comprova que Secure Boot esteja habilitado em todo firmware físico.
 
 ## Sistema instalado
