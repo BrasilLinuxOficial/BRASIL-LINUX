@@ -27,6 +27,8 @@ required = [
     "build/brasil-security-updates/control",
     "build/brasil-security-updates/postinst",
     "build/brasil-security-updates/postrm",
+    "build/includes.chroot/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic",
+    "build/brasil-release/postinst",
     "build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot",
     "wallpapers/brasil-wallpaper-claro.jpg",
     "wallpapers/brasil-wallpaper-escuro.jpg",
@@ -349,7 +351,7 @@ if "usr/libexec/brasil-linux/configure-security-auto-updates" in unpack_config:
     raise SystemExit("O helper do pacote de atualizações de segurança precisa permanecer no sistema instalado.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
-    "linux-image-amd64", "powermgmt-base",
+    "linux-image-amd64", "powermgmt-base", "unattended-upgrades",
     "brasil-release", "brasil-security-updates", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "pipewire-audio",
