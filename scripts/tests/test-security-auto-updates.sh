@@ -65,6 +65,12 @@ for setting in Update-Package-Lists Download-Upgradeable-Packages Unattended-Upg
     [[ "$LIVE_PERIODIC_VALUE" == "BRASIL_LIVE_APT='0'" ]] ||
         fail "A configuração final do Live deixou APT periódico habilitado: $setting=$LIVE_PERIODIC_VALUE"
 done
+LIVE_APT_POLICY_DECLARATION_LINE="$(grep -n '^LIVE_APT_DISABLE_POLICY=' "$ROOT/scripts/build-base-iso.sh" | head -n 1 | cut -d: -f1)"
+LIVE_APT_POLICY_FIRST_USE_LINE="$(grep -n '\$LIVE_APT_DISABLE_POLICY' "$ROOT/scripts/build-base-iso.sh" | head -n 1 | cut -d: -f1)"
+[[ -n "$LIVE_APT_POLICY_DECLARATION_LINE" && -n "$LIVE_APT_POLICY_FIRST_USE_LINE" &&
+    "$LIVE_APT_POLICY_DECLARATION_LINE" -lt "$LIVE_APT_POLICY_FIRST_USE_LINE" ]] ||
+    fail "LIVE_APT_DISABLE_POLICY precisa ser declarada antes da primeira utilização."
+
 grep -Fq '99brasil-live-disable-apt-periodic' "$ROOT/scripts/build-base-iso.sh" ||
     fail "A política temporária APT não foi instalada na sessão Live."
 grep -Fq 'etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic' "$UNPACKFS" ||

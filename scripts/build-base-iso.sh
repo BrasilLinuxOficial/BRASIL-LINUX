@@ -610,6 +610,7 @@ echo "Criando o snapshot final do sistema live com live-build..."
 lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
+LIVE_APT_DISABLE_POLICY="$LIVE_ROOT/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
 for live_policy_file in 99brasil-security-updates-periodic 52brasil-security-updates; do
     if [[ -e "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" || -L "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" ]]; then
@@ -640,7 +641,6 @@ if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
     exit 1
 fi
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
-LIVE_APT_DISABLE_POLICY="$LIVE_ROOT/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"
 LIVE_SECURITY_CONFIG="$LIVE_ROOT/etc/calamares/modules/security-updates.conf"
