@@ -117,9 +117,9 @@ for width, height, expected in ((1024, 600, (480, 400, 5)), (1366, 768, (520, 44
 search_nodes = [
     node for node in tree.body
     if isinstance(node, ast.FunctionDef)
-    and node.name in {"search_tokens", "app_matches_search"}
+    and node.name in {"search_tokens", "search_term_matches", "app_matches_search"}
 ]
-if len(search_nodes) != 2:
+if len(search_nodes) != 3:
     raise SystemExit("Helpers puros da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
