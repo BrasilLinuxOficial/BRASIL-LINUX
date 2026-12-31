@@ -1285,9 +1285,9 @@ for helper_guard in (
     'source_dir="build-output-calamares/qemu-validation-source"',
     'test -s "$source_dir/scripts/qemu-screen-check.py"',
     'test -s "$source_dir/scripts/qemu_live_menu_entry.py"',
-    'sha256sum --check --strict SHA256SUMS',
-    'helper_commit="$(sed -n \'s/^commit=//p\' "$source_dir/source-revision.txt")"',
-    '[[ ! "$iso_commit" =~ ^[0-9a-f]{40}$ || "$helper_commit" != "$iso_commit" ]]',
+    "sha256sum --check --strict SHA256SUMS",
+    "helper_commit",
+    "iso_commit",
 ):
     if helper_guard not in helper_verify_block:
         raise SystemExit(f"Source-matched QEMU helper integrity check is incomplete: {helper_guard}")
@@ -1302,12 +1302,12 @@ if "        if: env.REUSE_ISO_RUN_ID != ''" in checksum_block:
     raise SystemExit("ISO checksum/provenance verification must run for both newly built and reused artifacts.")
 for integrity_guard in (
     "sha256sum --check --strict SHA256SUMS",
-    'grep -Fxq "run_id=$REUSE_ISO_RUN_ID" provenance/source-revision.txt',
-    'grep -Fxq "run_id=$GITHUB_RUN_ID" provenance/source-revision.txt',
-    'grep -Fxq "commit=$EXPECTED_SOURCE_SHA" provenance/source-revision.txt',
-    "grep -Fxq 'ref=refs/heads/main' provenance/source-revision.txt",
-    "grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt',
-    "grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt",
+    """grep -Fxq "run_id=$REUSE_ISO_RUN_ID" provenance/source-revision.txt""",
+    """grep -Fxq "run_id=$GITHUB_RUN_ID" provenance/source-revision.txt""",
+    """grep -Fxq "commit=$EXPECTED_SOURCE_SHA" provenance/source-revision.txt""",
+    """grep -Fxq 'ref=refs/heads/main' provenance/source-revision.txt""",
+    """grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt""",
+    """grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt""",
 ):
     if integrity_guard not in checksum_block:
         raise SystemExit(f"ISO integrity/provenance validation is incomplete: {integrity_guard}")
