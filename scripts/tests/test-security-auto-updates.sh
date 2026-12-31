@@ -13,6 +13,9 @@ for command in apt-config dpkg-query mktemp grep sha256sum bash; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando ausente: $command"
 done
 
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
 BASE_MANIFEST="build/packages/base-live.list.chroot"
 TARGET_MANIFEST="build/packages/target-common.list"
 PACKAGE_CONTROL="build/brasil-security-updates/control"
@@ -84,8 +87,6 @@ ACTIVATION_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"' "$HELP
 [[ -n "$POLICY_WRITE_LINE" && -n "$ACTIVATION_WRITE_LINE" && "$POLICY_WRITE_LINE" -lt "$ACTIVATION_WRITE_LINE" ]] ||
     fail "A política restritiva precisa ser gravada antes de ativar as atualizações periódicas."
 
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 TARGET="$TMP/target"
 APT_DIR="$TARGET/etc/apt/apt.conf.d"
 mkdir -p "$APT_DIR" "$TARGET/var/lib/dpkg"
