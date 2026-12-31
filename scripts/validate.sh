@@ -117,6 +117,10 @@ required = [
     "docs/POWER-MANAGEMENT.md",
     "docs/BUILDING.md",
     "docs/SECURITY.md",
+    "docs/UPDATE-POLICY.md",
+    "scripts/configure-security-auto-updates.sh",
+    "scripts/tests/test-security-auto-updates.sh",
+    "build/installer/security-updates.conf",
     "docs/CHECKLISTS.md",
     "docs/HARDWARE-OPTIMIZATION.md",
     "docs/NVIDIA-GRAPHICS-DRIVERS.md",
@@ -1459,6 +1463,7 @@ bash scripts/tests/test-bug-report.sh
 bash scripts/tests/test-installer-profile.sh
 bash scripts/tests/test-system-defaults.sh
 bash scripts/tests/test-installer-apt-sources.sh
+bash scripts/tests/test-security-auto-updates.sh
 bash scripts/tests/test-calamares-helper-diversion.sh
 bash scripts/tests/test-calamares-secure-boot.sh
 bash scripts/tests/test-qemu-diagnostic-readiness.sh
