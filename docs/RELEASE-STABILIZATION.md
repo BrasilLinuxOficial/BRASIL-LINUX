@@ -19,7 +19,7 @@ No protótipo KDE instalado no T495 pelo Calamares, o usuário informou que APT 
 
 ## 2. Automação atual e histórico QEMU
 
-Esta revisão documental parte da `main` no commit `8da497498815223bb65a1882ca0b30a8db354e99`. A candidata XFCE mais recente registrada nesta revisão é a #460, construída a partir do commit `eb641a995b7f8357e92653b26d6e4e9414c12631`. Os commits documentais posteriores não alteram o conteúdo da ISO.
+Esta revisão documental parte da `main` no commit `9288d6a01dd37dd5ad6294bdf86084cbc52fea2c`. A última candidata XFCE com build e smoke test UEFI Secure Boot aprovados continua sendo a #460. Um build posterior, run #463, está em andamento a partir do commit acima e ainda não dispõe de artefato ou resultado QEMU; portanto, não substitui a candidata aprovada até concluir os dois portões.
 
 - A validação do repositório e o CodeQL são executados separadamente do build da ISO.
 - A publicação de pacotes próprios no APT assinado deve concluir antes da construção da ISO quando o commit altera esses pacotes.

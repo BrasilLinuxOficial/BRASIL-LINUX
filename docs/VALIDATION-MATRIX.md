@@ -53,7 +53,11 @@ O workflow executa somente um smoke test UEFI com Secure Boot. O teste seleciona
 
 O verificador VGA exige conteúdo visível no quadro inteiro, na região central e no painel; um painel isolado em desktop preto não é suficiente. O helper de prontidão é inerte em hardware físico: exige virtualização e /dev/ttyS0. A linha de boot normal continua boot=live components. O resultado QEMU não comprova instalação, rede real, GPU física, áudio, suspensão ou compatibilidade universal.
 
-## Candidata XFCE atual — #460 — 31/12/2026
+## Build mais recente em andamento — run #463
+
+O [workflow #463](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53030547498) foi iniciado na `main` pelo commit `9288d6a01dd37dd5ad6294bdf86084cbc52fea2c`. Na última consulta, o job `build` estava em `in_progress` na etapa de diagnóstico de rede e bootstrap Debian Trixie. Ainda não havia ISO, checksum ou resultado QEMU publicado. Até o build e o smoke test terminarem com sucesso, esta execução não substitui a última candidata aprovada abaixo.
+
+## Última candidata XFCE com smoke test aprovado — #460 — 31/12/2026
 
 A execução [#460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363) construiu a ISO principal com Calamares no commit `eb641a995b7f8357e92653b26d6e4e9414c12631`.
 
