@@ -67,6 +67,8 @@ jobs:
         run: bash scripts/tests/test-calamares-secure-boot.sh --apt-simulate
       - name: Verify Debian kernel package resolves from Debian Trixie
         run: bash scripts/tests/test-debian-kernel-policy.sh --apt-simulate
+      - name: Verify Debian AppArmor package and service on Trixie
+        run: bash scripts/tests/test-apparmor-policy.sh --apt-simulate
       - name: Verify firmware packages resolve from Debian Trixie
         run: bash scripts/tests/test-firmware-manifest.sh --apt-simulate
       - name: Verify VA-API and VDPAU video packages resolve from Debian Trixie
