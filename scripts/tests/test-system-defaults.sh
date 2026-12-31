@@ -11,6 +11,10 @@ fail() {
 
 grep -Fxq "systemd-timesyncd" build/packages/base-live.list.chroot ||
     fail "systemd-timesyncd ausente do manifesto base."
+grep -Fxq "apparmor" build/packages/base-live.list.chroot ||
+    fail "apparmor ausente do manifesto Live."
+grep -Fxq "apparmor" build/packages/target-common.list ||
+    fail "apparmor ausente do manifesto do sistema instalado."
 
 BUILD_SCRIPT="scripts/build-base-iso.sh"
 grep -Fq 'LIVE_BOOT_APPEND="boot=live components locales=pt_BR.UTF-8 keyboard-model=pc105 keyboard-layouts=br keyboard-variants=abnt2"' "$BUILD_SCRIPT" ||
@@ -40,6 +44,19 @@ grep -Fq 'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable systemd-timesyn
     fail "O build não usa o systemctl do snapshot em modo offline."
 grep -Fq 'LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"' "$BUILD_SCRIPT" ||
     fail "O build não verifica o systemctl incluído no snapshot final."
+
+for apparmor_guard in \
+    'LIVE_APPARMOR_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/apparmor.service"' \
+    'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable apparmor.service' \
+    'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service' \
+    'ConditionSecurity=apparmor' \
+    'ConditionPathExists=!/run/live/overlay/work'; do
+    grep -Fq -- "$apparmor_guard" "$BUILD_SCRIPT" ||
+        fail "A proteção AppArmor não está habilitada/verificada no destino: $apparmor_guard."
+done
+if grep -Eq '(^|[[:space:]])(apparmor=1|security=apparmor)([[:space:]]|$)' "$BUILD_SCRIPT"; then
+    fail "Não adicionar parâmetros de kernel/GRUB para AppArmor; Debian Trixie já habilita o LSM por padrão."
+fi
 
 command -v systemctl >/dev/null 2>&1 ||
     fail "systemctl é necessário para validar a habilitação offline do serviço."
@@ -73,4 +90,28 @@ WANTS_LINK="$TEST_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd
 systemctl --root="$TEST_ROOT" is-enabled systemd-timesyncd.service >/dev/null ||
     fail "systemd-timesyncd não foi reconhecido como habilitado."
 
-echo "Teste de boot mínimo sem variantes de diagnóstico e habilitação NTP aprovado."
+# Verify that the Debian AppArmor unit is enabled offline for the installed target.
+cat >"$TEST_ROOT/usr/lib/systemd/system/apparmor.service" <<'EOF_APPARMOR'
+[Unit]
+Description=Load AppArmor profiles
+ConditionSecurity=apparmor
+ConditionPathExists=!/rofs/etc/apparmor.d
+ConditionPathExists=!/run/live/overlay/work
+
+[Service]
+Type=oneshot
+ExecStart=/lib/apparmor/apparmor.systemd reload
+
+[Install]
+WantedBy=sysinit.target
+EOF_APPARMOR
+
+systemctl --root="$TEST_ROOT" enable apparmor.service >/dev/null
+APPARMOR_WANTS="$TEST_ROOT/etc/systemd/system/sysinit.target.wants/apparmor.service"
+[[ -L "$APPARMOR_WANTS" ]] || fail "apparmor.service não foi habilitado em sysinit.target."
+[[ "$(readlink "$APPARMOR_WANTS")" == "/usr/lib/systemd/system/apparmor.service" ]] ||
+    fail "Link AppArmor aponta para destino inesperado."
+systemctl --root="$TEST_ROOT" is-enabled apparmor.service >/dev/null ||
+    fail "apparmor.service não foi reconhecido como habilitado."
+
+echo "Boot mínimo, NTP e habilitação offline do AppArmor Debian aprovados."
