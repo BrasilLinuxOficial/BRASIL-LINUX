@@ -217,7 +217,6 @@ done
 [[ -e "$TMP/wallpaper-desktop-reloaded" ]]
 
 # The active connector name (eDP) is the backdrop key used by Xfce on laptops.
-# Existing generic monitor0/monitor1 entries must not hide this missing key.
 HOME_EDP="$TMP/home-edp"
 mkdir -p "$HOME_EDP/.config" "$HOME_EDP/.local/state/brasil-linux"
 printf '%s\n' '1.0.25' >"$HOME_EDP/.local/state/brasil-linux/xfce-branding-1.0.25"
