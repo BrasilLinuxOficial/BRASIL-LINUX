@@ -70,6 +70,8 @@ on:
       - "scripts/tests/test-installer-profile.sh"
       - "scripts/tests/test-fwupd-package.sh"
       - "scripts/tests/test-qemu-diagnostic-readiness.sh"
+      - "scripts/qemu_live_menu_entry.py"
+      - "scripts/tests/test-qemu-live-menu-entry.py"
       - "docs/XFCE-CLASSIC-DESKTOP.md"
       - "docs/DESKTOP-ENVIRONMENTS.md"
       - "build/brasil-t495-power-kde/**"
