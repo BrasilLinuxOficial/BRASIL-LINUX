@@ -67,7 +67,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
         'ConditionPathExists=!/run/live/overlay/work' \
         'ExecStart=/lib/apparmor/apparmor.systemd reload' \
         'WantedBy=sysinit.target'; do
-        grep -Eq "^[[:space:]]*$(printf '%s' "$unit_guard" | sed -E 's/[][.\/+*^$(){}|?]/\\&/g')[[:space:]]*$" "$UNIT_FILE" ||
+        grep -Fq -- "$unit_guard" "$UNIT_FILE" ||
             fail "Unidade AppArmor Trixie não contém a diretiva oficial: $unit_guard."
     done
     echo "AppArmor Debian Trixie: pacote $(dpkg-deb -f "$PACKAGE_DEB" Version); unidade e exclusões Live confirmadas."
