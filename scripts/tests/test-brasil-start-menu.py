@@ -80,6 +80,8 @@ required_features = (
     "Busque: internet, texto, Wi-Fi, tela...",
     "Ver todos os programas",
     "Tela e monitores",
+    "Comece aqui",
+    "/usr/share/brasil-linux/ajuda/comecar.html",
     "Atualizações",
     "--mode=updates",
     "gnome-software",
