@@ -14,7 +14,7 @@ https://brasillinuxoficial.github.io/BRASIL-LINUX/
 
 ## Pacotes e formato
 
-O arquivo publica oito pacotes próprios: identidade da distribuição, política de atualizações de segurança, branding XFCE, wallpaper, integração de energia T495, política OBEX Bluetooth, chaveiro público APT BRASIL e o componente legado KDE do T495. O pacote `brasil-security-updates` instala a política `unattended-upgrades` somente para origens Debian Security, depende de `powermgmt-base` para verificar alimentação AC e não habilita reinicialização automática. A lista exata é gerada a partir de `build/brasil-*/control` pela receita única `scripts/build-brasil-packages.sh`; o pacote KDE legado pode existir no repositório sem fazer parte da sessão XFCE.
+O arquivo publica oito pacotes próprios: identidade da distribuição, política de atualizações de segurança, branding XFCE, wallpaper, integração de energia T495, política OBEX Bluetooth, chaveiro público APT BRASIL e o componente legado KDE do T495. O pacote `brasil-xfce-branding` também distribui o aplicativo gráfico **BRASIL — Relatar um problema**, seu redator de privacidade e o respectivo atalho; upgrades desse pacote atualizam o aplicativo em instalações existentes. O pacote `brasil-security-updates` instala a política `unattended-upgrades` somente para origens Debian Security, depende de `powermgmt-base` para verificar alimentação AC e não habilita reinicialização automática. A lista exata é gerada a partir de `build/brasil-*/control` pela receita única `scripts/build-brasil-packages.sh`; o pacote KDE legado pode existir no repositório sem fazer parte da sessão XFCE.
 
 A estrutura Debian é:
 
@@ -115,6 +115,15 @@ sudo apt install brasil-release
 ```
 
 A versão `brasil-release 1.0.4` depende de `brasil-security-updates`. O APT instala também `unattended-upgrades` e `powermgmt-base` do Debian Trixie. O pós-instalação configura apenas as origens Debian Security e preserva uma desativação explícita das atualizações automáticas ou arquivos locais divergentes. A operação não altera o kernel, o ambiente gráfico, os aplicativos instalados nem a suite Debian.
+
+Para atualizar o ambiente XFCE e o relator gráfico de problemas em uma instalação que já possui `brasil-xfce-branding`, use:
+
+```bash
+sudo apt update
+sudo apt install --only-upgrade brasil-xfce-branding
+```
+
+O GNOME Software também deve apresentar essa atualização depois de atualizar os índices APT. Publicar uma ISO nova, por si só, não altera os pacotes APT; cada mudança destinada a instalações existentes precisa estar incluída em um `.deb` com versão Debian superior.
 
 ## Kernel
 
