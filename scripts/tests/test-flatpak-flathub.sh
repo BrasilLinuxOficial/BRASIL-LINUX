@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-required=(flatpak)
+required=(flatpak gnome-software-plugin-flatpak)
 packages=()
 while IFS= read -r line; do
     [[ -n "$line" ]] || continue
