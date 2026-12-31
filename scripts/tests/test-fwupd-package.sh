@@ -33,4 +33,4 @@ if [[ -n "$duplicates" ]]; then
     exit 1
 fi
 
-echo "XFCE: integração fwupd disponível sem backend Discover nem dependências Plasma."
+echo "XFCE: fwupd permanece disponível e pode ser integrado ao GNOME Software sem dependências Plasma."
