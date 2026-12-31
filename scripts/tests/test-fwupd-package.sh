@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 MANIFEST="$ROOT/build/packages/desktop.list.chroot"
 
-required=(fwupd fwupd-amd64-signed)
+required=(fwupd fwupd-amd64-signed gnome-software-plugin-fwupd)
 packages=()
 while IFS= read -r line; do
     [[ -n "$line" ]] || continue
@@ -33,4 +33,4 @@ if [[ -n "$duplicates" ]]; then
     exit 1
 fi
 
-echo "XFCE: fwupd permanece disponível separadamente, sem backends ou dependências de outra loja gráfica."
+echo "XFCE: firmware updates are exposed through GNOME Software without installing a GNOME session."
