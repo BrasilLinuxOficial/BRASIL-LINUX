@@ -323,6 +323,19 @@ migrate_wallpaper() {
             sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+)/.*#\1#p' |
             sort -u
     )"
+
+    # Xfce keys each backdrop by the connector name (for example monitoreDP),
+    # not necessarily monitor0/monitor1. Include active outputs even when they
+    # have no Xfconf properties yet, or first-login migration skips the display.
+    if command -v xrandr >/dev/null 2>&1; then
+        while IFS= read -r monitor_name; do
+            [[ "$monitor_name" =~ ^[[:alnum:]_.-]+$ ]] || continue
+            monitor_base="/backdrop/screen0/monitor$monitor_name"
+            if ! grep -Fqx "$monitor_base" <<<"$monitor_bases"; then
+                monitor_bases+=$'\n'"$monitor_base"
+            fi
+        done < <(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 { print $NF }')
+    fi
     [[ -n "$monitor_bases" ]] || return 0
     while IFS= read -r monitor_base; do
         [[ -n "$monitor_base" ]] || continue
