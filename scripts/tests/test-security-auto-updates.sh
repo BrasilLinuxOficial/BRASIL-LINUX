@@ -38,6 +38,19 @@ for disabled in \
     grep -Fqx "$disabled" "$LIVE_APT_POLICY" ||
         fail "A sessão Live precisa manter APT periódico desativado: $disabled"
 done
+LIVE_APT_CONFIG="$TMP/live-apt.conf"
+cat >"$LIVE_APT_CONFIG" <<EOF_LIVE_APT
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+#include "$LIVE_APT_POLICY";
+EOF_LIVE_APT
+for setting in Update-Package-Lists Download-Upgradeable-Packages Unattended-Upgrade AutocleanInterval; do
+    LIVE_PERIODIC_VALUE="$(apt-config -c "$LIVE_APT_CONFIG" shell BRASIL_LIVE_APT "APT::Periodic::$setting")"
+    [[ "$LIVE_PERIODIC_VALUE" == "BRASIL_LIVE_APT='0'" ]] ||
+        fail "A configuração final do Live deixou APT periódico habilitado: $setting=$LIVE_PERIODIC_VALUE"
+done
 grep -Fq '99brasil-live-disable-apt-periodic' "$ROOT/scripts/build-base-iso.sh" ||
     fail "A política temporária APT não foi instalada na sessão Live."
 grep -Fq 'etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic' "$UNPACKFS" ||
