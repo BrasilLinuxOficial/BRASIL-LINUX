@@ -21,8 +21,8 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 
 APP_ID = "org.brasillinux.StartMenu"
-MENU_WIDTH = 720
-MENU_HEIGHT = 600
+MENU_WIDTH = 600
+MENU_HEIGHT = 500
 PANEL_HEIGHT = 48
 FOCUS_OUT_CLOSE_DELAY_MS = 180
 OPEN_FOCUS_GRACE_MS = 400
@@ -84,7 +84,7 @@ window.brasil-start-menu {
 .brasil-start-menu button.program-row,
 .brasil-start-menu button.place-row {
   padding: 5px 7px;
-  min-height: 48px;
+  min-height: 42px;
   border: 1px solid transparent;
   border-radius: 4px;
   background-image: none;
@@ -94,8 +94,8 @@ window.brasil-start-menu {
   text-shadow: none;
 }
 .brasil-start-menu button.place-row {
-  min-height: 42px;
-  padding: 5px 8px;
+  min-height: 36px;
+  padding: 4px 7px;
 }
 .brasil-start-menu button.program-row:hover,
 .brasil-start-menu button.place-row:hover {
@@ -133,7 +133,7 @@ window.brasil-start-menu {
   border-top: 1px solid #b3c8d7;
 }
 .brasil-start-menu entry.search-entry {
-  min-height: 42px;
+  min-height: 36px;
   padding: 6px 11px;
   border: 1px solid #8eacbf;
   border-radius: 4px;
@@ -347,6 +347,28 @@ def app_priority(info: Gio.DesktopAppInfo) -> tuple[int, str]:
     return len(PRIORITY_TERMS), (info.get_name() or "").casefold()
 
 
+
+def menu_size_for_resolution(width: int, height: int) -> dict[str, int]:
+    """Choose a compact menu profile that fits the available display resolution."""
+    if width <= 1152 or height <= 700:
+        profile = (480, 400, 260, 190, 5)
+    elif width <= 1366 or height <= 768:
+        profile = (520, 440, 290, 200, 6)
+    elif width <= 1600 or height <= 900:
+        profile = (560, 470, 320, 210, 7)
+    elif width <= 1920 or height <= 1080:
+        profile = (600, 500, 345, 225, 8)
+    else:
+        profile = (640, 520, 370, 240, 8)
+    menu_width, menu_height, left_width, right_width, app_limit = profile
+    return {
+        "width": min(menu_width, max(1, width - 24)),
+        "height": min(menu_height, max(1, height - PANEL_HEIGHT - 24)),
+        "left_width": left_width,
+        "right_width": right_width,
+        "app_limit": app_limit,
+    }
+
 def special_directory(user_directory: GLib.UserDirectory, fallback: str) -> str:
     path = GLib.get_user_special_dir(user_directory)
     if not path:
@@ -357,8 +379,14 @@ def special_directory(user_directory: GLib.UserDirectory, fallback: str) -> str:
 class BrasilStartMenuWindow(Gtk.ApplicationWindow):
     def __init__(self, application: Gtk.Application):
         super().__init__(application=application, title="Menu BRASIL")
-        self.set_default_size(MENU_WIDTH, MENU_HEIGHT)
-        self.set_size_request(MENU_WIDTH, MENU_HEIGHT)
+        screen = self.get_screen()
+        monitor = screen.get_primary_monitor()
+        self.monitor_geometry = screen.get_monitor_geometry(monitor)
+        self.menu_layout = menu_size_for_resolution(
+            self.monitor_geometry.width, self.monitor_geometry.height
+        )
+        self.set_default_size(self.menu_layout["width"], self.menu_layout["height"])
+        self.set_size_request(self.menu_layout["width"], self.menu_layout["height"])
         self.set_resizable(False)
         self.set_decorated(False)
         self.set_keep_above(True)
@@ -429,10 +457,10 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         # Windows 7-inspired two-column composition: white program list on
         # the left, blue navigation/account rail on the right.
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        left.set_size_request(380, -1)
+        left.set_size_request(self.menu_layout["left_width"], -1)
         left.get_style_context().add_class("programs-pane")
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        right.set_size_request(240, -1)
+        right.set_size_request(self.menu_layout["right_width"], -1)
         right.get_style_context().add_class("places-pane")
         body.pack_start(left, True, True, 0)
         body.pack_start(right, False, False, 0)
@@ -442,9 +470,9 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             real_name = GLib.get_user_name() or "Usuário"
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
         header.get_style_context().add_class("menu-header")
-        header.set_size_request(-1, 68)
+        header.set_size_request(-1, 58)
         avatar = Gtk.Image.new_from_icon_name("avatar-default", Gtk.IconSize.DIALOG)
-        avatar.set_pixel_size(48)
+        avatar.set_pixel_size(40)
         header.pack_start(avatar, False, False, 2)
         name_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         name = Gtk.Label(label=real_name)
@@ -468,7 +496,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_shadow_type(Gtk.ShadowType.NONE)
-        scroll.set_min_content_height(390)
+        scroll.set_min_content_height(max(150, self.menu_layout["height"] - 205))
         scroll.add(self.program_list)
         left.pack_start(scroll, True, True, 0)
 
@@ -478,11 +506,18 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.all_programs_button.connect("clicked", self.toggle_all_programs)
         left.pack_start(self.all_programs_button, False, False, 0)
 
+        places_scroll = Gtk.ScrolledWindow()
+        places_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        places_scroll.set_shadow_type(Gtk.ShadowType.NONE)
+        places_scroll.set_min_content_height(max(120, self.menu_layout["height"] - 150))
+        places_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         places_title = Gtk.Label(label="Pastas e configurações")
         places_title.set_xalign(0)
         places_title.get_style_context().add_class("section-title")
-        right.pack_start(places_title, False, False, 0)
-        self.build_places(right)
+        places_content.pack_start(places_title, False, False, 0)
+        self.build_places(places_content)
+        places_scroll.add(places_content)
+        right.pack_start(places_scroll, True, True, 0)
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
@@ -561,7 +596,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             ]
         if self.show_all_apps:
             return self.apps
-        return sorted(self.apps, key=app_priority)[:10]
+        return sorted(self.apps, key=app_priority)[:self.menu_layout["app_limit"]]
 
     def render_programs(self) -> None:
         for child in self.program_list.get_children():
@@ -604,7 +639,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             icon.set_from_gicon(app_icon, Gtk.IconSize.DIALOG)
         else:
             icon.set_from_icon_name("application-x-executable", Gtk.IconSize.DIALOG)
-        icon.set_pixel_size(32)
+        icon.set_pixel_size(28)
 
         label = Gtk.Label(label=info.get_name() or info.get_id() or "Aplicativo")
         label.set_xalign(0)
@@ -755,9 +790,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         return False
 
     def position_at_panel(self) -> None:
-        screen = self.get_screen()
-        monitor = screen.get_primary_monitor()
-        geometry = screen.get_monitor_geometry(monitor)
+        geometry = self.monitor_geometry
         width, height = self.get_size()
         x = geometry.x
         y = geometry.y + geometry.height - height - PANEL_HEIGHT
