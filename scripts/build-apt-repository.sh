@@ -6,19 +6,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 usage() {
     cat >&2 <<'EOF'
 Uso:
-  scripts/build-apt-repository.sh PACOTE_DIR SAIDA_DIR CHAVE_PUBLICA.gpg FINGERPRINT [KERNEL_PACOTES_DIR]
+  scripts/build-apt-repository.sh PACOTE_DIR SAIDA_DIR CHAVE_PUBLICA.gpg FINGERPRINT
 
 Pré-requisitos:
-  - PACOTE_DIR contém os quatro .deb e SHA256SUMS gerados por build-brasil-packages.sh.
-  - KERNEL_PACOTES_DIR (opcional) contém os quatro .deb e SHA256SUMS gerados por
-    build-upstream-kernel-deb.sh.
+  - PACOTE_DIR contém os pacotes .deb e SHA256SUMS gerados por build-brasil-packages.sh.
   - GNUPGHOME aponta para um diretório isolado com a chave privada de assinatura.
   - CHAVE_PUBLICA.gpg contém a chave pública correspondente.
   - FINGERPRINT é a impressão digital completa da chave principal.
 EOF
 }
 
-if [[ "$#" -ne 4 && "$#" -ne 5 ]]; then
+if [[ "$#" -ne 4 ]]; then
     usage
     exit 2
 fi
@@ -30,17 +28,6 @@ PACKAGE_DIR="$(cd "$1" 2>/dev/null && pwd)" || {
 OUTPUT_DIR="$2"
 PUBLIC_KEYRING="$3"
 SIGNING_FINGERPRINT="${4^^}"
-KERNEL_PACKAGE_DIR=""
-if [[ "$#" -eq 5 ]]; then
-    KERNEL_PACKAGE_DIR="$(cd "$5" 2>/dev/null && pwd)" || {
-        echo "ERRO: diretório de pacotes do kernel inexistente: $5" >&2
-        exit 1
-    }
-    [[ "$KERNEL_PACKAGE_DIR" != "$PACKAGE_DIR" ]] || {
-        echo "ERRO: diretórios de pacotes base e kernel devem ser distintos." >&2
-        exit 1
-    }
-fi
 GNUPG_HOME="${GNUPGHOME:-}"
 
 for command in apt-ftparchive dpkg-deb gpg gpgv gzip install sha256sum awk find; do
@@ -146,102 +133,6 @@ for expected in "${EXPECTED_PACKAGES[@]}"; do
     }
 done
 
-KERNEL_PACKAGE_FILES=()
-KERNEL_VERSION=""
-if [[ -n "$KERNEL_PACKAGE_DIR" ]]; then
-    (
-        cd "$KERNEL_PACKAGE_DIR"
-        [[ -s SHA256SUMS ]] || {
-            echo "ERRO: SHA256SUMS ausente no diretório de pacotes do kernel." >&2
-            exit 1
-        }
-        sha256sum --check --strict SHA256SUMS
-    )
-
-    shopt -s nullglob
-    KERNEL_PACKAGE_FILES=("$KERNEL_PACKAGE_DIR"/*.deb)
-    shopt -u nullglob
-    [[ "${#KERNEL_PACKAGE_FILES[@]}" -eq 4 ]] || {
-        echo "ERRO: o pacote kernel deve conter exatamente quatro arquivos .deb." >&2
-        exit 1
-    }
-
-    IMAGE_COUNT=0
-    HEADERS_COUNT=0
-    META_COUNT=0
-    MOK_COUNT=0
-    KERNEL_DEBIAN_VERSION=""
-    KERNEL_IMAGE_DEBIAN_VERSION=""
-    KERNEL_HEADERS_DEBIAN_VERSION=""
-    for package_file in "${KERNEL_PACKAGE_FILES[@]}"; do
-        package_name="$(dpkg-deb -f "$package_file" Package)"
-        package_version="$(dpkg-deb -f "$package_file" Version)"
-        package_architecture="$(dpkg-deb -f "$package_file" Architecture)"
-        expected_filename="${package_name}_${package_version}_${package_architecture}.deb"
-        [[ "$(basename "$package_file")" == "$expected_filename" ]] || {
-            echo "ERRO: nome de arquivo incompatível com metadados em $package_file." >&2
-            exit 1
-        }
-
-        case "$package_name" in
-        linux-image-6.18.*-brasil)
-            [[ "$package_name" =~ ^linux-image-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
-            package_kernel_version="${BASH_REMATCH[1]}"
-            [[ "$package_architecture" == "amd64" ]] || exit 1
-            [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
-            KERNEL_VERSION="$package_kernel_version"
-            [[ "$KERNEL_IMAGE_DEBIAN_VERSION" == "" || "$KERNEL_IMAGE_DEBIAN_VERSION" == "$package_version" ]] || exit 1
-            KERNEL_IMAGE_DEBIAN_VERSION="$package_version"
-            IMAGE_COUNT=$((IMAGE_COUNT + 1))
-            ;;
-        linux-headers-6.18.*-brasil)
-            [[ "$package_name" =~ ^linux-headers-(6\.18\.[0-9]+)-brasil$ ]] || exit 1
-            package_kernel_version="${BASH_REMATCH[1]}"
-            [[ "$package_architecture" == "amd64" ]] || exit 1
-            [[ "$KERNEL_VERSION" == "" || "$KERNEL_VERSION" == "$package_kernel_version" ]] || exit 1
-            KERNEL_VERSION="$package_kernel_version"
-            [[ "$KERNEL_HEADERS_DEBIAN_VERSION" == "" || "$KERNEL_HEADERS_DEBIAN_VERSION" == "$package_version" ]] || exit 1
-            KERNEL_HEADERS_DEBIAN_VERSION="$package_version"
-            HEADERS_COUNT=$((HEADERS_COUNT + 1))
-            ;;
-        linux-brasil-6.18)
-            [[ "$package_architecture" == "amd64" ]] || exit 1
-            [[ "$KERNEL_DEBIAN_VERSION" == "" || "$KERNEL_DEBIAN_VERSION" == "$package_version" ]] || exit 1
-            KERNEL_DEBIAN_VERSION="$package_version"
-            META_COUNT=$((META_COUNT + 1))
-            ;;
-        brasil-linux-kernel-mok)
-            [[ "$package_architecture" == "all" && "$package_version" == "1.1.4" ]] || exit 1
-            MOK_COUNT=$((MOK_COUNT + 1))
-            ;;
-        *)
-            echo "ERRO: pacote de kernel não autorizado: $package_name." >&2
-            exit 1
-            ;;
-        esac
-    done
-
-    [[ "$IMAGE_COUNT" -eq 1 && "$HEADERS_COUNT" -eq 1 && "$META_COUNT" -eq 1 && "$MOK_COUNT" -eq 1 ]] || {
-        echo "ERRO: são necessários imagem, headers, metapacote e certificado MOK." >&2
-        exit 1
-    }
-    [[ "$KERNEL_DEBIAN_VERSION" == "$KERNEL_IMAGE_DEBIAN_VERSION" &&
-        "$KERNEL_DEBIAN_VERSION" == "$KERNEL_HEADERS_DEBIAN_VERSION" &&
-        "$KERNEL_DEBIAN_VERSION" == "$KERNEL_VERSION-"* ]] || {
-        echo "ERRO: imagem, headers e metapacote devem compartilhar a mesma revisão Debian da versão upstream." >&2
-        exit 1
-    }
-
-    META_FILE="$KERNEL_PACKAGE_DIR/linux-brasil-6.18_${KERNEL_DEBIAN_VERSION}_amd64.deb"
-    META_DEPENDS="$(dpkg-deb -f "$META_FILE" Depends)"
-    [[ "$META_DEPENDS" == *"linux-image-$KERNEL_VERSION-brasil (= $KERNEL_DEBIAN_VERSION)"* &&
-        "$META_DEPENDS" == *"linux-headers-$KERNEL_VERSION-brasil (= $KERNEL_DEBIAN_VERSION)"* &&
-        "$META_DEPENDS" == *"brasil-linux-kernel-mok (= 1.1.4)"* ]] || {
-        echo "ERRO: metapacote não fixa imagem, headers e certificado MOK correspondentes." >&2
-        exit 1
-    }
-fi
-
 mkdir -p "$OUTPUT_DIR"
 # Rebuild only the dedicated repository tree; leave unrelated sibling files alone.
 rm -rf "$OUTPUT_DIR/dists" "$OUTPUT_DIR/pool"
@@ -250,9 +141,6 @@ install -d -m 0755 \
     "$OUTPUT_DIR/dists/trixie/main/binary-amd64" \
     "$OUTPUT_DIR/pool/main"
 install -m 0644 "$PACKAGE_DIR"/*.deb "$OUTPUT_DIR/pool/main/"
-if [[ "${#KERNEL_PACKAGE_FILES[@]}" -gt 0 ]]; then
-    install -m 0644 "${KERNEL_PACKAGE_FILES[@]}" "$OUTPUT_DIR/pool/main/"
-fi
 install -m 0644 "$PUBLIC_KEYRING" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg"
 
 DIST_DIR="$OUTPUT_DIR/dists/trixie"
@@ -343,9 +231,6 @@ cat >"$OUTPUT_DIR/index.html" <<EOF
   <a href="brasil-linux-archive-keyring.gpg">brasil-linux-archive-keyring.gpg</a>
   e use o campo <code>Signed-By</code> na fonte Deb822.</p>
   <p>Fingerprint da chave de assinatura: <code>$SIGNING_FINGERPRINT</code></p>
-  $(if [[ -n "$KERNEL_VERSION" ]]; then
-    printf '<p>Kernel upstream Linux 6.18 LTS: <code>%s</code>. Instale com <code>sudo apt install linux-brasil-6.18</code>.</p>\n' "$KERNEL_VERSION"
-fi)
 </body>
 </html>
 EOF
@@ -353,6 +238,3 @@ chmod 0644 "$OUTPUT_DIR/index.html"
 
 echo "Repositório APT BRASIL Linux gerado e verificado em: $OUTPUT_DIR"
 echo "Suite: trixie | Componente: main | Arquitetura: amd64"
-if [[ -n "$KERNEL_VERSION" ]]; then
-    echo "Kernel upstream Linux 6.18 incluído: $KERNEL_VERSION (linux-brasil-6.18)"
-fi
