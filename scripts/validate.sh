@@ -15,6 +15,9 @@ from pathlib import Path
 required = [
     "README.md",
     "build/brasil-release/control",
+    "build/brasil-release/brasil-kernel-transition-cleanup.service",
+    "scripts/brasil-kernel-migrate.sh",
+    "scripts/tests/test-kernel-migration.sh",
     "build/apt/brasil-linux-archive-keyring.gpg",
     "build/apt/brasil-linux-archive-keyring.fingerprint",
     "build/apt/brasil-binary-apt-policy.conf.binary",
@@ -792,8 +795,8 @@ if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
 release_control = Path("build/brasil-release/control").read_text()
-if "Version: 1.0.2" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
-    raise SystemExit("brasil-release deve recomendar a política OBEX para atualizar instalações existentes.")
+if "Version: 1.0.3" not in release_control or "Depends: base-files, linux-image-amd64" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+    raise SystemExit("brasil-release deve recomendar OBEX e garantir o metapacote Debian usado para migrar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
 package_builder = Path("scripts/build-brasil-packages.sh").read_text()
@@ -889,6 +892,43 @@ if 'PUBLIC_FINGERPRINT_FILE="$PUBLIC_DIR/brasil-linux-archive-keyring.fingerprin
     raise SystemExit("A criação da chave deve produzir também o arquivo público de fingerprint.")
 if 'build_package "$RELEASE_ROOT" brasil-release' not in package_builder:
     raise SystemExit("O construtor compartilhado deve gerar o pacote de identidade brasil-release.")
+for migration_guard in (
+    'install -m 0755 "$ROOT/scripts/brasil-kernel-migrate.sh" "$RELEASE_ROOT/usr/sbin/brasil-kernel-migrate"',
+    'brasil-kernel-transition-cleanup.service',
+    'linux-image-amd64',
+):
+    if migration_guard not in package_builder and migration_guard not in release_control:
+        raise SystemExit(f"Pacote brasil-release não inclui a migração do kernel Debian: {migration_guard}")
+kernel_migration = Path("scripts/brasil-kernel-migrate.sh").read_text()
+kernel_migration_postinst = Path("build/brasil-release/postinst").read_text()
+kernel_migration_unit = Path("build/brasil-release/brasil-kernel-transition-cleanup.service").read_text()
+kernel_migration_test = Path("scripts/tests/test-kernel-migration.sh").read_text()
+for migration_guard in (
+    'linux-image-amd64',
+    'linux-brasil-6.18',
+    'brasil-linux-kernel-mok',
+    '/etc/initramfs/post-update.d/brasil-grub-default',
+    'GRUB_TOP_LEVEL="/boot/vmlinuz-$release"',
+    'initrd.img-$release',
+    'multi-user.target.wants/brasil-kernel-transition-cleanup.service',
+    '--no-auto-remove --no-download purge',
+    'RUNNING_RELEASE" != "$expected_release"',
+    '--delete "$MOK_CERT"',
+):
+    if migration_guard not in kernel_migration:
+        raise SystemExit(f"Salvaguarda da migração do kernel ausente: {migration_guard}")
+if 'brasil-kernel-migrate --stage' not in kernel_migration_postinst or 'DPKG_ROOT" = "/"' not in kernel_migration_postinst:
+    raise SystemExit("O postinst deve preparar a migração somente no sistema instalado, nunca no rootfs de build.")
+if 'ExecStart=/usr/sbin/brasil-kernel-migrate --cleanup' not in kernel_migration_unit or 'ConditionPathExists=/var/lib/brasil-linux/kernel-transition/pending-reboot' not in kernel_migration_unit:
+    raise SystemExit("A unidade de limpeza do kernel deve executar somente quando houver reinicialização pendente.")
+for migration_test_guard in (
+    'BRASIL_KERNEL_MIGRATION_RUNNING_RELEASE="6.18.71-brasil"',
+    'BRASIL_KERNEL_MIGRATION_RUNNING_RELEASE="$KERNEL_RELEASE"',
+    '--remove-mok-key',
+    'linux-image-amd64',
+):
+    if migration_test_guard not in kernel_migration_test:
+        raise SystemExit(f"O teste de migração não cobre a salvaguarda necessária: {migration_test_guard}")
 if 'sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$LIVE_ROOT"' not in build_script:
     raise SystemExit("A identidade BRASIL precisa ser aplicada ao os-release específico da mídia live.")
 for diversion_guard in (
@@ -1392,6 +1432,7 @@ print("Validação estrutural, identidade BRASIL, privacidade, mirrors HTTPS, AP
 PY
 
 bash scripts/tests/test-brasil-release-package.sh
+bash scripts/tests/test-kernel-migration.sh
 bash scripts/tests/test-build-brasil-packages.sh
 bash scripts/tests/test-bluez-obex-policy.sh
 bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
