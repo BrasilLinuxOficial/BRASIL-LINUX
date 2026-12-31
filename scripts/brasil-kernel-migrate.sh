@@ -221,6 +221,8 @@ stage_migration() {
         if [[ -e "$MOK_CERT" || -L "$MOK_CERT" ]]; then
             [[ -f "$MOK_CERT" && ! -L "$MOK_CERT" && -s "$MOK_CERT" ]] ||
                 fail "a cópia preservada do certificado MOK não é um arquivo regular."
+            cmp -s "$OLD_MOK_CERT" "$MOK_CERT" ||
+                fail "a cópia preservada não corresponde ao certificado MOK instalado."
         else
             install -m 0644 "$OLD_MOK_CERT" "$MOK_CERT"
         fi
