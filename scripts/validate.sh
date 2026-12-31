@@ -158,7 +158,7 @@ required = [
     "docs/MR9A-PRO.md",
     "build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop",
     "build/includes.chroot/usr/share/applications/blackstar-test.desktop",
-    "build/includes.chroot/usr/local/share/applications/synaptic.desktop",
+    "build/includes.chroot/usr/local/share/applications/org.gnome.Software.desktop",
     "build/packages/base-live.list.chroot",
     "build/packages/desktop.list.chroot",
     "build/packages/amd.list.chroot",
@@ -183,7 +183,7 @@ required = [
     "docs/VIDEO-ACCELERATION.md",
     "scripts/tests/test-flatpak-flathub.sh",
     "scripts/tests/test-fwupd-package.sh",
-    "scripts/tests/test-synaptic-store.sh",
+    "scripts/tests/test-gnome-software-store.sh",
     "scripts/configure-flathub-remote.sh",
     "scripts/configure-ptbr-defaults.sh",
     "scripts/tests/test-ptbr-localization.sh",
@@ -212,13 +212,13 @@ expected_desktop = {
     "xfce4-notifyd", "xfce4-power-manager", "xfce4-pulseaudio-plugin",
     "thunar", "thunar-volman", "thunar-archive-plugin", "gvfs", "gvfs-backends",
     "file-roller", "network-manager-gnome", "lightdm", "lightdm-gtk-greeter",
-    "mate-polkit", "xserver-xorg", "xdg-utils", "flatpak", "synaptic", "fwupd",
+    "mate-polkit", "xserver-xorg", "xdg-utils", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "fwupd",
     "fwupd-amd64-signed", "task-brazilian-portuguese", "task-brazilian-portuguese-desktop",
 }
 missing_desktop = expected_desktop - desktop
 if missing_desktop:
     raise SystemExit("Pacotes XFCE ausentes: " + ", ".join(sorted(missing_desktop)))
-for forbidden_desktop in ("task-kde-desktop", "task-brazilian-portuguese-kde-desktop", "plasma-workspace", "plasma-desktop", "sddm", "kdialog", "plasma-discover-backend-flatpak", "plasma-welcome", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "gnome-packagekit"):
+for forbidden_desktop in ("task-kde-desktop", "task-brazilian-portuguese-kde-desktop", "plasma-workspace", "plasma-desktop", "sddm", "kdialog", "plasma-discover-backend-flatpak", "plasma-welcome", "synaptic", "gnome-shell", "gnome-session", "gdm3", "task-gnome-desktop"):
     if forbidden_desktop in desktop:
         raise SystemExit(f"A ISO XFCE única não pode conter {forbidden_desktop}.")
 
@@ -341,7 +341,7 @@ for required_package in (
     "linux-image-amd64",
     "brasil-release", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
-    "mokutil", "bluez", "bluez-obexd", "flatpak", "synaptic", "pipewire-audio",
+    "mokutil", "bluez", "bluez-obexd", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "pipewire-audio",
     "power-profiles-daemon", "fwupd", "fwupd-amd64-signed",
 ):
     if required_package not in target_common:
@@ -349,7 +349,7 @@ for required_package in (
 for forbidden_package in (
     "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
     "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
-    "plasma-discover-backend-flatpak", "plasma-discover-backend-fwupd", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "gnome-packagekit",
+    "plasma-discover-backend-flatpak", "plasma-discover-backend-fwupd", "synaptic", "gnome-shell", "gnome-session", "gdm3", "task-gnome-desktop",
     "brasil-t495-power-kde",
 ):
     if forbidden_package in target_common:
@@ -1466,7 +1466,7 @@ bash scripts/tests/test-xfce-apt-origin.sh
 bash scripts/tests/test-iso-after-apt-routing.sh
 bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-fwupd-package.sh
-bash scripts/tests/test-synaptic-store.sh
+bash scripts/tests/test-gnome-software-store.sh
 bash scripts/tests/test-ptbr-localization.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
 bash scripts/tests/test-debian-kernel-policy.sh
