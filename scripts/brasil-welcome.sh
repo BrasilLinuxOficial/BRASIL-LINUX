@@ -13,7 +13,10 @@ command -v xdg-open >/dev/null 2>&1 || exit 0
 umask 077
 mkdir -p "$state_dir"
 # noclobber makes the first-session marker atomic if startup is triggered twice.
-if (set -C; : > "$marker") 2>/dev/null; then
+if (
+    set -C
+    : >"$marker"
+) 2>/dev/null; then
     if xdg-open /usr/share/brasil-linux/ajuda/comecar.html >/dev/null 2>&1; then
         chmod 600 "$marker"
     else
