@@ -26,11 +26,13 @@ da ISO.
 
 ## Papel do repositório APT
 
-O repositório BRASIL Linux continua necessário para distribuir atualizações,
-pacotes próprios, o kernel BRASIL e seus metadados assinados. O workflow
-publica diretamente no GitHub Pages o repositório APT validado. Ele não
-constrói nem publica um SquashFS de sistema separado e não adiciona ao APT um
-pacote-manifesto com URL para esse tipo de imagem.
+O repositório BRASIL Linux continua necessário para distribuir
+atualizações dos pacotes próprios e de integração da distribuição, com
+metadados APT assinados. O kernel é fornecido exclusivamente pelo pacote
+oficial Debian `linux-image-amd64` e pelos repositórios Debian configurados
+no sistema. O workflow publica diretamente no GitHub Pages o repositório APT
+validado. Ele não constrói nem publica um SquashFS de sistema separado e não
+adiciona ao APT um pacote-manifesto com URL para esse tipo de imagem.
 
 ## Verificações automatizadas
 
