@@ -24,6 +24,9 @@ required = [
     "scripts/cleanup-build-apt-diagnostics.sh",
     "scripts/tests/test-build-apt-diagnostics-cleanup.sh",
     "build/brasil-linux-archive-keyring/control",
+    "build/brasil-security-updates/control",
+    "build/brasil-security-updates/postinst",
+    "build/brasil-security-updates/postrm",
     "build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot",
     "wallpapers/brasil-wallpaper-claro.jpg",
     "wallpapers/brasil-wallpaper-escuro.jpg",
@@ -334,21 +337,30 @@ for live_only_path in (
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.path",
     "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf",
     "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop",
+    "etc/calamares/modules/security-updates.conf",
     "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path",
     "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer",
 ):
     if live_only_path not in unpack_config:
         raise SystemExit(f"Instrumentação de CI QEMU não deve chegar ao sistema instalado: {live_only_path}.")
+if "usr/libexec/brasil-linux/configure-security-auto-updates" in unpack_config:
+    raise SystemExit("O helper do pacote de atualizações de segurança precisa permanecer no sistema instalado.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
-    "linux-image-amd64",
-    "brasil-release", "brasil-wallpaper", "brasil-t495-power",
+    "linux-image-amd64", "powermgmt-base",
+    "brasil-release", "brasil-security-updates", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "pipewire-audio",
     "power-profiles-daemon", "fwupd", "fwupd-amd64-signed",
 ):
     if required_package not in target_common:
         raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
+security_package_control = Path("build/brasil-security-updates/control").read_text()
+for dependency in ("unattended-upgrades (>= 2.12)", "powermgmt-base", "systemd"):
+    if dependency not in security_package_control:
+        raise SystemExit(f"O pacote de segurança precisa depender de {dependency}.")
+if "brasil-security-updates (>= 1.0.0)" not in Path("build/brasil-release/control").read_text():
+    raise SystemExit("brasil-release precisa migrar instalações existentes para brasil-security-updates.")
 for forbidden_package in (
     "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
     "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
