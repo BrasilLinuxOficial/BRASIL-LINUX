@@ -310,6 +310,10 @@ SEARCH_ALIASES = {
     "pastas": ("thunar", "file manager"),
     "explorador": ("thunar", "file manager"),
     "loja": ("gnome software", "software"),
+    "atualizar": ("gnome software", "software"),
+    "atualizacao": ("gnome software", "software"),
+    "atualizacoes": ("gnome software", "software"),
+    "updates": ("gnome software", "software"),
     "instalar": ("gnome software", "software"),
     "aplicativos": ("gnome software", "software"),
     "captura": ("screenshooter", "screenshot"),
@@ -630,6 +634,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         container.pack_start(separator, False, False, 7)
         self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(container, "Atualizações", "software-update-available", None, ["gnome-software", "--mode=updates"])
         self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
         self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
         self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])
