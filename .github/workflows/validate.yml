@@ -53,6 +53,8 @@ jobs:
         run: bash scripts/tests/test-build-apt-repository.sh
       - name: Test Calamares APT helper on Debian Trixie
         run: bash scripts/tests/test-installer-apt-sources.sh
+      - name: Verify Debian security-only unattended upgrades resolve on Trixie
+        run: bash scripts/tests/test-security-auto-updates.sh --apt-simulate
       - name: Test local Calamares helper diversion on Debian Trixie
         run: bash scripts/tests/test-calamares-helper-diversion.sh
       - name: Verify Secure Boot packages resolve from Debian Trixie
