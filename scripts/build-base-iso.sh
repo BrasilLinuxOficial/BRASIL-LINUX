@@ -105,6 +105,8 @@ install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroo
 mkdir -p config/includes.chroot/usr/local/bin config/includes.chroot/usr/local/libexec/brasil-linux config/includes.chroot/usr/share/applications config/includes.chroot/etc/calamares/modules
 install -D -m 0644 "$ROOT/build/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf" \
     config/includes.chroot/etc/live/config.conf.d/10-brasil-linux-user.conf
+install -D -m 0644 "$ROOT/build/includes.chroot/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic" \
+    config/includes.chroot/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic
 install -m 0644 "$ROOT/build/installer/calamares-bootloader.conf" \
     config/includes.chroot/etc/calamares/modules/bootloader.conf
 
