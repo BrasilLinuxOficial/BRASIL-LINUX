@@ -83,6 +83,8 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [ ] Inspecionar as fontes APT instaladas, sincronização NTP, Secure Boot pós-instalação e recuperação.
 - [ ] Medir consumo e responsividade do XFCE em hardware real.
 - [ ] Validar acessibilidade, localização pt_BR, teclado ABNT2 e fluxos cotidianos de usuário iniciante.
+- [ ] Executar roteiro de primeira utilização Windows → Linux, incluindo tarefas essenciais sem terminal e instalação/remoção pelo GNOME Software.
+- [ ] Observar ao menos três participantes iniciantes, corrigir bloqueadores e registrar evidências por ISO em docs/BEGINNER-EXPERIENCE.md.
 
 ## 09 — Aplicativos
 - [x] Definir conjunto de aplicações essenciais para a experiência XFCE.

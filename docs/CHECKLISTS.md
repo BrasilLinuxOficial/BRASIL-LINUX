@@ -82,3 +82,14 @@ A #460 continua experimental. O boot físico da antiga candidata KDE #240 e a in
 - [VALIDATION-MATRIX.md](VALIDATION-MATRIX.md): resultados e evidências por componente.
 - [TESTING.md](TESTING.md): procedimentos e última candidata.
 - [RELEASE-STABILIZATION.md](RELEASE-STABILIZATION.md): portões de estabilidade e promoção.
+
+
+## Experiência de primeira utilização — Windows para Linux
+
+- [ ] Executar e registrar o roteiro de [experiência de primeira utilização](BEGINNER-EXPERIENCE.md) na ISO XFCE identificada por commit e SHA-256.
+- [ ] Confirmar que tarefas essenciais (Wi-Fi, arquivos, áudio, USB, navegador, aplicativos e desligamento) podem ser concluídas sem terminal.
+- [ ] Confirmar instalação e remoção de aplicativo de teste pelo GNOME Software, sem comandos APT manuais.
+- [ ] Revisar linguagem das mensagens, traduções pt_BR, teclado ABNT2, acessibilidade e instruções de recuperação.
+- [ ] Testar Calamares em disco dedicado descartável; confirmar que o destino e o risco de perda de dados são claros.
+- [ ] Observar pelo menos três participantes iniciantes executando tarefas essenciais sem orientação inicial; registrar obstáculos e correções sem coletar dados pessoais.
+- [ ] Registrar cada resultado como aprovado, reprovado, inconclusivo ou não testado na matriz; não inferir aprovação por presença de pacote ou teste QEMU.
