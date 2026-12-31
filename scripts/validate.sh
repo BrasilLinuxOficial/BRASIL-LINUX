@@ -134,6 +134,7 @@ required = [
     "scripts/blackstar-redact.py",
     "scripts/blackstar-bug-report.py",
     "scripts/tests/test-bug-report.sh",
+    "scripts/tests/test-bug-report-zenity.py",
     "docs/BUG-REPORTING.md",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop",
