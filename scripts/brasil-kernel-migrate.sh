@@ -50,6 +50,12 @@ OLD_MOK_CERT="$(root_path /usr/share/keyrings/brasil-linux-kernel-mok.der)"
 CLEANUP_UNIT="$(root_path /usr/lib/systemd/system/brasil-kernel-transition-cleanup.service)"
 CLEANUP_WANTS="$(root_path /etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service)"
 
+require_privileges() {
+    if [[ "$TEST_MODE" != "1" && "$EUID" -ne 0 ]]; then
+        fail "execute como root."
+    fi
+}
+
 package_status() {
     "$DPKG_QUERY" -W -f='${Status}' "$1" 2>/dev/null || true
 }
@@ -128,7 +134,9 @@ write_grub_default() {
     printf '\n# BRASIL Linux migration: use the official Debian amd64 kernel.\nGRUB_TOP_LEVEL="%s"\n' \
         "$expected_top" >>"$temporary_file"
     chmod --reference="$GRUB_DEFAULT" "$temporary_file"
-    chown --reference="$GRUB_DEFAULT" "$temporary_file"
+    if [[ "$TEST_MODE" != "1" ]]; then
+        chown --reference="$GRUB_DEFAULT" "$temporary_file"
+    fi
     mv -f -- "$temporary_file" "$GRUB_DEFAULT"
 
     if ! "$UPDATE_GRUB"; then
@@ -183,9 +191,9 @@ stage_migration() {
     local release
     local -a legacy=()
 
-    [[ "$ROOT_PREFIX" == "/" ]] ||
+    [[ "$ROOT_PREFIX" == "/" || "$TEST_MODE" == "1" ]] ||
         fail "a preparação automática só pode ser executada no sistema instalado."
-    [[ "$EUID" -eq 0 ]] || fail "execute como root."
+    require_privileges
     [[ -x "$UPDATE_GRUB" ]] || fail "update-grub não está disponível."
     package_is_installed linux-image-amd64 ||
         fail "o metapacote oficial linux-image-amd64 não está instalado."
@@ -226,9 +234,9 @@ cleanup_after_debian_boot() {
     local expected_release current_owner owner_line
     local -a legacy=()
 
-    [[ "$ROOT_PREFIX" == "/" ]] ||
+    [[ "$ROOT_PREFIX" == "/" || "$TEST_MODE" == "1" ]] ||
         fail "a limpeza só pode ser executada no sistema instalado."
-    [[ "$EUID" -eq 0 ]] || fail "execute como root."
+    require_privileges
     [[ -s "$PENDING_FILE" ]] || {
         echo "Não há migração pendente."
         return 0
@@ -303,9 +311,9 @@ cleanup_after_debian_boot() {
 }
 
 request_mok_removal() {
-    [[ "$ROOT_PREFIX" == "/" ]] ||
+    [[ "$ROOT_PREFIX" == "/" || "$TEST_MODE" == "1" ]] ||
         fail "a solicitação MOK só pode ser feita no sistema instalado."
-    [[ "$EUID" -eq 0 ]] || fail "execute com sudo."
+    require_privileges
     [[ -s "$COMPLETED_FILE" ]] ||
         fail "conclua primeiro a migração e reinicie pelo kernel oficial Debian."
     [[ -s "$MOK_CERT" && ! -L "$MOK_CERT" ]] ||
