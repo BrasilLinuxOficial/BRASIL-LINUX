@@ -2,6 +2,7 @@
 # Keep desktop-specific KDE packages out of this list.
 systemd-sysv
 systemd-timesyncd
+apparmor
 network-manager
 bluez-obexd
 bluez
