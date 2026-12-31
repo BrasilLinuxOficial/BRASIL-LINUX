@@ -691,6 +691,7 @@ LIVE_VENDOR_OS_RELEASE="$LIVE_ROOT/usr/lib/os-release"
 LIVE_OS_RELEASE="$LIVE_ROOT/etc/os-release"
 LIVE_DEBIAN_VERSION_FILE="$LIVE_ROOT/etc/debian_version"
 LIVE_TIMESYNCD_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service"
+LIVE_APPARMOR_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/apparmor.service"
 LIVE_SYSTEMCTL="$LIVE_ROOT/usr/bin/systemctl"
 
 echo "Conferindo XFCE, ausência do KDE e identidade BRASIL Clássico no snapshot final..."
@@ -885,6 +886,887 @@ if [[ ! -L "$LIVE_TIMESYNCD_WANTS" ]] ||
     echo "ERRO: systemd-timesyncd não ficou habilitado em sysinit.target." >&2
     exit 1
 fi
+
+echo "Habilitando AppArmor padrão do Debian no sistema instalado..."
+APPARMOR_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' apparmor 2>/dev/null || true)"
+if [[ "$APPARMOR_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: o pacote Debian apparmor não está instalado no snapshot final." >&2
+    exit 1
+fi
+LIVE_APPARMOR_UNIT=""
+for apparmor_unit_candidate in \
+    "$LIVE_ROOT/usr/lib/systemd/system/apparmor.service" \
+    "$LIVE_ROOT/lib/systemd/system/apparmor.service"; do
+    if [[ -s "$apparmor_unit_candidate" ]]; then
+        LIVE_APPARMOR_UNIT="$apparmor_unit_candidate"
+        break
+    fi
+done
+if [[ -z "$LIVE_APPARMOR_UNIT" ]] ||
+    ! grep -Eq '^[[:space:]]*ConditionSecurity=apparmor[[:space:]]*
+if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
+    CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
+    CALAMARES_SOURCES_DISTRIBUTION="${CALAMARES_SOURCES_HELPER}.debian"
+    echo "Aplicando a integração APT Deb822 específica do Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian do Calamares ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename --divert "$CALAMARES_SOURCES_DISTRIBUTION" "$CALAMARES_SOURCES_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-sources-final" "$LIVE_ROOT$CALAMARES_SOURCES_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
+        echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
+        exit 1
+    fi
+fi
+
+echo "Configurando as fontes APT Deb822 diretamente no snapshot final..."
+if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
+    echo "ERRO: chaveiro oficial debian-archive-keyring ausente do snapshot live." >&2
+    exit 1
+fi
+mkdir -p "$LIVE_APT_SOURCES_DIR"
+rm -f "$LIVE_ROOT_APT/sources.list"
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
+cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian/
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb deb-src
+URIs: https://cloudfront.debian.net/debian-security/
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
+
+echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
+if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
+    ! grep -Fqx 'ID=brasil' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'ID_LIKE=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_ID=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_VERSION=13' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_CODENAME=trixie' "$LIVE_OS_RELEASE" ||
+    [[ ! -s "$LIVE_DEBIAN_VERSION_FILE" ]]; then
+    echo "ERRO: o snapshot não corresponde ao BRASIL Linux baseado em Debian 13 Trixie." >&2
+    cat "$LIVE_OS_RELEASE" 2>/dev/null || true
+    cat "$LIVE_DEBIAN_VERSION_FILE" 2>/dev/null || true
+    exit 1
+fi
+DEBIAN_VERSION="$(tr -d '\r\n' <"$LIVE_DEBIAN_VERSION_FILE")"
+if [[ ! "$DEBIAN_VERSION" =~ ^13(\.[0-9]+)?$ ]]; then
+    echo "ERRO: versão Debian inesperada no snapshot: $DEBIAN_VERSION" >&2
+    exit 1
+fi
+
+if [[ ! -d "$LIVE_ROOT" ]] ||
+    [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
+    [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
+    echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
+    find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
+    exit 1
+fi
+
+echo "Registrando proveniência e inventário exato de pacotes do snapshot live..."
+{
+    printf 'build_utc='
+    date -u +'%Y-%m-%dT%H:%M:%SZ'
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
+    printf 'architecture='
+    dpkg --print-architecture
+    printf 'debian_version=%s\n' "$DEBIAN_VERSION"
+    printf 'os_id='
+    sed -n 's/^ID=//p' "$LIVE_OS_RELEASE"
+    printf 'os_id_like='
+    sed -n 's/^ID_LIKE=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_id='
+    sed -n 's/^BRASIL_BASE_ID=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_version='
+    sed -n 's/^BRASIL_BASE_VERSION=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_codename='
+    sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
+    printf 'base-files_version='
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
+    printf 'live_build='
+    lb --version | head -n 1
+    printf 'debootstrap='
+    debootstrap --version 2>&1 | head -n 1
+    printf 'xorriso='
+    xorriso -version 2>&1 | head -n 1
+} >"$OUT/provenance/build-environment.txt"
+chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
+rm -rf "$OUT/provenance/apt-sources-chroot"
+cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
+test -s "$OUT/provenance/package-manifest.tsv"
+test -s "$OUT/provenance/build-environment.txt"
+test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
+
+# The Debian amd64 kernel metapackage is the sole kernel provider.
+# Keep the live GRUB default bound to the exact signed Debian image and initramfs.
+echo "Configurando GRUB para usar somente o kernel oficial Debian amd64..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-packages linux-image \
+    --linux-flavours amd64
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para usar o kernel Debian amd64." >&2
+    grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
+    exit 1
+fi
+echo "A sessão Live usará exclusivamente o kernel Debian assinado."
+
+echo "Gerando a imagem a partir do snapshot já conferido..."
+lb binary
+
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
+
+BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
+echo "Conferindo a entrada padrão do GRUB para o kernel Debian assinado..."
+GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
+GRUB_DEFAULT_ENTRY_FILE=""
+if [[ -d "$GRUB_CONFIG_DIR" ]]; then
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+fi
+if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel Debian/initramfs ou a entrada GRUB esperada." >&2
+    find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
+    exit 1
+fi
+GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
+GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+echo "Entrada Live padrão confirmada: kernel Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE."
+
+lb source
+
+iso="$(find "$WORK" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+if [[ -z "$iso" ]]; then
+    echo "ERRO: build terminou sem arquivo ISO." >&2
+    exit 1
+fi
+
+install -m 0644 "$iso" "$OUT/$ISO_NAME"
+(
+    cd "$OUT"
+    sha256sum "$ISO_NAME" >SHA256SUMS
+)
+
+echo "Build e verificações de repositório concluídos."
+ls -lh "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
+cat "$OUT/SHA256SUMS"
+ "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Eq '^[[:space:]]*ConditionPathExists=!/rofs/etc/apparmor.d[[:space:]]*
+if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
+    CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
+    CALAMARES_SOURCES_DISTRIBUTION="${CALAMARES_SOURCES_HELPER}.debian"
+    echo "Aplicando a integração APT Deb822 específica do Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian do Calamares ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename --divert "$CALAMARES_SOURCES_DISTRIBUTION" "$CALAMARES_SOURCES_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-sources-final" "$LIVE_ROOT$CALAMARES_SOURCES_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
+        echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
+        exit 1
+    fi
+fi
+
+echo "Configurando as fontes APT Deb822 diretamente no snapshot final..."
+if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
+    echo "ERRO: chaveiro oficial debian-archive-keyring ausente do snapshot live." >&2
+    exit 1
+fi
+mkdir -p "$LIVE_APT_SOURCES_DIR"
+rm -f "$LIVE_ROOT_APT/sources.list"
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
+cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian/
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb deb-src
+URIs: https://cloudfront.debian.net/debian-security/
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
+
+echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
+if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
+    ! grep -Fqx 'ID=brasil' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'ID_LIKE=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_ID=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_VERSION=13' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_CODENAME=trixie' "$LIVE_OS_RELEASE" ||
+    [[ ! -s "$LIVE_DEBIAN_VERSION_FILE" ]]; then
+    echo "ERRO: o snapshot não corresponde ao BRASIL Linux baseado em Debian 13 Trixie." >&2
+    cat "$LIVE_OS_RELEASE" 2>/dev/null || true
+    cat "$LIVE_DEBIAN_VERSION_FILE" 2>/dev/null || true
+    exit 1
+fi
+DEBIAN_VERSION="$(tr -d '\r\n' <"$LIVE_DEBIAN_VERSION_FILE")"
+if [[ ! "$DEBIAN_VERSION" =~ ^13(\.[0-9]+)?$ ]]; then
+    echo "ERRO: versão Debian inesperada no snapshot: $DEBIAN_VERSION" >&2
+    exit 1
+fi
+
+if [[ ! -d "$LIVE_ROOT" ]] ||
+    [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
+    [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
+    echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
+    find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
+    exit 1
+fi
+
+echo "Registrando proveniência e inventário exato de pacotes do snapshot live..."
+{
+    printf 'build_utc='
+    date -u +'%Y-%m-%dT%H:%M:%SZ'
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
+    printf 'architecture='
+    dpkg --print-architecture
+    printf 'debian_version=%s\n' "$DEBIAN_VERSION"
+    printf 'os_id='
+    sed -n 's/^ID=//p' "$LIVE_OS_RELEASE"
+    printf 'os_id_like='
+    sed -n 's/^ID_LIKE=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_id='
+    sed -n 's/^BRASIL_BASE_ID=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_version='
+    sed -n 's/^BRASIL_BASE_VERSION=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_codename='
+    sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
+    printf 'base-files_version='
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
+    printf 'live_build='
+    lb --version | head -n 1
+    printf 'debootstrap='
+    debootstrap --version 2>&1 | head -n 1
+    printf 'xorriso='
+    xorriso -version 2>&1 | head -n 1
+} >"$OUT/provenance/build-environment.txt"
+chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
+rm -rf "$OUT/provenance/apt-sources-chroot"
+cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
+test -s "$OUT/provenance/package-manifest.tsv"
+test -s "$OUT/provenance/build-environment.txt"
+test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
+
+# The Debian amd64 kernel metapackage is the sole kernel provider.
+# Keep the live GRUB default bound to the exact signed Debian image and initramfs.
+echo "Configurando GRUB para usar somente o kernel oficial Debian amd64..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-packages linux-image \
+    --linux-flavours amd64
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para usar o kernel Debian amd64." >&2
+    grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
+    exit 1
+fi
+echo "A sessão Live usará exclusivamente o kernel Debian assinado."
+
+echo "Gerando a imagem a partir do snapshot já conferido..."
+lb binary
+
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
+
+BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
+echo "Conferindo a entrada padrão do GRUB para o kernel Debian assinado..."
+GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
+GRUB_DEFAULT_ENTRY_FILE=""
+if [[ -d "$GRUB_CONFIG_DIR" ]]; then
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+fi
+if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel Debian/initramfs ou a entrada GRUB esperada." >&2
+    find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
+    exit 1
+fi
+GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
+GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+echo "Entrada Live padrão confirmada: kernel Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE."
+
+lb source
+
+iso="$(find "$WORK" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+if [[ -z "$iso" ]]; then
+    echo "ERRO: build terminou sem arquivo ISO." >&2
+    exit 1
+fi
+
+install -m 0644 "$iso" "$OUT/$ISO_NAME"
+(
+    cd "$OUT"
+    sha256sum "$ISO_NAME" >SHA256SUMS
+)
+
+echo "Build e verificações de repositório concluídos."
+ls -lh "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
+cat "$OUT/SHA256SUMS"
+ "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Eq '^[[:space:]]*ConditionPathExists=!/run/live/overlay/work[[:space:]]*
+if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
+    CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
+    CALAMARES_SOURCES_DISTRIBUTION="${CALAMARES_SOURCES_HELPER}.debian"
+    echo "Aplicando a integração APT Deb822 específica do Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian do Calamares ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename --divert "$CALAMARES_SOURCES_DISTRIBUTION" "$CALAMARES_SOURCES_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-sources-final" "$LIVE_ROOT$CALAMARES_SOURCES_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
+        echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
+        exit 1
+    fi
+fi
+
+echo "Configurando as fontes APT Deb822 diretamente no snapshot final..."
+if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
+    echo "ERRO: chaveiro oficial debian-archive-keyring ausente do snapshot live." >&2
+    exit 1
+fi
+mkdir -p "$LIVE_APT_SOURCES_DIR"
+rm -f "$LIVE_ROOT_APT/sources.list"
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
+cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian/
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb deb-src
+URIs: https://cloudfront.debian.net/debian-security/
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
+
+echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
+if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
+    ! grep -Fqx 'ID=brasil' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'ID_LIKE=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_ID=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_VERSION=13' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_CODENAME=trixie' "$LIVE_OS_RELEASE" ||
+    [[ ! -s "$LIVE_DEBIAN_VERSION_FILE" ]]; then
+    echo "ERRO: o snapshot não corresponde ao BRASIL Linux baseado em Debian 13 Trixie." >&2
+    cat "$LIVE_OS_RELEASE" 2>/dev/null || true
+    cat "$LIVE_DEBIAN_VERSION_FILE" 2>/dev/null || true
+    exit 1
+fi
+DEBIAN_VERSION="$(tr -d '\r\n' <"$LIVE_DEBIAN_VERSION_FILE")"
+if [[ ! "$DEBIAN_VERSION" =~ ^13(\.[0-9]+)?$ ]]; then
+    echo "ERRO: versão Debian inesperada no snapshot: $DEBIAN_VERSION" >&2
+    exit 1
+fi
+
+if [[ ! -d "$LIVE_ROOT" ]] ||
+    [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
+    [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
+    echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
+    find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
+    exit 1
+fi
+
+echo "Registrando proveniência e inventário exato de pacotes do snapshot live..."
+{
+    printf 'build_utc='
+    date -u +'%Y-%m-%dT%H:%M:%SZ'
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
+    printf 'architecture='
+    dpkg --print-architecture
+    printf 'debian_version=%s\n' "$DEBIAN_VERSION"
+    printf 'os_id='
+    sed -n 's/^ID=//p' "$LIVE_OS_RELEASE"
+    printf 'os_id_like='
+    sed -n 's/^ID_LIKE=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_id='
+    sed -n 's/^BRASIL_BASE_ID=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_version='
+    sed -n 's/^BRASIL_BASE_VERSION=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_codename='
+    sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
+    printf 'base-files_version='
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
+    printf 'live_build='
+    lb --version | head -n 1
+    printf 'debootstrap='
+    debootstrap --version 2>&1 | head -n 1
+    printf 'xorriso='
+    xorriso -version 2>&1 | head -n 1
+} >"$OUT/provenance/build-environment.txt"
+chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
+rm -rf "$OUT/provenance/apt-sources-chroot"
+cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
+test -s "$OUT/provenance/package-manifest.tsv"
+test -s "$OUT/provenance/build-environment.txt"
+test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
+
+# The Debian amd64 kernel metapackage is the sole kernel provider.
+# Keep the live GRUB default bound to the exact signed Debian image and initramfs.
+echo "Configurando GRUB para usar somente o kernel oficial Debian amd64..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-packages linux-image \
+    --linux-flavours amd64
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para usar o kernel Debian amd64." >&2
+    grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
+    exit 1
+fi
+echo "A sessão Live usará exclusivamente o kernel Debian assinado."
+
+echo "Gerando a imagem a partir do snapshot já conferido..."
+lb binary
+
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
+
+BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
+echo "Conferindo a entrada padrão do GRUB para o kernel Debian assinado..."
+GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
+GRUB_DEFAULT_ENTRY_FILE=""
+if [[ -d "$GRUB_CONFIG_DIR" ]]; then
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+fi
+if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel Debian/initramfs ou a entrada GRUB esperada." >&2
+    find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
+    exit 1
+fi
+GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
+GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+echo "Entrada Live padrão confirmada: kernel Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE."
+
+lb source
+
+iso="$(find "$WORK" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+if [[ -z "$iso" ]]; then
+    echo "ERRO: build terminou sem arquivo ISO." >&2
+    exit 1
+fi
+
+install -m 0644 "$iso" "$OUT/$ISO_NAME"
+(
+    cd "$OUT"
+    sha256sum "$ISO_NAME" >SHA256SUMS
+)
+
+echo "Build e verificações de repositório concluídos."
+ls -lh "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
+cat "$OUT/SHA256SUMS"
+ "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Eq '^[[:space:]]*WantedBy=sysinit.target[[:space:]]*
+if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
+    CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
+    CALAMARES_SOURCES_DISTRIBUTION="${CALAMARES_SOURCES_HELPER}.debian"
+    echo "Aplicando a integração APT Deb822 específica do Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian do Calamares ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename --divert "$CALAMARES_SOURCES_DISTRIBUTION" "$CALAMARES_SOURCES_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-sources-final" "$LIVE_ROOT$CALAMARES_SOURCES_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_SOURCES_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_SOURCES_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_SOURCES_HELPER" | grep -Fq "$CALAMARES_SOURCES_DISTRIBUTION"; then
+        echo "ERRO: a substituição registrada do helper APT Calamares não foi validada." >&2
+        exit 1
+    fi
+
+    CALAMARES_BOOTLOADER_HELPER="/usr/share/calamares/helpers/calamares-bootloader-config"
+    CALAMARES_BOOTLOADER_DISTRIBUTION="${CALAMARES_BOOTLOADER_HELPER}.debian"
+    echo "Preparando a cadeia UEFI assinada Debian durante a instalação pelo Calamares..."
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ -e "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]]; then
+        echo "ERRO: helper Debian de bootloader ausente ou já possui uma diversion inesperada." >&2
+        exit 1
+    fi
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --local --add --rename \
+        --divert "$CALAMARES_BOOTLOADER_DISTRIBUTION" "$CALAMARES_BOOTLOADER_HELPER"
+    install -D -m 0755 "$ROOT/build/installer/calamares-bootloader-config" \
+        "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER"
+    if [[ ! -x "$LIVE_ROOT$CALAMARES_BOOTLOADER_HELPER" ]] ||
+        [[ ! -s "$LIVE_ROOT$CALAMARES_BOOTLOADER_DISTRIBUTION" ]] ||
+        ! chroot "$LIVE_ROOT" /usr/bin/dpkg-divert --list "$CALAMARES_BOOTLOADER_HELPER" |
+        grep -Fq "$CALAMARES_BOOTLOADER_DISTRIBUTION"; then
+        echo "ERRO: o override do helper de bootloader do Calamares não foi validado." >&2
+        exit 1
+    fi
+fi
+
+echo "Configurando as fontes APT Deb822 diretamente no snapshot final..."
+if [[ ! -s "$LIVE_DEBIAN_KEYRING" ]]; then
+    echo "ERRO: chaveiro oficial debian-archive-keyring ausente do snapshot live." >&2
+    exit 1
+fi
+mkdir -p "$LIVE_APT_SOURCES_DIR"
+rm -f "$LIVE_ROOT_APT/sources.list"
+find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 \( -type f -o -type l \) \( -name '*.list' -o -name '*.sources' \) -delete
+cat >"$LIVE_APT_SOURCES_DIR/debian.sources" <<'EOF'
+Types: deb deb-src
+URIs: https://deb.debian.org/debian/
+Suites: trixie trixie-updates
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb deb-src
+URIs: https://cloudfront.debian.net/debian-security/
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOF
+cat >"$LIVE_APT_SOURCES_DIR/brasil-linux.sources" <<'EOF'
+Types: deb
+URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
+EOF
+chmod 0644 "$LIVE_APT_SOURCES_DIR/debian.sources" "$LIVE_APT_SOURCES_DIR/brasil-linux.sources"
+
+echo "Verificando identidade BRASIL e fontes APT no snapshot que será usado na ISO..."
+if [[ ! -s "$LIVE_OS_RELEASE" ]] ||
+    ! grep -Fqx 'ID=brasil' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'ID_LIKE=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_ID=debian' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_VERSION=13' "$LIVE_OS_RELEASE" ||
+    ! grep -Fqx 'BRASIL_BASE_CODENAME=trixie' "$LIVE_OS_RELEASE" ||
+    [[ ! -s "$LIVE_DEBIAN_VERSION_FILE" ]]; then
+    echo "ERRO: o snapshot não corresponde ao BRASIL Linux baseado em Debian 13 Trixie." >&2
+    cat "$LIVE_OS_RELEASE" 2>/dev/null || true
+    cat "$LIVE_DEBIAN_VERSION_FILE" 2>/dev/null || true
+    exit 1
+fi
+DEBIAN_VERSION="$(tr -d '\r\n' <"$LIVE_DEBIAN_VERSION_FILE")"
+if [[ ! "$DEBIAN_VERSION" =~ ^13(\.[0-9]+)?$ ]]; then
+    echo "ERRO: versão Debian inesperada no snapshot: $DEBIAN_VERSION" >&2
+    exit 1
+fi
+
+if [[ ! -d "$LIVE_ROOT" ]] ||
+    [[ -e "$LIVE_ROOT_APT/sources.list" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/debian.sources" ]] ||
+    [[ ! -s "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ]] ||
+    [[ ! -s "$LIVE_DEBIAN_KEYRING" ]] ||
+    [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! grep -Fqx 'Types: deb deb-src' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://deb.debian.org/debian/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie trixie-updates' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'URIs: https://cloudfront.debian.net/debian-security/' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Suites: trixie-security' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp' "$LIVE_APT_SOURCES_DIR/debian.sources" ||
+    ! grep -Fqx 'Types: deb' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Suites: trixie' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Components: main' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Architectures: amd64' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    ! grep -Fqx 'Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg' "$LIVE_APT_SOURCES_DIR/brasil-linux.sources" ||
+    find "$LIVE_APT_SOURCES_DIR" -maxdepth 1 -type f \( -name '*.list' -o -name '*.sources' \) ! -name 'debian.sources' ! -name 'brasil-linux.sources' -print -quit | grep -q .; then
+    echo "ERRO: o snapshot final não contém somente as fontes APT deb822 esperadas para Debian Trixie." >&2
+    find "$LIVE_ROOT_APT" -maxdepth 3 -type f -print 2>/dev/null || true
+    exit 1
+fi
+
+echo "Registrando proveniência e inventário exato de pacotes do snapshot live..."
+{
+    printf 'build_utc='
+    date -u +'%Y-%m-%dT%H:%M:%SZ'
+    printf 'installer_profile=calamares\n'
+    printf 'qemu_diagnostic=false\n'
+    printf 'architecture='
+    dpkg --print-architecture
+    printf 'debian_version=%s\n' "$DEBIAN_VERSION"
+    printf 'os_id='
+    sed -n 's/^ID=//p' "$LIVE_OS_RELEASE"
+    printf 'os_id_like='
+    sed -n 's/^ID_LIKE=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_id='
+    sed -n 's/^BRASIL_BASE_ID=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_version='
+    sed -n 's/^BRASIL_BASE_VERSION=//p' "$LIVE_OS_RELEASE"
+    printf 'debian_base_codename='
+    sed -n 's/^BRASIL_BASE_CODENAME=//p' "$LIVE_OS_RELEASE"
+    printf 'base-files_version='
+    chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Version}\n' base-files
+    printf 'live_build='
+    lb --version | head -n 1
+    printf 'debootstrap='
+    debootstrap --version 2>&1 | head -n 1
+    printf 'xorriso='
+    xorriso -version 2>&1 | head -n 1
+} >"$OUT/provenance/build-environment.txt"
+chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${binary:Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort >"$OUT/provenance/package-manifest.tsv"
+rm -rf "$OUT/provenance/apt-sources-chroot"
+cp -a "$LIVE_ROOT_APT" "$OUT/provenance/apt-sources-chroot"
+test -s "$OUT/provenance/package-manifest.tsv"
+test -s "$OUT/provenance/build-environment.txt"
+test -s "$OUT/provenance/apt-sources-chroot/sources.list.d/debian.sources"
+
+# The Debian amd64 kernel metapackage is the sole kernel provider.
+# Keep the live GRUB default bound to the exact signed Debian image and initramfs.
+echo "Configurando GRUB para usar somente o kernel oficial Debian amd64..."
+lb config noauto --ignore-system-defaults \
+    --bootloaders "grub-pc grub-efi" \
+    --uefi-secure-boot enable \
+    --linux-packages linux-image \
+    --linux-flavours amd64
+if ! grep -Fqx 'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"' config/chroot; then
+    echo "ERRO: o GRUB não foi configurado para usar o kernel Debian amd64." >&2
+    grep -F 'LB_LINUX_FLAVOURS_WITH_ARCH=' config/chroot >&2 || true
+    exit 1
+fi
+echo "A sessão Live usará exclusivamente o kernel Debian assinado."
+
+echo "Gerando a imagem a partir do snapshot já conferido..."
+lb binary
+
+echo "Imagem gerada. A inspeção do conteúdo final da ISO permanece uma etapa manual."
+
+BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"
+echo "Conferindo a entrada padrão do GRUB para o kernel Debian assinado..."
+GRUB_CONFIG_DIR="$WORK/binary/boot/grub"
+GRUB_DEFAULT_ENTRY_FILE=""
+if [[ -d "$GRUB_CONFIG_DIR" ]]; then
+    GRUB_DEFAULT_ENTRY_FILE="$(grep -lF 'menuentry "Live system (amd64)"' "$GRUB_CONFIG_DIR"/*.cfg 2>/dev/null | head -n 1 || true)"
+fi
+if [[ -z "$GRUB_DEFAULT_ENTRY_FILE" ||
+    ! -s "$WORK/binary/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! -s "$WORK/binary/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" ]]; then
+    echo "ERRO: a mídia não contém o kernel Debian/initramfs ou a entrada GRUB esperada." >&2
+    find "$WORK/binary/boot/grub" "$WORK/binary/live" -maxdepth 2 -type f -print 2>/dev/null | sort | tail -n 100 >&2 || true
+    exit 1
+fi
+GRUB_DEFAULT_ENTRY_TITLE='menuentry "Live system (amd64)"'
+GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE" 'index($0, title) { in_entry=1 } in_entry { print } in_entry && /^[[:space:]]*}/ { exit }' "$GRUB_DEFAULT_ENTRY_FILE")"
+if ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE" ||
+    ! brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"; then
+    echo "ERRO: a entrada padrão do GRUB não aponta para o kernel Debian assinado $BUILD_DEBIAN_KERNEL_RELEASE." >&2
+    printf '%s\n' "$GRUB_DEFAULT_ENTRY" >&2
+    exit 1
+fi
+echo "Entrada Live padrão confirmada: kernel Debian /live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE."
+
+lb source
+
+iso="$(find "$WORK" -maxdepth 1 -type f -name '*.iso' -print -quit)"
+if [[ -z "$iso" ]]; then
+    echo "ERRO: build terminou sem arquivo ISO." >&2
+    exit 1
+fi
+
+install -m 0644 "$iso" "$OUT/$ISO_NAME"
+(
+    cd "$OUT"
+    sha256sum "$ISO_NAME" >SHA256SUMS
+)
+
+echo "Build e verificações de repositório concluídos."
+ls -lh "$OUT/$ISO_NAME" "$OUT/SHA256SUMS"
+cat "$OUT/SHA256SUMS"
+ "$LIVE_APPARMOR_UNIT"; then
+    echo "ERRO: unidade AppArmor do Debian ausente ou sem as condições oficiais de segurança/Live." >&2
+    exit 1
+fi
+# Debian's unit deliberately skips the overlay-based Live session; the
+# enabled sysinit link is carried into the installed target extracted by Calamares.
+chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable apparmor.service
+APPARMOR_LINK_TARGET="$(readlink -- "$LIVE_APPARMOR_WANTS" 2>/dev/null || true)"
+case "$APPARMOR_LINK_TARGET" in
+    /usr/lib/systemd/system/apparmor.service | /lib/systemd/system/apparmor.service) ;;
+    *)
+        echo "ERRO: AppArmor não ficou habilitado em sysinit.target: ${APPARMOR_LINK_TARGET:-link ausente}." >&2
+        exit 1
+        ;;
+esac
+if [[ ! -L "$LIVE_APPARMOR_WANTS" ]] ||
+    ! chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service >/dev/null; then
+    echo "ERRO: apparmor.service não ficou habilitado no snapshot destinado ao sistema instalado." >&2
+    exit 1
+fi
+echo "AppArmor Debian confirmado: serviço habilitado para o sistema instalado e protegido contra execução na sessão Live."
 
 if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
     CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
