@@ -65,6 +65,8 @@ jobs:
         run: bash scripts/tests/test-video-acceleration-manifest.sh --apt-simulate
       - name: Verify XFCE firmware updater integration remains independent of KDE Discover
         run: bash scripts/tests/test-fwupd-package.sh
+      - name: Verify lightweight Synaptic store on Debian Trixie
+        run: bash scripts/tests/test-synaptic-store.sh --apt-simulate
       - name: Verify Flatpak and Flathub resolve from Debian Trixie
         run: bash scripts/tests/test-flatpak-flathub.sh --apt-simulate
       - name: Verify Brazilian Portuguese localization resolves from Debian Trixie
