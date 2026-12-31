@@ -320,6 +320,8 @@ xfce4-panel	/plugins/plugin-4/single-row	true
 xfce4-panel	/plugins/plugin-4/square-icons	true
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	printer-applet	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	rede	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	miniaplicativo gerenciador de redes	array
 STATE
 PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
     XDG_CONFIG_HOME="$HOME_CUSTOM/.config" XDG_STATE_HOME="$HOME_CUSTOM/.local/state" \
@@ -338,7 +340,9 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\ttrue' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tprinter-applet\tarray' "$STATE_CUSTOM"
-[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_CUSTOM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_CUSTOM"
+[[ ! -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
