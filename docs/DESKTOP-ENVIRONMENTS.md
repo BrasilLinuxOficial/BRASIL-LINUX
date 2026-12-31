@@ -10,7 +10,7 @@ A interface usa um desenho original BRASIL Linux inspirado na organização e na
 
 O Live Boot e o destino instalado usam o mesmo sistema de arquivos SquashFS XFCE incluído na ISO. O Calamares prepara a partição raiz vazia, aponta o módulo `unpackfs` para a imagem local `/live/filesystem.squashfs` e extrai a instalação. Não baixa uma segunda imagem, não executa debootstrap no computador do usuário e não instala KDE para removê-lo posteriormente.
 
-As ferramentas de instalação exclusivas do Live são removidas com `try_remove`, sem atualizar índices APT nem precisar de internet. Pacotes essenciais ao boot, kernel Debian/BRASIL, MOK, firmware, drivers, serviços e utilitários do sistema instalado são preservados.
+As ferramentas de instalação exclusivas do Live são removidas com `try_remove`, sem atualizar índices APT nem precisar de internet. Pacotes essenciais ao boot, kernel oficial Debian, firmware, drivers, serviços e utilitários do sistema instalado são preservados.
 
 ## Componentes do desktop
 
@@ -29,6 +29,6 @@ O ambiente oferece Flatpak e o remoto Flathub. A loja gráfica padrão ainda ser
 
 ## Base, hardware e desempenho
 
-O sistema usa Debian 13 Trixie, fontes APT assinadas, kernel Debian assinado como fallback, kernel BRASIL 6.18, firmware e drivers revisados, PipeWire, NetworkManager, Bluetooth, zRAM e perfis de energia. Português do Brasil e teclado ABNT2 são configurados como padrão.
+O sistema usa Debian 13 Trixie, fontes APT assinadas e o metapacote oficial `linux-image-amd64` como único kernel, com imagem, módulos e cadeia de inicialização assinados pelo Debian para Secure Boot. Firmware e drivers são selecionados a partir dos repositórios Debian, junto com PipeWire, NetworkManager, Bluetooth, zRAM e perfis de energia. Português do Brasil e teclado ABNT2 são configurados como padrão.
 
 O XFCE é escolhido pelo equilíbrio entre leveza, maturidade e personalização. Metas de memória e responsividade só poderão ser publicadas como resultados depois de medidas reproduzíveis em hardware real. O QEMU confirma a inicialização da sessão XFCE; não substitui teste físico de instalação pelo Calamares, suspensão/retomada, periféricos ou uso prolongado.
