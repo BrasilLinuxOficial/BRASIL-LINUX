@@ -18,6 +18,7 @@ desktop = DESKTOP.read_text(encoding="utf-8")
 required_definitions = {
     "all_desktop_apps",
     "search_tokens",
+    "search_term_matches",
     "app_matches_search",
     "on_gtk_theme_changed",
     "special_directory",
@@ -175,6 +176,13 @@ search_cases = (
         "tema arquivo",
         False,
     ),
+    ("Firefox", "Navegador da web", "firefox.desktop", "internet", True),
+    ("Firefox", "Navegador da web", "firefox.desktop", "navegar", True),
+    ("LibreOffice Writer", "Processador de texto", "writer.desktop", "documento", True),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "planilha", True),
+    ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "arquivos", True),
+    ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "instalar", True),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)
