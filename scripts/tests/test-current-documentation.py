@@ -53,7 +53,7 @@ if "### Última candidata com smoke test aprovado — #456" in testing_guide:
 
 checklist = (ROOT / "docs/CHECKLISTS.md").read_text(encoding="utf-8")
 for marker in (
-    "### Candidata XFCE atual — ISO #460",
+    "## Candidata XFCE atual — ISO #460",
     "53016424363",
     "eb641a995b7f8357e92653b26d6e4e9414c12631",
     "18350823730",
