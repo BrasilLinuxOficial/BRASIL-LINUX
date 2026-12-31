@@ -30,6 +30,7 @@ O workflow atual não executa uma matriz BIOS/UEFI/UEFI Secure Boot: há somente
 - SHA-256 da ISO: `d1a090a66b241833730bd772e3fd69a3ac23d7e0833512119ee726fda4c12f93`. O job QEMU validou esse hash com `SHA256SUMS` e confirmou os campos de proveniência.
 - Resultado UEFI Secure Boot: `XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA`; o log serial registra `SecureBoot enabled` e kernel `6.12.123+deb13-amd64`.
 - A sessão XFCE foi observada no convidado; o verificador de tela aprovou quadro, região central e painel. O artefato de diagnóstico é [brasil-linux-iso-boot-test](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028/artifacts/18349570603).
+- **Aviso não bloqueante:** o LightDM registrou `Failed to write utmpx: No such file or directory`. O log confirma que o PAM abriu a sessão, o systemd-logind criou a sessão do usuário e não havia unidades systemd falhadas. No Debian Trixie, `/run/utmp` não é criado por padrão por causa do formato legado não seguro para Y2038; não recriar esse arquivo como workaround. Ver [Solução de problemas](TROUBLESHOOTING.md#aviso-do-lightdm-sobre-utmpx) e [Debian Wiki](https://wiki.debian.org/pam_lastlog2%20and%20wtmpdb).
 
 A aprovação vale somente para o smoke test virtual dessa candidata. A conferência local do SHA-256, o boot físico, os testes funcionais em hardware e a instalação Calamares permanecem pendentes.
 
