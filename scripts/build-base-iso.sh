@@ -731,7 +731,15 @@ if [[ "$LIVE_FLATHUB_REPO_SHA256" != "$BUILD_FLATHUB_REPO_SHA256" ]]; then
     exit 1
 fi
 echo "Snapshot final contém Flatpak e descriptor Flathub em /usr/share/flatpak/remotes.d; SHA-256 $LIVE_FLATHUB_REPO_SHA256 conferido."
-echo "Conferindo o kernel oficial Debian no snapshot live..."\nDEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
+echo "Conferindo o chaveiro APT BRASIL no snapshot final..."
+if [[ ! -s "$LIVE_BRASIL_APT_KEYRING" ]] ||
+    ! cmp -s "$ROOT/build/apt/brasil-linux-archive-keyring.gpg" "$LIVE_BRASIL_APT_KEYRING"; then
+    echo "ERRO: o chaveiro APT BRASIL no snapshot não corresponde ao arquivo público versionado." >&2
+    exit 1
+fi
+
+echo "Conferindo o kernel oficial Debian no snapshot live..."
+DEBIAN_KERNEL_META_STATUS="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' linux-image-amd64 2>/dev/null || true)"
 LIVE_DEBIAN_KERNEL_IMAGE="$(find "$LIVE_ROOT/boot" -maxdepth 1 -type f -name 'vmlinuz-*-amd64' -print | sort -V | tail -n 1)"
 if [[ "$DEBIAN_KERNEL_META_STATUS" != "install ok installed" ||
     -z "$LIVE_DEBIAN_KERNEL_IMAGE" || ! -s "$LIVE_DEBIAN_KERNEL_IMAGE" ]]; then
@@ -760,7 +768,7 @@ if [[ ! -f "$LIVE_GRUB_DEFAULT" || -L "$LIVE_GRUB_DEFAULT" ]]; then
     exit 1
 fi
 sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$LIVE_GRUB_DEFAULT"
-printf '\nKeep the official Debian kernel as the default boot entry.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
+printf '\n# Keep the official Debian kernel as the default boot entry.\nGRUB_TOP_LEVEL="/boot/vmlinuz-%s"\n' \
     "$LIVE_DEBIAN_KERNEL_RELEASE" >>"$LIVE_GRUB_DEFAULT"
 if ! grep -Fqx "GRUB_TOP_LEVEL=\"/boot/vmlinuz-$LIVE_DEBIAN_KERNEL_RELEASE\"" "$LIVE_GRUB_DEFAULT"; then
     echo "ERRO: GRUB não foi configurado para iniciar pelo kernel Debian assinado após a instalação." >&2
