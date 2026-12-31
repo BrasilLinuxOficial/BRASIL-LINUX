@@ -42,6 +42,7 @@ A regra também bloqueia exclusão e force-push da branch, permite somente merge
 | Instalação Calamares XFCE | Disco dedicado de teste, UEFI/GPT | Conclusão, primeiro boot e logs | Pendente para a ISO XFCE atual |
 | APT após instalação | Sistema instalado | apt update, fontes Deb822 e ausência de duplicidade/erro de assinatura | Manual |
 | Atualizações automáticas | Sistema instalado em AC | Simulação de unattended-upgrades e revisão das origens elegíveis | Manual |
+| AppArmor | Pacote oficial Debian Trixie e `apparmor.service` habilitado em `sysinit.target`; a unidade preserva as condições de exclusão da sessão Live | Simulação APT, inspeção do unit instalado e teste de habilitação offline | Testes automatizados de pacote/unidade; confirmar execução e perfis ativos na instalação física |
 | NTP | Sistema instalado conectado à rede | timedatectl e timedatectl timesync-status | Manual |
 | Secure Boot instalado | Sistema instalado, não apenas Live | Estado do firmware e cadeia de boot Debian | Manual |
 | Recuperação | Instalação de teste | Procedimento e logs reproduzíveis | Manual |
