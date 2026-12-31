@@ -11,7 +11,7 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 - Oferecer XFCE como único ambiente gráfico no Live e no sistema instalado, com identidade visual original BRASIL Clássico e instalação offline.
 - Automatizar builds, testes e publicação pelo GitHub Actions.
 - Documentar otimizações com baseline, resultados e procedimento de reversão.
-- Manter atualizações seguras e rastreáveis; no sistema instalado, automatizar somente correções de segurança Debian, conforme a [política de atualizações](docs/UPDATE-POLICY.md).
+- Manter atualizações seguras e rastreáveis; automatizar somente correções Debian Security no sistema instalado e oferecer migração por APT assinado para instalações existentes, conforme a [política de atualizações](docs/UPDATE-POLICY.md).
 
 ## Estado real
 - [x] ISO #24 aprovada no workflow [50822773262](https://github.com/gustavoaraujodemelo2-hue/BRASIL-LINUX/actions/runs/50822773262); o usuário confirmou instalação e funcionamento normal em hardware físico.
