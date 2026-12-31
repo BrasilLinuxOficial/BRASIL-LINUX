@@ -10,6 +10,7 @@ STUBS="$TMP/bin"
 NM_PROC_EMPTY="$TMP/proc-empty"
 mkdir -p "$STUBS" "$NM_PROC_EMPTY"
 export BRASIL_NM_PROC_ROOT="$NM_PROC_EMPTY"
+export BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=0
 
 cat >"$STUBS/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
@@ -47,6 +48,17 @@ if [[ -n "${BRASIL_TEST_XFCONF_TRACE_FILE:-}" ]]; then
     } >>"$BRASIL_TEST_XFCONF_TRACE_FILE"
 fi
 if [[ "$list" == "true" ]]; then
+    if [[ "$channel" == "xfce4-panel" && -n "${BRASIL_TEST_XFCONF_LIST_DELAY_FILE:-}" ]]; then
+        list_count=0
+        [[ -f "$BRASIL_TEST_XFCONF_LIST_DELAY_FILE" ]] && read -r list_count <"$BRASIL_TEST_XFCONF_LIST_DELAY_FILE"
+        list_count=$((list_count + 1))
+        printf '%s\\n' "$list_count" >"$BRASIL_TEST_XFCONF_LIST_DELAY_FILE"
+        if ((list_count < ${BRASIL_TEST_XFCONF_LIST_DELAY:-1})); then
+            awk -F '\t' -v wanted_channel="$channel" '$1 == wanted_channel { print $2 }' "$state" |
+                grep -vE '^/plugins/plugin-4(/|$)' | sort -u
+            exit 0
+        fi
+    fi
     awk -F '\t' -v wanted_channel="$channel" '$1 == wanted_channel { print $2 }' "$state" | sort -u
     exit 0
 fi
@@ -109,6 +121,11 @@ set -Eeuo pipefail
 : >"${BRASIL_TEST_XFDESKTOP_RELOAD:?}"
 STUB
 chmod 0755 "$STUBS/xfconf-query" "$STUBS/xfce4-panel" "$STUBS/xfdesktop"
+cat >"$STUBS/pgrep" <<'STUB'
+#!/usr/bin/env bash
+[[ "${BRASIL_TEST_XFCE_PANEL_RUNNING:-0}" == "1" && "${1:-}" == "-x" && "${2:-}" == "xfce4-panel" ]]
+STUB
+chmod 0755 "$STUBS/pgrep"
 
 cat >"$STUBS/gsettings" <<'STUB'
 #!/usr/bin/env bash
@@ -541,5 +558,28 @@ PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded-again" \
     bash "$MIGRATOR"
 [[ ! -e "$TMP/panel-restarted-again" && ! -e "$TMP/desktop-reloaded-again" ]]
+
+# First-login autostart may race xfce4-panel restoring its plugin tree.
+# Simulate the systray plugin appearing only after the migration has started.
+HOME_PANEL_RACE="$TMP/home-panel-race"
+mkdir -p "$HOME_PANEL_RACE/.config"
+STATE_PANEL_RACE="$TMP/xfconf-panel-race"
+cat >"$STATE_PANEL_RACE" <<'STATE'
+xfce4-panel\t/plugins/plugin-4\tsystray
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray
+STATE
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RACE" \\
+    XDG_CONFIG_HOME="$HOME_PANEL_RACE/.config" XDG_STATE_HOME="$HOME_PANEL_RACE/.local/state" \\
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RACE" \\
+    BRASIL_TEST_XFCONF_LIST_DELAY_FILE="$TMP/panel-list-count" \\
+    BRASIL_TEST_XFCONF_LIST_DELAY=3 \\
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=20 \\
+    bash "$MIGRATOR"
+if grep -Fq xfce4-panel\\t/plugins/plugin-4/known-legacy-items\\trede' "$STATE_PANEL_RACE"; then
+    echo "A migração perdeu a janela de inicialização do plugin systray." >&2
+    exit 1
+fi
+grep -Fqx xfce4-panel\\t/plugins/plugin-4/known-legacy-items\\tblueman\\tarray' "$STATE_PANEL_RACE"
 
 echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
