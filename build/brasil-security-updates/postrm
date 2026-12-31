@@ -52,4 +52,36 @@ if [ -f "$APT_CONF_DIR/52brasil-security-updates" ] &&
     rm -f "$APT_CONF_DIR/52brasil-security-updates"
 fi
 
+# Remove the exact two legacy files from the Calamares-only policy, but leave
+# Debian defaults and any administrator-modified copies untouched.
+cat >"$TEMP_FILE" <<'EOF_LEGACY_AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF_LEGACY_AUTO
+if [ -f "$APT_CONF_DIR/20auto-upgrades" ] &&
+    [ ! -L "$APT_CONF_DIR/20auto-upgrades" ] &&
+    cmp -s "$TEMP_FILE" "$APT_CONF_DIR/20auto-upgrades"; then
+    rm -f "$APT_CONF_DIR/20auto-upgrades"
+fi
+
+cat >"$TEMP_FILE" <<'EOF_LEGACY_POLICY'
+# Clear Debian defaults before allowing only the signed Debian Security archives.
+# Regular Stable updates and third-party repositories remain user-controlled.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_LEGACY_POLICY
+if [ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" ] &&
+    [ ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ] &&
+    cmp -s "$TEMP_FILE" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
+    rm -f "$APT_CONF_DIR/52brasil-unattended-upgrades"
+fi
+
 exit 0
