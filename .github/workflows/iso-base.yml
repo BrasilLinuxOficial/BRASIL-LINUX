@@ -399,20 +399,31 @@ jobs:
           run-id: ${{ env.REUSE_ISO_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify reused ISO checksum and artifact provenance
-        if: env.REUSE_ISO_RUN_ID != ''
+      - name: Verify ISO checksum and artifact provenance
         shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -Eeuo pipefail
           cd build-output-calamares
+
+          ISO="brasil-linux-calamares-amd64-experimental.iso"
+          test -s "$ISO"
           test -s SHA256SUMS
-          sha256sum --check SHA256SUMS
           test -s provenance/source-revision.txt
+          sha256sum --check --strict SHA256SUMS
+
+          grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt
+          grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt
+          grep -Fxq 'ref=refs/heads/main' provenance/source-revision.txt
+
           if [[ -n "$REUSE_ISO_RUN_ID" ]]; then
             grep -Fxq "run_id=$REUSE_ISO_RUN_ID" provenance/source-revision.txt
-            grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt
-            grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt
-            echo "Existing ISO provenance matches run $REUSE_ISO_RUN_ID."
+            echo "Reused ISO checksum and provenance verified for run $REUSE_ISO_RUN_ID."
+          else
+            grep -Fxq "run_id=$GITHUB_RUN_ID" provenance/source-revision.txt
+            grep -Fxq "commit=$EXPECTED_SOURCE_SHA" provenance/source-revision.txt
+            echo "New ISO checksum and provenance verified for commit $EXPECTED_SOURCE_SHA."
           fi
 
       - name: Install only QEMU boot-test dependencies
