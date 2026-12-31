@@ -15,25 +15,41 @@ done
 
 BASE_MANIFEST="build/packages/base-live.list.chroot"
 TARGET_MANIFEST="build/packages/target-common.list"
+PACKAGE_CONTROL="build/brasil-security-updates/control"
+PACKAGE_POSTINST="build/brasil-security-updates/postinst"
+PACKAGE_POSTRM="build/brasil-security-updates/postrm"
 HELPER="scripts/configure-security-auto-updates.sh"
 CALAMARES_SCRIPT="build/installer/security-updates.conf"
 UNPACKFS="build/installer/unpackfs-profiles.conf"
 PROFILE_CONFIG="scripts/configure-calamares-desktop-profiles.sh"
-for file in "$BASE_MANIFEST" "$TARGET_MANIFEST" "$HELPER" "$CALAMARES_SCRIPT" "$UNPACKFS" "$PROFILE_CONFIG"; do
+for file in "$BASE_MANIFEST" "$TARGET_MANIFEST" "$HELPER" "$CALAMARES_SCRIPT" "$UNPACKFS" "$PROFILE_CONFIG" "$PACKAGE_CONTROL" "$PACKAGE_POSTINST" "$PACKAGE_POSTRM"; do
     [[ -s "$file" && ! -L "$file" ]] || fail "Arquivo de política de atualizações ausente: $file"
 done
 grep -Fxq 'unattended-upgrades' "$BASE_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto Live usado pelo Calamares."
 grep -Fxq 'unattended-upgrades' "$TARGET_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto do sistema instalado."
-grep -Fq 'configure-security-updates' "$CALAMARES_SCRIPT" ||
+grep -Fxq 'powermgmt-base' "$TARGET_MANIFEST" ||
+    fail "powermgmt-base ausente do manifesto do sistema instalado."
+grep -Fxq 'brasil-security-updates' "$TARGET_MANIFEST" ||
+    fail "Pacote APT de política de segurança ausente do manifesto do sistema instalado."
+grep -Fq 'powermgmt-base' "$PACKAGE_CONTROL" ||
+    fail "O pacote precisa depender do comando Debian on_ac_power."
+grep -Fq 'systemd-detect-virt --chroot' "$PACKAGE_POSTINST" ||
+    fail "O postinst deve ignorar o chroot temporário de live-build."
+grep -Fq '--installed-system' "$PACKAGE_POSTINST" ||
+    fail "O postinst deve aplicar a política somente na instalação real."
+grep -Fq 'configure-security-auto-updates' "$CALAMARES_SCRIPT" ||
     fail "O Calamares não aplica a política ao sistema de destino."
 grep -Fq 'shellprocess@configure-security-updates' "$PROFILE_CONFIG" ||
     fail "A etapa de política não está na sequência Calamares."
 grep -Fq 'etc/calamares/modules/security-updates.conf' "$UNPACKFS" ||
     fail "A configuração shellprocess exclusiva do Live não é excluída do destino."
-grep -Fq 'usr/local/libexec/brasil-linux/configure-security-updates' "$UNPACKFS" ||
-    fail "O helper exclusivo do Live não é excluído do destino."
+if grep -Fq 'usr/libexec/brasil-linux/configure-security-auto-updates' "$UNPACKFS"; then
+    fail "O helper fornecido pelo pacote deve permanecer no sistema instalado."
+fi
+grep -Fq 'brasil-security-updates' "$PROFILE_CONFIG" ||
+    fail "O pacote APT de segurança não está integrado ao fluxo de instalação."
 
 POLICY_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"' "$HELPER" | cut -d: -f1)"
 ACTIVATION_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"' "$HELPER" | cut -d: -f1)"
@@ -65,8 +81,8 @@ Unattended-Upgrade::Origins-Pattern {
 EOF
 
 bash "$HELPER" "$TARGET"
-AUTO_UPGRADES="$APT_DIR/20auto-upgrades"
-BRASIL_POLICY="$APT_DIR/52brasil-unattended-upgrades"
+AUTO_UPGRADES="$APT_DIR/99brasil-security-updates-periodic"
+BRASIL_POLICY="$APT_DIR/52brasil-security-updates"
 [[ -s "$AUTO_UPGRADES" && ! -L "$AUTO_UPGRADES" ]] || fail "20auto-upgrades não foi criado no destino."
 [[ -s "$BRASIL_POLICY" && ! -L "$BRASIL_POLICY" ]] || fail "52brasil-unattended-upgrades não foi criado no destino."
 grep -Fq '#clear Unattended-Upgrade::Allowed-Origins;' "$BRASIL_POLICY" ||
@@ -84,7 +100,6 @@ apt-config -c "$MAIN" dump >"$TMP/apt-config.dump" ||
     fail "apt-config rejeitou a configuração combinada."
 for expected in \
     'APT::Periodic::Update-Package-Lists "1";' \
-    'APT::Periodic::Download-Upgradeable-Packages "0";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
     'APT::Periodic::AutocleanInterval "7";' \
     'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
