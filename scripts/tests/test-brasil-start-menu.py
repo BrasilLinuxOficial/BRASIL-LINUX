@@ -111,13 +111,24 @@ layout_namespace = {"PANEL_HEIGHT": 48}
 layout_module = ast.fix_missing_locations(ast.Module(body=[layout_node], type_ignores=[]))
 exec(compile(layout_module, str(SOURCE), "exec"), layout_namespace)
 menu_size_for_resolution = layout_namespace["menu_size_for_resolution"]
-for width, height, expected in ((1024, 600, (480, 400, 5)), (1366, 768, (520, 440, 6)), (1600, 900, (560, 470, 7)), (1920, 1080, (600, 500, 8)), (2560, 1440, (640, 520, 8))):
+for width, height, expected in (
+    (800, 600, (480, 520, 5)),
+    (1024, 600, (480, 520, 5)),
+    (1280, 720, (520, 540, 6)),
+    (1366, 768, (520, 540, 6)),
+    (1600, 900, (560, 560, 7)),
+    (1920, 1080, (600, 580, 8)),
+    (2560, 1440, (640, 600, 8)),
+    (800, 480, (480, 416, 5)),
+):
     layout = menu_size_for_resolution(width, height)
     actual = (layout["width"], layout["height"], layout["app_limit"])
     if actual != expected:
         raise SystemExit(f"Perfil incorreto em {width}x{height}: {actual}, esperado {expected}.")
-    if layout["width"] > width or layout["height"] > height:
-        raise SystemExit(f"Menu excede a tela em {width}x{height}.")
+    if layout["width"] > width or layout["height"] > height - 48:
+        raise SystemExit(f"Menu excede a área útil acima do painel em {width}x{height}.")
+    if layout["height"] > height - 48 - 16:
+        raise SystemExit(f"Menu não preserva a margem superior em {width}x{height}.")
     if layout["left_width"] + layout["right_width"] > layout["width"] - 24:
         raise SystemExit(f"Colunas excedem a largura útil em {width}x{height}.")
 
