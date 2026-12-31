@@ -64,6 +64,7 @@ Intel Xeon E5-2640 v4, AMD Radeon RX 6600 8 GB e 16 GB DDR4. Esse hardware orien
 - [Instalação offline do XFCE a partir da própria ISO](docs/XFCE-OFFLINE-INSTALL.md)
 - [Construção (detalhes e critérios)](docs/BUILDING.md)
 - [Segurança](docs/SECURITY.md)
+- [Política para reporte privado de vulnerabilidades](SECURITY.md)
 - [Auditoria de copyright e licenciamento](docs/COPYRIGHT-AND-LICENSE-AUDIT.md)
 - [Otimização](docs/OPTIMIZATION.md)
 - [Compatibilidade Lenovo ThinkPad T495](docs/THINKPAD-T495-COMPATIBILITY.md)
