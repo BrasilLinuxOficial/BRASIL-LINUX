@@ -406,7 +406,7 @@ grep -Fq 'OnlyShowIn=XFCE;' "$THEME_SELECTOR_DESKTOP"
 MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 [[ -x "$MIGRATION" ]]
 grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
-grep -Fq 'nm-applet-modern-only-1.0.44' "$MIGRATION"
+grep -Fq 'nm-applet-modern-only-1.0.45' "$MIGRATION"
 grep -Fq 'xfce-status-tray-icons-1.0.37' "$MIGRATION"
 grep -Fq 'ensure_modern_networkmanager_autostart' "$MIGRATION"
 grep -Fq 'restart_legacy_networkmanager_applet' "$MIGRATION"
