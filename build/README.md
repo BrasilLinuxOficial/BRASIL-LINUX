@@ -29,12 +29,14 @@ instalação.
 ## Pacotes e atualizações
 
 Os pacotes próprios são construídos por `scripts/build-brasil-packages.sh`.
-O workflow `.github/workflows/publish-upstream-kernel-apt.yml` constrói e
-assina o repositório Debian do BRASIL Linux, incluindo os pacotes da
-distribuição e o kernel BRASIL 6.18 LTS. Depois de verificar `InRelease` e
-`Release.gpg`, o próprio job envia o repositório APT assinado ao GitHub Pages.
-O canal APT serve atualizações e pacotes; não é um canal para baixar uma
-segunda imagem completa do desktop durante a instalação.
+O workflow `.github/workflows/publish-brasil-apt.yml` gera e assina o
+repositório APT com os pacotes de identidade e integração da distribuição.
+Depois de verificar `InRelease`, `Release.gpg` e os índices, o job publica
+o repositório assinado no GitHub Pages. O kernel não é construído nem
+distribuído por esse canal: Live e sistema instalado usam exclusivamente
+`linux-image-amd64` dos repositórios oficiais Debian. O APT BRASIL serve
+atualizações dos pacotes próprios; não é um canal para baixar uma segunda
+imagem completa do desktop durante a instalação.
 
 A ISO é construída por `scripts/build-base-iso.sh`. O workflow da ISO aguarda
 a publicação APT quando um commit altera pacotes que precisam estar
