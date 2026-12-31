@@ -3,8 +3,9 @@
 
 Whitespace is removed for matching while row counting continues to use the
 original menu-entry lines. Some OCR engines omit the leading word "Live" from
-each GRUB row; the stable "system (amd64)" label is accepted as well. Fail-safe
-entries and the custom BRASIL kernel are never selected here.
+each GRUB row or misread the "6" in "amd64" as an accented "e"; these narrow
+variations are accepted for the Debian default label. Fail-safe entries and the
+custom BRASIL kernel are never selected here.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from pathlib import Path
 
 
 LIVE_ROW = re.compile(r"\b(?:live\s+)?system\b", re.IGNORECASE)
-DEBIAN_DEFAULT_ENTRY = re.compile(r"(?:live)?system\(amd64\)", re.IGNORECASE)
+DEBIAN_DEFAULT_ENTRY = re.compile(r"(?:live)?system\(amd(?:6|[eé])4\)", re.IGNORECASE)
 FAIL_SAFE = re.compile(r"fail-?safe", re.IGNORECASE)
 UTILITIES_ROW = re.compile(r"^\s*utilities\b", re.IGNORECASE)
 
