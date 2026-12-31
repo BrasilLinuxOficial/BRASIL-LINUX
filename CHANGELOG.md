@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Adiciona ao Menu BRASIL um atalho **Atualizações** que abre diretamente a área de atualizações da Loja de aplicativos; a busca também reconhece atualizar, atualização e atualizações; pacote XFCE 1.0.64.
 - Abre automaticamente o guia “Comece aqui” apenas na primeira sessão de contas novas, sem alterar o início de sessão de utilizadores existentes; permite tentar novamente se o navegador não abrir; pacote XFCE 1.0.63.
 - Adiciona acesso direto às configurações de acessibilidade pelo Menu BRASIL e permite encontrá-las pesquisando por “acessibilidade” ou “acessível”; pacote XFCE 1.0.62.
 - Facilita a escolha de alto-falantes, fones e microfones: inclui o PulseAudio Volume Control, adiciona o atalho **Som e microfone** e direciona buscas por som, volume, áudio, microfone e dispositivos de saída/entrada; pacote XFCE 1.0.61.
