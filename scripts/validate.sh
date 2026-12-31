@@ -588,6 +588,7 @@ for apparmor_guard in (
     'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service',
     "ConditionSecurity=apparmor",
     "ConditionPathExists=!/run/live/overlay/work",
+    "for apparmor_profile_package in apparmor-profiles apparmor-profiles-extra; do",
 ):
     if apparmor_guard not in build_script:
         raise SystemExit(f"AppArmor Debian não está habilitado/verificado no rootfs: {apparmor_guard}")
