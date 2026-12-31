@@ -25,6 +25,9 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.de
 dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
 PACKAGE_CONTENT="$TMP/package-content"
 dpkg-deb -x "$PACKAGE" "$PACKAGE_CONTENT"
+RELEASE_CONTROL="$TMP/release-control"
+dpkg-deb -e "$PACKAGE" "$RELEASE_CONTROL"
+grep -Fq '/usr/libexec/brasil-linux/configure-security-auto-updates --installed-system' "$RELEASE_CONTROL/postinst"
 [[ -x "$PACKAGE_CONTENT/usr/sbin/brasil-kernel-migrate" ]]
 [[ -s "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
 grep -Fq 'brasil-kernel-migrate --cleanup' "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
