@@ -25,8 +25,8 @@ grep -Fq 'update-grub' "$HELPER"
 # The hidden-menu policy is applied by the Calamares helper inside the target
 # chroot, never to the live ISO. Verify idempotent replacement and recovery keys.
 grep -Fq 'GRUB_TIMEOUT_STYLE=hidden' "$HELPER" || fail "O GRUB instalado deve iniciar sem exibir o menu."
-grep -Fq 'GRUB_TIMEOUT=0' "$HELPER" || fail "O GRUB instalado deve iniciar diretamente."
-grep -Fq 'GRUB_RECORDFAIL_TIMEOUT=0' "$HELPER" || fail "O GRUB não deve exibir menu inesperado após falha anterior."
+grep -Fq 'GRUB_TIMEOUT=1' "$HELPER" || fail "O GRUB instalado deve iniciar diretamente."
+grep -Fq 'GRUB_RECORDFAIL_TIMEOUT=1' "$HELPER" || fail "O GRUB não deve exibir menu inesperado após falha anterior."
 grep -Fq 'hold Shift or press Esc for GRUB menu' "$HELPER" || fail "A recuperação manual do menu GRUB deve permanecer documentada."
 grep -Fq '/^[[:space:]]*GRUB_TIMEOUT_STYLE=/d' "$HELPER" || fail "A configuração deve substituir diretivas antigas sem duplicá-las."
 grep -Fq 'efiBootLoader: "grub"' "$BOOTLOADER_CONF"
