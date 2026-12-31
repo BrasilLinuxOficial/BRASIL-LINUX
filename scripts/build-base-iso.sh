@@ -903,7 +903,30 @@ for apparmor_unit_candidate in \
     fi
 done
 if [[ -z "$LIVE_APPARMOR_UNIT" ]] ||
-    ! grep -Eq '^[[:space:]]*ConditionSecurity=apparmor[[:space:]]*
+    ! grep -Fq 'ConditionSecurity=apparmor' "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Fq 'ConditionPathExists=!/rofs/etc/apparmor.d' "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Fq 'ConditionPathExists=!/run/live/overlay/work' "$LIVE_APPARMOR_UNIT" ||
+    ! grep -Fq 'WantedBy=sysinit.target' "$LIVE_APPARMOR_UNIT"; then
+    echo "ERRO: unidade AppArmor do Debian ausente ou sem as condições oficiais de segurança/Live." >&2
+    exit 1
+fi
+# Debian skips the overlay-based Live session; Calamares extracts this enabled
+# sysinit link into the installed target, where the Live-only conditions are absent.
+chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable apparmor.service
+APPARMOR_LINK_TARGET="$(readlink -- "$LIVE_APPARMOR_WANTS" 2>/dev/null || true)"
+case "$APPARMOR_LINK_TARGET" in
+    /usr/lib/systemd/system/apparmor.service | /lib/systemd/system/apparmor.service) ;;
+    *)
+        echo "ERRO: AppArmor não ficou habilitado em sysinit.target: ${APPARMOR_LINK_TARGET:-link ausente}." >&2
+        exit 1
+        ;;
+esac
+if [[ ! -L "$LIVE_APPARMOR_WANTS" ]] ||
+    ! chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service >/dev/null; then
+    echo "ERRO: apparmor.service não ficou habilitado no snapshot destinado ao sistema instalado." >&2
+    exit 1
+fi
+echo "AppArmor Debian confirmado: serviço habilitado para o sistema instalado e protegido contra execução na sessão Live."
 if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
     CALAMARES_SOURCES_HELPER="/usr/share/calamares/helpers/calamares-sources-final"
     CALAMARES_SOURCES_DISTRIBUTION="${CALAMARES_SOURCES_HELPER}.debian"
