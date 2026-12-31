@@ -83,6 +83,8 @@ required_features = (
     "Rede e Wi-Fi",
     "Impressoras",
     "system-config-printer",
+    "Bluetooth",
+    "blueman-manager",
     "xfce4-display-settings",
     "nm-connection-editor",
     'self.menu_layout["left_width"]',
@@ -234,6 +236,8 @@ search_cases = (
     ("Comece aqui", "Ajuda para iniciantes", "brasil-comecar.desktop", "ajuda", True),
     ("Print Settings", "Configure printers", "system-config-printer.desktop", "impressora", True),
     ("Print Settings", "Configure printers", "system-config-printer.desktop", "imprimir", True),
+    ("Bluetooth Manager", "Configure Bluetooth devices", "blueman-manager.desktop", "bluetooth", True),
+    ("Bluetooth Manager", "Configure Bluetooth devices", "blueman-manager.desktop", "fone", True),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "tarefas", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
