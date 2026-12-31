@@ -108,6 +108,8 @@ for width, height, expected in ((1024, 600, (480, 400, 5)), (1366, 768, (520, 44
         raise SystemExit(f"Perfil incorreto em {width}x{height}: {actual}, esperado {expected}.")
     if layout["width"] > width or layout["height"] > height:
         raise SystemExit(f"Menu excede a tela em {width}x{height}.")
+    if layout["left_width"] + layout["right_width"] > layout["width"] - 24:
+        raise SystemExit(f"Colunas excedem a largura útil em {width}x{height}.")
 
 # Execute the pure search helpers without importing GTK/GObject, so these
 # regression tests also run in the minimal Debian validation container.
