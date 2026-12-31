@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Facilita o uso de acessórios Bluetooth: inclui o Blueman, adiciona o atalho **Bluetooth** às configurações do Menu BRASIL e reconhece buscas por `bluetooth` e `fone`; pacote XFCE 1.0.60.
 - Facilita a configuração de impressoras pelo Menu BRASIL: inclui a ferramenta gráfica do CUPS, adiciona o atalho `Impressoras` e reconhece buscas por `impressora` e `imprimir`; pacote XFCE 1.0.59.
 - Torna a ajuda inicial acessível por um ícone permanente no painel; amplia a busca do Menu BRASIL para entender tarefas comuns como Wi-Fi, tela, som, teclado e bateria; adiciona atalhos diretos para configurações de tela e rede; pacote XFCE 1.0.57.
 - Configura o Thunar para montar automaticamente unidades USB e mídias removíveis e abrir seu conteúdo, sem executar programas automaticamente; adiciona validação do perfil seguro; pacote XFCE 1.0.58.
