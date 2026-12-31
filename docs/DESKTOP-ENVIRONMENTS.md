@@ -19,13 +19,16 @@ As ferramentas de instalação exclusivas do Live são removidas com `try_remove
 - `thunar`, `thunar-volman`, `gvfs` e `file-roller`: arquivos, dispositivos e arquivos compactados.
 - `lightdm` e `lightdm-gtk-greeter`: tela de login.
 - `mate-polkit`: agente de autenticação PolicyKit; não instala o ambiente MATE.
+- `synaptic`: loja/gerenciador gráfico leve para pacotes APT, usando GTK3 e `libapt-pkg` já alinhados ao XFCE.
 - `brasil-xfce-branding`: identidade visual GTK/Xfwm4, painel, ícone do menu e configurações padrão para novos usuários.
 
 O perfil visual é instalado em `/usr/share` e `/etc/skel`; não substitui arquivos de configuração de propriedade dos pacotes Debian em `/etc/xdg`. O tema usa os ícones Breeze fornecidos pelo Debian e licenciados sob os termos próprios desse conjunto, sem reivindicar sua autoria.
 
-## Lojas e formatos de aplicativos
+## Loja e formatos de aplicativos
 
-O ambiente oferece Flatpak e o remoto Flathub. A loja gráfica padrão ainda será selecionada após avaliação de maturidade, integração APT/Flatpak, segurança, tamanho das dependências e consumo. O KDE Discover não é instalado porque depende do ecossistema KDE. Nenhuma loja experimental é incluída sem testes de instalação, atualização, remoção e autenticação gráfica.
+A interface gráfica de instalação de programas é o **Synaptic**, mantido nos repositórios Debian. Ele usa GTK3 e a biblioteca APT nativa, sem trazer GNOME Shell, bibliotecas GTK4/libadwaita ou componentes KDE. O pacote Synaptic ocupa aproximadamente 7,8 MB instalado em amd64 no Debian Trixie; suas dependências principais (GTK3, GLib, Pango, APT e Polkit) já pertencem ao perfil XFCE. O lançador aparece como **Loja de aplicativos** no menu BRASIL.
+
+O Synaptic gerencia pacotes `.deb` dos repositórios APT; não gerencia Flatpak. Para manter a instalação leve, o Flatpak e o remoto oficial Flathub permanecem disponíveis como formato separado, sem instalar GNOME Software, Discover nem uma segunda loja. Isso significa que a instalação de Flatpaks ainda requer o comando Flatpak; não prometemos uma interface única que Debian Trixie não fornece sem aumentar as dependências. A validação do Synaptic inclui simulação APT no Debian Trixie e verificação para impedir a entrada acidental de pilhas GNOME/Plasma.
 
 ## Base, hardware e desempenho
 
