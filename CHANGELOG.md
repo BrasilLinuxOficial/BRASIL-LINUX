@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Torna a ajuda inicial acessível por um ícone permanente no painel; amplia a busca do Menu BRASIL para entender tarefas comuns como Wi-Fi, tela, som, teclado e bateria; adiciona atalhos diretos para configurações de tela e rede; pacote XFCE 1.0.57.
+- Configura o Thunar para montar automaticamente unidades USB e mídias removíveis e abrir seu conteúdo, sem executar programas automaticamente; adiciona validação do perfil seguro; pacote XFCE 1.0.58.
 - Amplia e adapta a altura do Menu BRASIL às resoluções de 480p a 1440p, aproveitando melhor a área acima do painel sem cobri-lo; acrescenta regressões para telas compactas e comuns; pacote XFCE 1.0.56.
 - Distribui o relator gráfico de problemas e seu redator de privacidade pelo pacote APT assinado `brasil-xfce-branding` 1.0.48; instalações XFCE existentes recebem as correções sem reinstalar a ISO. Move os executáveis para `/usr/libexec/brasil-linux` e fornece o comando `/usr/bin/brasil-bug-report`, removendo a cópia direta do relator em `/usr/local` na construção da ISO.
 - Distribui a política de atualizações Debian Security pelo novo pacote APT assinado `brasil-security-updates`; `brasil-release 1.0.4` passa a depender dele para migrar instalações existentes sem reinstalação. Requer `powermgmt-base` para detectar alimentação AC, preserva a desativação explícita do administrador e nunca reinicia automaticamente.
