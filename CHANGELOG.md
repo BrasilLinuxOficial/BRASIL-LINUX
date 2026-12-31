@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Restaura a visibilidade dos controles deslizantes de saída e microfone no menu do xfce4-pulseaudio-plugin: define largura mínima e estilos de trilho, preenchimento e alça nos temas BRASIL claro e escuro; pacote XFCE 1.0.46.
 - Corrige a permanência do ícone Wi-Fi legado quando o NetworkManager já foi iniciado antes da migração de sessão: encerra somente instâncias `nm-applet` sem `--indicator` e inicia a instância moderna quando necessário, sem duplicar uma instância moderna ativa; pacote XFCE 1.0.45.
 - Torna AppIndicator/StatusNotifier o único modo de rede suportado: força `nm-applet --indicator` em perfis existentes, substitui autostarts personalizados/legados, remove backups do applet antigo e apaga entradas do NetworkManager nas listas conhecidas e ocultas da bandeja; pacote XFCE 1.0.44.
 - Corrige a remoção de entradas antigas do NetworkManager no XFCE em sessões pt_BR: lê matrizes Xfconf com locale estável, reconhece os rótulos `rede` e `miniaplicativo gerenciador de redes` e oculta apenas os registros legados, preservando o indicador StatusNotifier moderno; pacote XFCE 1.0.42.
