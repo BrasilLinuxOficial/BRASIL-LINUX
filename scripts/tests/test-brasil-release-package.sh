@@ -19,8 +19,15 @@ PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.de
     echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
     exit 1
 }
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.2" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.3" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Depends)" == *"linux-image-amd64"* ]]
 dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
+PACKAGE_CONTENT="$TMP/package-content"
+dpkg-deb -x "$PACKAGE" "$PACKAGE_CONTENT"
+[[ -x "$PACKAGE_CONTENT/usr/sbin/brasil-kernel-migrate" ]]
+[[ -s "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
+grep -Fq 'brasil-kernel-migrate --cleanup' "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
+grep -Fq 'linux-image-amd64' "$ROOT/build/brasil-release/control"
 
 TEST_ROOT="$TMP/root"
 mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg" "$TEST_ROOT/etc/apt/apt.conf.d"
@@ -63,6 +70,8 @@ DPKG_ROOT="$TEST_ROOT" dpkg --force-not-root --log="$TMP/dpkg.log" --root="$TEST
     }
 grep -Fq 'Acquire::Retries "3";' "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf"
 [[ -x "$TEST_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics" ]]
+[[ -x "$TEST_ROOT/usr/sbin/brasil-kernel-migrate" ]]
+[[ -s "$TEST_ROOT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
 
 [[ -L "$TEST_ROOT/etc/os-release" ]]
 [[ "$(readlink "$TEST_ROOT/etc/os-release")" == "../usr/lib/os-release" ]]

@@ -22,7 +22,7 @@
 - A presença da suite nos arquivos de configuração não comprova, sozinha, que os índices foram baixados ou que os pacotes foram obtidos com assinaturas válidas.
 - A validação automatizada não substitui inspeção dos logs e teste de boot.
 - O hook `brasil-binary-apt-policy.conf.binary` é usado somente para diagnóstico durante a fase binária da build. Depois de `lb binary_chroot`, o marcador `BRASIL_BINARY_APT_POLICY_BEGIN` é localizado e o arquivo temporário é removido de `/etc/apt` no snapshot final. A imagem instalada não deve executar relatórios ou simulações adicionais quando o usuário rodar `apt update`.
-- Instalações já existentes removem o hook antigo ao atualizar `brasil-release` para a versão 1.0.2 ou posterior. A rotina de pós-instalação executa a mesma limpeza restrita ao hook identificado e preserva as demais configurações APT.
+- Instalações já existentes atualizam `brasil-release` para a versão 1.0.3 ou posterior. O pacote depende de `linux-image-amd64` e prepara uma migração em duas fases: primeiro seleciona o kernel Debian no GRUB e mantém o kernel BRASIL como recuperação; depois de um reboot confirmado pelo kernel Debian, uma unidade remove somente os pacotes customizados antigos. A unidade não executa `apt autoremove` e não remove dependências não relacionadas. A chave MOK inscrita no firmware nunca é apagada automaticamente: o proprietário deve solicitar a remoção específica pelo `mokutil --delete` e confirmar no MokManager.
 - Backports e repositórios externos devem ser seletivos, documentados e testados.
 - Não misturar suites Debian indiscriminadamente.
 - O processo de build deve falhar se a atualização de índices ou verificação de assinaturas falhar.

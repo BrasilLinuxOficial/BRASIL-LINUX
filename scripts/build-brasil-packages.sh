@@ -87,9 +87,13 @@ install -m 0644 "$ROOT/build/brasil-release/control" "$RELEASE_ROOT/DEBIAN/contr
 install -m 0755 "$ROOT/build/brasil-release/preinst" "$RELEASE_ROOT/DEBIAN/preinst"
 install -m 0755 "$ROOT/build/brasil-release/postrm" "$RELEASE_ROOT/DEBIAN/postrm"
 install -m 0755 "$ROOT/build/brasil-release/postinst" "$RELEASE_ROOT/DEBIAN/postinst"
-mkdir -p "$RELEASE_ROOT/usr/lib" "$RELEASE_ROOT/usr/libexec/brasil-linux"
+mkdir -p "$RELEASE_ROOT/usr/lib" "$RELEASE_ROOT/usr/libexec/brasil-linux" \
+    "$RELEASE_ROOT/usr/sbin" "$RELEASE_ROOT/usr/lib/systemd/system"
 install -m 0644 "$ROOT/build/brasil-release/os-release" "$RELEASE_ROOT/usr/lib/os-release"
 install -m 0755 "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$RELEASE_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics"
+install -m 0755 "$ROOT/scripts/brasil-kernel-migrate.sh" "$RELEASE_ROOT/usr/sbin/brasil-kernel-migrate"
+install -m 0644 "$ROOT/build/brasil-release/brasil-kernel-transition-cleanup.service" \
+    "$RELEASE_ROOT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
 
 echo "Preparando o pacote de papel de parede BRASIL Linux..."
 WALLPAPER_ROOT="$(prepare_package brasil-wallpaper)"
