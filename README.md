@@ -21,9 +21,11 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 - [x] Boot BIOS, UEFI e Secure Boot testados na validação da ISO #24; isso não substitui novos testes físicos para cada ISO.
 - [x] Conteúdo do repositório restaurado à árvore da ISO #24 na integração [PR #43](https://github.com/gustavoaraujodemelo2-hue/BRASIL-LINUX/pull/43).
 - [x] Auditoria geral de hardware e auditoria MR9A incluídas na ISO live.
-- [ ] Validar a sessão XFCE e os periféricos em uma nova ISO candidata; as validações de ISOs KDE anteriores não se transferem para a nova arquitetura.
+- [x] Construir a candidata XFCE #460 com Calamares no commit `eb641a995b7f8357e92653b26d6e4e9414c12631`; SHA-256 `1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d`; build e smoke test QEMU UEFI Secure Boot aprovados.
+- [ ] Validar fisicamente a candidata #460: boot e sessão XFCE no T495, periféricos e operações essenciais; a aprovação QEMU não substitui esses testes.
+- [ ] Executar a instalação Calamares da candidata #460 em disco separado e validar primeiro boot e sistema instalado.
 - [x] Instalação experimental pelo Calamares concluída no ThinkPad T495 com a ISO #216, com primeiro boot do sistema instalado e funcionamento básico de APT e sincronização de horário informados pelo usuário; recuperação e ampla compatibilidade do instalador continuam pendentes.
-- [x] Execução #240 gerou uma candidata Calamares no commit `53806b86`; SHA-256 `7445ccfcc9dfe921d21a2137da7068afa0cd30eb485b4e25b8c96418d48aec70`. O usuário confirmou que essa candidata iniciou normalmente no ThinkPad T495 e no computador Machinist. A conferência local do hash, o modo de firmware e a instalação desta geração ainda não foram confirmados.
+- [x] Candidata Calamares KDE #240 (geração histórica): commit `53806b86`; SHA-256 `7445ccfcc9dfe921d21a2137da7068afa0cd30eb485b4e25b8c96418d48aec70`. O usuário confirmou boot físico no T495 e na Machinist; esses relatos não validam a geração XFCE atual.
 - [x] Decisão de produto em 26/12/2026: Calamares passa a estar sempre presente na única build principal; removidos os seletores que geravam ISOs alternativas sem instalador ou com diagnóstico.
 - [ ] Drivers, suspensão/retomada e jogos validados de forma abrangente em hardware físico.
 - [ ] Primeira release estável, após cumprir os portões da [política de estabilidade](docs/STABILITY-POLICY.md).
