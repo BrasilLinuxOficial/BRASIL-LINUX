@@ -7,6 +7,8 @@ network-manager
 sudo
 ca-certificates
 debian-archive-keyring
+# Available to the offline Calamares target; periodic updates are activated only after installation.
+unattended-upgrades
 curl
 wget
 nano
