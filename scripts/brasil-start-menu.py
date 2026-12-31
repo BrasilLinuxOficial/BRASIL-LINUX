@@ -307,6 +307,8 @@ SEARCH_ALIASES = {
     "apresentacao": ("impress", "presentation"),
     "slides": ("impress", "presentation"),
     "arquivos": ("thunar", "file manager"),
+    "lixeira": ("thunar", "file manager"),
+    "excluidos": ("thunar", "file manager"),
     "pastas": ("thunar", "file manager"),
     "explorador": ("thunar", "file manager"),
     "loja": ("gnome software", "software"),
@@ -625,6 +627,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             ("Músicas", "folder-music", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_MUSIC, "Músicas")).get_uri()),
             ("Vídeos", "folder-videos", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_VIDEOS, "Vídeos")).get_uri()),
             ("Downloads", "folder-download", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_DOWNLOAD, "Downloads")).get_uri()),
+            ("Lixeira", "user-trash", "trash:///"),
             ("Computador", "computer", "computer:///"),
             ("Rede", "network-workgroup", "network:///"),
         ]
