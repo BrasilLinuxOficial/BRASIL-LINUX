@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Distribui o relator gráfico de problemas e seu redator de privacidade pelo pacote APT assinado `brasil-xfce-branding` 1.0.48; instalações XFCE existentes recebem as correções sem reinstalar a ISO. Move os executáveis para `/usr/libexec/brasil-linux` e fornece comandos em `/usr/bin`, removendo a cópia direta do relator em `/usr/local` na construção da ISO.
+- Distribui o relator gráfico de problemas e seu redator de privacidade pelo pacote APT assinado `brasil-xfce-branding` 1.0.48; instalações XFCE existentes recebem as correções sem reinstalar a ISO. Move os executáveis para `/usr/libexec/brasil-linux` e fornece o comando `/usr/bin/brasil-bug-report`, removendo a cópia direta do relator em `/usr/local` na construção da ISO.
 - Distribui a política de atualizações Debian Security pelo novo pacote APT assinado `brasil-security-updates`; `brasil-release 1.0.4` passa a depender dele para migrar instalações existentes sem reinstalação. Requer `powermgmt-base` para detectar alimentação AC, preserva a desativação explícita do administrador e nunca reinicia automaticamente.
 - Adiciona unattended-upgrades ao sistema instalado pelo Calamares e aplica atualizações automáticas somente dos repositórios Debian Security; não atualiza automaticamente pacotes Stable gerais, BRASIL/Flathub/fwupd e não reinicia o sistema; a sessão Live permanece sem política periódica ativada.
 - Seleciona GNOME Software como loja unificada para usuários iniciantes, com plugins Debian para APT, Flatpak e fwupd; mantém XFCE como único desktop, não instala uma sessão GNOME completa e inclui as dependências no pacote de branding para atualizar instalações existentes; pacote XFCE 1.0.47.
