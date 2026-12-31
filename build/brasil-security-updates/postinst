@@ -21,6 +21,17 @@ for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; d
     [ ! -e "$live_mount" ] || exit 0
 done
 
+# The package may also be offered through the Debian APT archive. Do not
+# configure a non-BRASIL installation while its dependency is being unpacked;
+# brasil-release postinst applies the helper after installing BRASIL os-release.
+if [ ! -r /etc/os-release ]; then
+    exit 0
+fi
+. /etc/os-release
+if [ "${ID:-}" != "brasil" ] || [ "${BRASIL_BASE_CODENAME:-}" != "trixie" ]; then
+    exit 0
+fi
+
 HELPER="/usr/libexec/brasil-linux/configure-security-auto-updates"
 if [ ! -x "$HELPER" ]; then
     echo "brasil-security-updates: helper ausente: $HELPER" >&2
