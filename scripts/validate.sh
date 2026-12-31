@@ -339,6 +339,7 @@ for live_only_path in (
     "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf",
     "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop",
     "etc/calamares/modules/security-updates.conf",
+    "etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic",
     "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path",
     "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer",
 ):
