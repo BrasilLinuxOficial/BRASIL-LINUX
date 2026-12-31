@@ -23,6 +23,16 @@ O helper de prontidão faz parte da imagem, mas é um no-op em computadores fís
 
 O workflow atual não executa uma matriz BIOS/UEFI/UEFI Secure Boot: há somente o smoke test UEFI com Secure Boot. Esse teste não comprova compatibilidade com todo firmware físico, instalação em disco, rede real, áudio, aceleração de GPU física, suspensão, periféricos ou desempenho prolongado.
 
+### Última candidata com smoke test aprovado — #456
+
+- [Workflow #456](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028), build e smoke test concluídos com sucesso.
+- Commit-fonte: `4d9aea2483600328119ef293720bff02be7d8ce5`; perfil `calamares`; `qemu_diagnostic=false`.
+- SHA-256 da ISO: `d1a090a66b241833730bd772e3fd69a3ac23d7e0833512119ee726fda4c12f93`. O job QEMU validou esse hash com `SHA256SUMS` e confirmou os campos de proveniência.
+- Resultado UEFI Secure Boot: `XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA`; o log serial registra `SecureBoot enabled` e kernel `6.12.123+deb13-amd64`.
+- A sessão XFCE foi observada no convidado; o verificador de tela aprovou quadro, região central e painel. O artefato de diagnóstico é [brasil-linux-iso-boot-test](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028/artifacts/18349570603).
+
+A aprovação vale somente para o smoke test virtual dessa candidata. A conferência local do SHA-256, o boot físico, os testes funcionais em hardware e a instalação Calamares permanecem pendentes.
+
 A ausência do marcador, a ausência de Secure Boot, a seleção incorreta do kernel ou a falta de conteúdo VGA reprova o smoke test. Não interpretar um job cancelado ou um artefato incompleto como aprovação.
 
 ## Validação física da ISO atual

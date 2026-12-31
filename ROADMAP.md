@@ -76,7 +76,7 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Consolidar Calamares como instalador da única ISO principal.
 - [x] Instalar offline usando o SquashFS local da mídia; não reconstruir o destino por debootstrap nem baixar outro desktop.
 - [x] Manter a política de atualizações Debian Security no sistema instalado e desativada na sessão Live.
-- [ ] Gerar e aprovar a candidata XFCE atual com checksum, proveniência e smoke test UEFI Secure Boot.
+- [x] Gerar a candidata XFCE #456, verificar checksum e proveniência no CI e aprovar o smoke test UEFI Secure Boot; a validação física e a instalação continuam pendentes.
 - [ ] Validar sessão XFCE, LightDM, rede, áudio, vídeo, USB e GNOME Software na ISO atual em hardware físico.
 - [ ] Executar instalação Calamares da candidata XFCE atual em disco de teste separado e validar primeiro boot.
 - [ ] Inspecionar as fontes APT instaladas, sincronização NTP, Secure Boot pós-instalação e recuperação.

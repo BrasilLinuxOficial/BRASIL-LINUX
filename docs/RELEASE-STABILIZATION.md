@@ -19,14 +19,28 @@ No protótipo KDE instalado no T495 pelo Calamares, o usuário informou que APT 
 
 ## 2. Automação atual e histórico QEMU
 
-A revisão desta documentação usa como base a `main` no commit `4d9aea2483600328119ef293720bff02be7d8ce5` antes das alterações documentais desta PR.
+A documentação desta revisão parte da `main` no commit `02d9644e6d96bb7d40f45166951e93a7d7dd1f45`. A ISO #456 foi construída a partir do commit `4d9aea2483600328119ef293720bff02be7d8ce5`; a diferença é documental e não altera o conteúdo da imagem.
 
 - A validação do repositório e o CodeQL são executados separadamente do build da ISO.
 - A publicação de pacotes próprios no APT assinado deve concluir antes da construção da ISO quando o commit altera esses pacotes.
 - O build principal constrói uma ISO única com Calamares. O job de QEMU executa um único smoke test UEFI com Secure Boot; não existe uma matriz BIOS/UEFI nem um seletor `qemu_diagnostic=true` no workflow atual.
 - O smoke test seleciona o kernel Debian amd64, confirma `SecureBoot enabled` dentro do convidado, aguarda o marcador XFCE pela serial e verifica conteúdo VGA no quadro, região central e painel.
 - O helper de prontidão exige virtualização e `/dev/ttyS0`; em hardware físico ele não executa. A linha de boot de produção permanece `boot=live components`.
-- Os resultados dos antigos runs #236–#240 pertencem a gerações anteriores e são mantidos como histórico. Não substituem o resultado do smoke test atual nem validam o desktop XFCE.
+- O workflow [#456](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028) concluiu build e smoke test com sucesso. Os detalhes e limites dessa execução estão registrados abaixo; os resultados dos antigos runs #236–#240 permanecem como histórico e não validam a arquitetura XFCE atual.
+
+### Resultado da candidata XFCE — execução #456
+
+- **Build:** [workflow #456](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028), concluído com sucesso em 31/12/2026.
+- **Commit-fonte da ISO:** `4d9aea2483600328119ef293720bff02be7d8ce5`; perfil `calamares`; `qemu_diagnostic=false`.
+- **Artefato:** [brasil-linux-calamares-amd64-experimental](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028/artifacts/18347244378), ID `18347244378`.
+- **SHA-256 da ISO:** `d1a090a66b241833730bd772e3fd69a3ac23d7e0833512119ee726fda4c12f93`. O job QEMU verificou o arquivo contra `SHA256SUMS` e conferiu a proveniência antes de iniciar a VM. Essa verificação do CI não substitui a conferência local após o download.
+- **Proveniência:** `run_id=53008532028`, `installer_profile=calamares`, `qemu_diagnostic=false`, `ref=refs/heads/main`.
+- **Smoke test:** [artefato de diagnóstico QEMU](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028/artifacts/18349570603), ID `18349570603`; resultado `uefi=XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA`.
+- **Secure Boot e kernel:** o log serial contém `SecureBoot enabled`; o marcador final confirma o kernel `6.12.123+deb13-amd64`.
+- **Sessão observada:** LightDM autenticou a sessão live; o diagnóstico registra XFCE, painel, Xfwm4, xfdesktop, Thunar e serviços PipeWire ativos.
+- **VGA:** captura de `1280×800`; 99,9948% dos pixels visíveis no quadro completo, 99,9919% na região central e 100% na região do painel, com 647 bins de cor e oito colunas ativas no painel. O verificador marcou `visible=true`.
+
+**Classificação:** smoke test virtual UEFI Secure Boot **aprovado** para a ISO identificada pelo commit e SHA-256 acima. Isso não aprova boot físico, hardware específico, rede real, áudio físico, aceleração gráfica real, instalação Calamares, Secure Boot após instalar ou estabilidade prolongada.
 
 Não reduzir os critérios de visibilidade VGA, não converter resultado inconclusivo em aprovação e não alterar o boot de produção apenas para fazer o QEMU passar.
 ## 3. Candidata histórica KDE — execução #240
