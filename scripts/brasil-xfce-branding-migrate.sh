@@ -63,6 +63,7 @@ restart_legacy_networkmanager_applet() {
     local cmdline_file pid argument has_indicator attempt legacy_remaining
     local modern_running=0
     local -a arguments legacy_pids
+    legacy_pids=()
 
     [[ -d "$process_root" ]] || return 0
 
