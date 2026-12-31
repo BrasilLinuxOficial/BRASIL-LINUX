@@ -21,7 +21,7 @@ required = [
     "scripts/cleanup-build-apt-diagnostics.sh",
     "scripts/tests/test-build-apt-diagnostics-cleanup.sh",
     "build/brasil-linux-archive-keyring/control",
-    "build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot",
+    "build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot",
     "wallpapers/brasil-wallpaper-claro.jpg",
     "wallpapers/brasil-wallpaper-escuro.jpg",
     "build/brasil-wallpaper/control",
@@ -451,7 +451,7 @@ for live_xfce_guard in (
     if live_xfce_guard not in build_script:
         raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
 
-xfce_apt_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
+xfce_apt_hook = Path("build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot").read_text()
 for optional_xfce_hook_guard in (
     'apt-cache policy brasil-xfce-branding',
     'xfce-branding-apt-policy.txt',
@@ -1316,7 +1316,7 @@ for kernel_origin_guard in (
 if "linux-brasil-6.18" in kernel_apt_origin_hook or "brasil-linux-kernel-mok" in kernel_apt_origin_hook:
     raise SystemExit("O hook APT não deve consultar ou validar kernel próprio/MOK.")
 hook_copy_position = iso_build_script.find('install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot"')
-first_live_chroot_position = iso_build_script.find("\\nlb chroot")
+first_live_chroot_position = iso_build_script.find("\nlb chroot")
 if hook_copy_position < 0 or first_live_chroot_position < 0 or hook_copy_position > first_live_chroot_position:
     raise SystemExit("O hook APT do branding deve ser instalado antes da primeira fase chroot.")
 if "linux-image-amd64" not in iso_build_script:
@@ -1352,58 +1352,24 @@ for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prep
         raise SystemExit(f"Obsolete Zabbly preparation remains in ISO workflow: {forbidden_zabbly_reference}")
     if forbidden_zabbly_reference in iso_build_script:
         raise SystemExit(f"Obsolete Zabbly bundle remains in ISO builder: {forbidden_zabbly_reference}")
-if "linux-image-amd64" not in iso_build_script:
-    raise SystemExit("The Debian kernel must remain installed as the Live and first-install default.")
-for kernel_apt_guard in (
-    "--linux-packages linux-brasil",
-    "--linux-flavours 6.18",
-    "config/archives/brasil-linux.list.chroot",
-    'install -D -m 0644 "$BRASIL_APT_KEYRING"',
-    'bootstrap_root/usr/share/keyrings/brasil-linux-archive-keyring.gpg',
-    "signed-by=/usr/share/keyrings/brasil-linux-archive-keyring.gpg",
-    "linux-brasil-6.18",
-    "BUILD_BRASIL_KERNEL_META_STATUS=",
-    "BUILD_BRASIL_MOK_STATUS=",
-    "BUILD_DEBIAN_KERNEL_META_STATUS=",
-    "CALAMARES_PACKAGES_CONFIG=",
-    "linux-brasil-6.18",
-    "BUILD_KERNEL_APT_POLICY=",
-    "9900-verify-brasil-kernel-apt-origin.hook.chroot",
-    "kernel-apt-policy.txt",
-):
-    if kernel_apt_guard not in iso_build_script:
-        raise SystemExit(f"The live-build selected BRASIL 6.18 kernel integration is incomplete: {kernel_apt_guard}")
-kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot").read_text()
-for kernel_origin_guard in (
-    "apt-cache policy linux-brasil-6.18",
-    "https://brasillinuxoficial.github.io/BRASIL-LINUX",
-    'KERNEL_POLICY_FILE="$POLICY_DIR/kernel-apt-policy.txt"',
-):
-    if kernel_origin_guard not in kernel_apt_origin_hook:
-        raise SystemExit(f"Hook de origem APT do kernel incompleto: {kernel_origin_guard}")
-if "trusted=yes" in kernel_apt_origin_hook or "allow-insecure" in kernel_apt_origin_hook:
-    raise SystemExit("A verificação APT do kernel não pode ignorar assinaturas.")
-hook_copy_position = iso_build_script.find('install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"')
-first_live_chroot_position = iso_build_script.find("lb chroot")
-if hook_copy_position < 0 or first_live_chroot_position < 0 or hook_copy_position > first_live_chroot_position:
-    raise SystemExit("O hook de origem APT deve ser instalado antes da fase chroot do live-build.")
-
 if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_text():
-    raise SystemExit("The Debian kernel must remain installed as the live ISO fallback.")
+    raise SystemExit("O kernel Debian oficial deve estar incluído na sessão Live.")
+if "linux-image-amd64" not in Path("build/packages/target-common.list").read_text():
+    raise SystemExit("O kernel Debian oficial deve estar incluído no sistema instalado.")
 keyring_install_position = iso_build_script.find('install -D -m 0644 "$BRASIL_APT_KEYRING"')
-first_live_chroot_apt_position = iso_build_script.find("\nlb chroot")
+first_live_chroot_apt_position = iso_build_script.find("\\nlb chroot")
 if keyring_install_position < 0 or first_live_chroot_apt_position < 0 or keyring_install_position > first_live_chroot_apt_position:
-    raise SystemExit("The signed BRASIL APT keyring must be installed in bootstrap and cache roots before live-build's first chroot APT update.")
+    raise SystemExit("O chaveiro APT BRASIL assinado precisa ser instalado antes da primeira atualização APT no chroot.")
 if 'config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg' in iso_build_script:
-    raise SystemExit("The BRASIL APT keyring must not rely on late includes.chroot_before_packages staging.")
+    raise SystemExit("O chaveiro APT BRASIL não pode depender de includes.chroot_before_packages tardio.")
 if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
-    raise SystemExit("The UEFI smoke-test marker must report the kernel actually running.")
+    raise SystemExit("O marcador de prontidão QEMU deve registrar o kernel realmente iniciado.")
 if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=[^[:space:]]+-amd64" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
-    raise SystemExit("The Secure Boot UEFI smoke test must verify that the Debian kernel actually booted.")
+    raise SystemExit("O smoke UEFI deve verificar que o kernel Debian foi iniciado.")
 if "SECURE_BOOT_NOT_ACTIVE" not in iso_build_workflow or "SecureBoot enabled" not in iso_build_workflow:
-    raise SystemExit("The Secure Boot UEFI smoke test must fail when Secure Boot is not active.")
+    raise SystemExit("O smoke UEFI deve falhar quando Secure Boot não estiver ativo.")
 if "brasil-linux.sources" not in iso_build_script or "debian.sources" not in iso_build_script:
-    raise SystemExit("The live and installed systems must contain both signed APT sources.")
+    raise SystemExit("O sistema Live e o sistema instalado devem conter ambas as fontes APT assinadas.")
 for obsolete_zabbly_path in (
     ".github/workflows/sign-zabbly-kernel.yml",
     "docs/ZABBLY-KERNEL.md",
