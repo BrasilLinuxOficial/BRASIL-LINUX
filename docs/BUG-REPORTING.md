@@ -2,7 +2,7 @@
 
 ## Aplicativo gráfico
 
-Na sessão KDE, abra **BRASIL — Relatar um problema** no menu de aplicativos.
+Na sessão XFCE, abra **BRASIL — Relatar um problema** no menu de aplicativos. O assistente usa **Zenity** para exibir as janelas GTK nativas do XFCE; KDialog permanece como compatibilidade para ambientes antigos, mas não é necessário nem instalado na ISO atual.
 
 O assistente pergunta o componente afetado, o aplicativo/pacote, o que aconteceu, os passos para reproduzir e o período aproximado do problema. Em seguida, cria um pacote `brasil-bug-report-*.tar.gz` em:
 
