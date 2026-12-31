@@ -314,7 +314,7 @@ fi
 # legacy branding marker, which must not prevent a later wallpaper correction.
 BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
 DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
-WALLPAPER_STATE_FILE="$STATE_DIR/wallpaper-1.0.1"
+WALLPAPER_STATE_FILE="$STATE_DIR/wallpaper-1.0.2"
 migrate_wallpaper() {
     local monitor_bases monitor_base current custom_wallpaper changed=0 property temporary_marker
     [[ ! -e "$WALLPAPER_STATE_FILE" ]] || return 0
@@ -357,9 +357,13 @@ migrate_wallpaper() {
         done
         for property in image-style image-show; do
             current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" 2>/dev/null || true)"
-            if [[ -z "$current" ]]; then
+            if [[ "$property" == "image-style" && "$current" == "5" ]]; then
+                # The previous ZOOMED default crops the wallpaper edges.
+                xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type int --set 4 >/dev/null
+                changed=1
+            elif [[ -z "$current" ]]; then
                 if [[ "$property" == "image-style" ]]; then
-                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type int --set 5 >/dev/null
+                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type int --set 4 >/dev/null
                 else
                     xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type bool --set true >/dev/null
                 fi
@@ -372,8 +376,8 @@ migrate_wallpaper() {
             changed=1
         fi
         current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" 2>/dev/null || true)"
-        if [[ -z "$current" ]]; then
-            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" --create --type int --set 5 >/dev/null
+        if [[ "$current" == "5" || -z "$current" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" --create --type int --set 4 >/dev/null
             changed=1
         fi
         current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/color-style" 2>/dev/null || true)"
@@ -640,10 +644,10 @@ while IFS= read -r monitor_base; do
     set_if_default_or_missing xfce4-desktop "$monitor_base/image-path" string "$BRASIL_WALLPAPER"
     set_if_default_or_missing xfce4-desktop "$monitor_base/last-image" string "$BRASIL_WALLPAPER"
     set_if_default_or_missing xfce4-desktop "$monitor_base/last-single-image" string "$BRASIL_WALLPAPER"
-    set_if_default_or_missing xfce4-desktop "$monitor_base/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-style" int 4
     set_if_default_or_missing xfce4-desktop "$monitor_base/image-show" bool true
     set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/last-image" string "$BRASIL_WALLPAPER"
-    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/image-style" int 4
     set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/color-style" int 0
 done <<<"$monitor_bases"
 

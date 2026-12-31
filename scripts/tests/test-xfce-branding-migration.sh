@@ -222,9 +222,9 @@ done
 for property in image-path last-image last-single-image workspace0/last-image; do
     grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/'"$property"$'\t'"$BRASIL_WALLPAPER" "$STATE_WALLPAPER"
 done
-grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-style\t5' "$STATE_WALLPAPER"
+grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-style\t4' "$STATE_WALLPAPER"
 grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-show\ttrue' "$STATE_WALLPAPER"
-[[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.1" ]]
+[[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.2" ]]
 [[ -e "$TMP/wallpaper-desktop-reloaded" ]]
 
 # An untouched 1.0.9 profile whose compatibility backdrop still points to
