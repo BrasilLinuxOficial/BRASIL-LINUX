@@ -652,6 +652,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.add_place(container, "Som e microfone", "audio-card", None, ["pavucontrol"])
         self.add_place(container, "Acessibilidade", "preferences-desktop-accessibility", None, ["xfce4-accessibility-settings"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
+        self.add_place(container, "Captura de tela", "applets-screenshooter", None, ["xfce4-screenshooter"])
 
     def add_place(
         self,
