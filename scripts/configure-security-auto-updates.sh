@@ -48,17 +48,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.20auto-upgrades.XXXXXX")"
-cat >"$TEMP_AUTO" <<'EOF'
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Download-Upgradeable-Packages "0";
-APT::Periodic::Unattended-Upgrade "1";
-APT::Periodic::AutocleanInterval "7";
-EOF
-chmod 0644 "$TEMP_AUTO"
-mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"
-TEMP_AUTO=""
-
 TEMP_POLICY="$(mktemp "$APT_CONF_DIR/.52brasil-unattended-upgrades.XXXXXX")"
 cat >"$TEMP_POLICY" <<'EOF'
 # Clear Debian defaults before allowing only the signed Debian Security archives.
@@ -75,6 +64,17 @@ EOF
 chmod 0644 "$TEMP_POLICY"
 mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"
 TEMP_POLICY=""
+
+TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.20auto-upgrades.XXXXXX")"
+cat >"$TEMP_AUTO" <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF
+chmod 0644 "$TEMP_AUTO"
+mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"
+TEMP_AUTO=""
 
 {
     printf '#include "%s";\n' "$AUTO_UPGRADES"
