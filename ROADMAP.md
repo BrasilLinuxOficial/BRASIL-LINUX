@@ -35,7 +35,7 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [ ] Registrar decisão final em ADR.
 
 ## 05 — Kernel e CPU
-- [ ] Medir baseline do kernel Debian.
+- [ ] Medir baseline de desempenho do kernel Debian oficial.
 - [x] Criar auditoria automatizada de hardware e scripts de perfil Universal/Performance.
 - [x] Integrar suíte automática de testes rápidos de hardware e relatório à ISO live.
 - [x] Adicionar ferramenta reproduzível de benchmark de CPU e memória.
@@ -43,7 +43,7 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [ ] Validar microcode Intel e SMT.
 - [ ] Medir escalonamento e governor.
 - [ ] Avaliar flags sem quebrar portabilidade.
-- [ ] Considerar kernel próprio apenas com benefício demonstrado.
+- [x] Manter o kernel oficial Debian como única opção; não manter compilação de kernel própria.
 
 ## 06 — Memória e armazenamento
 - [ ] Medir RAM em idle e sob carga.
