@@ -323,6 +323,362 @@ migrate_wallpaper() {
             sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+)/.*#\1#p' |
             sort -u
     )"
+
+    # Xfce keys each backdrop by the connector name (for example monitoreDP),
+    # not necessarily monitor0/monitor1. Include active outputs even when they
+    # have no Xfconf properties yet, or first-login migration skips the display.
+    if command -v xrandr >/dev/null 2>&1; then
+        while IFS= read -r monitor_name; do
+            [[ "$monitor_name" =~ ^[[:alnum:]_.-]+$ ]] || continue
+            monitor_base="/backdrop/screen0/monitor$monitor_name"
+            if ! grep -Fqx "$monitor_base" <<<"$monitor_bases"; then
+                monitor_bases+=
+    while IFS= read -r monitor_base; do
+        [[ -n "$monitor_base" ]] || continue
+        custom_wallpaper=false
+        for property in "$monitor_base/workspace0/last-image" "$monitor_base/image-path" "$monitor_base/last-image" "$monitor_base/last-single-image"; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$property" 2>/dev/null || true)"
+            if [[ -n "$current" && "$current" != "$DEBIAN_DEFAULT" && "$current" != "$BRASIL_WALLPAPER" ]]; then
+                custom_wallpaper=true
+                break
+            fi
+        done
+        [[ "$custom_wallpaper" == "false" ]] || continue
+        for property in image-path last-image last-single-image; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" 2>/dev/null || true)"
+            if [[ -z "$current" || "$current" == "$DEBIAN_DEFAULT" ]]; then
+                xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type string --set "$BRASIL_WALLPAPER" >/dev/null
+                changed=1
+            fi
+        done
+        for property in image-style image-show; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" 2>/dev/null || true)"
+            if [[ -z "$current" ]]; then
+                if [[ "$property" == "image-style" ]]; then
+                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type int --set 5 >/dev/null
+                else
+                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type bool --set true >/dev/null
+                fi
+                changed=1
+            fi
+        done
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/last-image" 2>/dev/null || true)"
+        if [[ -z "$current" || "$current" == "$DEBIAN_DEFAULT" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/last-image" --create --type string --set "$BRASIL_WALLPAPER" >/dev/null
+            changed=1
+        fi
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" 2>/dev/null || true)"
+        if [[ -z "$current" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" --create --type int --set 5 >/dev/null
+            changed=1
+        fi
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/color-style" 2>/dev/null || true)"
+        if [[ -z "$current" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/color-style" --create --type int --set 0 >/dev/null
+            changed=1
+        fi
+    done <<<"$monitor_bases"
+    umask 077
+    mkdir -p "$STATE_DIR"
+    temporary_marker="$(mktemp "$STATE_DIR/.wallpaper.XXXXXX")"
+    printf '%s\n' '1.0.1' >"$temporary_marker"
+    mv -f "$temporary_marker" "$WALLPAPER_STATE_FILE"
+    if [[ "$changed" == "1" ]] && command -v xfdesktop >/dev/null 2>&1; then
+        xfdesktop --reload >/dev/null 2>&1 || true
+    fi
+}
+migrate_wallpaper
+
+# The original panel/theme/Thunar migration retains its historic marker.
+[[ ! -e "$STATE_FILE" ]] || exit 0
+
+BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
+BRASIL_ICON_THEME="BRASIL"
+LEGACY_ICON_THEME="breeze"
+changed_desktop=0
+changed_panel=0
+
+get_property() {
+    local channel="$1"
+    local property="$2"
+    xfconf-query --channel "$channel" --property "$property" 2>/dev/null || true
+}
+
+set_property() {
+    local channel="$1"
+    local property="$2"
+    local type="$3"
+    local value="$4"
+    xfconf-query --channel "$channel" --property "$property" \
+        --create --type "$type" --set "$value" >/dev/null
+}
+
+sync_modern_color_scheme() {
+    local current_theme
+    local current_scheme
+    local selector="${BRASIL_THEME_SELECTOR:-/usr/libexec/brasil-linux/brasil-theme-selector}"
+    local selected_mode
+
+    command -v gsettings >/dev/null 2>&1 || return 0
+    gsettings list-schemas 2>/dev/null | grep -Fxq org.gnome.desktop.interface || return 0
+
+    current_theme="$(get_property xsettings /Net/ThemeName)"
+    case "$current_theme" in
+    BRASIL-Classico-Escuro) selected_mode=dark ;;
+    BRASIL-Classico) selected_mode=light ;;
+    *) return 0 ;;
+    esac
+
+    current_scheme="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
+    # Only migrate an untouched schema default. An explicit system preference
+    # may have been set independently and is intentionally left unchanged.
+    case "$current_scheme" in
+    "'default'" | default)
+        [[ -x "$selector" ]] || return 0
+        "$selector" --theme "$selected_mode" >/dev/null 2>&1
+        ;;
+    esac
+}
+
+set_if_default_or_missing() {
+    local channel="$1"
+    local property="$2"
+    local type="$3"
+    local value="$4"
+    local old_value
+
+    old_value="$(get_property "$channel" "$property")"
+    if [[ -z "$old_value" || "$old_value" == "$DEBIAN_DEFAULT" ]]; then
+        set_property "$channel" "$property" "$type" "$value"
+        changed_desktop=1
+    fi
+}
+
+# Synchronize GTK4/Libadwaita and portal-aware applications for the
+# currently selected BRASIL theme, but preserve explicit user preferences.
+sync_modern_color_scheme
+
+update_gtk_icon_theme_default() {
+    local file="$1"
+    local directory
+    local temporary
+
+    directory="$(dirname "$file")"
+    [[ -d "$directory" && ! -L "$directory" ]] || return 0
+    [[ -f "$file" && ! -L "$file" ]] || return 0
+    grep -Fqx "gtk-icon-theme-name=$LEGACY_ICON_THEME" "$file" || return 0
+
+    temporary="$(mktemp "$directory/.settings.ini.XXXXXX")"
+    if ! awk -v old="$LEGACY_ICON_THEME" -v new="$BRASIL_ICON_THEME" '
+        {
+            if ($0 == "gtk-icon-theme-name=" old) {
+                print "gtk-icon-theme-name=" new
+                changed = 1
+            } else {
+                print
+            }
+        }
+        END {
+            if (!changed) exit 1
+        }
+    ' "$file" >"$temporary"; then
+        rm -f -- "$temporary"
+        return 0
+    fi
+
+    chmod --reference="$file" "$temporary"
+    mv -f -- "$temporary" "$file"
+}
+
+sync_icon_theme() {
+    local current_theme
+    local current_icon_theme
+
+    current_theme="$(get_property xsettings /Net/ThemeName)"
+    case "$current_theme" in
+    BRASIL-Classico | BRASIL-Classico-Escuro) ;;
+    *) return 0 ;;
+    esac
+
+    current_icon_theme="$(get_property xsettings /Net/IconThemeName)"
+    # Only replace the former BRASIL factory default (Breeze). A different
+    # icon theme is an explicit user choice and must remain untouched.
+    case "$current_icon_theme" in
+    "" | "$LEGACY_ICON_THEME")
+        set_property xsettings /Net/IconThemeName string "$BRASIL_ICON_THEME"
+        changed_desktop=1
+        update_gtk_icon_theme_default "$CONFIG_HOME/gtk-3.0/settings.ini"
+        update_gtk_icon_theme_default "$CONFIG_HOME/gtk-4.0/settings.ini"
+        ;;
+    *)
+        return 0
+        ;;
+    esac
+
+}
+
+# Apply the overlay to existing BRASIL profiles without replacing custom themes.
+sync_icon_theme
+
+# Seed only missing Thunar preferences. Existing user settings are preserved.
+while IFS='|' read -r type property value; do
+    [[ -n "$type" ]] || continue
+    if [[ -z "$(get_property thunar "$property")" ]]; then
+        set_property thunar "$property" "$type" "$value"
+    fi
+done <<'THUNAR_PROPERTIES'
+string|/last-view|ThunarDetailsView
+string|/last-side-pane|ThunarShortcutsPane
+string|/last-location-bar|ThunarLocationButtons
+string|/last-details-view-column-order|THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+string|/last-details-view-visible-columns|THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+bool|/last-details-view-fixed-columns|false
+bool|/last-menubar-visible|true
+bool|/last-show-hidden|false
+bool|/last-statusbar-visible|true
+string|/last-sort-column|THUNAR_COLUMN_NAME
+string|/last-sort-order|GTK_SORT_ASCENDING
+int|/last-window-width|1024
+int|/last-window-height|700
+bool|/last-window-maximized|true
+int|/last-separator-position|210
+bool|/misc-single-click|false
+bool|/misc-folders-first|true
+bool|/misc-confirm-move-to-trash|true
+THUNAR_PROPERTIES
+
+# Migrate the previous factory default to the grouped icon-only tasklist.
+old_show_labels="$(get_property xfce4-panel /plugins/plugin-2/show-labels)"
+if [[ "$old_show_labels" == "true" ]]; then
+    set_property xfce4-panel /plugins/plugin-2/show-labels bool false
+    changed_panel=1
+fi
+
+# Replace the old Whisker start button only when it is still the factory
+# plugin. Existing launcher/custom plugins are left untouched.
+old_start_plugin="$(get_property xfce4-panel /plugins/plugin-1)"
+if [[ "$old_start_plugin" == "whiskermenu" ]]; then
+    set_property xfce4-panel /plugins/plugin-1 string launcher
+    xfconf-query --channel xfce4-panel --property /plugins/plugin-1/items \
+        --create --type string --set "/usr/share/applications/brasil-start-menu.desktop" --force-array >/dev/null
+    changed_panel=1
+fi
+
+update_rc_default() {
+    local file="$1"
+    local key="$2"
+    local old_value="$3"
+    local new_value="$4"
+    local temporary
+
+    [[ -f "$file" && ! -L "$file" ]] || return 0
+    grep -Fqx "$key=$old_value" "$file" || return 0
+
+    temporary="$(mktemp "${file}.XXXXXX")"
+    if ! awk -v key="$key" -v old="$old_value" -v new="$new_value" '
+        {
+            prefix = key "="
+            if (index($0, prefix) == 1 && substr($0, length(prefix) + 1) == old) {
+                print prefix new
+                replaced = 1
+            } else {
+                print
+            }
+        }
+        END {
+            if (!replaced) {
+                exit 1
+            }
+        }
+    ' "$file" >"$temporary"; then
+        rm -f "$temporary"
+        return 0
+    fi
+
+    chmod --reference="$file" "$temporary"
+    mv -f "$temporary" "$file"
+    changed_panel=1
+}
+
+WHISKER_RC="$CONFIG_HOME/xfce4/panel/whiskermenu-1.rc"
+# Carry factory defaults forward through both known package generations.
+update_rc_default "$WHISKER_RC" menu-width 640 700
+update_rc_default "$WHISKER_RC" menu-width 700 580
+update_rc_default "$WHISKER_RC" menu-height 620 560
+update_rc_default "$WHISKER_RC" menu-height 560 520
+
+# Discover every monitor already known by Xfconf. Update only untouched
+# Debian defaults; any custom image on a monitor/workspace blocks migration
+# for that monitor.
+monitor_bases="$(
+    xfconf-query --channel xfce4-desktop --list 2>/dev/null |
+        sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+)/.*#\1#p' |
+        sort -u
+)"
+while IFS= read -r monitor_base; do
+    [[ -n "$monitor_base" ]] || continue
+
+    workspace_image="$(get_property xfce4-desktop "$monitor_base/workspace0/last-image")"
+    legacy_image_path="$(get_property xfce4-desktop "$monitor_base/image-path")"
+    legacy_last_image="$(get_property xfce4-desktop "$monitor_base/last-image")"
+    legacy_single_image="$(get_property xfce4-desktop "$monitor_base/last-single-image")"
+
+    custom_wallpaper=false
+    for current in "$workspace_image" "$legacy_image_path" "$legacy_last_image" "$legacy_single_image"; do
+        if [[ -n "$current" && "$current" != "$DEBIAN_DEFAULT" && "$current" != "$BRASIL_WALLPAPER" ]]; then
+            custom_wallpaper=true
+            break
+        fi
+    done
+    [[ "$custom_wallpaper" == "false" ]] || continue
+
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-path" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/last-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/last-single-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/image-show" bool true
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/last-image" string "$BRASIL_WALLPAPER"
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/image-style" int 5
+    set_if_default_or_missing xfce4-desktop "$monitor_base/workspace0/color-style" int 0
+done <<<"$monitor_bases"
+
+# Set only absent icon preferences. Explicit false/alternate values are
+# deliberate user choices and remain untouched.
+while IFS='|' read -r type property value; do
+    [[ -n "$type" ]] || continue
+    if [[ -z "$(get_property xfce4-desktop "$property")" ]]; then
+        set_property xfce4-desktop "$property" "$type" "$value"
+        changed_desktop=1
+    fi
+done <<'PROPERTIES'
+int|/desktop-icons/style|2
+bool|/desktop-icons/file-icons/show-home|true
+bool|/desktop-icons/file-icons/show-filesystem|true
+bool|/desktop-icons/file-icons/show-removable|true
+bool|/desktop-icons/file-icons/show-trash|true
+uint|/desktop-icons/icon-size|48
+bool|/desktop-icons/use-custom-font-size|true
+double|/desktop-icons/font-size|9.0
+double|/desktop-icons/tooltip-size|64.0
+PROPERTIES
+
+if [[ "$changed_panel" == "1" ]] && command -v xfce4-panel >/dev/null 2>&1; then
+    xfce4-panel -r >/dev/null 2>&1 || true
+fi
+if [[ "$changed_desktop" == "1" ]] && command -v xfdesktop >/dev/null 2>&1; then
+    xfdesktop --reload >/dev/null 2>&1 || true
+fi
+
+umask 077
+mkdir -p "$STATE_DIR"
+temporary_marker="$(mktemp "$STATE_DIR/.xfce-branding.XXXXXX")"
+printf '%s\n' '1.0.25' >"$temporary_marker"
+mv -f "$temporary_marker" "$STATE_FILE"
+\n'"$monitor_base"
+            fi
+        done < <(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 { print $NF }')
+    fi
     [[ -n "$monitor_bases" ]] || return 0
     while IFS= read -r monitor_base; do
         [[ -n "$monitor_base" ]] || continue
