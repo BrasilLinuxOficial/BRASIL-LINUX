@@ -36,6 +36,7 @@ PRIORITY_TERMS = (
     ("libreoffice calc", "calc", "planilha"),
     ("captura de tela", "screenshooter", "screenshot"),
     ("configurações", "settings manager", "settings"),
+    ("xfce4-taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     ("gerenciador de arquivos", "file-roller", "archive manager"),
 )
 
@@ -313,6 +314,9 @@ SEARCH_ALIASES = {
     "aplicativos": ("gnome software", "software"),
     "captura": ("screenshooter", "screenshot"),
     "print": ("screenshooter", "screenshot"),
+    "tarefas": ("task manager",),
+    "processos": ("task manager",),
+    "travado": ("task manager",),
 }
 
 

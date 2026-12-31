@@ -10,10 +10,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "scripts/brasil-start-menu.py"
 DESKTOP = ROOT / "build/brasil-xfce-branding/brasil-start-menu.desktop"
+CONTROL = ROOT / "build/brasil-xfce-branding/control"
 
 source = SOURCE.read_text(encoding="utf-8")
 tree = ast.parse(source, filename=str(SOURCE))
 desktop = DESKTOP.read_text(encoding="utf-8")
+control = CONTROL.read_text(encoding="utf-8")
+depends_line = next(
+    (line for line in control.splitlines() if line.startswith("Depends: ")),
+    "",
+)
+if "xfce4-taskmanager" not in depends_line.split(", "):
+    raise SystemExit("O pacote BRASIL precisa instalar o Gerenciador de Tarefas do XFCE.")
+
 
 required_definitions = {
     "all_desktop_apps",
@@ -195,6 +204,10 @@ search_cases = (
     ("LibreOffice Impress", "Apresentações", "impress.desktop", "slides", True),
     ("XFCE Screenshooter", "Captura de tela", "screenshooter.desktop", "captura", True),
     ("Gerenciador de arquivos Thunar", "Pastas e documentos", "thunar.desktop", "pastas", True),
+    ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "tarefas", True),
+    ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "processos", True),
+    ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "travado", True),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "tarefas", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
