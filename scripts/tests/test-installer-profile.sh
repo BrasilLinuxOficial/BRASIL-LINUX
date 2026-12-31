@@ -52,7 +52,7 @@ if grep -Fq 'XFCE_ROOTFS_VERSION_FILE="$BUILD_ROOT/var/lib/brasil-linux/xfce-roo
 fi
 
 workflow=".github/workflows/iso-base.yml"
-for guard in 'name: brasil-linux-calamares-amd64-experimental' 'path: build-output-calamares' 'workflow_run:' 'Publish upstream Linux 6.18 LTS APT repository' 'needs: route' 'boot_test uefi' 'BLACKSTAR_QEMU_XFCE_SESSION_READY'; do
+for guard in 'name: brasil-linux-calamares-amd64-experimental' 'path: build-output-calamares' 'workflow_run:' 'Publish BRASIL Linux APT repository' 'needs: route' 'boot_test uefi' 'BLACKSTAR_QEMU_XFCE_SESSION_READY'; do
     grep -Fq "$guard" "$workflow" || fail "Workflow principal sem requisito: $guard"
 done
 if grep -Fq 'BLACKSTAR_QEMU_PLASMA_SESSION_READY' "$workflow"; then
@@ -81,7 +81,7 @@ done
 grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$build_script" ||
     fail "O atalho precisa continuar no desktop Live da ISO."
 
-for package in linux-image-amd64 linux-brasil-6.18 brasil-linux-kernel-mok brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
+for package in linux-image-amd64 brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
     grep -Fqx "$package" build/packages/target-common.list ||
         fail "Pacote compartilhado ausente do destino XFCE: $package"
 done
