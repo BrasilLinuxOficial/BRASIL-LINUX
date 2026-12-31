@@ -1,0 +1,11 @@
+Package: brasil-security-updates
+Version: 1.0.0
+Architecture: all
+Maintainer: BRASIL Linux Project <noreply@github.com>
+Section: admin
+Priority: optional
+Depends: apt, unattended-upgrades (>= 2.12), powermgmt-base, systemd
+Description: Security-only automatic updates for BRASIL Linux
+ Installs the Debian unattended-upgrades policy for signed Debian Security
+ origins only, requires AC power, preserves explicit local opt-outs and
+ never enables automatic reboots.
