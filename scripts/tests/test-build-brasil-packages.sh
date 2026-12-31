@@ -88,9 +88,14 @@ SECURITY_DEPENDS="$(dpkg-deb -f "${SECURITY_PACKAGES[0]}" Depends)"
 [[ "$SECURITY_DEPENDS" == *"powermgmt-base"* && "$SECURITY_DEPENDS" == *"systemd"* ]]
 SECURITY_ROOT="$TMP/security-root"
 dpkg-deb -x "${SECURITY_PACKAGES[0]}" "$SECURITY_ROOT"
+SECURITY_CONTROL="$TMP/security-control"
+dpkg-deb -e "${SECURITY_PACKAGES[0]}" "$SECURITY_CONTROL"
 [[ -x "$SECURITY_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates" ]]
-grep -Fq 'systemd-detect-virt --chroot' "$SECURITY_ROOT/DEBIAN/postinst"
-grep -Fq -- '--installed-system' "$SECURITY_ROOT/DEBIAN/postinst"
+grep -Fq 'systemd-detect-virt --chroot' "$SECURITY_CONTROL/postinst"
+grep -Fq -- '--installed-system' "$SECURITY_CONTROL/postinst"
+grep -Fq '52brasil-unattended-upgrades' "$SECURITY_CONTROL/postrm"
+grep -Fq '99brasil-security-updates-periodic' "$SECURITY_CONTROL/postrm"
+grep -Fq '20auto-upgrades' "$SECURITY_CONTROL/postrm"
 
 # A sidecar checksum must detect any package modification before publication.
 CORRUPT="$TMP/corrupt"
