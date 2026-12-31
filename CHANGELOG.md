@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Preserva o indicador legado GtkStatusIcon quando o perfil não usa `nm-applet --indicator`: a limpeza de entradas antigas do NetworkManager agora só é executada quando o autostart efetivo seleciona StatusNotifier, sem ocultar o ícone legado escolhido pelo usuário; pacote XFCE 1.0.43.
+- Torna AppIndicator/StatusNotifier o único modo de rede suportado: força `nm-applet --indicator` em perfis existentes, substitui autostarts personalizados/legados, remove backups do applet antigo e apaga entradas do NetworkManager nas listas conhecidas e ocultas da bandeja; pacote XFCE 1.0.44.
 - Corrige a remoção de entradas antigas do NetworkManager no XFCE em sessões pt_BR: lê matrizes Xfconf com locale estável, reconhece os rótulos `rede` e `miniaplicativo gerenciador de redes` e oculta apenas os registros legados, preservando o indicador StatusNotifier moderno; pacote XFCE 1.0.42.
 - Atualiza `brasil-release` para 1.0.3 e adiciona migração segura das instalações antigas: instala/seleciona o kernel Debian, mantém o kernel BRASIL até o primeiro boot Debian confirmado e só então expurga os pacotes antigos; a remoção da chave MOK no firmware fica sob confirmação explícita do usuário.
 - Reforça o contraste WCAG AA nas barras de título GTK e nas decorações Xfwm4 ativas/inativas, melhora a legibilidade dos botões de controle e amplia o foco de teclado dos controles GTK; testes calculam o contraste mínimo de 4,5:1; pacote XFCE 1.0.41.

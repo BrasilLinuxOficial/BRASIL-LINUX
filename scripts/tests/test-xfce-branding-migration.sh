@@ -194,6 +194,9 @@ xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Off
 xfce4-panel	/plugins/plugin-4/known-legacy-items	wired network connection “Ethernet” active: 100%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
 xfce4-panel	/plugins/plugin-4/hidden-legacy-items	printer-applet
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	network	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	miniaplicativo gerenciador de redes	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	wired network connection “Ethernet” active: 100%	array
 xfce4-panel	/plugins/plugin-4/known-items	nm-applet
 xsettings	/Net/ThemeName	BRASIL-Classico
 xsettings	/Net/IconThemeName	breeze
@@ -247,7 +250,7 @@ grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
 grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
 grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
-grep -Fqx '1.0.36' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
+grep -Fqx '1.0.44' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_DEFAULT/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.37' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
@@ -264,14 +267,16 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetwork' "$STAT
     exit 1
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_DEFAULT"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\twired network connection “Ethernet” active: 100%\tarray' "$STATE_DEFAULT"
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\twired network connection' "$STATE_DEFAULT"; then
+    echo "Entradas legadas do NetworkManager permaneceram na lista oculta." >&2
+    exit 1
+fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-items\tnm-applet' "$STATE_DEFAULT"
-grep -Fqx '1.0.43' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43"
+grep -Fqx '1.0.44' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
+[[ ! -e "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
@@ -290,6 +295,10 @@ cat >"$HOME_CUSTOM/.config/autostart/nm-applet.desktop" <<'DESKTOP'
 Type=Application
 Name=User Network Applet
 Exec=/usr/bin/nm-applet --user-custom-option
+DESKTOP
+cat >"$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak" <<'DESKTOP'
+[Desktop Entry]
+Exec=/usr/bin/nm-applet
 DESKTOP
 cat >"$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc" <<'RC'
 menu-width=620
@@ -333,16 +342,20 @@ PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
-grep -Fqx 'Exec=/usr/bin/nm-applet --user-custom-option' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
+[[ ! -e "$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak" ]]
 grep -Fqx '1.0.37' "$HOME_CUSTOM/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\ttrue' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tprinter-applet\tarray' "$STATE_CUSTOM"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_CUSTOM"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_CUSTOM"
-[[ ! -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_CUSTOM" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_CUSTOM"; then
+    echo "Perfil personalizado manteve entradas legadas do NetworkManager." >&2
+    exit 1
+fi
+[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -353,7 +366,7 @@ grep -Fqx $'xfce4-desktop\t/desktop-icons/icon-size\t64' "$STATE_CUSTOM"
 grep -Fqx 'menu-width=620' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'menu-height=600' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
 grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.rc"
-[[ ! -e "$TMP/panel-custom-restarted" ]]
+[[ -e "$TMP/panel-custom-restarted" ]]
 
 # An account that already completed the old desktop migration still receives
 # the independent NetworkManager StatusNotifier override.
@@ -370,6 +383,8 @@ xfce4-panel	/plugins/plugin-4/known-legacy-items	rede	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	miniaplicativo gerenciador de redes	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	network	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	miniaplicativo gerenciador de redes	array
 STATE
 LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     XDG_CONFIG_HOME="$HOME_MIGRATED/.config" XDG_STATE_HOME="$HOME_MIGRATED/.local/state" \
@@ -377,58 +392,58 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
-grep -Fqx '1.0.36' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
+grep -Fqx '1.0.44' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\tfalse' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_MIGRATED"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_MIGRATED"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_MIGRATED"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_MIGRATED"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede\tarray' "$STATE_MIGRATED"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_MIGRATED"
-[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetwork' "$STATE_MIGRATED" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_MIGRATED" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_MIGRATED" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork' "$STATE_MIGRATED" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede' "$STATE_MIGRATED" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_MIGRATED"; then
+    echo "Perfil previamente migrado manteve entradas legacy do NetworkManager." >&2
+    exit 1
+fi
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_MIGRATED"
+[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
 [[ -e "$TMP/panel-migrated-restarted" ]]
 
-# A user who removed the modern override falls back to Debian's legacy
-# nm-applet. Its active GtkStatusIcon entries must remain visible.
-HOME_LEGACY="$TMP/home-legacy"
-mkdir -p "$HOME_LEGACY/.config/autostart" "$HOME_LEGACY/.local/state/brasil-linux"
-printf '%s\n' '1.0.25' >"$HOME_LEGACY/.local/state/brasil-linux/xfce-branding-1.0.25"
-printf '%s\n' '1.0.36' >"$HOME_LEGACY/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
-printf '%s\n' '1.0.37' >"$HOME_LEGACY/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
-LEGACY_SYSTEM_AUTOSTART="$TMP/nm-applet-system-legacy.desktop"
-cat >"$LEGACY_SYSTEM_AUTOSTART" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=NetworkManager Applet
-TryExec=/usr/bin/nm-applet
-Exec=nm-applet
-OnlyShowIn=XFCE;
-NoDisplay=true
-Terminal=false
-DESKTOP
-STATE_LEGACY="$TMP/xfconf-legacy"
-cat >"$STATE_LEGACY" <<'STATE'
+# Even when Debian's system autostart has the legacy Exec, BRASIL enforces
+# the modern per-user override and deletes every NetworkManager legacy tray label.
+HOME_SYSTEM="$TMP/home-system"
+mkdir -p "$HOME_SYSTEM/.config/autostart" "$HOME_SYSTEM/.local/state/brasil-linux"
+printf '%s\n' '1.0.25' >"$HOME_SYSTEM/.local/state/brasil-linux/xfce-branding-1.0.25"
+printf '%s\n' '1.0.36' >"$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36"
+printf '%s\n' '1.0.43' >"$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43"
+STATE_SYSTEM="$TMP/xfconf-system"
+cat >"$STATE_SYSTEM" <<'STATE'
 xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/known-legacy-items	rede	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	miniaplicativo gerenciador de redes	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
-xfce4-panel	/plugins/plugin-4/hidden-legacy-items	printer-applet
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	network	array
+xfce4-panel	/plugins/plugin-4/hidden-legacy-items	printer-applet	array
 STATE
-LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_LEGACY" \
-    XDG_CONFIG_HOME="$HOME_LEGACY/.config" XDG_STATE_HOME="$HOME_LEGACY/.local/state" \
-    BRASIL_NM_SYSTEM_AUTOSTART="$LEGACY_SYSTEM_AUTOSTART" \
-    BRASIL_TEST_XFCONF_STATE="$STATE_LEGACY" \
+LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_SYSTEM" \
+    XDG_CONFIG_HOME="$HOME_SYSTEM/.config" XDG_STATE_HOME="$HOME_SYSTEM/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_SYSTEM" \
     bash "$MIGRATOR"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_LEGACY"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_LEGACY"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_LEGACY"
-grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet' "$STATE_LEGACY"
-[[ ! -e "$HOME_LEGACY/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
-[[ ! -e "$HOME_LEGACY/.config/autostart/nm-applet.desktop" ]]
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_SYSTEM/.config/autostart/nm-applet.desktop"
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_SYSTEM" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_SYSTEM" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork' "$STATE_SYSTEM"; then
+    echo "Autostart Debian legacy não foi substituído completamente." >&2
+    exit 1
+fi
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_SYSTEM"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_SYSTEM"
+[[ ! -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
+[[ ! -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36" ]]
+[[ -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
 # color scheme is still untouched.
