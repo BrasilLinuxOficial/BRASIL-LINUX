@@ -191,6 +191,10 @@ search_cases = (
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "planilha", True),
     ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "arquivos", True),
     ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "instalar", True),
+    ("Thunderbird", "Cliente de e-mail", "thunderbird.desktop", "correio", True),
+    ("LibreOffice Impress", "Apresentações", "impress.desktop", "slides", True),
+    ("XFCE Screenshooter", "Captura de tela", "screenshooter.desktop", "captura", True),
+    ("Gerenciador de arquivos Thunar", "Pastas e documentos", "thunar.desktop", "pastas", True),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
