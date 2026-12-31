@@ -7,7 +7,7 @@ trap 'rm -rf "$TMP"' EXIT
 umask 077
 BIN="$TMP/bin"
 OUT="$TMP/reports"
-REPORTER="${BLACKSTAR_BUG_REPORT:-$REPORTER}"
+REPORTER="${BLACKSTAR_BUG_REPORT:-$ROOT/scripts/blackstar-bug-report.py}"
 [[ -f "$REPORTER" && ! -L "$REPORTER" ]]
 BRANDING_CONTROL="$ROOT/build/brasil-xfce-branding/control"
 grep -Eq '^Depends: .*[, ]zenity([, ]|$)' "$BRANDING_CONTROL" || {
