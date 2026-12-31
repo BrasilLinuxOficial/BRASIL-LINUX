@@ -52,7 +52,7 @@ public_form = PUBLIC_FORM.read_text(encoding="utf-8")
 for marker in (
     "Não use issues públicas para comunicar vulnerabilidades de segurança.",
     "SECURITY.md",
-    "sem incluir detalhes",
+    "não inclua detalhes",
 ):
     if marker.casefold() not in public_form.casefold():
         fail(f"Public bug form is missing security-routing guidance: {marker}")
