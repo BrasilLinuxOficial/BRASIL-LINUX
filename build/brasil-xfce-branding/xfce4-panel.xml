@@ -44,6 +44,11 @@
         <value type="string" value="org.gnome.Software.desktop"/>
       </property>
     </property>
+    <property name="plugin-12" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="/usr/share/applications/brasil-comecar.desktop"/>
+      </property>
+    </property>
     <property name="plugin-2" type="string" value="tasklist">
       <property name="grouping" type="bool" value="true"/>
       <property name="show-labels" type="bool" value="true"/>
