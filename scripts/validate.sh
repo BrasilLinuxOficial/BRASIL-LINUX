@@ -1254,10 +1254,10 @@ single_boot = iso_workflow[boot_policy_start:boot_policy_end]
 if single_boot.count("boot_test uefi ") != 1 or "boot_test bios" in single_boot or "boot_test uefi-secure" in single_boot:
     raise SystemExit("O workflow deve executar exatamente um único boot UEFI da ISO Calamares.")
 
-helper_verification_step = vm_job.find("      - name: Verify source-matched QEMU validation helpers\\n")
-reuse_validation_step = vm_job.find("      - name: Validate optional existing ISO run selection\\n")
-download_step = vm_job.find("      - name: Download ISO artifact from build job\\n")
-reuse_download_step = vm_job.find("      - name: Download previously built Calamares ISO without rebuilding\\n")
+helper_verification_step = vm_job.find("      - name: Verify source-matched QEMU validation helpers\n")
+reuse_validation_step = vm_job.find("      - name: Validate optional existing ISO run selection\n")
+download_step = vm_job.find("      - name: Download ISO artifact from build job\n")
+reuse_download_step = vm_job.find("      - name: Download previously built Calamares ISO without rebuilding\n")
 if min(helper_verification_step, reuse_validation_step, download_step, reuse_download_step) < 0 or not reuse_validation_step < download_step < reuse_download_step < helper_verification_step:
     raise SystemExit("QEMU must validate the optional run ID, download exactly one ISO artifact, then verify its bundled QEMU helpers.")
 if "actions/checkout@" in vm_job or "Checkout QEMU validation source" in vm_job:
@@ -1280,7 +1280,7 @@ if "reuse_iso_run_id:" not in iso_workflow or "github.event.inputs.reuse_iso_run
     raise SystemExit("Manual recheck input is not wired to the build/validation job conditions.")
 if "brasil-linux-iso-${{ github.ref }}-${{ github.event.inputs.reuse_iso_run_id || 'build' }}" not in iso_workflow:
     raise SystemExit("Artifact rechecks must not cancel a normal ISO build through the concurrency group.")
-helper_verify_block = vm_job[helper_verification_step:vm_job.find("      - name: Verify ISO checksum and artifact provenance\\n", helper_verification_step)]
+helper_verify_block = vm_job[helper_verification_step:vm_job.find("      - name: Verify ISO checksum and artifact provenance\n", helper_verification_step)]
 for helper_guard in (
     'source_dir="build-output-calamares/qemu-validation-source"',
     'test -s "$source_dir/scripts/qemu-screen-check.py"',
@@ -1291,10 +1291,10 @@ for helper_guard in (
 ):
     if helper_guard not in helper_verify_block:
         raise SystemExit(f"Source-matched QEMU helper integrity check is incomplete: {helper_guard}")
-checksum_step = vm_job.find("      - name: Verify ISO checksum and artifact provenance\\n")
+checksum_step = vm_job.find("      - name: Verify ISO checksum and artifact provenance\n")
 if checksum_step < helper_verification_step:
     raise SystemExit("Source-matched QEMU helpers must be verified after downloading the artifact.")
-checksum_end_step = vm_job.find("      - name: Install only QEMU boot-test dependencies\\n", checksum_step)
+checksum_end_step = vm_job.find("      - name: Install only QEMU boot-test dependencies\n", checksum_step)
 if checksum_end_step < checksum_step:
     raise SystemExit("The ISO integrity check must precede QEMU dependency installation.")
 checksum_block = vm_job[checksum_step:checksum_end_step]
