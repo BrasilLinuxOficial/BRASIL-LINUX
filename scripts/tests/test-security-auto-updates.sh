@@ -142,7 +142,7 @@ fi
 grep -Fqx 'preserve-me' "$OUTSIDE" || fail "A recusa de link simbólico não preservou o arquivo externo."
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
-    apt-get install --simulate --no-install-recommends unattended-upgrades
+    apt-get install --simulate --no-install-recommends unattended-upgrades powermgmt-base
 elif [[ "$#" -gt 0 ]]; then
     fail "Uso: $0 [--apt-simulate]"
 fi
