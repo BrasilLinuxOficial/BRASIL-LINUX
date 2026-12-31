@@ -124,7 +124,6 @@ install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh" config/includes.chro
 install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/cleanup-calamares-target
 install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-ptbr-defaults
 install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
-install -m 0755 "$ROOT/scripts/configure-security-auto-updates.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-security-updates
 install -m 0644 "$ROOT/build/installer/security-updates.conf" config/includes.chroot/etc/calamares/modules/security-updates.conf
 install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
 
@@ -146,7 +145,7 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
     sha256sum --check SHA256SUMS
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
-if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 7 ]]; then
+if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 8 ]]; then
     echo "ERRO: a receita compartilhada deve produzir exatamente sete pacotes BRASIL." >&2
     exit 1
 fi
@@ -162,7 +161,7 @@ for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
     fi
     BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
 done
-if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then
+if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then
     echo "ERRO: a sessão XFCE deve receber exatamente seis pacotes BRASIL, sem o launcher KDE." >&2
     exit 1
 fi
@@ -553,7 +552,7 @@ if [[ ! -s "$CALAMARES_PREPARE_CONFIG" || -L "$CALAMARES_PREPARE_CONFIG" ||
     echo "ERRO: Calamares não ficou configurado para uma única instalação XFCE offline." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
         exit 1
@@ -574,12 +573,18 @@ for protected_calamares_package in linux-image-amd64; do
         exit 1
     fi
 done
-UPDATE_PACKAGE_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' unattended-upgrades 2>/dev/null || true)"
-if [[ "$UPDATE_PACKAGE_STATUS" != "install ok installed" ]]; then
-    echo "ERRO: unattended-upgrades ausente do sistema Calamares." >&2
+for security_package in unattended-upgrades powermgmt-base brasil-security-updates; do
+    UPDATE_PACKAGE_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$security_package" 2>/dev/null || true)"
+    if [[ "$UPDATE_PACKAGE_STATUS" != "install ok installed" ]]; then
+        echo "ERRO: pacote necessário à política Debian Security ausente do Calamares: $security_package." >&2
+        exit 1
+    fi
+done
+[[ -x "$BUILD_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates" ]] || {
+    echo "ERRO: helper do pacote brasil-security-updates ausente do rootfs." >&2
     exit 1
-fi
-echo "Configuração do Calamares preserva o kernel Debian e inclui unattended-upgrades no sistema instalado."
+}
+echo "Configuração do Calamares preserva o kernel Debian e inclui o pacote APT de atualizações de segurança."
 
 echo "Kernel Debian selecionado para a sessão Live: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
 
@@ -604,7 +609,7 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
-for live_policy_file in 20auto-upgrades 52brasil-unattended-upgrades; do
+for live_policy_file in 99brasil-security-updates-periodic 52brasil-security-updates; do
     if [[ -e "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" || -L "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" ]]; then
         echo "ERRO: atualização automática não pode ser ativada na sessão Live: $live_policy_file." >&2
         exit 1
@@ -625,13 +630,14 @@ if [[ ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     ! -s "$LIVE_CLEANUP_CONFIG" || -L "$LIVE_CLEANUP_CONFIG" ||
     ! -s "$LIVE_SECURITY_CONFIG" || -L "$LIVE_SECURITY_CONFIG" ||
     ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
+    [[ ! -x "$LIVE_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates" ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@cleanup-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@configure-security-updates' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
     ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG" ||
-    ! grep -Fq 'usr/local/libexec/brasil-linux/configure-security-updates' "$LIVE_UNPACKFS_CONFIG" ||
+    grep -Fq 'usr/libexec/brasil-linux/configure-security-auto-updates' "$LIVE_UNPACKFS_CONFIG" ||
     ! grep -Fq 'etc/calamares/modules/security-updates.conf' "$LIVE_UNPACKFS_CONFIG" ||
     ! grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
     ! grep -Fq 'usr/share/applications/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
@@ -639,7 +645,7 @@ if [[ ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     echo "ERRO: configuração Calamares XFCE offline não foi preservada no snapshot." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
     [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar de preparação do destino ausente no snapshot: $live_helper." >&2
         exit 1
