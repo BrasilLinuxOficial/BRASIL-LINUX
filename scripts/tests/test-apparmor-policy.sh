@@ -46,7 +46,7 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
 
     DOWNLOAD_DIR="$(mktemp -d)"
     trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
-    chmod 0755 "$DOWNLOAD_DIR"
+    chmod 1777 "$DOWNLOAD_DIR"
     (
         cd "$DOWNLOAD_DIR"
         apt-get download apparmor
