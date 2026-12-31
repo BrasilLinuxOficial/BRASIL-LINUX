@@ -1,10 +1,10 @@
 Package: brasil-xfce-branding
-Version: 1.0.46
+Version: 1.0.47
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: x11
 Priority: optional
-Depends: brasil-wallpaper, xfce4, python3-gi, gir1.2-gtk-3.0, xfce4-terminal, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-icon-theme, lightdm, lightdm-gtk-greeter, zenity, mate-polkit, xdg-desktop-portal, xdg-desktop-portal-gtk, gsettings-desktop-schemas, dconf-gsettings-backend, libglib2.0-bin, desktop-file-utils, pkexec
+Depends: brasil-wallpaper, xfce4, python3-gi, gir1.2-gtk-3.0, xfce4-terminal, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-icon-theme, lightdm, lightdm-gtk-greeter, zenity, mate-polkit, xdg-desktop-portal, xdg-desktop-portal-gtk, gsettings-desktop-schemas, dconf-gsettings-backend, libglib2.0-bin, desktop-file-utils, pkexec, gnome-software, gnome-software-plugin-deb, gnome-software-plugin-flatpak, gnome-software-plugin-fwupd
 Suggests: wine
 Description: BRASIL Linux classic visual identity and Xfce desktop profile
  Provides original BRASIL Clássico light and dark GTK/Xfwm4 themes, a scalable BRASIL icon overlay for
