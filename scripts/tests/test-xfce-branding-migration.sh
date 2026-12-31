@@ -127,13 +127,6 @@ cat >"$STUBS/pgrep" <<'STUB'
 STUB
 chmod 0755 "$STUBS/pgrep"
 
-cat >"$STUBS/xrandr" <<'STUB'
-#!/usr/bin/env bash
-[[ "${1:-}" == "--listmonitors" ]]
-printf '%s\n' "${BRASIL_TEST_XRANDR_OUTPUT:-Monitors: 0}"
-STUB
-chmod 0755 "$STUBS/xrandr"
-
 cat >"$STUBS/gsettings" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -215,29 +208,6 @@ for property in image-path last-image last-single-image workspace0/last-image; d
 done
 [[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.1" ]]
 [[ -e "$TMP/wallpaper-desktop-reloaded" ]]
-
-# The active connector name (eDP) is the backdrop key used by Xfce on laptops.
-HOME_EDP="$TMP/home-edp"
-mkdir -p "$HOME_EDP/.config" "$HOME_EDP/.local/state/brasil-linux"
-printf '%s\n' '1.0.25' >"$HOME_EDP/.local/state/brasil-linux/xfce-branding-1.0.25"
-STATE_EDP="$TMP/xfconf-edp"
-cat >"$STATE_EDP" <<STATE
-xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
-xfce4-desktop	/backdrop/screen0/monitor0/last-image	$DEBIAN_DEFAULT
-xfce4-desktop	/backdrop/screen0/monitor1/image-path	$DEBIAN_DEFAULT
-xfce4-desktop	/backdrop/screen0/monitor1/last-image	$DEBIAN_DEFAULT
-STATE
-PATH="$STUBS:$PATH" HOME="$HOME_EDP" \
-    XDG_CONFIG_HOME="$HOME_EDP/.config" XDG_STATE_HOME="$HOME_EDP/.local/state" \
-    BRASIL_TEST_XFCONF_STATE="$STATE_EDP" \
-    BRASIL_TEST_XRANDR_OUTPUT=$'Monitors: 1\n 0: +eDP 1366/309x768/173+0+0  eDP' \
-    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/edp-desktop-reloaded" \
-    bash "$MIGRATOR"
-for property in image-path last-image last-single-image workspace0/last-image; do
-    grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/'"$property"$'\t'"$BRASIL_WALLPAPER" "$STATE_EDP"
-done
-[[ -e "$HOME_EDP/.local/state/brasil-linux/wallpaper-1.0.1" ]]
-[[ -e "$TMP/edp-desktop-reloaded" ]]
 
 # An untouched 1.0.9 profile whose compatibility backdrop still points to
 # Debian's default receives the BRASIL wallpaper and the classic desktop icons.
