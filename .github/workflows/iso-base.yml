@@ -327,6 +327,20 @@ jobs:
             bash scripts/build-base-iso.sh
           '
 
+      - name: Package QEMU validation helpers from the ISO source revision
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source_dir="build-output-calamares/qemu-validation-source"
+          install -d "$source_dir/scripts"
+          install -m 0644 scripts/qemu-screen-check.py "$source_dir/scripts/qemu-screen-check.py"
+          install -m 0644 scripts/qemu_live_menu_entry.py "$source_dir/scripts/qemu_live_menu_entry.py"
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >"$source_dir/source-revision.txt"
+          (
+            cd "$source_dir"
+            sha256sum scripts/qemu-screen-check.py scripts/qemu_live_menu_entry.py >SHA256SUMS
+          )
+
       - name: Upload verified ISO, checksums, configuration and logs
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -354,28 +368,6 @@ jobs:
     env:
       REUSE_ISO_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.reuse_iso_run_id || '' }}
     steps:
-      - name: Checkout QEMU validation source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: main
-          persist-credentials: false
-
-      - name: Verify QEMU scripts match the ISO source
-        shell: bash
-        env:
-          EXPECTED_SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: |
-          set -Eeuo pipefail
-          actual_source_sha="$(git rev-parse HEAD)"
-          if [[ -z "$EXPECTED_SOURCE_SHA" || "$actual_source_sha" != "$EXPECTED_SOURCE_SHA" ]]; then
-            echo "::error::Os scripts QEMU não correspondem ao commit da ISO. O teste foi interrompido para evitar validar a versão errada."
-            exit 1
-          fi
-          echo "QEMU validation source commit confirmed: $actual_source_sha"
-
-      - name: Verify QEMU screen checker is available
-        run: test -x scripts/qemu-screen-check.py
-
       - name: Validate optional existing ISO run selection
         if: env.REUSE_ISO_RUN_ID != ''
         shell: bash
@@ -402,6 +394,25 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ env.REUSE_ISO_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify source-matched QEMU validation helpers
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source_dir="build-output-calamares/qemu-validation-source"
+          test -s "$source_dir/scripts/qemu-screen-check.py"
+          test -s "$source_dir/scripts/qemu_live_menu_entry.py"
+          test -s "$source_dir/source-revision.txt"
+          test -s "$source_dir/SHA256SUMS"
+          (cd "$source_dir" && sha256sum --check --strict SHA256SUMS)
+
+          iso_commit="$(sed -n 's/^commit=//p' build-output-calamares/provenance/source-revision.txt)"
+          helper_commit="$(sed -n 's/^commit=//p' "$source_dir/source-revision.txt")"
+          if [[ ! "$iso_commit" =~ ^[0-9a-f]{40}$ || "$helper_commit" != "$iso_commit" ]]; then
+            echo "::error::Os helpers QEMU não correspondem à revisão registrada para a ISO."
+            exit 1
+          fi
+          echo "QEMU validation helpers match ISO source commit: $iso_commit"
 
       - name: Verify ISO checksum and artifact provenance
         shell: bash
@@ -476,7 +487,7 @@ jobs:
                 printf 'screendump %s\n' "$final_screenshot" |
                   timeout 10s nc -U -w 5 "$monitor" >/dev/null 2>&1 || true
                 if [[ -s "$final_screenshot" ]] &&
-                  timeout 10s python3 "$GITHUB_WORKSPACE/scripts/qemu-screen-check.py" \
+                  timeout 10s python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu-screen-check.py" \
                     "$final_screenshot" --minimum-visible-ratio 0.01 >"$screen_check" 2>&1; then
                   timeout 10s tesseract "$final_screenshot" stdout 2>/dev/null > "$final_ocr" || true
                   echo "${mode}: visible VGA content confirmed on capture attempt ${attempt}/6."
@@ -594,8 +605,8 @@ jobs:
                   timeout 8s nc -U -w 3 "$selected_monitor" >/dev/null 2>&1 || true
                 if [[ -s "$menu_screenshot" ]]; then
                   timeout 10s tesseract "$menu_screenshot" stdout 2>/dev/null >"$menu_ocr" || true
-                  if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then
-                    target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")" || {
+                  if python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then
+                    target_row="$(python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" "$menu_ocr")" || {
                       echo "${selected_mode}: UEFI menu does not contain the Debian amd64 default entry."
                       cat "$menu_ocr"
                       return 2
@@ -623,7 +634,7 @@ jobs:
                         timeout 8s nc -U -w 3 "$selected_monitor" >/dev/null 2>&1 || true
                       if [[ -s "$post_screenshot" ]]; then
                         timeout 10s tesseract "$post_screenshot" stdout 2>/dev/null >"$post_ocr" || true
-                        if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"; then
+                        if python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"; then
                           :
                         else
                           menu_visibility_status=$?
@@ -708,7 +719,7 @@ jobs:
             elif [[ "$menu_confirmed" != "true" ]]; then
               echo "${mode}: LIVE_MENU_NOT_CONFIRMED."
               record_outcome "$mode" "LIVE_MENU_NOT_CONFIRMED"
-            elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then
+            elif python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then
               echo "${mode}: LIVE_MENU_STILL_ACTIVE; the selected entry did not reach the desktop."
               record_outcome "$mode" "LIVE_MENU_STILL_ACTIVE"
             elif grep -Eqi 'XFCE XFCE|XFCE Desktop|XFCE' "$final_ocr" 2>/dev/null; then
