@@ -920,11 +920,11 @@ if [[ ! -L "$LIVE_APPARMOR_WANTS" ]] ||
 fi
 APPARMOR_LINK_TARGET="$(readlink -- "$LIVE_APPARMOR_WANTS")"
 case "$APPARMOR_LINK_TARGET" in
-    /usr/lib/systemd/system/apparmor.service|/lib/systemd/system/apparmor.service) ;;
-    *)
-        echo "ERRO: AppArmor não ficou habilitado em sysinit.target." >&2
-        exit 1
-        ;;
+/usr/lib/systemd/system/apparmor.service | /lib/systemd/system/apparmor.service) ;;
+*)
+    echo "ERRO: AppArmor não ficou habilitado em sysinit.target." >&2
+    exit 1
+    ;;
 esac
 echo "AppArmor Debian confirmado: serviço habilitado para o sistema instalado e protegido contra execução na sessão Live."
 if [[ "$INSTALLER_PROFILE" == "calamares" ]]; then
