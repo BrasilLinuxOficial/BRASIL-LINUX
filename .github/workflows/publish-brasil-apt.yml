@@ -8,6 +8,7 @@ on:
       - "scripts/build-apt-repository.sh"
       - "scripts/build-brasil-packages.sh"
       - "scripts/brasil-start-menu.py"
+      - "scripts/brasil-xfce-branding-migrate.sh"
       - "scripts/generate-brasil-xfwm-theme.py"
       - "build/apt/**"
       - "build/brasil-linux-archive-keyring/**"
