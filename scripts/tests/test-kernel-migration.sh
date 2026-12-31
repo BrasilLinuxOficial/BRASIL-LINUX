@@ -151,8 +151,7 @@ grep -Fq "vmlinuz-$KERNEL_RELEASE" "$FIXTURE/boot/grub/grub.cfg"
 [[ "$(cat "$FIXTURE/var/lib/brasil-linux/kernel-transition/pending-reboot")" == "$KERNEL_RELEASE" ]]
 [[ ! -e "$FIXTURE/etc/initramfs/post-update.d/brasil-grub-default" ]]
 [[ -s "$FIXTURE/var/lib/brasil-linux/kernel-transition/brasil-linux-kernel-mok.der" ]]
-[[ "$(readlink "$FIXTURE/etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service")" == \
-    "/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
+[[ "$(readlink "$FIXTURE/etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service")" == "/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
 
 # A service run before the requested Debian kernel is active must do nothing.
 bash "$MIGRATOR" --cleanup
