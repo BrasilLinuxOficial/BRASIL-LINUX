@@ -183,6 +183,30 @@ write_xfconf_string_array() {
     xfconf-query "${arguments[@]}" >/dev/null
 }
 
+# XDG autostart can start this migration before xfce4-panel has restored
+# its Xfconf plugin tree. Wait briefly for the real systray plugin so legacy
+# entries are not missed on first login; headless/non-panel runs remain fast.
+wait_for_xfce_systray_plugin() {
+    local attempts="${BRASIL_XFCE_PANEL_WAIT_ATTEMPTS:-50}"
+    local attempt plugin_path plugin_type panel_properties
+
+    [[ "$attempts" =~ ^[0-9]+$ ]] || attempts=50
+    ((attempts > 0)) || return 1
+
+    for ((attempt = 0; attempt < attempts; attempt++)); do
+        if pgrep -x xfce4-panel >/dev/null 2>&1; then
+            panel_properties="$(xfconf-query --channel xfce4-panel --list 2>/dev/null || true)"
+            while IFS= read -r plugin_path; do
+                [[ "$plugin_path" =~ ^/plugins/plugin-[0-9]+$ ]] || continue
+                plugin_type="$(xfconf-query --channel xfce4-panel --property "$plugin_path" 2>/dev/null || true)"
+                [[ "$plugin_type" == "systray" ]] && return 0
+            done <<<"$panel_properties"
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
 cleanup_networkmanager_legacy_tray_items() {
     local plugin_path plugin_type item changed
     local panel_properties
@@ -238,6 +262,7 @@ for legacy_marker in "$STATE_DIR"/nm-applet-legacy-tray-cleanup-*; do
 done
 
 systray_changed=0
+wait_for_xfce_systray_plugin || true
 cleanup_networkmanager_legacy_tray_items
 
 if [[ ! -e "$NM_STATE_FILE" ]]; then
