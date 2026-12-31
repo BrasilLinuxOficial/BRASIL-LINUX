@@ -625,6 +625,14 @@ if [[ ! -s "$LIVE_APT_DISABLE_POLICY" || -L "$LIVE_APT_DISABLE_POLICY" ]] ||
     echo "ERRO: a sessão Live precisa de um override APT explícito que desative atividades periódicas." >&2
     exit 1
 fi
+
+for live_periodic_setting in Update-Package-Lists Download-Upgradeable-Packages Unattended-Upgrade AutocleanInterval; do
+    LIVE_PERIODIC_VALUE="$(chroot "$LIVE_ROOT" /usr/bin/apt-config shell BRASIL_LIVE_APT "APT::Periodic::$live_periodic_setting")"
+    [[ "$LIVE_PERIODIC_VALUE" == "BRASIL_LIVE_APT='0'" ]] || {
+        echo "ERRO: APT periódico efetivo não está desativado no Live: $live_periodic_setting=$LIVE_PERIODIC_VALUE." >&2
+        exit 1
+    }
+done
 LIVE_USER_CONFIG="$LIVE_ROOT/etc/live/config.conf.d/10-brasil-linux-user.conf"
 if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
     ! grep -Fqx 'LIVE_USER_FULLNAME="BRASIL Linux"' "$LIVE_USER_CONFIG"; then
