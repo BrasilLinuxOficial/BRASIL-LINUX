@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.44" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.45" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -409,6 +409,9 @@ grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
 grep -Fq 'nm-applet-modern-only-1.0.44' "$MIGRATION"
 grep -Fq 'xfce-status-tray-icons-1.0.37' "$MIGRATION"
 grep -Fq 'ensure_modern_networkmanager_autostart' "$MIGRATION"
+grep -Fq 'restart_legacy_networkmanager_applet' "$MIGRATION"
+grep -Fq 'kill -TERM "$pid"' "$MIGRATION"
+grep -Fq 'nohup /usr/bin/nm-applet --indicator' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_BACKUP_FILE="$NM_AUTOSTART_FILE.bak"' "$MIGRATION"
 grep -Fq 'nm-applet-legacy-tray-cleanup-' "$MIGRATION"
 grep -Fq 'known-legacy-items' "$MIGRATION"
