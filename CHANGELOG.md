@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Corrige a remoção de entradas antigas do NetworkManager no XFCE em sessões pt_BR: lê matrizes Xfconf com locale estável, reconhece os rótulos `rede` e `miniaplicativo gerenciador de redes` e oculta apenas os registros legados, preservando o indicador StatusNotifier moderno; pacote XFCE 1.0.42.
 - Atualiza `brasil-release` para 1.0.3 e adiciona migração segura das instalações antigas: instala/seleciona o kernel Debian, mantém o kernel BRASIL até o primeiro boot Debian confirmado e só então expurga os pacotes antigos; a remoção da chave MOK no firmware fica sob confirmação explícita do usuário.
 - Reforça o contraste WCAG AA nas barras de título GTK e nas decorações Xfwm4 ativas/inativas, melhora a legibilidade dos botões de controle e amplia o foco de teclado dos controles GTK; testes calculam o contraste mínimo de 4,5:1; pacote XFCE 1.0.41.
 - Melhora a acessibilidade dos temas claro/escuro: corrige o contraste do título de janelas inativas no modo claro e adiciona realce de foco de teclado nos controles GTK dos dois modos; pacote XFCE 1.0.40.

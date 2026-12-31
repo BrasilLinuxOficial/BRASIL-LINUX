@@ -14,7 +14,7 @@ STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
-NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.38"
+NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.42"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
@@ -22,8 +22,9 @@ command -v xfconf-query >/dev/null 2>&1 || exit 0
 is_networkmanager_legacy_tray_item() {
     local label="${1,,}"
     case "$label" in
-    nm-applet | network | networkmanager | network-manager | \
+    nm-applet | network | rede | networkmanager | network-manager | \
         "networkmanager applet" | *"networkmanager applet"* | \
+        *"miniaplicativo gerenciador de redes"* | *"gerenciador de redes"* | \
         *"network connection"* | *"wireless connection"* | \
         *"conexão de rede"* | *"conexao de rede"* | \
         *"conexão wi-fi"* | *"conexao wi-fi"*)
@@ -37,7 +38,7 @@ read_xfconf_string_array() {
     local property="$1"
     local output line
     XFCONF_STRING_ARRAY=()
-    output="$(xfconf-query --channel xfce4-panel --property "$property" 2>/dev/null)" || return 0
+    output="$(LC_ALL=C xfconf-query --channel xfce4-panel --property "$property" 2>/dev/null)" || return 0
 
     if [[ "$output" == "Value is an array with "* ]]; then
         while IFS= read -r line; do
@@ -125,14 +126,15 @@ fi
 
 # The Status Tray remembers legacy GtkStatusIcon labels across sessions.
 # When nm-applet moves to StatusNotifier, old network labels can remain beside
-# the new icon. Hide only NetworkManager's legacy records; preserve other apps.
+# the new icon. Read xfconf arrays under a stable C locale and recognize labels
+# in the user's language; hide only NetworkManager records and preserve others.
 systray_changed=0
 if [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
     cleanup_networkmanager_legacy_tray_items
     umask 077
     mkdir -p "$STATE_DIR"
     nm_legacy_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-legacy-tray.XXXXXX")"
-    printf '%s\n' '1.0.38' >"$nm_legacy_temporary_marker"
+    printf '%s\n' '1.0.42' >"$nm_legacy_temporary_marker"
     mv -f "$nm_legacy_temporary_marker" "$NM_LEGACY_STATE_FILE"
 fi
 

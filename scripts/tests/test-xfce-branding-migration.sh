@@ -80,7 +80,11 @@ awk -F '\t' -v ch="$channel" -v prop="$property" '
     END {
         if (!count) exit 1
         if (is_array) {
-            printf "Value is an array with %d items:\n\n", count
+            if (ENVIRON["LC_ALL"] == "C") {
+                printf "Value is an array with %d items:\n\n", count
+            } else {
+                printf "O valor é uma matriz com %d itens:\n\n", count
+            }
             for (i = 1; i <= count; i++) print values[i]
         } else {
             print values[1]
@@ -184,6 +188,8 @@ xfce4-panel	/plugins/plugin-4/single-row	true
 xfce4-panel	/plugins/plugin-4/square-icons	true
 xfce4-panel	/plugins/plugin-4/known-legacy-items	network	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	rede	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	miniaplicativo gerenciador de redes	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	wired network connection “Ethernet” active: 100%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
@@ -200,7 +206,7 @@ xfce4-desktop	/backdrop/screen0/monitor1/image-path	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor1/last-image	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor1/last-single-image	$DEBIAN_DEFAULT
 STATE
-PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
+LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
     BRASIL_TEST_GSETTINGS_SCHEME="$TMP/default-color-scheme" \
@@ -251,17 +257,21 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "
 if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetwork' "$STATE_DEFAULT" ||
     grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetworkmanager applet' "$STATE_DEFAULT" ||
     grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tWi-Fi network connection' "$STATE_DEFAULT" ||
-    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\twired network connection' "$STATE_DEFAULT"; then
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\twired network connection' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_DEFAULT" ||
+    grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tminiaplicativo gerenciador de redes' "$STATE_DEFAULT"; then
     echo "Entradas legadas do NetworkManager permaneceram visíveis na bandeja." >&2
     exit 1
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede\tarray' "$STATE_DEFAULT"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\twired network connection “Ethernet” active: 100%\tarray' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-items\tnm-applet' "$STATE_DEFAULT"
-grep -Fqx '1.0.38' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38"
+grep -Fqx '1.0.42' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.42"
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_DEFAULT"
@@ -328,7 +338,7 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/symbolic-icons\ttrue' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tprinter-applet\tarray' "$STATE_CUSTOM"
-[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38" ]]
+[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.42" ]]
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -352,10 +362,12 @@ xfce4-panel	/plugins/plugin-4	systray
 xfce4-panel	/plugins/plugin-4/icon-size	24
 xfce4-panel	/plugins/plugin-4/known-legacy-items	network	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	networkmanager applet	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	rede	array
+xfce4-panel	/plugins/plugin-4/known-legacy-items	miniaplicativo gerenciador de redes	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	Wi-Fi network connection “Office” active: 75%	array
 xfce4-panel	/plugins/plugin-4/known-legacy-items	blueman	array
 STATE
-PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
+LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     XDG_CONFIG_HOME="$HOME_MIGRATED/.config" XDG_STATE_HOME="$HOME_MIGRATED/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_MIGRATED" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
@@ -371,7 +383,9 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork\tarray' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetworkmanager applet\tarray' "$STATE_MIGRATED"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tWi-Fi network connection “Office” active: 75%\tarray' "$STATE_MIGRATED"
-[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.38" ]]
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\trede\tarray' "$STATE_MIGRATED"
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tminiaplicativo gerenciador de redes\tarray' "$STATE_MIGRATED"
+[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.42" ]]
 [[ -e "$TMP/panel-migrated-restarted" ]]
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
