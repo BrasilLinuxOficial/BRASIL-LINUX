@@ -212,6 +212,8 @@ install -D -m 0644 "$ROOT/build/brasil-xfce-branding/gtk-4.0/settings.ini" \
     "$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/thunar.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/thunar-volman.xml" \
+    "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/icons/brasil-linux-menu.svg" \
     "$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 
