@@ -22,12 +22,9 @@ xdg-utils
 # Debian-maintained Brazilian Portuguese language tasks.
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
-# One GTK software store exposes Debian APT, Flatpak and fwupd through Debian-maintained plugins.
-gnome-software
-gnome-software-plugin-deb
-gnome-software-plugin-flatpak
-gnome-software-plugin-fwupd
-# Firmware and Flatpak runtimes remain available to the store in the XFCE session.
+# Lightweight GTK3 package manager for the Debian repositories; Flatpak stays a separate optional format.
+synaptic
+# Firmware and Flatpak runtimes remain available independently of the APT store.
 fwupd
 fwupd-amd64-signed
 flatpak
