@@ -9,6 +9,8 @@ mokutil
 sudo
 ca-certificates
 debian-archive-keyring
+# Debian security updater; Calamares applies the policy to the installed target only.
+unattended-upgrades
 curl
 wget
 nano
