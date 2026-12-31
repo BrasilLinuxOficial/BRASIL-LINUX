@@ -23,6 +23,19 @@ Utilities...
 """
         self.assertEqual(find_debian_kernel_row(menu), 1)
 
+    def test_ocr_misreads_six_as_accented_e_in_architecture_label(self) -> None:
+        # Captured QEMU UEFI OCR rendered the visible "amd64" label as "amdé4".
+        # Accept this single common OCR substitution without relaxing the
+        # Debian-kernel or fail-safe selection rules.
+        menu = """Live system (amdé4)
+Live system (amdé4 fail-safe mode)
+Utilities...
+"""
+        self.assertEqual(find_debian_kernel_row(menu), 1)
+        self.assertIsNone(
+            find_debian_kernel_row("Live system (amdé4 fail-safe mode)\\n")
+        )
+
     def test_ocr_missing_leading_live_word_still_selects_debian_default(self) -> None:
         # Captured Tesseract output from the QEMU #312 screenshot: the GUI
         # clearly shows "Live system (amd64)", but OCR drops "Live" in rows.
