@@ -4,7 +4,7 @@
 
 A integração do instalador está documentada em [INSTALLER-PROTOTYPE.md](INSTALLER-PROTOTYPE.md). Calamares é o instalador único da ISO principal; não existe mais perfil de build separado sem instalador.
 
-A ISO amd64 única é baseada em Debian 13 Trixie, integra KDE Plasma pelo pacote oficial `task-kde-desktop` e inclui `calamares` com `calamares-settings-debian`. O projeto e o instalador continuam experimentais; a inclusão de Calamares não representa certificação para uso geral.
+A ISO amd64 única é baseada em Debian 13 Trixie, usa XFCE como único ambiente gráfico e inclui `calamares` com `calamares-settings-debian`. O kernel é exclusivamente o pacote oficial Debian `linux-image-amd64`, com atualização pelos repositórios assinados da distribuição. O projeto e o instalador continuam experimentais; a inclusão de Calamares não representa certificação para uso geral.
 
 O projeto acompanha a série Debian Stable Trixie, sem fixar uma atualização pontual. Em 22 de dezembro de 2026, o Debian Project lista a versão 13.8, publicada em 21 de novembro de 2026, como atualização estável mais recente. Builds posteriores continuam usando as suites oficiais `trixie`, `trixie-updates` e `trixie-security`, recebendo as atualizações publicadas nos repositórios.
 
@@ -31,11 +31,11 @@ A linha é definida por `--bootappend-live` do live-build, que propaga os parâm
 
 O gatilho automático por push na `main` e o disparo manual executam a mesma build. Não há variantes `none`, BIOS/diagnóstico ou Secure Boot que gerem outras ISOs. O campo opcional `reuse_iso_run_id` apenas repete o smoke test de uma ISO já construída, sem recompilar.
 
-O CI mantém **um único smoke test funcional recorrente da ISO**: inicializar a ISO principal com Calamares em UEFI/QEMU e exigir o marcador `BLACKSTAR_QEMU_PLASMA_SESSION_READY`, emitido somente depois que o Plasma estiver ativo e registrado no D-Bus; também exige uma captura VGA não vazia. Um bootloader visível, uma tela capturada sem marcador ou um resultado inconclusivo nunca são aceitos como sucesso.
+O CI mantém **um único smoke test funcional recorrente da ISO**: inicializar a ISO principal com Calamares em UEFI/QEMU e exigir o marcador `BLACKSTAR_QEMU_XFCE_SESSION_READY`, emitido somente depois que a sessão XFCE Live estiver pronta e registrada no D-Bus; também exige uma captura VGA não vazia. Um bootloader visível, uma tela capturada sem marcador ou um resultado inconclusivo nunca são aceitos como sucesso.
 
 A instrumentação de prontidão é incorporada ao sistema live, mas só atua dentro de uma máquina virtual com `/dev/ttyS0`: usa `ConditionVirtualization=vm`, verifica `systemd-detect-virt --vm` e a presença do dispositivo serial. Em computadores físicos, o helper oculto encerra imediatamente sem coletar dados nem alterar a sessão. O boot padrão continua sem parâmetros serial/de depuração. O CI executa somente esse boot UEFI recorrente; não gera uma segunda ISO de diagnóstico nem mantém uma matriz paralela BIOS/Secure Boot. QEMU confirma a sessão virtual, não compatibilidade com firmware ou periféricos do computador físico.
 
-Não são mais executados automaticamente testes de conteúdo SquashFS, lista de pacotes KDE/firmware, atalhos, estrutura El Torito, assinaturas EFI isoladas, rede, sessão gráfica ou dispositivos. Faça essas verificações no seu computador usando [TESTING.md](TESTING.md) e registre os resultados em [VALIDATION-MATRIX.md](VALIDATION-MATRIX.md).
+Não são mais executados automaticamente testes de conteúdo SquashFS, lista de pacotes XFCE/firmware, atalhos, estrutura El Torito, assinaturas EFI isoladas, rede, sessão gráfica ou dispositivos. Faça essas verificações no seu computador usando [TESTING.md](TESTING.md) e registre os resultados em [VALIDATION-MATRIX.md](VALIDATION-MATRIX.md).
 
 ## Conferir o SHA-256 no computador
 
@@ -129,13 +129,13 @@ O build seleciona dinamicamente as versões candidatas publicadas em Trixie Back
 
 ## Flatpak e Flathub
 
-A ISO instala `flatpak` e o backend `plasma-discover-backend-flatpak` no **KDE Discover já existente**. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO. Não é instalado um segundo centro de aplicativos.
+A ISO instala `flatpak` e o backend `plasma-discover-backend-flatpak` no **KDE Discover já existente**. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO. A loja gráfica ainda não foi selecionada; não são incluídos Discover, Plasma ou um segundo centro de aplicativos na sessão XFCE.
 
 A ISO inclui `blackstar-test`, `blackstar-hw-audit` e `blackstar-mr9a-audit`, além do atalho **BRASIL — Teste de hardware** no menu de aplicativos. Esses recursos devem ser executados e avaliados no computador físico; não são validados automaticamente pelo workflow. Os relatórios são auxiliares e devem ser revisados antes de compartilhar.
 
 ## O que ainda não está incluído ou validado
 
-Instalador gráfico, validação física de sessão Plasma, GPU, áudio, suspensão, rede, armazenamento e perfil Performance ainda dependem de testes no hardware. A ISO permanece experimental até os critérios aplicáveis da matriz de validação serem concluídos.
+Validação física da sessão XFCE, GPU, áudio, suspensão, rede, armazenamento e perfil Performance ainda dependem de testes no hardware. A ISO permanece experimental até os critérios aplicáveis da matriz de validação serem concluídos.
 
 ## Build manual
 
