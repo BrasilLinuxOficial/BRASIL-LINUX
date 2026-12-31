@@ -66,17 +66,7 @@ package_is_installed() {
 
 legacy_packages() {
     "$DPKG_QUERY" -W -f='${Package}\t${db:Status-Abbrev}\n' 2>/dev/null |
-        awk -F '\t' '
-            $2 ~ /^ii/ &&
-            (
-                $1 == "linux-brasil-6.18" ||
-                $1 == "brasil-linux-kernel-mok" ||
-                $1 ~ /^linux-image-.*-brasil$/ ||
-                $1 ~ /^linux-headers-.*-brasil$/
-            ) {
-                print $1
-            }
-        ' |
+        awk -F '\t' '$2 ~ /^ii/ && ($1 == "linux-brasil-6.18" || $1 == "brasil-linux-kernel-mok" || $1 ~ /^linux-image-.*-brasil$/ || $1 ~ /^linux-headers-.*-brasil$/) { print $1 }' |
         LC_ALL=C sort -u
 }
 
