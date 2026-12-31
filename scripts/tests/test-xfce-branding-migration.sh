@@ -127,6 +127,17 @@ cat >"$STUBS/pgrep" <<'STUB'
 STUB
 chmod 0755 "$STUBS/pgrep"
 
+# The active connector can be absent from Xfconf until Thunar sets a wallpaper.
+cat >"$STUBS/xrandr" <<'STUB'
+#!/usr/bin/env bash
+[[ "${1:-}" == "--listmonitors" ]]
+cat <<'MONITORS'
+Monitors: 1
+ 0: +eDP 1366/309x768/173+0+0 eDP
+MONITORS
+STUB
+chmod 0755 "$STUBS/xrandr"
+
 cat >"$STUBS/gsettings" <<'STUB'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -206,6 +217,13 @@ done
 for property in image-path last-image last-single-image workspace0/last-image; do
     grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitor1/'"$property"$'\t'"$CUSTOM_WALLPAPER" "$STATE_WALLPAPER"
 done
+# The active eDP connector had no initial Xfconf properties and must still
+# receive BRASIL defaults; the unrelated custom monitor remains untouched.
+for property in image-path last-image last-single-image workspace0/last-image; do
+    grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/'"$property"$'\t'"$BRASIL_WALLPAPER" "$STATE_WALLPAPER"
+done
+grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-style\t5' "$STATE_WALLPAPER"
+grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-show\ttrue' "$STATE_WALLPAPER"
 [[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.1" ]]
 [[ -e "$TMP/wallpaper-desktop-reloaded" ]]
 
