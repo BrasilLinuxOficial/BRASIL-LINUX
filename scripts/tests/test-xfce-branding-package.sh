@@ -149,7 +149,7 @@ grep -Fqx 'Name=Comece aqui — BRASIL Linux' "$BEGINNER_DESKTOP"
 grep -Fqx 'Exec=xdg-open /usr/share/brasil-linux/ajuda/comecar.html' "$BEGINNER_DESKTOP"
 grep -Fqx 'Terminal=false' "$BEGINNER_DESKTOP"
 grep -Fqx 'Categories=Help;Documentation;' "$BEGINNER_DESKTOP"
-for topic in 'Conectar ao Wi-Fi' 'Instalar programas' 'Atualizar o sistema' 'Encontrar arquivos' 'Usar um pendrive' 'Desligar o computador' 'Quando pedir ajuda'; do
+for topic in 'Conectar ao Wi-Fi' 'Instalar programas' 'Atualizar o sistema' 'Encontrar arquivos' 'Usar um pendrive' 'Desligar ou reiniciar' 'Quando pedir ajuda'; do
     grep -Fq "$topic" "$BEGINNER_GUIDE" || {
         echo "Orientação para iniciantes ausente: $topic" >&2
         exit 1
