@@ -81,7 +81,7 @@ done
 grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$build_script" ||
     fail "O atalho precisa continuar no desktop Live da ISO."
 
-for package in linux-image-amd64 unattended-upgrades brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
+for package in linux-image-amd64 unattended-upgrades powermgmt-base brasil-release brasil-security-updates brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
     grep -Fqx "$package" build/packages/target-common.list ||
         fail "Pacote compartilhado ausente do destino XFCE: $package"
 done
