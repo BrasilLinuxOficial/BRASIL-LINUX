@@ -571,7 +571,9 @@ for protected_calamares_package in linux-image-amd64; do
 done
 echo "Configuração do Calamares preserva o kernel oficial do Debian no sistema instalado."
 
-echo "Kernel Debian selecionado para a sessão Live: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"\n\nlb installer
+echo "Kernel Debian selecionado para a sessão Live: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
+
+lb installer
 
 # binary_chroot moves the original build root to chroot/chroot. Save the
 # validated vendor descriptor digest before that move so the final snapshot
