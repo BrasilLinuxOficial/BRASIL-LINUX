@@ -7,7 +7,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 STUBS="$TMP/bin"
-mkdir -p "$STUBS"
+NM_PROC_EMPTY="$TMP/proc-empty"
+mkdir -p "$STUBS" "$NM_PROC_EMPTY"
+export BRASIL_NM_PROC_ROOT="$NM_PROC_EMPTY"
 
 cat >"$STUBS/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
@@ -209,6 +211,9 @@ xfce4-desktop	/backdrop/screen0/monitor1/image-path	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor1/last-image	$DEBIAN_DEFAULT
 xfce4-desktop	/backdrop/screen0/monitor1/last-single-image	$DEBIAN_DEFAULT
 STATE
+NM_PROC_LEGACY="$TMP/proc-legacy"
+mkdir -p "$NM_PROC_LEGACY/4242"
+printf '%s\0' '/usr/bin/nm-applet' >"$NM_PROC_LEGACY/4242/cmdline"
 LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
     BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
@@ -218,6 +223,8 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
     BRASIL_TEST_XFCONF_TRACE_FILE="$TMP/xfconf-query.trace" \
+    BRASIL_NM_PROC_ROOT="$NM_PROC_LEGACY" \
+    BRASIL_TEST_NM_PROCESS_ACTION_LOG="$TMP/nm-applet-process.log" \
     bash -x "$MIGRATOR" 2>"$TMP/default-migration.trace"
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
@@ -250,8 +257,34 @@ grep -Fqx 'recent-items-max=10' "$HOME_DEFAULT/.config/xfce4/panel/whiskermenu-1
 [[ -e "$TMP/panel-restarted" && -e "$TMP/desktop-reloaded" ]]
 grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
 grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
-grep -Fqx '1.0.44' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
+grep -Fqx '1.0.45' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_DEFAULT/.config/autostart/nm-applet.desktop"
+grep -Fqx 'stop 4242' "$TMP/nm-applet-process.log"
+grep -Fqx 'start /usr/bin/nm-applet --indicator' "$TMP/nm-applet-process.log"
+[[ ! -e "$NM_PROC_LEGACY/4242/cmdline" ]]
+
+# A running modern AppIndicator instance is preserved while any legacy duplicate is stopped.
+NM_PROC_BOTH="$TMP/proc-both"
+mkdir -p "$NM_PROC_BOTH/4243" "$NM_PROC_BOTH/4244"
+printf '%s\0' '/usr/bin/nm-applet' >"$NM_PROC_BOTH/4243/cmdline"
+printf '%s\0%s\0' '/usr/bin/nm-applet' '--indicator' >"$NM_PROC_BOTH/4244/cmdline"
+LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
+    XDG_CONFIG_HOME="$HOME_DEFAULT/.config" XDG_STATE_HOME="$HOME_DEFAULT/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_DEFAULT" \
+    BRASIL_TEST_GSETTINGS_SCHEME="$TMP/default-color-scheme" \
+    BRASIL_TEST_THEME_SELECTOR_LOG="$TMP/theme-selector.log" \
+    BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
+    BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
+    BRASIL_NM_PROC_ROOT="$NM_PROC_BOTH" \
+    BRASIL_TEST_NM_PROCESS_ACTION_LOG="$TMP/nm-applet-process-both.log" \
+    bash "$MIGRATOR"
+grep -Fqx 'stop 4243' "$TMP/nm-applet-process-both.log"
+if grep -Fq 'start /usr/bin/nm-applet --indicator' "$TMP/nm-applet-process-both.log"; then
+    echo "A migração duplicou um indicador moderno que já estava ativo." >&2
+    exit 1
+fi
+[[ -e "$NM_PROC_BOTH/4244/cmdline" ]]
 grep -Fqx '1.0.37' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_DEFAULT"
@@ -275,7 +308,7 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tnetwork' "$STA
     exit 1
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-items\tnm-applet' "$STATE_DEFAULT"
-grep -Fqx '1.0.44' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
+grep -Fqx '1.0.45' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 [[ ! -e "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
 grep -Fqx $'thunar\t/last-view\tThunarDetailsView' "$STATE_DEFAULT"
 grep -Fqx $'thunar\t/last-side-pane\tThunarShortcutsPane' "$STATE_DEFAULT"
@@ -355,7 +388,7 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_C
     echo "Perfil personalizado manteve entradas legadas do NetworkManager." >&2
     exit 1
 fi
-[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
+[[ -e "$HOME_CUSTOM/.local/state/brasil-linux/nm-applet-modern-only-1.0.45" ]]
 grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_CUSTOM"
 grep -Fqx $'thunar\t/last-location-bar\tThunarLocationButtons' "$STATE_CUSTOM"
 grep -Fqx "xfce4-desktop	/backdrop/screen0/monitor0/image-path	$CUSTOM_WALLPAPER" "$STATE_CUSTOM"
@@ -392,7 +425,7 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
-grep -Fqx '1.0.44' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.44"
+grep -Fqx '1.0.45' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_MIGRATED"
@@ -409,7 +442,7 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tnetwork' "$STAT
     exit 1
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_MIGRATED"
-[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
+[[ -e "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.45" ]]
 [[ -e "$TMP/panel-migrated-restarted" ]]
 
 # Even when Debian's system autostart has the legacy Exec, BRASIL enforces
@@ -443,7 +476,7 @@ grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/hidden-legacy-items\tprinter-applet\tarray' "$STATE_SYSTEM"
 [[ ! -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-legacy-tray-cleanup-1.0.43" ]]
 [[ ! -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-status-notifier-1.0.36" ]]
-[[ -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-modern-only-1.0.44" ]]
+[[ -e "$HOME_SYSTEM/.local/state/brasil-linux/nm-applet-modern-only-1.0.45" ]]
 
 # An existing dark BRASIL profile migrates to prefer-dark if the modern
 # color scheme is still untouched.
