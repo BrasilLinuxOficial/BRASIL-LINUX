@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Facilita a configuração de impressoras pelo Menu BRASIL: inclui a ferramenta gráfica do CUPS, adiciona o atalho `Impressoras` e reconhece buscas por `impressora` e `imprimir`; pacote XFCE 1.0.59.
 - Torna a ajuda inicial acessível por um ícone permanente no painel; amplia a busca do Menu BRASIL para entender tarefas comuns como Wi-Fi, tela, som, teclado e bateria; adiciona atalhos diretos para configurações de tela e rede; pacote XFCE 1.0.57.
 - Configura o Thunar para montar automaticamente unidades USB e mídias removíveis e abrir seu conteúdo, sem executar programas automaticamente; adiciona validação do perfil seguro; pacote XFCE 1.0.58.
 - Amplia e adapta a altura do Menu BRASIL às resoluções de 480p a 1440p, aproveitando melhor a área acima do painel sem cobri-lo; acrescenta regressões para telas compactas e comuns; pacote XFCE 1.0.56.
