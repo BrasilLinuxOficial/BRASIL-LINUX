@@ -45,13 +45,24 @@ AppArmor, firewall, serviços ativos, permissões, Secure Boot e política de fi
 ## Reporte
 O aplicativo **BRASIL — Relatar um problema** destina-se a defeitos funcionais e de compatibilidade não sensíveis. Ele gera um pacote de diagnóstico local; o usuário revisa e anexa manualmente a uma issue pública. Não informe vulnerabilidades, credenciais, dados pessoais ou detalhes sensíveis nesse fluxo público. Até existir canal dedicado, reporte vulnerabilidades ao mantenedor em privado. Não publique detalhes exploráveis antes de correção coordenada.
 
-## Configuração administrativa do GitHub
+## Proteção da branch main no GitHub
 
-A proteção de `main` é uma configuração do repositório, não um arquivo versionado. A ruleset ativa consultada para `main` exige PR, resolução de conversas, bloqueia exclusão/force-push e mantém CodeQL/Code Quality; ela não exige aprovações humanas. A configuração atual não lista checks obrigatórios. Em **Settings → Rules → main**, acrescente o check `Validate repository / validate` como required status check, sem adicionar aprovação humana, e confirme:
-- exigir pull request para alterações;
-- exigir o check **Validate repository / validate** (a regra atualmente consultada não lista required status checks; essa exigência ainda precisa ser configurada no GitHub Settings);
-- exigir resolução das conversas de revisão;
-- bloquear force-push e exclusão da branch;
-- permitir bypass somente quando estritamente necessário.
+A ruleset `main` (ID `30071885`) está ativa e se aplica a `refs/heads/main`. Ela foi consultada em 31/12/2026. Os status checks abaixo são obrigatórios para PRs e usam política estrita, sem aceitar resultados antigos da branch-base:
 
-O build ISO privilegiado foi deliberadamente removido do evento `pull_request`: não deve ser exigido como status check de PR enquanto executa código da alteração em um ambiente de build privilegiado. O build pós-merge em `main` deve ser revisado antes de distribuir a imagem. A configuração de proteção precisa ser aplicada e verificada na interface administrativa do GitHub.
+- `validate` — validação estrutural e testes do repositório.
+- `validate-calamares-apt-debian` — testes de resolução de dependências e integrações no Debian Trixie.
+- `Analyze (python)` — CodeQL para Python.
+- `Analyze (actions)` — CodeQL para GitHub Actions.
+
+As demais regras observadas permanecem ativas:
+
+- Exigir pull request e resolução de todas as conversas de revisão.
+- Bloquear exclusão da branch e force-push; permitir somente merge por squash.
+- Não exigir uma quantidade mínima de aprovações humanas (`required_approving_review_count=0`).
+- Manter Copilot code review em pushes e PRs em rascunho.
+- Exigir CodeQL sem alertas de erro, verificações de qualidade sem severidade `error` e cobertura mínima configurada em 100%.
+- Não há atores de bypass configurados; a leitura do ruleset indicou `current_user_can_bypass=never`.
+
+A configuração é administrativa e vive no GitHub, não em arquivos do repositório. A documentação de referência está em [Matriz de validação](VALIDATION-MATRIX.md) e no [ruleset ativo](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/rules/30071885).
+
+O build privilegiado da ISO não é requisito de status check de PR: não deve executar código de uma alteração não confiável em um ambiente privilegiado. A construção normal e o smoke test da ISO acontecem após a integração na `main`, e precisam ser revisados antes de distribuir uma candidata.
