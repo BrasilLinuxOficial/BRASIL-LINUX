@@ -1,0 +1,55 @@
+#!/bin/sh
+set -e
+
+case "${1:-}" in
+    remove | purge)
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+DPKG_ROOT="${DPKG_ROOT:-/}"
+[ "$DPKG_ROOT" = "/" ] || exit 0
+if [ -x /usr/bin/systemd-detect-virt ] &&
+    /usr/bin/systemd-detect-virt --chroot >/dev/null 2>&1; then
+    exit 0
+fi
+for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
+    [ ! -e "$live_mount" ] || exit 0
+done
+
+APT_CONF_DIR="/etc/apt/apt.conf.d"
+[ -d "$APT_CONF_DIR" ] || exit 0
+TEMP_FILE="$(mktemp)"
+trap 'rm -f "$TEMP_FILE"' EXIT HUP INT TERM
+
+cat >"$TEMP_FILE" <<'EOF_AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF_AUTO
+if [ -f "$APT_CONF_DIR/99brasil-security-updates-periodic" ] &&
+    [ ! -L "$APT_CONF_DIR/99brasil-security-updates-periodic" ] &&
+    cmp -s "$TEMP_FILE" "$APT_CONF_DIR/99brasil-security-updates-periodic"; then
+    rm -f "$APT_CONF_DIR/99brasil-security-updates-periodic"
+fi
+
+cat >"$TEMP_FILE" <<'EOF_POLICY'
+# Override Debian defaults; only signed Debian Security archives are eligible.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_POLICY
+if [ -f "$APT_CONF_DIR/52brasil-security-updates" ] &&
+    [ ! -L "$APT_CONF_DIR/52brasil-security-updates" ] &&
+    cmp -s "$TEMP_FILE" "$APT_CONF_DIR/52brasil-security-updates"; then
+    rm -f "$APT_CONF_DIR/52brasil-security-updates"
+fi
+
+exit 0
