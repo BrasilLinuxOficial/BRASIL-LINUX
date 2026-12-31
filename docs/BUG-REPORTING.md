@@ -24,7 +24,7 @@ O link do formulário usa o issue form `.github/ISSUE_TEMPLATE/bug_report.yml`. 
 
 ## Vulnerabilidades de segurança
 
-O aplicativo e o formulário acima criam conteúdo em um repositório público; **não os use para comunicar vulnerabilidades**. Consulte a [política de segurança](../SECURITY.md). Use **Report a vulnerability** somente quando o recurso privado do GitHub estiver disponível. Se o botão não aparecer, abra apenas uma issue neutra pedindo um canal privado, sem descrever o problema ou anexar arquivos.
+O aplicativo e o formulário acima criam conteúdo em um repositório público e podem abrir uma **issue pública**; **não os use para comunicar vulnerabilidades**. Consulte a [política de segurança](../SECURITY.md). Use **Report a vulnerability** somente quando o recurso privado do GitHub estiver disponível. Se o botão não aparecer, abra apenas uma issue neutra pedindo um canal privado, sem descrever o problema ou anexar arquivos.
 
 ## Linha de comando
 
