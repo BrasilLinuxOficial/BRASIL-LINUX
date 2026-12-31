@@ -75,6 +75,28 @@ cleanup() {
 }
 trap cleanup EXIT
 
+write_effective_apt_config() {
+    {
+        for apt_fragment in "$APT_CONF_DIR"/*; do
+            [[ -f "$apt_fragment" ]] || continue
+            apt_fragment_name="${apt_fragment##*/}"
+            case "$apt_fragment_name" in
+                *.*)
+                    [[ "${apt_fragment_name##*.}" == "conf" ]] || continue
+                    ;;
+            esac
+            case "$apt_fragment_name" in
+                *[!A-Za-z0-9_.-]*) continue ;;
+            esac
+            printf '#include "%s";\n' "$apt_fragment"
+        done
+        APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
+        if [[ -f "$APT_MAIN_CONFIG" ]]; then
+            printf '#include "%s";\n' "$APT_MAIN_CONFIG"
+        fi
+    } >"$TMP_APT_CONFIG"
+}
+
 POLICY_MANAGED="true"
 TEMP_POLICY="$(mktemp "$APT_CONF_DIR/.52brasil-security-updates.XXXXXX")"
 cat >"$TEMP_POLICY" <<'EOF'
@@ -109,16 +131,7 @@ fi
 
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
-{
-    APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
-    if [[ -f "$APT_MAIN_CONFIG" ]]; then
-        printf '#include "%s";\n' "$APT_MAIN_CONFIG"
-    fi
-    for apt_fragment in "$APT_CONF_DIR"/*.conf; do
-        [[ -f "$apt_fragment" ]] || continue
-        printf '#include "%s";\n' "$apt_fragment"
-    done
-} >"$TMP_APT_CONFIG"
+write_effective_apt_config
 APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política de segurança antes da ativação."
 
@@ -205,16 +218,7 @@ else
     TEMP_AUTO=""
 fi
 
-{
-    APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
-    if [[ -f "$APT_MAIN_CONFIG" ]]; then
-        printf '#include "%s";\n' "$APT_MAIN_CONFIG"
-    fi
-    for apt_fragment in "$APT_CONF_DIR"/*.conf; do
-        [[ -f "$apt_fragment" ]] || continue
-        printf '#include "%s";\n' "$apt_fragment"
-    done
-} >"$TMP_APT_CONFIG"
+write_effective_apt_config
 APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política instalada no destino."
 
