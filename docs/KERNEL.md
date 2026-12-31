@@ -27,7 +27,14 @@ Os headers não precisam ser instalados para o uso normal do sistema. Quando um 
 
 ## Migrar instalações existentes
 
-Ao atualizar uma instalação anterior pelo APT, o pacote `brasil-release` 1.0.3 ou posterior passa a depender do metapacote Debian `linux-image-amd64`. Isso garante que o kernel oficial esteja instalado antes de preparar a migração.
+Para atualizar uma instalação anterior, atualize os índices e solicite a atualização do pacote de identidade:
+
+```bash
+sudo apt update
+sudo apt install brasil-release
+```
+
+O pacote `brasil-release` 1.0.3 ou posterior passa a depender do metapacote Debian `linux-image-amd64`. Isso garante que o kernel oficial esteja instalado antes de preparar a migração.
 
 Quando detecta o kernel BRASIL 6.18 antigo, o pós-instalação do pacote:
 
