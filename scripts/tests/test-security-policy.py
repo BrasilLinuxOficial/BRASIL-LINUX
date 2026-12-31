@@ -52,7 +52,7 @@ public_form = PUBLIC_FORM.read_text(encoding="utf-8")
 for marker in (
     "Não use issues públicas para comunicar vulnerabilidades de segurança.",
     "SECURITY.md",
-    "não inclua detalhes",
+    "sem incluir detalhes",
 ):
     if marker.casefold() not in public_form.casefold():
         fail(f"Public bug form is missing security-routing guidance: {marker}")
@@ -73,7 +73,7 @@ if "[Política para reporte privado de vulnerabilidades](SECURITY.md)" not in re
     fail("README must link directly to the repository security policy.")
 
 roadmap = ROADMAP.read_text(encoding="utf-8")
-if "[x] Publicar SECURITY.md" not in roadmap or "[ ] Habilitar e testar Private vulnerability reporting" not in roadmap:
+if "[x] Publicar `SECURITY.md`" not in roadmap or "[ ] Habilitar e testar Private vulnerability reporting" not in roadmap:
     fail("Roadmap must distinguish the published policy from the pending GitHub setting.")
 
 print("Private security-disclosure policy, private form and public issue safeguards pass.")
