@@ -21,7 +21,8 @@ MAX_JOURNAL_LINES = 1200
 
 COMPONENTS = {
     "boot": "Inicialização / GRUB / Secure Boot",
-    "plasma": "Ambiente gráfico / sessão (KDE Plasma ou Xfce)",
+    # Keep the legacy CLI category key for compatibility with existing commands.
+    "plasma": "Área de trabalho XFCE / sessão",
     "graphics": "Vídeo / GPU / drivers",
     "audio": "Áudio / microfone",
     "network": "Rede / Wi-Fi / Bluetooth",
@@ -65,12 +66,18 @@ def run_command(args: list[str], timeout: int = 30) -> tuple[str, int]:
 
 
 def dialog(args: list[str]) -> str | None:
-    """Show a native dialog using KDialog on Plasma or Zenity on Xfce."""
+    """Use Zenity in XFCE and retain KDialog as a compatibility fallback."""
     title = "BRASIL — Relatar um problema"
     kdialog = shutil.which("kdialog")
     zenity = shutil.which("zenity")
+    current_desktops = {
+        item.strip().casefold()
+        for item in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
+    }
+    # XFCE is the shipped desktop: prefer its GTK-native dialogs when available.
+    prefer_zenity = "xfce" in current_desktops
 
-    if kdialog:
+    if kdialog and not prefer_zenity:
         command = [kdialog, "--title", title, *args]
     elif zenity:
         mode = args[0] if args else ""
@@ -102,7 +109,7 @@ def dialog(args: list[str]) -> str | None:
             print("BRASIL — Relatar um problema recebeu uma operação de diálogo inválida.", file=sys.stderr)
             return None
     else:
-        print("BRASIL — Relatar um problema precisa de KDialog (KDE) ou Zenity (Xfce).", file=sys.stderr)
+        print("BRASIL — Relatar um problema precisa de Zenity (XFCE) ou KDialog.", file=sys.stderr)
         return None
 
     try:

@@ -7,6 +7,11 @@ trap 'rm -rf "$TMP"' EXIT
 umask 077
 BIN="$TMP/bin"
 OUT="$TMP/reports"
+BRANDING_CONTROL="$ROOT/build/brasil-xfce-branding/control"
+grep -Eq '^Depends: .*[, ]zenity([, ]|$)' "$BRANDING_CONTROL" || {
+    echo "Zenity must remain a hard dependency of brasil-xfce-branding." >&2
+    exit 1
+}
 mkdir -p "$BIN" "$OUT"
 chmod 700 "$BIN" "$OUT"
 TEST_HOST="bug-report-host-fixture"
@@ -73,7 +78,7 @@ with tarfile.open(archive, "r:gz") as bundle:
 print("Bug reporter collected bounded logs and redacted privacy fixtures.")
 PY
 
-# Exercise the KDE flow with a fake KDialog and verify the issue form URL.
+# Exercise the legacy KDialog compatibility path and verify the issue form URL.
 cat >"$BIN/kdialog" <<'MOCK'
 #!/usr/bin/env bash
 printf '%q ' "$@" >>"$KDL_LOG"
@@ -131,7 +136,7 @@ KDL_PLAIN_LOG="$TMP/kdialog-plain.log"
 KDL_YES_COUNT="$TMP/kdialog-yes-count"
 XDG_OPEN_LOG="$TMP/xdg-open.log"
 export KDL_LOG KDL_PLAIN_LOG KDL_YES_COUNT XDG_OPEN_LOG
-TEST_HOST="$TEST_HOST" BLACKSTAR_REDACT_HOSTNAME="$TEST_HOST" \
+TEST_HOST="$TEST_HOST" BLACKSTAR_REDACT_HOSTNAME="$TEST_HOST" XDG_CURRENT_DESKTOP=KDE \
     XDG_DATA_HOME="$GUI_DATA" PATH="$BIN:$PATH" \
     python3 "$ROOT/scripts/blackstar-bug-report.py"
 GUI_REPORT="$(find "$GUI_DATA/blackstar/bug-reports" -maxdepth 1 -type f -name 'brasil-bug-report-*.tar.gz' -print -quit)"
@@ -158,6 +163,6 @@ if grep -Fq ' 0 ' "$KDL_LOG"; then
     exit 1
 fi
 
-echo "KDE dialog flow, GitHub issue URL prefill and manual review flow passed."
+echo "KDialog compatibility flow, GitHub issue URL prefill and manual review flow passed."
 
 echo "BRASIL bug reporter archive and privacy test passed."

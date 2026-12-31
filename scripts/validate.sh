@@ -134,6 +134,7 @@ required = [
     "scripts/blackstar-redact.py",
     "scripts/blackstar-bug-report.py",
     "scripts/tests/test-bug-report.sh",
+    "scripts/tests/test-bug-report-zenity.py",
     "docs/BUG-REPORTING.md",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop",
@@ -1476,6 +1477,7 @@ bash scripts/tests/test-privacy-redaction.sh
 bash scripts/tests/test-t495-audit-privacy.sh
 bash scripts/tests/test-t495-dolby-detect.sh
 bash scripts/tests/test-bug-report.sh
+python3 scripts/tests/test-bug-report-zenity.py
 bash scripts/tests/test-installer-profile.sh
 bash scripts/tests/test-system-defaults.sh
 bash scripts/tests/test-installer-apt-sources.sh

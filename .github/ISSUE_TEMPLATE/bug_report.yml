@@ -14,7 +14,7 @@ body:
       label: Onde ocorreu o problema?
       options:
         - Inicialização / GRUB / Secure Boot
-        - KDE Plasma / área de trabalho
+        - Área de trabalho XFCE / sessão
         - Vídeo / GPU / drivers
         - Áudio / microfone
         - Rede / Wi-Fi / Bluetooth
@@ -31,7 +31,7 @@ body:
     attributes:
       label: Aplicativo ou pacote afetado
       description: Informe o nome do aplicativo/pacote ou deixe em branco.
-      placeholder: "Ex.: plasma-workspace, kwin, NetworkManager"
+      placeholder: "Ex.: xfce4-session, xfwm4, Thunar, NetworkManager"
     validations:
       required: false
   - type: dropdown
