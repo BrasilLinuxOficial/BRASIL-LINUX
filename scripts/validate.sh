@@ -96,20 +96,11 @@ required = [
     "scripts/build-brasil-packages.sh",
     "scripts/tests/test-build-brasil-packages.sh",
     "scripts/build-apt-repository.sh",
-    "scripts/build-upstream-kernel-deb.sh",
-    "scripts/brasil-linux-kernel-mok-assistant.sh",
-    "scripts/brasil-linux-kernel-mok-root.sh",
-    "scripts/brasil-linux-kernel-grub-default.sh",
-    "scripts/tests/test-kernel-mok-assistant.sh",
-    "scripts/tests/test-kernel-grub-default.sh",
-    "build/brasil-kernel-mok/assistant.desktop",
-    "build/brasil-kernel-mok/autostart.desktop",
+    "scripts/tests/test-debian-kernel-policy.sh",
     "scripts/tests/test-build-apt-repository.sh",
-    "scripts/tests/test-upstream-kernel-policy.sh",
     "scripts/grub-entry-validation.sh",
     "scripts/create-apt-signing-key.sh",
     "docs/APT-REPOSITORY.md",
-    "docs/UPSTREAM-KERNEL.md",
     "build/brasil-release/os-release",
     "build/brasil-release/preinst",
     "build/brasil-release/postinst",
@@ -121,7 +112,6 @@ required = [
     "docs/POWER-MANAGEMENT.md",
     "docs/BUILDING.md",
     "docs/SECURITY.md",
-    "scripts/create-kernel-mok-key.sh",
     "docs/CHECKLISTS.md",
     "docs/HARDWARE-OPTIMIZATION.md",
     "docs/NVIDIA-GRAPHICS-DRIVERS.md",
@@ -197,7 +187,6 @@ required = [
     "docs/INSTALLER-PROTOTYPE.md",
     ".github/workflows/validate.yml",
     ".github/workflows/iso-base.yml",
-    ".github/workflows/publish-upstream-kernel-apt.yml",
 ]
 missing = [path for path in required if not Path(path).is_file()]
 if missing:
@@ -342,7 +331,7 @@ for live_only_path in (
         raise SystemExit(f"Instrumentação de CI QEMU não deve chegar ao sistema instalado: {live_only_path}.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
-    "linux-image-amd64", "linux-brasil-6.18", "brasil-linux-kernel-mok",
+    "linux-image-amd64",
     "brasil-release", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "pipewire-audio",
@@ -772,17 +761,8 @@ for deb822_guard in (
 ):
     if deb822_guard not in build_script:
         raise SystemExit(f"Fonte APT deb822 ou identidade Debian ausente: {deb822_guard}")
-if not (
-    build_script.index("--linux-flavours 6.18")
-    < build_script.index("lb chroot\n")
-    < build_script.index("lb installer\n")
-    < build_script.index("lb binary_chroot")
-    < build_script.index('LIVE_ROOT="$WORK/chroot/chroot"')
-    < build_script.index("Configurando as fontes APT Deb822 diretamente no snapshot final")
-    < build_script.index("--linux-flavours amd64")
-    < build_script.index("lb binary\n")
-):
-    raise SystemExit("O flavor 6.18 deve instalar o pacote no chroot; o flavor amd64 deve selecionar o Debian assinado como padrão somente depois do snapshot e antes do GRUB binário.")
+if "--linux-packages linux-image" not in build_script or "--linux-flavours amd64" not in build_script:
+    raise SystemExit("A ISO deve selecionar somente o kernel Debian amd64 pelo live-build.")
 for grub_guard in (
     'LB_LINUX_FLAVOURS_WITH_ARCH="amd64"',
     'GRUB_CONFIG_DIR="$WORK/binary/boot/grub"',
@@ -790,20 +770,12 @@ for grub_guard in (
     'GRUB_DEFAULT_ENTRY_TITLE=',
     'BUILD_DEBIAN_KERNEL_RELEASE="$LIVE_DEBIAN_KERNEL_RELEASE"',
     'GRUB_DEFAULT_ENTRY="$(awk -v title="$GRUB_DEFAULT_ENTRY_TITLE"',
-    'GRUB_EXPLICIT_ENTRY_TITLE=',
-    'GRUB_EXPLICIT_ENTRY="$(awk -v title="$GRUB_EXPLICIT_ENTRY_TITLE"',
-    'index($0, title) { in_entry=1 }',
-    'Live system, kernel $BUILD_KERNEL_RELEASE',
     'source "$ROOT/scripts/grub-entry-validation.sh"',
     'brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" linux "/live/vmlinuz-$BUILD_DEBIAN_KERNEL_RELEASE"',
     'brasil_grub_entry_references_path "$GRUB_DEFAULT_ENTRY" initrd "/live/initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE"',
-    'brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" linux "/live/vmlinuz-$BUILD_KERNEL_RELEASE"',
-    'brasil_grub_entry_references_path "$GRUB_EXPLICIT_ENTRY" initrd "/live/initrd.img-$BUILD_KERNEL_RELEASE"',
-    'GRUB_TOP_LEVEL="/boot/vmlinuz-%s"',
-    "vmlinuz-*6.18",
 ):
     if grub_guard not in build_script:
-        raise SystemExit(f"Verificação da entrada GRUB padrão do kernel BRASIL ausente: {grub_guard}")
+        raise SystemExit(f"Validação da entrada GRUB Debian ausente: {grub_guard}")
 if "https://security.debian.org/debian-security/" in build_script or "https://deb.debian.org/debian-security/" in build_script:
     raise SystemExit("O mirror de segurança deve usar o endpoint CloudFront definido.")
 for insecure in (
@@ -1159,7 +1131,7 @@ menu_sender_index = iso_workflow.find("send_menu_selection() {")
 if 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then' in iso_workflow:
     raise SystemExit("A confirmação do menu GRUB não pode depender de uma frase rígida do OCR.")
 if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
-    raise SystemExit("A entrada BRASIL 6.18 deve ser identificada por OCR antes de enviar as teclas ao menu Live.")
+    raise SystemExit("A entrada padrão Live do Debian deve ser identificada por OCR antes de enviar teclas ao menu.")
 menu_visibility_guard = 'python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"'
 menu_visibility_index = iso_workflow.find(menu_visibility_guard)
 if menu_visibility_index < menu_key_index:
@@ -1288,21 +1260,93 @@ for removed_iso_inspection in ("sbverify --list", "unsquashfs", "mtools"):
         raise SystemExit(f"Inspeção automatizada da ISO deveria ser manual: {removed_iso_inspection}")
 
 
-upstream_kernel_script = Path("scripts/build-upstream-kernel-deb.sh").read_text()
-for upstream_guard in (
-    "https://cdn.kernel.org/pub/linux/kernel/v6.x",
-    "647F28654894E3BD457199BE38DBBDC86092693E",
-    "linux-$VERSION.tar.sign",
-    "CONFIG_MODULE_SIG_ALL",
-    "sbsign",
-    "sbverify",
-    "linux-brasil-6.18",
-):
-    if upstream_guard not in upstream_kernel_script:
-        raise SystemExit(f"Upstream Linux 6.18 build policy incomplete: {upstream_guard}")
-
 iso_build_workflow = Path(".github/workflows/iso-base.yml").read_text()
 iso_build_script = Path("scripts/build-base-iso.sh").read_text()
+debian_kernel_test = Path("scripts/tests/test-debian-kernel-policy.sh").read_text()
+apt_workflow = Path(".github/workflows/publish-brasil-apt.yml").read_text()
+for package_manifest in ("build/packages/base-live.list.chroot", "build/packages/target-common.list"):
+    manifest = Path(package_manifest).read_text()
+    if "linux-image-amd64" not in manifest:
+        raise SystemExit(f"O kernel Debian linux-image-amd64 precisa estar em {package_manifest}.")
+    for obsolete_package in ("linux-brasil-6.18", "brasil-linux-kernel-mok"):
+        if obsolete_package in manifest:
+            raise SystemExit(f"Pacote obsoleto de kernel próprio presente em {package_manifest}: {obsolete_package}")
+for old_kernel_reference in (
+    "linux-brasil-6.18",
+    "brasil-linux-kernel-mok",
+    "KERNEL_MOK_SIGNING_PEM",
+    "KERNEL_MOK_PASSPHRASE",
+    "build-upstream-kernel-deb.sh",
+    "publish-upstream-kernel-apt.yml",
+):
+    for path in (
+        ".github/workflows/iso-base.yml",
+        ".github/workflows/publish-brasil-apt.yml",
+        "scripts/build-base-iso.sh",
+        "scripts/build-apt-repository.sh",
+        "build/packages/base-live.list.chroot",
+        "build/packages/target-common.list",
+    ):
+        if old_kernel_reference in Path(path).read_text():
+            raise SystemExit(f"Referência ao kernel próprio ainda ativa em {path}: {old_kernel_reference}")
+for required_apt_guard in (
+    "APT_REPO_SIGNING_PRIVATE_KEY",
+    "APT_REPO_SIGNING_PASSPHRASE",
+    "APT_REPO_SIGNING_FINGERPRINT",
+    "scripts/build-brasil-packages.sh",
+    "scripts/build-apt-repository.sh",
+    "actions/upload-pages-artifact@",
+    "actions/deploy-pages@",
+    "pages: write",
+    "id-token: write",
+):
+    if required_apt_guard not in apt_workflow:
+        raise SystemExit(f"Publicação APT BRASIL incompleta: {required_apt_guard}")
+for forbidden_apt_guard in ("KERNEL_MOK", "build-upstream-kernel-deb.sh", "kernel.org", "linux-brasil-6.18"):
+    if forbidden_apt_guard in apt_workflow:
+        raise SystemExit(f"Publicação APT ainda depende do kernel próprio: {forbidden_apt_guard}")
+kernel_apt_origin_hook = Path("build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot").read_text()
+for kernel_origin_guard in (
+    "apt-cache policy brasil-xfce-branding",
+    "https://brasillinuxoficial.github.io/BRASIL-LINUX",
+    'XFCE_POLICY_FILE="$POLICY_DIR/xfce-branding-apt-policy.txt"',
+):
+    if kernel_origin_guard not in kernel_apt_origin_hook:
+        raise SystemExit(f"Hook de origem APT do branding XFCE incompleto: {kernel_origin_guard}")
+if "linux-brasil-6.18" in kernel_apt_origin_hook or "brasil-linux-kernel-mok" in kernel_apt_origin_hook:
+    raise SystemExit("O hook APT não deve consultar ou validar kernel próprio/MOK.")
+hook_copy_position = iso_build_script.find('install -m 0755 "$ROOT/build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot"')
+first_live_chroot_position = iso_build_script.find("\\nlb chroot")
+if hook_copy_position < 0 or first_live_chroot_position < 0 or hook_copy_position > first_live_chroot_position:
+    raise SystemExit("O hook APT do branding deve ser instalado antes da primeira fase chroot.")
+if "linux-image-amd64" not in iso_build_script:
+    raise SystemExit("O builder da ISO precisa conferir o metapacote de kernel Debian.")
+if "BUILD_DEBIAN_KERNEL_INITRAMFS=" not in iso_build_script or "initrd.img-$BUILD_DEBIAN_KERNEL_RELEASE" not in iso_build_script:
+    raise SystemExit("O builder deve exigir initramfs correspondente ao kernel Debian.")
+if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=%s" not in Path("scripts/configure-qemu-diagnostic-readiness.sh").read_text():
+    raise SystemExit("O marcador de prontidão QEMU deve registrar o kernel realmente iniciado.")
+if "BLACKSTAR_QEMU_XFCE_SESSION_READY kernel=[^[:space:]]+-amd64" not in iso_build_workflow or "WRONG_LIVE_KERNEL_BOOTED" not in iso_build_workflow:
+    raise SystemExit("O smoke UEFI precisa confirmar que o kernel Debian foi iniciado.")
+if "SECURE_BOOT_NOT_ACTIVE" not in iso_build_workflow or "SecureBoot enabled" not in iso_build_workflow:
+    raise SystemExit("O smoke UEFI precisa falhar quando Secure Boot não estiver ativo.")
+if "Publish BRASIL Linux APT repository" not in iso_build_workflow or "workflow_run:" not in iso_build_workflow:
+    raise SystemExit("A ISO deve aguardar a publicação APT dos pacotes BRASIL quando necessário.")
+if "linux-image-amd64" not in debian_kernel_test or "linux-brasil-6.18" not in debian_kernel_test:
+    raise SystemExit("O teste de política Debian deve exigir o kernel oficial e rejeitar o kernel próprio.")
+for obsolete_kernel_file in (
+    ".github/workflows/publish-upstream-kernel-apt.yml",
+    "scripts/build-upstream-kernel-deb.sh",
+    "scripts/brasil-linux-kernel-mok-assistant.sh",
+    "scripts/brasil-linux-kernel-mok-root.sh",
+    "scripts/brasil-linux-kernel-grub-default.sh",
+    "scripts/create-kernel-mok-key.sh",
+    "scripts/tests/test-kernel-grub-default.sh",
+    "scripts/tests/test-kernel-mok-assistant.sh",
+    "scripts/tests/test-upstream-kernel-policy.sh",
+    "docs/UPSTREAM-KERNEL.md",
+):
+    if Path(obsolete_kernel_file).exists():
+        raise SystemExit(f"Arquivo obsoleto de kernel próprio ainda existe: {obsolete_kernel_file}")
 for forbidden_zabbly_reference in ("zabbly", "ZABBLY", "kernel-artifacts", "prepare-signed-kernel"):
     if forbidden_zabbly_reference in iso_build_workflow:
         raise SystemExit(f"Obsolete Zabbly preparation remains in ISO workflow: {forbidden_zabbly_reference}")
@@ -1412,13 +1456,14 @@ bash scripts/tests/test-flatpak-flathub.sh
 bash scripts/tests/test-fwupd-package.sh
 bash scripts/tests/test-ptbr-localization.sh
 bash scripts/tests/test-nvidia-driver-policy.sh
+bash scripts/tests/test-debian-kernel-policy.sh
 python3 scripts/tests/test-nvidia-gpu-report.py
 python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
-bash scripts/tests/test-upstream-kernel-policy.sh
-bash scripts/tests/test-kernel-grub-default.sh
-bash scripts/tests/test-kernel-mok-assistant.sh
+
+
+
 python3 scripts/tests/test-qemu-screen-check.py
 python3 scripts/tests/test-qemu-live-menu-entry.py
 bash scripts/blackstar-apply-profile.sh universal
