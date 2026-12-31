@@ -82,7 +82,7 @@ trap cleanup EXIT
 
 write_effective_apt_config() {
     {
-        for apt_fragment in "$APT_CONF_DIR"/*; do
+        while IFS= read -r apt_fragment; do
             [[ -f "$apt_fragment" ]] || continue
             apt_fragment_name="${apt_fragment##*/}"
             case "$apt_fragment_name" in
@@ -94,7 +94,7 @@ write_effective_apt_config() {
             *[!A-Za-z0-9_.-]*) continue ;;
             esac
             printf '#include "%s";\n' "$apt_fragment"
-        done
+        done < <(printf '%s\\n' "$APT_CONF_DIR"/* | LC_ALL=C sort)
         APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
         if [[ -f "$APT_MAIN_CONFIG" ]]; then
             printf '#include "%s";\n' "$APT_MAIN_CONFIG"
