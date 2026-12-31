@@ -50,6 +50,7 @@ A #460 continua experimental. O boot físico da antiga candidata KDE #240 e a in
 
 - [x] Exigir na branch protegida `main` os checks `validate`, `validate-calamares-apt-debian`, `Analyze (actions)` e `Analyze (python)`.
 - [x] Manter validação de scripts, testes de integração, resolução de dependências Debian Trixie e CodeQL em PRs.
+- [x] Integrar AppArmor do Debian Trixie e habilitar sua unidade para o primeiro boot instalado; a sessão Live preserva as condições de exclusão do Debian.
 - [x] Manter coleta de diagnóstico local, revisão manual e anexação explícita pelo usuário; não enviar relatórios automaticamente.
 - [x] Publicar `SECURITY.md` e formulário privado personalizado de vulnerabilidades.
 - [ ] Habilitar e testar Private vulnerability reporting no GitHub; a existência do formulário não ativa o recurso.
