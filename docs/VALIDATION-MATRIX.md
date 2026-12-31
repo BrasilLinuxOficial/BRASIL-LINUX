@@ -6,6 +6,17 @@ A arquitetura atual é **BRASIL Linux Clássico**, baseada em Debian 13 Trixie a
 
 Build, QEMU, teste físico e instalação são evidências independentes. Uma aprovação antiga não deve ser transferida automaticamente para uma nova ISO ou para uma mudança de desktop.
 
+## Proteção da branch main
+
+O ruleset `main` está ativo e se aplica a `refs/heads/main`. A política exige que os checks abaixo passem antes da integração, sem aceitar status antigo da base:
+
+- `validate`
+- `validate-calamares-apt-debian`
+- `Analyze (actions)`
+- `Analyze (python)`
+
+A regra também bloqueia exclusão e force-push da branch, permite somente merge por squash e exige a resolução das conversas de revisão. Não exige uma quantidade mínima de aprovações. As verificações de segurança e qualidade configuradas exigem CodeQL sem alertas de severidade `error` e limite de cobertura de código de 100%.
+
 ## Matriz atual
 
 | Área | Método | Evidência exigida | Estado/critério |
