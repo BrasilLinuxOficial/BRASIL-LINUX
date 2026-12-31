@@ -76,7 +76,7 @@ apt-config -c "$MAIN" dump >"$TMP/apt-config.dump" ||
     fail "apt-config rejeitou a configuração combinada."
 for expected in \
     'APT::Periodic::Update-Package-Lists "1";' \
-    'APT::Periodic::Download-Upgradeable-Packages "1";' \
+    'APT::Periodic::Download-Upgradeable-Packages "0";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
     'APT::Periodic::AutocleanInterval "7";' \
     'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
@@ -87,7 +87,8 @@ for expected in \
 done
 [[ "$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' "$TMP/apt-config.dump")" == "2" ]] ||
     fail "A política final contém origens adicionais."
-if grep -Eq 'Unattended-Upgrade::(Origins-Pattern|Allowed-Origins):: ".*label=Debian";' "$TMP/apt-config.dump"; then
+if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' "$TMP/apt-config.dump" ||
+    grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' "$TMP/apt-config.dump"; then
     fail "Atualizações automáticas não podem abranger pacotes Debian Stable gerais."
 fi
 if grep -Eq 'Unattended-Upgrade::Automatic-Reboot "true";' "$TMP/apt-config.dump"; then
