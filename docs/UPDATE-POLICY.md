@@ -6,7 +6,7 @@ Manter o sistema instalado protegido sem transformar a distribuição em uma pla
 
 ## O que é automático
 
-Após a instalação pelo Calamares, o sistema configura os timers APT do Debian para atualizar as listas, baixar pacotes elegíveis e aplicar atualizações de segurança diariamente. A limpeza automática do cache APT ocorre a cada sete dias.
+Após a instalação pelo Calamares, o pacote brasil-security-updates configura os timers APT do Debian para atualizar as listas e aplicar atualizações de segurança diariamente. O pacote depende de powermgmt-base, que fornece a detecção de alimentação AC usada por OnlyOnACPower. A limpeza automática do cache APT ocorre a cada sete dias.
 
 A lista de origens é explicitamente substituída para aceitar somente:
 
@@ -23,9 +23,20 @@ Atualizações regulares do Debian Stable, pacotes do repositório assinado BRAS
 
 A política não altera a suite Debian, não migra o sistema para Testing/Unstable, não executa atualização de versão principal e não usa repositórios de terceiros para atualizações automáticas.
 
-## Live e instalação
+## Live, novas instalações e instalações existentes
 
-O pacote \`unattended-upgrades\` está disponível na imagem para que o Calamares possa instalá-lo offline junto com o restante do sistema. A configuração periódica não é ativada na sessão Live. O módulo Calamares aplica os arquivos de política somente na raiz do sistema instalado, depois de extrair o SquashFS. Assim, a sessão temporária do pendrive não inicia downloads automáticos de atualização.
+O pacote unattended-upgrades e powermgmt-base estão disponíveis na imagem para que o Calamares instale as dependências offline. O módulo Calamares executa o helper fornecido pelo pacote brasil-security-updates somente na raiz do sistema instalado, depois de extrair o SquashFS. A sessão Live não recebe os arquivos periódicos.
+
+Instalações anteriores podem receber a mesma política pelo repositório APT assinado, sem reinstalar:
+
+```bash
+sudo apt update
+sudo apt install brasil-release
+```
+
+O pacote brasil-release 1.0.4 depende de brasil-security-updates. O APT instala o pacote de política e suas dependências Debian. O pós-instalação reconhece o BRASIL Linux baseado no Trixie, ignora chroots e sessões Live, e preserva uma desativação explícita de atualizações automáticas. Configurações locais divergentes são mantidas e sinalizadas em vez de sobrescritas silenciosamente.
+
+A remoção do pacote brasil-security-updates retira somente os dois arquivos de configuração que ainda correspondam exatamente aos padrões BRASIL; arquivos que o administrador alterou são preservados.
 
 ## Verificação e diagnóstico
 
@@ -53,6 +64,6 @@ Os registros ficam em \`/var/log/unattended-upgrades/\`. Para investigar o servi
 journalctl -u apt-daily-upgrade.service
 \`\`\`
 
-Para desativar a automação, edite \`/etc/apt/apt.conf.d/20auto-upgrades\` como administrador e altere os valores de \`Update-Package-Lists\`, \`Download-Upgradeable-Packages\` e \`Unattended-Upgrade\` para \`"0"\`. A instalação manual de atualizações permanece disponível pelo APT e pelo GNOME Software.
+Para desativar a automação, configure `APT::Periodic::Unattended-Upgrade "0";` em `/etc/apt/apt.conf.d/20auto-upgrades` como administrador. O instalador de política não substitui essa escolha explícita em atualizações posteriores. A instalação manual de atualizações permanece disponível pelo APT e pelo GNOME Software.
 
 A política é uma configuração de atualização, não uma certificação completa de hardening. Firewall, AppArmor, serviços ativos e outros controles continuam sujeitos à validação própria do projeto.
