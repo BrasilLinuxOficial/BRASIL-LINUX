@@ -179,6 +179,23 @@ bash "$HELPER" "$TARGET"
 SECOND_HASH="$(sha256sum "$AUTO_UPGRADES" "$BRASIL_POLICY")"
 [[ "$FIRST_HASH" == "$SECOND_HASH" ]] || fail "A aplicação repetida da política não é idempotente."
 
+# A custom later fragment must fail before periodic installation is enabled.
+CONFLICT="$TMP/conflict"
+CONFLICT_APT="$CONFLICT/etc/apt/apt.conf.d"
+mkdir -p "$CONFLICT_APT" "$CONFLICT/var/lib/dpkg"
+cp "$TARGET/var/lib/dpkg/status" "$CONFLICT/var/lib/dpkg/status"
+cp "$APT_DIR/50unattended-upgrades" "$CONFLICT_APT/50unattended-upgrades"
+cat >"$CONFLICT_APT/99-local-origins.conf" <<'EOF_CONFLICT'
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian";
+};
+EOF_CONFLICT
+if bash "$HELPER" "$CONFLICT" >/dev/null 2>&1; then
+    fail "O helper aceitou uma origem Stable ampla definida por arquivo posterior."
+fi
+[[ ! -e "$CONFLICT_APT/99brasil-security-updates-periodic" ]] ||
+    fail "A política periódica foi ativada antes de rejeitar origens locais amplas."
+
 OUTSIDE="$TMP/outside.conf"
 printf 'preserve-me\n' >"$OUTSIDE"
 rm -f "$BRASIL_POLICY"
