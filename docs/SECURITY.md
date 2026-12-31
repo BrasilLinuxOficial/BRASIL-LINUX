@@ -42,8 +42,12 @@ A instalação Calamares e a atualização APT do pacote brasil-release 1.0.4 ap
 
 AppArmor, firewall, serviços ativos, permissões, Secure Boot e política de firmware continuam sujeitos a avaliação e testes próprios. Não declarar hardening completo sem validação.
 
-## Reporte
-O aplicativo **BRASIL — Relatar um problema** destina-se a defeitos funcionais e de compatibilidade não sensíveis. Ele gera um pacote de diagnóstico local; o usuário revisa e anexa manualmente a uma issue pública. Não informe vulnerabilidades, credenciais, dados pessoais ou detalhes sensíveis nesse fluxo público. Até existir canal dedicado, reporte vulnerabilidades ao mantenedor em privado. Não publique detalhes exploráveis antes de correção coordenada.
+## Reporte de vulnerabilidades
+A política pública de divulgação está em [SECURITY.md](../SECURITY.md). Ela explica como usar **Private vulnerability reporting** do GitHub quando o botão **Report a vulnerability** estiver disponível e qual solicitação neutra fazer quando o botão não aparecer.
+
+A configuração **Private vulnerability reporting** precisa ser habilitada manualmente em Settings → Security and quality → Advanced Security. A existência dos arquivos SECURITY.md e .github/VULNERABILITY_REPORT.yml não ativa a função; confirme que o botão privado aparece antes de anunciar o canal como operacional. Até essa confirmação, não solicite nem aceite detalhes técnicos em issues públicas.
+
+O aplicativo **BRASIL — Relatar um problema** e o formulário público de bugs destinam-se somente a defeitos funcionais e de compatibilidade não sensíveis. Eles geram/anexam dados em issues públicas; nunca use esse fluxo para vulnerabilidades, credenciais, dados pessoais ou provas de conceito.
 
 ## Proteção da branch main no GitHub
 
