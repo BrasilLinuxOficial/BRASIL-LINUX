@@ -95,6 +95,7 @@ grep -Fq 'systemd-detect-virt --chroot' "$SECURITY_CONTROL/postinst"
 grep -Fq -- '--installed-system' "$SECURITY_CONTROL/postinst"
 grep -Fq '52brasil-unattended-upgrades' "$SECURITY_CONTROL/postrm"
 grep -Fq '99brasil-security-updates-periodic' "$SECURITY_CONTROL/postrm"
+grep -Fq 'Download-Upgradeable-Packages "0";' "$SECURITY_CONTROL/postrm"
 grep -Fq '20auto-upgrades' "$SECURITY_CONTROL/postrm"
 
 # A sidecar checksum must detect any package modification before publication.
