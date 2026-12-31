@@ -76,8 +76,9 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Consolidar Calamares como instalador da única ISO principal.
 - [x] Instalar offline usando o SquashFS local da mídia; não reconstruir o destino por debootstrap nem baixar outro desktop.
 - [x] Manter a política de atualizações Debian Security no sistema instalado e desativada na sessão Live.
-- [x] Gerar a candidata XFCE #460 no commit `eb641a995b7f8357e92653b26d6e4e9414c12631`, instalar `brasil-xfce-branding 1.0.48` pelo APT BRASIL assinado, conferir SHA-256 e aprovar o smoke test UEFI Secure Boot; boot físico e instalação desta candidata continuam pendentes.
-- [ ] Validar sessão XFCE, LightDM, rede, áudio, vídeo, USB e GNOME Software na ISO atual em hardware físico.
+- [x] Gerar a candidata XFCE #460 no commit `eb641a995b7f8357e92653b26d6e4e9414c12631`, instalar `brasil-xfce-branding 1.0.48` pelo APT BRASIL assinado, conferir SHA-256 e aprovar o smoke test UEFI Secure Boot; permanece como última candidata aprovada enquanto o run #463 não concluir.
+- [ ] Concluir o [workflow ISO #463](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53030547498), commit `9288d6a01dd37dd5ad6294bdf86084cbc52fea2c`, e conferir artefato, proveniência, SHA-256 e smoke test antes de substituir a candidata documentada.
+- [ ] Validar sessão XFCE, LightDM, rede, áudio, vídeo, USB e GNOME Software na ISO aprovada mais recente em hardware físico.
 - [ ] Executar instalação Calamares da candidata XFCE atual em disco de teste separado e validar primeiro boot.
 - [ ] Inspecionar as fontes APT instaladas, sincronização NTP, Secure Boot pós-instalação e recuperação.
 - [ ] Medir consumo e responsividade do XFCE em hardware real.
