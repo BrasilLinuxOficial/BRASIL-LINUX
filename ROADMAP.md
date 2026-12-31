@@ -109,7 +109,7 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Preservar logs, checksum SHA-256 e proveniência do artefato.
 - [x] Publicar o repositório APT assinado após mudanças nos pacotes BRASIL.
 - [x] Implementar um único smoke test QEMU UEFI com Secure Boot, verificando kernel Debian, marcador de sessão XFCE e conteúdo VGA; a aprovação de cada candidata continua condicionada ao resultado da execução.
-- [ ] Configurar no ruleset da main o check Validate repository / validate como requisito obrigatório; a ruleset atual foi consultada e ainda não lista checks de status obrigatórios.
+- [x] Exigir no ruleset ativo da `main` os checks `validate`, `validate-calamares-apt-debian`, `Analyze (actions)` e `Analyze (python)`, com política estrita de status.
 - [ ] Publicar releases versionadas somente após aprovação dos critérios físicos e de segurança.
 
 ## 12 — Testes e benchmarks
