@@ -613,10 +613,18 @@ LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
 for live_policy_file in 99brasil-security-updates-periodic 52brasil-security-updates; do
     if [[ -e "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" || -L "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" ]]; then
-        echo "ERRO: atualização automática não pode ser ativada na sessão Live: $live_policy_file." >&2
+        echo "ERRO: configuração de atualização do sistema instalado vazou para a sessão Live: $live_policy_file." >&2
         exit 1
     fi
 done
+if [[ ! -s "$LIVE_APT_DISABLE_POLICY" || -L "$LIVE_APT_DISABLE_POLICY" ]] ||
+    ! grep -Fqx 'APT::Periodic::Update-Package-Lists "0";' "$LIVE_APT_DISABLE_POLICY" ||
+    ! grep -Fqx 'APT::Periodic::Download-Upgradeable-Packages "0";' "$LIVE_APT_DISABLE_POLICY" ||
+    ! grep -Fqx 'APT::Periodic::Unattended-Upgrade "0";' "$LIVE_APT_DISABLE_POLICY" ||
+    ! grep -Fqx 'APT::Periodic::AutocleanInterval "0";' "$LIVE_APT_DISABLE_POLICY"; then
+    echo "ERRO: a sessão Live precisa de um override APT explícito que desative atividades periódicas." >&2
+    exit 1
+fi
 LIVE_USER_CONFIG="$LIVE_ROOT/etc/live/config.conf.d/10-brasil-linux-user.conf"
 if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
     ! grep -Fqx 'LIVE_USER_FULLNAME="BRASIL Linux"' "$LIVE_USER_CONFIG"; then
@@ -624,6 +632,7 @@ if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
     exit 1
 fi
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
+LIVE_APT_DISABLE_POLICY="$LIVE_ROOT/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"
 LIVE_SECURITY_CONFIG="$LIVE_ROOT/etc/calamares/modules/security-updates.conf"
