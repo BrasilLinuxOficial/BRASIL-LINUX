@@ -98,7 +98,8 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Preservar a opção administrativa de desativar atualizações automáticas e não executar APT periódico na sessão Live.
 - [x] Manter kernel, módulos, shim e GRUB EFI da cadeia oficial assinada do Debian; não distribuir kernel customizado.
 - [ ] Validar AppArmor, firewall, serviços habilitados, permissões e recuperação em instalação física.
-- [ ] Revisar a política de divulgação de vulnerabilidades e documentar contato privado.
+- [x] Publicar `SECURITY.md` e o formulário `.github/VULNERABILITY_REPORT.yml`, com orientação segura para quando o canal privado não estiver disponível.
+- [ ] Habilitar e testar Private vulnerability reporting nas configurações do repositório GitHub; só anunciar o canal privado como operacional após confirmar o botão de envio.
 - [ ] Assinar a ISO candidata e os metadados de release antes de publicação estável.
 
 ## 11 — CI/CD
