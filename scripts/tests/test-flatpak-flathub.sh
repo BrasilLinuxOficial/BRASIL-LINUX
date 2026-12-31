@@ -53,8 +53,8 @@ done
 
 grep -Fq 'o pacote Flatpak precisa estar instalado no destino' "$CONFIGURE" ||
     fail "Configuração Flathub deve exigir apenas o pacote base Flatpak no destino XFCE."
-grep -Fq 'Perfil sem KDE Discover; configurando o remoto Flatpak sem adicionar uma loja gráfica.' "$CONFIGURE" ||
-    fail "O helper Flathub deve aceitar o perfil Xfce sem Discover."
+grep -Fq 'Configurando o remoto estático Flathub para os clientes Flatpak do sistema.' "$CONFIGURE" ||
+    fail "O helper deve configurar o Flathub independentemente da interface gráfica."
 grep -Fq 'curl --fail --location --silent --show-error' "$CONFIGURE" ||
     fail "O descriptor Flathub deve ser obtido pelo host, não pelo DNS do chroot."
 if grep -Fq 'chroot "$TARGET_ROOT" /usr/bin/curl' "$CONFIGURE"; then
