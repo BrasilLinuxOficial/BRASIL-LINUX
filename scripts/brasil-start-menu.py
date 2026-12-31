@@ -633,6 +633,13 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
 
         separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         container.pack_start(separator, False, False, 7)
+        self.add_place(
+            container,
+            "Comece aqui",
+            "help-browser",
+            None,
+            ["xdg-open", "/usr/share/brasil-linux/ajuda/comecar.html"],
+        )
         self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
         self.add_place(container, "Atualizações", "software-update-available", None, ["gnome-software", "--mode=updates"])
         self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
