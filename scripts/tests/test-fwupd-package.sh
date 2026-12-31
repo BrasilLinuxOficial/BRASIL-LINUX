@@ -33,4 +33,4 @@ if [[ -n "$duplicates" ]]; then
     exit 1
 fi
 
-echo "XFCE: firmware updates are exposed through GNOME Software without installing a GNOME session."
+echo "XFCE: fwupd firmware updates are integrated with GNOME Software without a GNOME session."
