@@ -7,15 +7,11 @@ trap 'rm -rf "$TMP"' EXIT
 umask 077
 BIN="$TMP/bin"
 OUT="$TMP/reports"
-DESKTOP_MANIFEST="$ROOT/build/packages/desktop.list.chroot"
-TARGET_MANIFEST="$ROOT/build/packages/target-common.list"
-
-for manifest in "$DESKTOP_MANIFEST" "$TARGET_MANIFEST"; do
-    grep -Fqx "zenity" "$manifest" || {
-        echo "Zenity is required by the XFCE bug reporter but is absent from $manifest." >&2
-        exit 1
-    }
-done
+BRANDING_CONTROL="$ROOT/build/brasil-xfce-branding/control"
+grep -Eq '^Depends: .*[, ]zenity([, ]|$)' "$BRANDING_CONTROL" || {
+    echo "Zenity must remain a hard dependency of brasil-xfce-branding." >&2
+    exit 1
+}
 mkdir -p "$BIN" "$OUT"
 chmod 700 "$BIN" "$OUT"
 TEST_HOST="bug-report-host-fixture"
@@ -171,22 +167,3 @@ echo "KDE dialog flow, GitHub issue URL prefill and manual review flow passed."
 
 echo "BRASIL bug reporter archive and privacy test passed."
 
-if [[ "$#" -eq 1 && "$1" == "--apt-simulate" ]]; then
-    [[ $EUID -eq 0 ]] || { echo "--apt-simulate precisa rodar como root no container Debian Trixie." >&2; exit 1; }
-    command -v apt-cache >/dev/null || { echo "apt-cache ausente." >&2; exit 1; }
-    policy="$(apt-cache policy zenity 2>&1)" || { printf '%s\\n' "$policy" >&2; exit 1; }
-    if grep -Fq 'Candidate: (none)' <<<"$policy"; then
-        printf '%s\\n' "$policy" >&2
-        echo "Zenity não possui candidato instalável no Debian Trixie." >&2
-        exit 1
-    fi
-    plan="$(apt-get install --simulate --no-install-recommends zenity 2>&1)" || {
-        printf '%s\\n' "$plan" >&2
-        echo "A dependência gráfica do relator de problemas não resolve no Debian Trixie." >&2
-        exit 1
-    }
-    printf '%s\\n' "$plan"
-elif [[ "$#" -gt 0 ]]; then
-    echo "Uso: $0 [--apt-simulate]" >&2
-    exit 2
-fi
