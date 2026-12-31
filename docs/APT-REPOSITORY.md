@@ -14,7 +14,7 @@ https://brasillinuxoficial.github.io/BRASIL-LINUX/
 
 ## Pacotes e formato
 
-O arquivo publica pacotes próprios de identidade, branding XFCE, wallpaper, integração de energia T495, política OBEX Bluetooth e chaveiro público APT BRASIL. A lista exata é gerada a partir de `build/brasil-*/control` pela receita única `scripts/build-brasil-packages.sh`; o pacote KDE legado pode existir no repositório sem fazer parte da sessão XFCE.
+O arquivo publica oito pacotes próprios: identidade da distribuição, política de atualizações de segurança, branding XFCE, wallpaper, integração de energia T495, política OBEX Bluetooth, chaveiro público APT BRASIL e o componente legado KDE do T495. O pacote `brasil-security-updates` instala a política `unattended-upgrades` somente para origens Debian Security, depende de `powermgmt-base` para verificar alimentação AC e não habilita reinicialização automática. A lista exata é gerada a partir de `build/brasil-*/control` pela receita única `scripts/build-brasil-packages.sh`; o pacote KDE legado pode existir no repositório sem fazer parte da sessão XFCE.
 
 A estrutura Debian é:
 
@@ -106,6 +106,15 @@ O workflow `.github/workflows/publish-brasil-apt.yml` constrói e publica o repo
 A publicação não ocorre em workflows de pull request. O job de build recebe somente permissão de leitura do conteúdo; o job de implantação recebe `pages: write` e `id-token: write`. A chave privada e sua senha são removidas do diretório temporário ao final do job.
 
 Alterações distribuíveis devem incrementar a versão Debian correspondente nos arquivos `build/brasil-*/control`; não substitua silenciosamente um .deb mantendo o mesmo nome, versão e arquitetura.
+
+Para migrar uma instalação existente com o repositório APT BRASIL já configurado e a chave pública instalada, atualize os índices e atualize o pacote de identidade:
+
+```bash
+sudo apt update
+sudo apt install brasil-release
+```
+
+A versão `brasil-release 1.0.4` depende de `brasil-security-updates`. O APT instala também `unattended-upgrades` e `powermgmt-base` do Debian Trixie. O pós-instalação configura apenas as origens Debian Security e preserva uma desativação explícita das atualizações automáticas ou arquivos locais divergentes. A operação não altera o kernel, o ambiente gráfico, os aplicativos instalados nem a suite Debian.
 
 ## Kernel
 
