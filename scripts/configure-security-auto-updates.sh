@@ -86,12 +86,12 @@ write_effective_apt_config() {
             [[ -f "$apt_fragment" ]] || continue
             apt_fragment_name="${apt_fragment##*/}"
             case "$apt_fragment_name" in
-                *.*)
-                    [[ "${apt_fragment_name##*.}" == "conf" ]] || continue
-                    ;;
+            *.*)
+                [[ "${apt_fragment_name##*.}" == "conf" ]] || continue
+                ;;
             esac
             case "$apt_fragment_name" in
-                *[!A-Za-z0-9_.-]*) continue ;;
+            *[!A-Za-z0-9_.-]*) continue ;;
             esac
             printf '#include "%s";\n' "$apt_fragment"
         done
