@@ -19,6 +19,8 @@ lightdm-gtk-greeter
 mate-polkit
 xserver-xorg
 xdg-utils
+# GTK dialogs for the XFCE bug reporter.
+zenity
 # Debian-maintained Brazilian Portuguese language tasks.
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
