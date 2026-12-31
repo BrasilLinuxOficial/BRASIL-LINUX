@@ -116,9 +116,6 @@ install -D -m 0755 "$ROOT/build/includes.chroot/usr/share/applications/calamares
 install -m 0755 "$ROOT/scripts/blackstar-test.sh" config/includes.chroot/usr/local/bin/blackstar-test
 install -m 0644 "$ROOT/scripts/blackstar-nvidia-gpu-report.py" config/includes.chroot/usr/local/bin/blackstar-nvidia-gpu-report.py
 install -m 0755 "$ROOT/scripts/blackstar-hw-audit.sh" config/includes.chroot/usr/local/bin/blackstar-hw-audit
-install -m 0644 "$ROOT/scripts/blackstar-redact.py" config/includes.chroot/usr/local/bin/blackstar-redact.py
-install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config/includes.chroot/usr/local/bin/blackstar-bug-report
-install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop" config/includes.chroot/usr/share/applications/blackstar-bug-report.desktop
 install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop" config/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop
 install -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-test.desktop" config/includes.chroot/usr/share/applications/blackstar-test.desktop
@@ -288,6 +285,19 @@ if [[ "$BUILD_XFCE_BRANDING_STATUS" != "install ok installed" ]]; then
     exit 1
 fi
 echo "Perfil visual BRASIL Clássico instalado e confirmado no APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
+for reporter_file in \
+    "$BUILD_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py" \
+    "$BUILD_ROOT/usr/libexec/brasil-linux/blackstar-redact.py" \
+    "$BUILD_ROOT/usr/share/applications/blackstar-bug-report.desktop"; do
+    [[ -s "$reporter_file" ]] || {
+        echo "ERRO: o pacote APT brasil-xfce-branding não instalou o relator de problemas: $reporter_file." >&2
+        exit 1
+    }
+done
+[[ -L "$BUILD_ROOT/usr/bin/brasil-bug-report" && -x "$BUILD_ROOT/usr/bin/brasil-bug-report" ]] || {
+    echo "ERRO: os comandos do relator de problemas não estão disponíveis após a instalação do pacote XFCE." >&2
+    exit 1
+}
 
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
 BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"

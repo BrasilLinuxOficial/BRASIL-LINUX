@@ -1,13 +1,13 @@
 Package: brasil-xfce-branding
-Version: 1.0.47
+Version: 1.0.48
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: x11
 Priority: optional
-Depends: brasil-wallpaper, xfce4, python3-gi, gir1.2-gtk-3.0, xfce4-terminal, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-icon-theme, lightdm, lightdm-gtk-greeter, zenity, mate-polkit, xdg-desktop-portal, xdg-desktop-portal-gtk, gsettings-desktop-schemas, dconf-gsettings-backend, libglib2.0-bin, desktop-file-utils, pkexec, gnome-software, gnome-software-plugin-deb, gnome-software-plugin-flatpak, gnome-software-plugin-fwupd
+Depends: brasil-wallpaper, xfce4, python3, python3-gi, gir1.2-gtk-3.0, xfce4-terminal, xfce4-power-manager, xfce4-pulseaudio-plugin, network-manager-gnome, breeze-icon-theme, lightdm, lightdm-gtk-greeter, zenity, mate-polkit, xdg-desktop-portal, xdg-desktop-portal-gtk, gsettings-desktop-schemas, dconf-gsettings-backend, libglib2.0-bin, desktop-file-utils, pkexec, gnome-software, gnome-software-plugin-deb, gnome-software-plugin-flatpak, gnome-software-plugin-fwupd
 Suggests: wine
 Description: BRASIL Linux classic visual identity and Xfce desktop profile
  Provides original BRASIL Clássico light and dark GTK/Xfwm4 themes, a scalable BRASIL icon overlay for
  folders, places and devices, GTK4/libadwaita color-scheme integration, lower desktop panel, native two-pane
- start menu, Thunar file-browser defaults, LightDM greeter and Xfce defaults. Configuration is seeded for
+ start menu, privacy-aware bug reporting, Thunar file-browser defaults, LightDM greeter and Xfce defaults. Configuration is seeded for
  new accounts without replacing files owned by Debian packages. No Microsoft or Windows visual assets are included.

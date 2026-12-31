@@ -597,12 +597,19 @@ for installer_guard in (
 ):
     if installer_guard not in build_script:
         raise SystemExit(f"Build único Calamares ou proveniência incompleta: {installer_guard}")
-if 'install -m 0644 "$ROOT/scripts/blackstar-redact.py" config/includes.chroot/usr/local/bin/blackstar-redact.py' not in build_script:
-    raise SystemExit("Redator de privacidade não está integrado ao filesystem da ISO.")
-if 'install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config/includes.chroot/usr/local/bin/blackstar-bug-report' not in build_script:
-    raise SystemExit("Relator de bugs não está integrado ao filesystem da ISO.")
-if 'blackstar-bug-report.desktop' not in build_script:
-    raise SystemExit("Atalho gráfico do relator de bugs não está integrado à ISO.")
+package_builder = Path("scripts/build-brasil-packages.sh").read_text()
+for reporter_guard in (
+    '"$ROOT/scripts/blackstar-bug-report.py"',
+    '"$ROOT/scripts/blackstar-redact.py"',
+    '"$ROOT/build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"',
+    '$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"',
+    '$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"',
+    '"$XFCE_ROOT/usr/bin/brasil-bug-report"',
+):
+    if reporter_guard not in package_builder:
+        raise SystemExit(f"Relator de bugs não está integrado ao pacote APT XFCE: {reporter_guard}")
+if 'install -m 0755 "$ROOT/scripts/blackstar-bug-report.py" config.includes.chroot/usr/local/bin/blackstar-bug-report' in build_script:
+    raise SystemExit("O relator de bugs não deve ser copiado diretamente para /usr/local na ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-mr9a-audit.sh" config/includes.chroot/usr/local/bin/blackstar-mr9a-audit' not in build_script:
     raise SystemExit("Auditoria MR9A não está integrada ao filesystem da ISO.")
 if 'install -m 0755 "$ROOT/scripts/blackstar-hw-audit.sh" config/includes.chroot/usr/local/bin/blackstar-hw-audit' not in build_script:
@@ -647,7 +654,7 @@ if "blackstar-mr9a-audit.desktop" not in build_script:
     raise SystemExit("Launcher gráfico da auditoria MR9A não está integrado à ISO.")
 
 bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop").read_text()
-if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
+if "Exec=/usr/bin/brasil-bug-report" not in bug_report_launcher:
     raise SystemExit("Atalho gráfico do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():

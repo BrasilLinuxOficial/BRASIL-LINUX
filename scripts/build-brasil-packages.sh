@@ -232,6 +232,17 @@ install -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-windows-run.desktop" \
 install -m 0644 "$ROOT/build/brasil-xfce-branding/mimeapps.list" \
     "$XFCE_ROOT/usr/share/applications/mimeapps.list"
 
+# Keep the reporter, its privacy redactor and its launcher in the signed APT
+# package so existing installations receive the same fixes as new ISOs.
+install -D -m 0755 "$ROOT/scripts/blackstar-bug-report.py" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"
+install -D -m 0644 "$ROOT/scripts/blackstar-redact.py" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"
+install -D -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop" \
+    "$XFCE_ROOT/usr/share/applications/blackstar-bug-report.desktop"
+install -d -m 0755 "$XFCE_ROOT/usr/bin"
+ln -s ../libexec/brasil-linux/blackstar-bug-report.py "$XFCE_ROOT/usr/bin/brasil-bug-report"
+
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
 install -m 0644 "$ROOT/build/brasil-t495-power/control" "$T495_ROOT/DEBIAN/control"
