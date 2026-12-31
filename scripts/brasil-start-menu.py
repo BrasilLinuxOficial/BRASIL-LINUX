@@ -331,6 +331,8 @@ SEARCH_ALIASES = {
     "touchpad": ("xfce4-settings-manager", "mouse settings"),
     "bateria": ("xfce4-settings-manager", "power manager"),
     "energia": ("xfce4-settings-manager", "power manager"),
+    "impressora": ("system-config-printer", "print settings", "printer"),
+    "imprimir": ("system-config-printer", "print settings", "printer"),
     "ajuda": ("brasil-comecar", "help"),
 }
 
@@ -623,6 +625,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
         self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
         self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
+        self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
 
     def add_place(

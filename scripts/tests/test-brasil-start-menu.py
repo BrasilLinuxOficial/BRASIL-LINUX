@@ -81,6 +81,8 @@ required_features = (
     "Ver todos os programas",
     "Tela e monitores",
     "Rede e Wi-Fi",
+    "Impressoras",
+    "system-config-printer",
     "xfce4-display-settings",
     "nm-connection-editor",
     'self.menu_layout["left_width"]',
@@ -230,6 +232,8 @@ search_cases = (
     ("Settings Manager", "Configure keyboard and mouse", "xfce4-settings-manager.desktop", "teclado", True),
     ("Settings Manager", "Power management settings", "xfce4-settings-manager.desktop", "bateria", True),
     ("Comece aqui", "Ajuda para iniciantes", "brasil-comecar.desktop", "ajuda", True),
+    ("Print Settings", "Configure printers", "system-config-printer.desktop", "impressora", True),
+    ("Print Settings", "Configure printers", "system-config-printer.desktop", "imprimir", True),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "tarefas", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
