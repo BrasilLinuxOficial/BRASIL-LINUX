@@ -143,7 +143,8 @@ grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPP
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
-grep -Fq 'Digite o nome de um programa' "$START_MENU_APP"
+grep -Fq 'Busque: internet, texto, Wi-Fi, tela...' "$START_MENU_APP"
+grep -Fq 'value="/usr/share/applications/brasil-comecar.desktop"' "$PANEL_XML"
 grep -Fq 'Resultados da pesquisa' "$START_MENU_APP"
 grep -Fq 'Programas mais usados' "$START_MENU_APP"
 grep -Fq 'Ver todos os programas' "$START_MENU_APP"
@@ -584,7 +585,7 @@ for name, value in expected.items():
         raise SystemExit(f"Configuração de painel incorreta: {name}={value}")
 
 plugin_ids = [int(value.get("value")) for value in prop(panel, "plugin-ids").findall("value")]
-if plugin_ids != [1, 8, 11, 2, 3, 4, 5, 6, 7]:
+if plugin_ids != [1, 8, 11, 12, 2, 3, 4, 5, 6, 7]:
     raise SystemExit("A ordem de menu, atalhos, tarefas e bandeja está incorreta.")
 
 plugins_container = prop(root, "plugins")

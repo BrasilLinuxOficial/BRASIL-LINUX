@@ -282,8 +282,8 @@ window.brasil-start-menu.dark {
 
 
 def search_tokens(value: str) -> tuple[str, ...]:
-    """Normalize accents and split a search field into complete words."""
-    normalized = unicodedata.normalize("NFKD", value.casefold())
+    """Normalize accents, common Wi-Fi spelling and split into complete words."""
+    normalized = unicodedata.normalize("NFKD", value.casefold().replace("wi-fi", "wifi"))
     without_marks = "".join(
         character for character in normalized
         if not unicodedata.combining(character)
@@ -317,6 +317,21 @@ SEARCH_ALIASES = {
     "tarefas": ("task manager",),
     "processos": ("task manager",),
     "travado": ("task manager",),
+    "wifi": ("nm-connection-editor", "network"),
+    "rede": ("nm-connection-editor", "network"),
+    "tela": ("xfce4-settings-manager", "display settings", "monitor"),
+    "monitor": ("xfce4-settings-manager", "display settings"),
+    "resolucao": ("xfce4-settings-manager", "display settings"),
+    "brilho": ("xfce4-settings-manager", "display settings"),
+    "som": ("xfce4-settings-manager", "sound settings"),
+    "volume": ("xfce4-settings-manager", "sound settings"),
+    "audio": ("xfce4-settings-manager", "sound settings"),
+    "teclado": ("xfce4-settings-manager", "keyboard settings"),
+    "mouse": ("xfce4-settings-manager", "mouse settings"),
+    "touchpad": ("xfce4-settings-manager", "mouse settings"),
+    "bateria": ("xfce4-settings-manager", "power manager"),
+    "energia": ("xfce4-settings-manager", "power manager"),
+    "ajuda": ("brasil-comecar", "help"),
 }
 
 
@@ -574,7 +589,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Digite o nome de um programa")
+        self.search_entry.set_placeholder_text("Busque: internet, texto, Wi-Fi, tela...")
         self.search_entry.get_style_context().add_class("search-entry")
         self.search_entry.connect("search-changed", self.on_search_changed)
         footer.pack_start(self.search_entry, True, True, 0)
@@ -605,7 +620,9 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
 
         separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         container.pack_start(separator, False, False, 7)
-        self.add_place(container, "Painel de controle", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
+        self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
 
     def add_place(
