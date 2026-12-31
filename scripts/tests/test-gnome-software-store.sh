@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 DESKTOP="$ROOT/build/packages/desktop.list.chroot"
 TARGET="$ROOT/build/packages/target-common.list"
-BRANDED_ENTRY="$ROOT/build/includes.chroot/usr/local/share/applications/org.gnome.Software.desktop"
+BRANDING_CONTROL="$ROOT/build/brasil-xfce-branding/control"
 
 fail() {
     echo "ERRO: $*" >&2
@@ -24,14 +24,10 @@ for forbidden in synaptic plasma-discover-backend-flatpak plasma-discover-backen
     fi
 done
 
-[[ -s "$BRANDED_ENTRY" ]] || fail "Lançador BRASIL da loja ausente"
-grep -Fqx 'Name=Loja de aplicativos' "$BRANDED_ENTRY"
-grep -Fqx 'Name[pt_BR]=Loja de aplicativos' "$BRANDED_ENTRY"
-grep -Fqx 'Exec=/usr/bin/gnome-software' "$BRANDED_ENTRY"
-grep -Fqx 'TryExec=/usr/bin/gnome-software' "$BRANDED_ENTRY"
-grep -Fqx 'Icon=org.gnome.Software' "$BRANDED_ENTRY"
-grep -Fqx 'DBusActivatable=true' "$BRANDED_ENTRY"
-grep -Fqx 'Terminal=false' "$BRANDED_ENTRY"
+for package in "${required[@]}"; do
+    grep -Fq "$package" "$BRANDING_CONTROL" ||
+        fail "O pacote brasil-xfce-branding não instala a loja em sistemas já existentes: $package"
+done
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     [[ $EUID -eq 0 ]] || fail "A simulação APT deve rodar como root no container Debian Trixie."
@@ -53,4 +49,4 @@ elif [[ $# -gt 0 ]]; then
     exit 2
 fi
 
-echo "GNOME Software: loja APT/Flatpak/fwupd, lançador BRASIL e dependências sem GNOME Shell aprovados."
+echo "GNOME Software: loja APT/Flatpak/fwupd integrada também às atualizações APT de instalações existentes, sem GNOME Shell."
