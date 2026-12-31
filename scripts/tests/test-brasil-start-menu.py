@@ -22,6 +22,8 @@ depends_line = next(
 )
 if "xfce4-taskmanager" not in depends_line.split(", "):
     raise SystemExit("O pacote BRASIL precisa instalar o Gerenciador de Tarefas do XFCE.")
+if "xfce4-screenshooter" not in depends_line.split(", "):
+    raise SystemExit("O pacote BRASIL precisa instalar a ferramenta de captura de tela.")
 
 
 required_definitions = {
@@ -90,6 +92,8 @@ required_features = (
     "Rede e Wi-Fi",
     "Impressoras",
     "system-config-printer",
+    "Captura de tela",
+    "xfce4-screenshooter",
     "Bluetooth",
     "blueman-manager",
     "Acessibilidade",
