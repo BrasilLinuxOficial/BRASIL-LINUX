@@ -70,7 +70,7 @@ if [[ "$1" == "-W" ]]; then
     if [[ "$format" == *"db:Status-Abbrev"* ]]; then
         while IFS= read -r package; do
             [[ -n "$package" ]] || continue
-            printf '%s\t ii \n' "$package"
+            printf '%s\tii \n' "$package"
         done <"$PACKAGES_FILE"
         exit 0
     fi
