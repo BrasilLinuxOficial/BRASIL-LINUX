@@ -2,6 +2,10 @@
 
 Marcar uma tarefa como concluída exige implementação, teste e documentação. Criar arquivo ou workflow não equivale a validar funcionalidade.
 
+## Estado atual do produto
+
+O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, com **XFCE como único ambiente gráfico** no Live e no sistema instalado. A ISO principal inclui Calamares e instala offline a partir do SquashFS da própria mídia. A loja padrão é GNOME Software com plugins Debian para APT, Flatpak e fwupd. O kernel é o pacote oficial Debian **linux-image-amd64**. Registros KDE/Plasma de imagens anteriores são históricos e não validam a arquitetura XFCE atual.
+
 ## 01 — Fundação
 - [x] Estrutura documental e scaffold inicial.
 - [ ] Confirmar nome, identidade, licença e política de marcas.
@@ -29,7 +33,7 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 
 ## 04 — Protótipos comparativos
 - [ ] Construir protótipo Ubuntu LTS com escopo equivalente.
-- [ ] Construir protótipo Fedora KDE com escopo equivalente.
+- [ ] Construir protótipo Fedora com XFCE e escopo equivalente, caso a comparação entre bases continue sendo necessária.
 - [ ] Comparar build, boot, instalação, atualização e manutenção.
 - [ ] Comparar desempenho em hardware físico sob condições controladas.
 - [ ] Registrar decisão final em ADR.
@@ -62,51 +66,50 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 - [ ] Testar suspensão e retomada.
 
 ## 08 — Desktop e instalador
-- [x] Definir KDE Plasma como desktop do protótipo Debian.
-- [x] Criar manifesto de pacotes KDE, SDDM, Wayland e Xorg.
-- [x] Integrar o manifesto ao build automatizado.
-- [x] Consolidar o KDE Plasma e o Calamares na única definição do build, sem variantes de ISO.
-- [ ] Gerar a primeira ISO pelo fluxo consolidado e validar o artefato, o boot e a instalação da versão atual.
-- [ ] Validar login e sessão Plasma Wayland em VM.
-- [ ] Avaliar X11 para compatibilidade.
-- [ ] Implementar e validar a opção exclusiva BRASIL Linux Leve — Xfce preparada no destino por debootstrap e APT, sem instalar KDE/Discover/SDDM; manter KDE na sessão Live e preservar a base Debian, kernel, Secure Boot e personalizações BRASIL.
-- [ ] Validar o perfil Xfce em instalação online, primeiro boot com LightDM GTK Greeter, som PipeWire, rede, atualizações e recuperação em hardware físico.
-- [ ] Medir consumo e responsividade.
-- [x] Consolidar o Calamares como instalador único da ISO principal, usando os pacotes oficiais Debian Trixie e sem variantes paralelas de ISO.
-- [x] Normalizar as fontes APT finais do protótipo para um único `debian.sources` Deb822 assinado, mantendo os repositórios HTTPS oficiais e sem ativar backports automaticamente; incluir teste do helper.
-- [ ] Testar a instalação Calamares em QEMU: particionamento, instalação, primeiro boot, atualização e recuperação em disco virtual descartável.
-- [x] Registrar a build #216 do perfil Calamares e os três testes manuais reportados pelo usuário em 23/12/2026: geração do artefato, inicialização no computador real e instalação pelo Calamares; evidências e limites em `docs/INSTALLER-PROTOTYPE.md`.
-- [x] Melhorar os diagnósticos do smoke test QEMU: registrar resultado por modo e preservar captura VGA/OCR final, sem alterar parâmetros de boot de produção (PR #54).
-- [ ] Implementar marcador determinístico de prontidão do userspace aplicado somente no QEMU, sem persistir argumentos de diagnóstico na ISO ou no sistema instalado.
-- [ ] Repetir o ciclo completo de instalação e atualização na ISO única atual; resultados de gerações antigas não substituem a validação da versão atual.
-- [x] Registrar a confirmação manual do usuário de que o APT funciona normalmente no sistema instalado pelo Calamares (23/12/2026); ver `docs/INSTALLER-PROTOTYPE.md`.
-- [x] Registrar a confirmação manual do usuário de que data e hora estão sincronizadas automaticamente após a instalação (23/12/2026); ver `docs/INSTALLER-PROTOTYPE.md`.
-- [ ] Inspecionar as fontes APT instaladas para confirmar a presença de um único `debian.sources` Deb822, sem entradas duplicadas, e registrar a saída de `apt update`.
-- [ ] Validar GRUB, boot Secure Boot do sistema instalado e recuperação/cancelamento; registrar evidências antes da aprovação do instalador.
-- [ ] Revisar configuração, módulos, remoção dos pacotes live e instalação do bootloader; revisar identidade visual própria do BRASIL Linux (tema, wallpaper e arte gráfica).
-- [ ] Comparar Calamares com Debian Installer e registrar a decisão antes de escolher o instalador definitivo.
+- [x] Definir XFCE como o único ambiente gráfico no Live e no sistema instalado.
+- [x] Integrar LightDM e LightDM GTK Greeter como gerenciador de login.
+- [x] Integrar Thunar, Whisker Menu, painel XFCE, Xfwm4 e utilitários do desktop.
+- [x] Fornecer identidade visual original BRASIL Clássico, sem redistribuir ativos proprietários do Windows.
+- [x] Integrar GNOME Software como loja dentro do XFCE, sem GNOME Shell, GDM ou uma segunda sessão.
+- [x] Habilitar plugins Debian do GNOME Software para APT, Flatpak e fwupd.
+- [x] Consolidar Calamares como instalador da única ISO principal.
+- [x] Instalar offline usando o SquashFS local da mídia; não reconstruir o destino por debootstrap nem baixar outro desktop.
+- [x] Manter a política de atualizações Debian Security no sistema instalado e desativada na sessão Live.
+- [ ] Gerar e aprovar a candidata XFCE atual com checksum, proveniência e smoke test UEFI Secure Boot.
+- [ ] Validar sessão XFCE, LightDM, rede, áudio, vídeo, USB e GNOME Software na ISO atual em hardware físico.
+- [ ] Executar instalação Calamares da candidata XFCE atual em disco de teste separado e validar primeiro boot.
+- [ ] Inspecionar as fontes APT instaladas, sincronização NTP, Secure Boot pós-instalação e recuperação.
+- [ ] Medir consumo e responsividade do XFCE em hardware real.
+- [ ] Validar acessibilidade, localização pt_BR, teclado ABNT2 e fluxos cotidianos de usuário iniciante.
 
 ## 09 — Aplicativos
-- [ ] Definir conjunto mínimo.
-- [ ] Avaliar Flatpak/Flathub e política de remotes.
-- [ ] Validar Steam/Proton e bibliotecas 32-bit.
-- [ ] Evitar duplicação de bibliotecas.
-- [ ] Medir tamanho da ISO.
+- [x] Definir conjunto de aplicações essenciais para a experiência XFCE.
+- [x] Integrar GNOME Software e plugins Debian para APT, Flatpak e fwupd.
+- [x] Configurar Flathub por descriptor oficial com HTTPS e validação GPG.
+- [x] Integrar compatibilidade opcional com aplicativos Windows por Wine, sem executar instaladores automaticamente.
+- [ ] Validar Steam/Proton e bibliotecas 32-bit em hardware de referência.
+- [ ] Medir e documentar o tamanho final da ISO e o espaço ocupado após instalação.
 
 ## 10 — Segurança
-- [ ] Definir atualizações e repositórios confiáveis.
-- [ ] Validar AppArmor, firewall e Secure Boot.
-- [ ] Revisar serviços e permissões.
-- [ ] Verificar proveniência e checksums.
-- [ ] Definir assinatura de artefatos e reporte de vulnerabilidades.
+- [x] Usar repositórios Debian oficiais, HTTPS, verificação TLS e assinaturas APT.
+- [x] Publicar o repositório BRASIL Linux com metadados APT assinados e chave distribuída por keyring.
+- [x] Limitar atualizações automáticas às origens Debian Security do Trixie, somente com alimentação AC detectada e sem reinicialização automática.
+- [x] Preservar a opção administrativa de desativar atualizações automáticas e não executar APT periódico na sessão Live.
+- [x] Manter kernel, módulos, shim e GRUB EFI da cadeia oficial assinada do Debian; não distribuir kernel customizado.
+- [ ] Validar AppArmor, firewall, serviços habilitados, permissões e recuperação em instalação física.
+- [ ] Revisar a política de divulgação de vulnerabilidades e documentar contato privado.
+- [ ] Assinar a ISO candidata e os metadados de release antes de publicação estável.
 
 ## 11 — CI/CD
-- [ ] Validar YAML e scripts em PRs.
-- [ ] Fixar actions por SHA nos workflows de release.
-- [ ] Construir ISO sob demanda e em tags.
-- [ ] Guardar logs e artefatos.
-- [ ] Gerar SHA-256.
-- [ ] Publicar release após aprovação.
+- [x] Executar validação estrutural, sintaxe, formatação e testes automatizados em PRs.
+- [x] Fixar Actions externas por SHA completo nos workflows.
+- [x] Executar CodeQL para Python e GitHub Actions.
+- [x] Construir a ISO única com Calamares após alterações relevantes na main ou por execução manual.
+- [x] Preservar logs, checksum SHA-256 e proveniência do artefato.
+- [x] Publicar o repositório APT assinado após mudanças nos pacotes BRASIL.
+- [x] Executar um único smoke test QEMU UEFI com Secure Boot, verificando kernel Debian, marcador de sessão XFCE e conteúdo VGA.
+- [ ] Configurar no ruleset da main o check Validate repository / validate como requisito obrigatório; a ruleset atual foi consultada e ainda não lista checks de status obrigatórios.
+- [ ] Publicar releases versionadas somente após aprovação dos critérios físicos e de segurança.
 
 ## 12 — Testes e benchmarks
 - [ ] Aplicar a matriz em docs/VALIDATION-MATRIX.md.
@@ -130,7 +133,7 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 
 ## 14 — Plataforma Lenovo ThinkPad T495
 - [ ] Executar `scripts/blackstar-t495-audit.sh` e revisar o relatório sanitizado; confirmar SKU exato do Ryzen 7 PRO e inventário PCI/USB/ACPI.
-- [ ] Validar boot UEFI, armazenamento e sessão KDE no hardware físico.
+- [ ] Validar boot UEFI, armazenamento e sessão XFCE no hardware físico.
 - [ ] Validar AMDGPU/Vega, firmware, Mesa, Vulkan, aceleração de vídeo e brilho.
 - [ ] Identificar e validar as variantes Wi-Fi/Bluetooth e Ethernet.
 - [ ] Validar teclado, Fn, TrackPoint, touchpad, webcam, microfone e leitor biométrico quando presentes.
