@@ -23,16 +23,17 @@ O helper de prontidão faz parte da imagem, mas é um no-op em computadores fís
 
 O workflow atual não executa uma matriz BIOS/UEFI/UEFI Secure Boot: há somente o smoke test UEFI com Secure Boot. Esse teste não comprova compatibilidade com todo firmware físico, instalação em disco, rede real, áudio, aceleração de GPU física, suspensão, periféricos ou desempenho prolongado.
 
-### Última candidata com smoke test aprovado — #456
+### Última candidata com smoke test aprovado — #460
 
-- [Workflow #456](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028), build e smoke test concluídos com sucesso.
-- Commit-fonte: `4d9aea2483600328119ef293720bff02be7d8ce5`; perfil `calamares`; `qemu_diagnostic=false`.
-- SHA-256 da ISO: `d1a090a66b241833730bd772e3fd69a3ac23d7e0833512119ee726fda4c12f93`. O job QEMU validou esse hash com `SHA256SUMS` e confirmou os campos de proveniência.
-- Resultado UEFI Secure Boot: `XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA`; o log serial registra `SecureBoot enabled` e kernel `6.12.123+deb13-amd64`.
-- A sessão XFCE foi observada no convidado; o verificador de tela aprovou quadro, região central e painel. O artefato de diagnóstico é [brasil-linux-iso-boot-test](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53008532028/artifacts/18349570603).
-- **Aviso não bloqueante:** o LightDM registrou `Failed to write utmpx: No such file or directory`. O log confirma que o PAM abriu a sessão, o systemd-logind criou a sessão do usuário e não havia unidades systemd falhadas. No Debian Trixie, `/run/utmp` não é criado por padrão por causa do formato legado não seguro para Y2038; não recriar esse arquivo como workaround. Ver [Solução de problemas](TROUBLESHOOTING.md#aviso-do-lightdm-sobre-utmpx) e [Debian Wiki](https://wiki.debian.org/pam_lastlog2%20and%20wtmpdb).
+- [Workflow #460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363), build e smoke test UEFI Secure Boot concluídos com sucesso em 31/12/2026.
+- Commit-fonte: `eb641a995b7f8357e92653b26d6e4e9414c12631`; perfil `calamares`; `qemu_diagnostic=false`.
+- Artefato ISO: [brasil-linux-calamares-amd64-experimental](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363/artifacts/18350823730), ID `18350823730`.
+- SHA-256 da ISO: `1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d`. O job QEMU conferiu o arquivo com `SHA256SUMS` antes de iniciar o convidado; a conferência local após o download continua obrigatória.
+- Pacote BRASIL: `brasil-xfce-branding 1.0.48`, instalado no Live e confirmado como candidato do repositório APT BRASIL assinado.
+- Resultado UEFI Secure Boot: `uefi=XFCE_SESSION_REACHED_SERIAL_VISIBLE_VGA`; o convidado informou `SecureBoot enabled`, kernel Debian amd64, marcador de prontidão XFCE e conteúdo VGA visível.
+- Logs e capturas de inicialização: [artefato brasil-linux-iso-boot-test](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363/artifacts/18350504608), ID `18350504608`.
 
-A aprovação vale somente para o smoke test virtual dessa candidata. A conferência local do SHA-256, o boot físico, os testes funcionais em hardware e a instalação Calamares permanecem pendentes.
+A aprovação vale somente para o build identificado e o smoke test virtual UEFI Secure Boot. **Boot físico, validação da sessão XFCE em hardware e instalação Calamares desta candidata permanecem pendentes.** Não transferir para a #460 os relatos de boot/instalação das gerações KDE #216 ou #240.
 
 A ausência do marcador, a ausência de Secure Boot, a seleção incorreta do kernel ou a falta de conteúdo VGA reprova o smoke test. Não interpretar um job cancelado ou um artefato incompleto como aprovação.
 
