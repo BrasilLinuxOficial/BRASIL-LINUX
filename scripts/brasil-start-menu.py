@@ -327,6 +327,8 @@ SEARCH_ALIASES = {
     "volume": ("pavucontrol", "volume control"),
     "audio": ("pavucontrol", "volume control"),
     "microfone": ("pavucontrol", "volume control"),
+    "acessibilidade": ("xfce4-settings-manager", "accessibility settings"),
+    "acessivel": ("xfce4-settings-manager", "accessibility settings"),
     "teclado": ("xfce4-settings-manager", "keyboard settings"),
     "mouse": ("xfce4-settings-manager", "mouse settings"),
     "touchpad": ("xfce4-settings-manager", "mouse settings"),
@@ -633,6 +635,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])
         self.add_place(container, "Bluetooth", "bluetooth", None, ["blueman-manager"])
         self.add_place(container, "Som e microfone", "audio-card", None, ["pavucontrol"])
+        self.add_place(container, "Acessibilidade", "preferences-desktop-accessibility", None, ["xfce4-accessibility-settings"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
 
     def add_place(

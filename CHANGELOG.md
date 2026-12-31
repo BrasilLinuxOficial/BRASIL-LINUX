@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Adiciona acesso direto às configurações de acessibilidade pelo Menu BRASIL e permite encontrá-las pesquisando por “acessibilidade” ou “acessível”; pacote XFCE 1.0.62.
 - Facilita a escolha de alto-falantes, fones e microfones: inclui o PulseAudio Volume Control, adiciona o atalho **Som e microfone** e direciona buscas por som, volume, áudio, microfone e dispositivos de saída/entrada; pacote XFCE 1.0.61.
 - Facilita o uso de acessórios Bluetooth: inclui o Blueman, adiciona o atalho **Bluetooth** às configurações do Menu BRASIL e reconhece buscas por `bluetooth` e `fone`; pacote XFCE 1.0.60.
 - Facilita a configuração de impressoras pelo Menu BRASIL: inclui a ferramenta gráfica do CUPS, adiciona o atalho `Impressoras` e reconhece buscas por `impressora` e `imprimir`; pacote XFCE 1.0.59.
