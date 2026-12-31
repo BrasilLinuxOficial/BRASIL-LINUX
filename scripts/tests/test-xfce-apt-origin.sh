@@ -4,7 +4,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-HOOK="build/hooks/9900-verify-brasil-kernel-apt-origin.hook.chroot"
+HOOK="build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot"
 BUILDER="scripts/build-base-iso.sh"
 CONTROL="build/brasil-xfce-branding/control"
 TMP="$(mktemp -d)"
@@ -46,16 +46,6 @@ cat >"$FAKE_BIN/apt-cache" <<'EOF'
 set -eu
 [ "${1:-}" = policy ] || exit 2
 case "${2:-}" in
-    linux-brasil-6.18)
-        cat <<'POLICY'
-linux-brasil-6.18:
-  Installed: 6.18.71-5
-  Candidate: 6.18.71-5
-  Version table:
- *** 6.18.71-5 500
-        500 https://brasillinuxoficial.github.io/BRASIL-LINUX trixie/main amd64 Packages
-POLICY
-        ;;
     brasil-xfce-branding)
         printf 'brasil-xfce-branding:\n  Installed: (none)\n  Candidate: %s\n  Version table:\n' "${FAKE_XFCE_CANDIDATE:-1.0.4}"
         printf ' *** %s 500\n' "${FAKE_XFCE_CANDIDATE:-1.0.4}"
