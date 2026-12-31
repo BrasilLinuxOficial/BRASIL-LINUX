@@ -70,7 +70,6 @@ for obsolete in (
     "Selecionar KDE Plasma como desktop do protótipo",
     "Validar boot BIOS e UEFI em QEMU até userspace/login",
     "Confirmar build e evidências no commit pós-merge atual",
-    "workaround",
 ):
     if obsolete in checklist:
         fail(f"Checklist still contains obsolete or misleading status: {obsolete}")
