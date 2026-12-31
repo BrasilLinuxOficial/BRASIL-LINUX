@@ -27,12 +27,10 @@ dpkg-deb -x "$XFCE_PACKAGE" "$XFCE_ROOT"
 
 REPORTER="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"
 REDACTOR="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"
-LEGACY_COMMAND="$XFCE_ROOT/usr/bin/blackstar-bug-report"
 BRASIL_COMMAND="$XFCE_ROOT/usr/bin/brasil-bug-report"
 REPORTER_DESKTOP="$XFCE_ROOT/usr/share/applications/blackstar-bug-report.desktop"
 [[ -x "$REPORTER" && -s "$REDACTOR" ]]
-[[ -L "$LEGACY_COMMAND" && "$(readlink "$LEGACY_COMMAND")" == "../libexec/brasil-linux/blackstar-bug-report.py" ]]
-[[ -L "$BRASIL_COMMAND" && "$(readlink "$BRASIL_COMMAND")" == "blackstar-bug-report" ]]
+[[ -L "$BRASIL_COMMAND" && "$(readlink "$BRASIL_COMMAND")" == "../libexec/brasil-linux/blackstar-bug-report.py" ]]
 [[ -x "$BRASIL_COMMAND" ]]
 cmp -s "$ROOT/scripts/blackstar-bug-report.py" "$REPORTER"
 cmp -s "$ROOT/scripts/blackstar-redact.py" "$REDACTOR"
