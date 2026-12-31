@@ -17,7 +17,8 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Definir perfis Universal e Performance sobre uma base comum.
 - [x] Documentar critérios de comparação Debian, Ubuntu LTS e Fedora.
 - [ ] Aprovar base definitiva após protótipos e validação.
-- [ ] Definir política de kernel, Mesa, firmware e repositórios.
+- [x] Definir a política-base: kernel oficial Debian, firmware/Mesa dos repositórios Debian e APT assinado.
+- [ ] Definir cadência de kernel, Mesa, firmware e validar combinações em hardware físico.
 - [ ] Definir UEFI e eventual suporte BIOS legado.
 
 ## 03 — Sistema-base
@@ -28,7 +29,7 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Manter a linha de inicialização Debian Live mínima (`boot=live components`), com teste de regressão e documentação.
 - [x] Incluir e habilitar `systemd-timesyncd` pela unidade oficial do Debian (`sysinit.target`), com teste offline de habilitação e documentação.
 - [x] Verificar artefato, checksum e logs.
-- [x] Inicializar em VM BIOS e UEFI e alcançar userspace/login.
+- [x] Registrar boots BIOS/UEFI alcançando userspace em protótipos históricos; esse resultado não substitui o smoke test UEFI Secure Boot nem a validação física da ISO XFCE atual.
 - [ ] Testar rede, armazenamento e sessão live.
 
 ## 04 — Protótipos comparativos
@@ -107,12 +108,12 @@ O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, c
 - [x] Construir a ISO única com Calamares após alterações relevantes na main ou por execução manual.
 - [x] Preservar logs, checksum SHA-256 e proveniência do artefato.
 - [x] Publicar o repositório APT assinado após mudanças nos pacotes BRASIL.
-- [x] Executar um único smoke test QEMU UEFI com Secure Boot, verificando kernel Debian, marcador de sessão XFCE e conteúdo VGA.
+- [x] Implementar um único smoke test QEMU UEFI com Secure Boot, verificando kernel Debian, marcador de sessão XFCE e conteúdo VGA; a aprovação de cada candidata continua condicionada ao resultado da execução.
 - [ ] Configurar no ruleset da main o check Validate repository / validate como requisito obrigatório; a ruleset atual foi consultada e ainda não lista checks de status obrigatórios.
 - [ ] Publicar releases versionadas somente após aprovação dos critérios físicos e de segurança.
 
 ## 12 — Testes e benchmarks
-- [ ] Aplicar a matriz em docs/VALIDATION-MATRIX.md.
+- [x] Manter a matriz de validação em docs/VALIDATION-MATRIX.md alinhada à arquitetura XFCE e ao workflow atual.
 - [ ] Comparar baseline Debian e BRASIL Linux.
 - [ ] Registrar versões, comandos e resultados.
 - [ ] Bloquear regressões críticas.
