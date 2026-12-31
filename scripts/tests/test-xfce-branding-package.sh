@@ -70,7 +70,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.49" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.50" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -140,26 +140,15 @@ grep -Fq 'application/x-msi' "$WINDOWS_DESKTOP"
 grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPPS"
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
-# The beginner guide must ship in the signed desktop package and be discoverable
-# from the XFCE application menu, without starting a terminal or requiring a network.
-BEGINNER_GUIDE="$XFCE_ROOT/usr/share/brasil-linux/ajuda/comecar.html"
-BEGINNER_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-comecar.desktop"
-[[ -s "$BEGINNER_GUIDE" && -s "$BEGINNER_DESKTOP" ]]
-grep -Fqx 'Name=Comece aqui — BRASIL Linux' "$BEGINNER_DESKTOP"
-grep -Fqx 'Exec=xdg-open /usr/share/brasil-linux/ajuda/comecar.html' "$BEGINNER_DESKTOP"
-grep -Fqx 'Terminal=false' "$BEGINNER_DESKTOP"
-grep -Fqx 'Categories=Help;Documentation;' "$BEGINNER_DESKTOP"
-for topic in 'Conectar ao Wi-Fi' 'Instalar programas' 'Atualizar o sistema' 'Encontrar arquivos' 'Usar um pendrive' 'Desligar ou reiniciar' 'Quando precisar de ajuda'; do
-    grep -Fq "$topic" "$BEGINNER_GUIDE" || {
-        echo "Orientação para iniciantes ausente: $topic" >&2
-        exit 1
-    }
-done
-if grep -Eiq 'sudo |apt install|apt-get|bash ' "$BEGINNER_GUIDE"; then
-    echo "O guia inicial não deve orientar iniciantes a executar comandos no terminal." >&2
+START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
+grep -Fq 'Digite o nome de um programa' "$START_MENU_APP"
+grep -Fq 'Resultados da pesquisa' "$START_MENU_APP"
+grep -Fq 'Programas mais usados' "$START_MENU_APP"
+grep -Fq 'Ver todos os programas' "$START_MENU_APP"
+if grep -Fq '("terminal",)' "$START_MENU_APP"; then
+    echo "O terminal não deve ser um programa de destaque para iniciantes." >&2
     exit 1
 fi
-
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
 for file in "$PANEL_XML" "$NM_APPLET_AUTOSTART" "$START_MENU_APP" "$START_MENU_DESKTOP" "$GTK_SETTINGS" "$GTK4_SETTINGS" "$GTK_THEME/index.theme" "$GTK_THEME/gtk-3.0/gtk.css" "$MENU_ICON"; do
@@ -593,7 +582,7 @@ for name, value in expected.items():
         raise SystemExit(f"Configuração de painel incorreta: {name}={value}")
 
 plugin_ids = [int(value.get("value")) for value in prop(panel, "plugin-ids").findall("value")]
-if plugin_ids != [1, 8, 9, 10, 2, 3, 4, 5, 6, 7]:
+if plugin_ids != [1, 8, 11, 2, 3, 4, 5, 6, 7]:
     raise SystemExit("A ordem de menu, atalhos, tarefas e bandeja está incorreta.")
 
 plugins_container = prop(root, "plugins")
@@ -631,8 +620,7 @@ if prop(separator, "style").get("value") != "0":
 
 for plugin_id, desktop_file in (
     (8, "xfce4-file-manager.desktop"),
-    (9, "xfce4-terminal-emulator.desktop"),
-    (10, "xfce4-appfinder.desktop"),
+    (11, "org.gnome.Software.desktop"),
 ):
     items = prop(plugin_map[f"plugin-{plugin_id}"], "items")
     if desktop_file not in [value.get("value") for value in items.findall("value")]:
@@ -643,9 +631,8 @@ PY
 grep -Fq 'plugin-1" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
 grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
-grep -Fq 'plugin-9" type="string" value="launcher"' "$PANEL_XML"
-grep -Fq 'plugin-10" type="string" value="launcher"' "$PANEL_XML"
-for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4-appfinder.desktop; do
+grep -Fq 'plugin-11" type="string" value="launcher"' "$PANEL_XML"
+for launcher in xfce4-file-manager.desktop org.gnome.Software.desktop; do
     grep -Fq "value=\"$launcher\"" "$PANEL_XML" || {
         echo "Atalho fixo do painel ausente: $launcher" >&2
         exit 1
@@ -653,7 +640,7 @@ for launcher in xfce4-file-manager.desktop xfce4-terminal-emulator.desktop xfce4
 done
 grep -Fq 'value="tasklist"' "$PANEL_XML"
 grep -Fq 'grouping" type="bool" value="true"' "$PANEL_XML"
-grep -Fq 'show-labels" type="bool" value="false"' "$PANEL_XML"
+grep -Fq 'show-labels" type="bool" value="true"' "$PANEL_XML"
 for task_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
     grep -Fq '.xfce4-panel .tasklist .toggle' "$task_css"
     grep -Fq '.xfce4-panel .tasklist .toggle:hover' "$task_css"

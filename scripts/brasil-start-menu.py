@@ -21,17 +21,17 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 
 APP_ID = "org.brasillinux.StartMenu"
-MENU_WIDTH = 620
-MENU_HEIGHT = 540
+MENU_WIDTH = 720
+MENU_HEIGHT = 600
 PANEL_HEIGHT = 48
 FOCUS_OUT_CLOSE_DELAY_MS = 180
 OPEN_FOCUS_GRACE_MS = 400
 
 PRIORITY_TERMS = (
     ("firefox", "navegador"),
+    ("org.gnome.software", "gnome software", "loja de aplicativos", "software"),
     ("thunderbird", "e-mail", "email", "mail"),
     ("thunar", "gerenciador de arquivos", "file manager", "arquivos"),
-    ("terminal",),
     ("libreoffice writer", "writer", "processador de texto"),
     ("libreoffice calc", "calc", "planilha"),
     ("captura de tela", "screenshooter", "screenshot"),
@@ -77,14 +77,14 @@ window.brasil-start-menu {
 }
 .brasil-start-menu .section-title {
   color: #315d78;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 2px 5px 6px 5px;
+  padding: 4px 6px 8px 6px;
 }
 .brasil-start-menu button.program-row,
 .brasil-start-menu button.place-row {
   padding: 5px 7px;
-  min-height: 40px;
+  min-height: 48px;
   border: 1px solid transparent;
   border-radius: 4px;
   background-image: none;
@@ -94,8 +94,8 @@ window.brasil-start-menu {
   text-shadow: none;
 }
 .brasil-start-menu button.place-row {
-  min-height: 32px;
-  padding: 3px 7px;
+  min-height: 42px;
+  padding: 5px 8px;
 }
 .brasil-start-menu button.program-row:hover,
 .brasil-start-menu button.place-row:hover {
@@ -112,7 +112,7 @@ window.brasil-start-menu {
 .brasil-start-menu .program-label,
 .brasil-start-menu .place-label {
   color: inherit;
-  font-size: 12px;
+  font-size: 14px;
 }
 .brasil-start-menu button.all-programs {
   margin-top: 5px;
@@ -133,8 +133,8 @@ window.brasil-start-menu {
   border-top: 1px solid #b3c8d7;
 }
 .brasil-start-menu entry.search-entry {
-  min-height: 32px;
-  padding: 4px 9px;
+  min-height: 42px;
+  padding: 6px 11px;
   border: 1px solid #8eacbf;
   border-radius: 4px;
   background-color: #ffffff;
@@ -196,14 +196,14 @@ window.brasil-start-menu.dark {
 }
 .brasil-start-menu.dark .section-title {
   color: #a9c8da;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 2px 5px 6px 5px;
+  padding: 4px 6px 8px 6px;
 }
 .brasil-start-menu.dark button.program-row,
 .brasil-start-menu.dark button.place-row {
   padding: 5px 7px;
-  min-height: 40px;
+  min-height: 48px;
   border: 1px solid transparent;
   border-radius: 4px;
   background-image: none;
@@ -213,8 +213,8 @@ window.brasil-start-menu.dark {
   text-shadow: none;
 }
 .brasil-start-menu.dark button.place-row {
-  min-height: 32px;
-  padding: 3px 7px;
+  min-height: 42px;
+  padding: 5px 8px;
 }
 .brasil-start-menu.dark button.program-row:hover,
 .brasil-start-menu.dark button.place-row:hover {
@@ -231,7 +231,7 @@ window.brasil-start-menu.dark {
 .brasil-start-menu.dark .program-label,
 .brasil-start-menu.dark .place-label {
   color: inherit;
-  font-size: 12px;
+  font-size: 14px;
 }
 .brasil-start-menu.dark button.all-programs {
   margin-top: 5px;
@@ -252,8 +252,8 @@ window.brasil-start-menu.dark {
   border-top: 1px solid #3c5668;
 }
 .brasil-start-menu.dark entry.search-entry {
-  min-height: 32px;
-  padding: 4px 9px;
+  min-height: 42px;
+  padding: 6px 11px;
   border: 1px solid #526e80;
   border-radius: 4px;
   background-color: #111e27;
@@ -459,7 +459,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         header.pack_start(name_box, True, True, 0)
         right.pack_start(header, False, False, 0)
 
-        self.programs_title = Gtk.Label(label="PROGRAMAS PRINCIPAIS")
+        self.programs_title = Gtk.Label(label="Programas mais usados")
         self.programs_title.set_xalign(0)
         self.programs_title.get_style_context().add_class("section-title")
         left.pack_start(self.programs_title, False, False, 0)
@@ -472,13 +472,13 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         scroll.add(self.program_list)
         left.pack_start(scroll, True, True, 0)
 
-        self.all_programs_button = Gtk.Button(label="Todos os programas  ›")
+        self.all_programs_button = Gtk.Button(label="Ver todos os programas  ›")
         self.all_programs_button.set_relief(Gtk.ReliefStyle.NONE)
         self.all_programs_button.get_style_context().add_class("all-programs")
         self.all_programs_button.connect("clicked", self.toggle_all_programs)
         left.pack_start(self.all_programs_button, False, False, 0)
 
-        places_title = Gtk.Label(label="LOCAIS E CONFIGURAÇÕES")
+        places_title = Gtk.Label(label="Pastas e configurações")
         places_title.set_xalign(0)
         places_title.get_style_context().add_class("section-title")
         right.pack_start(places_title, False, False, 0)
@@ -487,7 +487,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Pesquisar programas e arquivos")
+        self.search_entry.set_placeholder_text("Digite o nome de um programa")
         self.search_entry.get_style_context().add_class("search-entry")
         self.search_entry.connect("search-changed", self.on_search_changed)
         footer.pack_start(self.search_entry, True, True, 0)
@@ -570,11 +570,11 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         query = self.search_entry.get_text().strip()
         apps = self.current_app_list()
         if query:
-            title = "RESULTADOS"
+            title = "Resultados da pesquisa"
         elif self.show_all_apps:
-            title = "TODOS OS PROGRAMAS"
+            title = "Todos os programas"
         else:
-            title = "PROGRAMAS PRINCIPAIS"
+            title = "Programas mais usados"
         # Keep the pane label informative without changing the panel configuration.
         children = self.program_list.get_children()
         if not apps:
@@ -587,7 +587,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
                 self.add_program(info)
         self.program_list.show_all()
         self.all_programs_button.set_label(
-            "Programas principais  ‹" if self.show_all_apps else "Todos os programas  ›"
+            "Ver programas mais usados  ‹" if self.show_all_apps else "Ver todos os programas  ›"
         )
         self.all_programs_button.set_sensitive(not bool(query))
         self.programs_title.set_text(title)
