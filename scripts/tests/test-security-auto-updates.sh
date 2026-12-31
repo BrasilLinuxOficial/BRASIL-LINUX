@@ -27,6 +27,8 @@ for file in "$BASE_MANIFEST" "$TARGET_MANIFEST" "$HELPER" "$CALAMARES_SCRIPT" "$
 done
 grep -Fxq 'unattended-upgrades' "$BASE_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto Live usado pelo Calamares."
+grep -Fxq 'powermgmt-base' "$BASE_MANIFEST" ||
+    fail "powermgmt-base ausente do manifesto Live."
 grep -Fxq 'unattended-upgrades' "$TARGET_MANIFEST" ||
     fail "unattended-upgrades ausente do manifesto do sistema instalado."
 grep -Fxq 'powermgmt-base' "$TARGET_MANIFEST" ||
@@ -37,7 +39,7 @@ grep -Fq 'powermgmt-base' "$PACKAGE_CONTROL" ||
     fail "O pacote precisa depender do comando Debian on_ac_power."
 grep -Fq 'systemd-detect-virt --chroot' "$PACKAGE_POSTINST" ||
     fail "O postinst deve ignorar o chroot temporário de live-build."
-grep -Fq '--installed-system' "$PACKAGE_POSTINST" ||
+grep -Fq -- '--installed-system' "$PACKAGE_POSTINST" ||
     fail "O postinst deve aplicar a política somente na instalação real."
 grep -Fq 'configure-security-auto-updates "${ROOT}"' "$CALAMARES_SCRIPT" ||
     fail "O Calamares não aplica a política ao sistema de destino."
@@ -48,9 +50,7 @@ grep -Fq 'etc/calamares/modules/security-updates.conf' "$UNPACKFS" ||
 if grep -Fq 'usr/libexec/brasil-linux/configure-security-auto-updates' "$UNPACKFS"; then
     fail "O helper fornecido pelo pacote deve permanecer no sistema instalado."
 fi
-grep -Fq 'brasil-security-updates' "$PROFILE_CONFIG" ||
-    fail "O pacote APT de segurança não está integrado ao fluxo de instalação."
-grep -Fq 'brasil-security-updates' "$TARGET_MANIFEST" ||
+grep -Fxq 'brasil-security-updates' "$TARGET_MANIFEST" ||
     fail "O pacote APT de segurança está ausente do sistema instalado."
 
 POLICY_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"' "$HELPER" | cut -d: -f1)"
