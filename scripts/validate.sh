@@ -1357,7 +1357,7 @@ if "linux-image-amd64" not in Path("build/packages/base-live.list.chroot").read_
 if "linux-image-amd64" not in Path("build/packages/target-common.list").read_text():
     raise SystemExit("O kernel Debian oficial deve estar incluído no sistema instalado.")
 keyring_install_position = iso_build_script.find('install -D -m 0644 "$BRASIL_APT_KEYRING"')
-first_live_chroot_apt_position = iso_build_script.find("\\nlb chroot")
+first_live_chroot_apt_position = iso_build_script.find("\nlb chroot")
 if keyring_install_position < 0 or first_live_chroot_apt_position < 0 or keyring_install_position > first_live_chroot_apt_position:
     raise SystemExit("O chaveiro APT BRASIL assinado precisa ser instalado antes da primeira atualização APT no chroot.")
 if 'config/includes.chroot_before_packages/usr/share/keyrings/brasil-linux-archive-keyring.gpg' in iso_build_script:
