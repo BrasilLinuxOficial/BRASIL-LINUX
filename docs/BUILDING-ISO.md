@@ -102,24 +102,23 @@ Referências oficiais:
 
 ## Idioma e teclado padrão — português do Brasil
 
-A única ISO principal usa `pt_BR.UTF-8` como idioma padrão e ABNT2 brasileiro como layout de teclado genérico. Os manifestos incluem os pacotes Debian `locales`, `console-setup` e `keyboard-configuration`, bem como as tarefas oficiais `task-brazilian-portuguese`, `task-brazilian-portuguese-desktop` e `task-brazilian-portuguese-kde-desktop`. O CI simula a resolução dessas tarefas em Debian Trixie.
+A única ISO principal usa `pt_BR.UTF-8` como idioma padrão e ABNT2 brasileiro como layout de teclado genérico. Os manifestos incluem os pacotes Debian `locales`, `console-setup` e `keyboard-configuration`, bem como as tarefas oficiais `task-brazilian-portuguese` e `task-brazilian-portuguese-desktop`. Não é instalada a tarefa de localização específica do KDE. O CI simula a resolução das tarefas presentes na imagem em Debian Trixie.
 
 Antes da instalação, `scripts/configure-ptbr-defaults.sh` gera `pt_BR.UTF-8` e `en_US.UTF-8`, grava `LANG=pt_BR.UTF-8` em `/etc/default/locale` e define `XKBMODEL=pc105`, `XKBLAYOUT=br`, `XKBVARIANT=abnt2` e `XKBOPTIONS=""` em `/etc/default/keyboard`. O build verifica o locale gerado e o arquivo de teclado no snapshot final.
 
 **ThinkPad T495 e outros ThinkPads com teclado físico ABNT2:** o XKB do Debian oferece a variante específica `br(thinkpad)`, identificada como “Português (Brasil, IBM/Lenovo ThinkPad)”. Ela herda o ABNT2 e adapta o mapeamento de `/`, `?` e `°` para a tecla Ctrl direita. O padrão genérico da ISO não força essa variante em todos os computadores. Em um ThinkPad brasileiro, selecione a variante **Português (Brasil, IBM/Lenovo ThinkPad)** no seletor de teclado do Calamares ou em Configurações do Sistema → Teclado → Layouts. Em `/etc/default/keyboard`, isso corresponde a `XKBMODEL="pc105"`, `XKBLAYOUT="br"` e `XKBVARIANT="thinkpad"`. Para teclados ABNT2 comuns, mantenha `XKBVARIANT="abnt2"`. Não selecione a variante ThinkPad em um teclado externo ABNT2 comum ou em um teclado ANSI/US.
 
-A configuração de idioma alcança os componentes Debian/KDE que fornecem traduções pt_BR. Aplicativos de terceiros, páginas web e conteúdos sem tradução publicada podem continuar em outro idioma.
+A configuração de idioma alcança os componentes Debian presentes na sessão XFCE, incluindo o ambiente gráfico, ferramentas GTK e GNOME Software, quando os respectivos pacotes de tradução estão disponíveis. Aplicativos de terceiros, páginas web e conteúdos sem tradução publicada podem continuar em outro idioma.
 
 Referências oficiais:
 - [Debian Live Manual — parâmetros `locales` e `keyboard-*`](https://live-team.pages.debian.net/live-manual/html/live-manual.en.html).
-- [Debian Trixie — tarefa de localização do KDE em português brasileiro](https://packages.debian.org/trixie/task-brazilian-portuguese-kde-desktop).
 - [Debian Trixie — tarefa de localização do desktop em português brasileiro](https://packages.debian.org/trixie/task-brazilian-portuguese-desktop).
 - [Debian Trixie — documentação XKB, variante `br(thinkpad)`](https://manpages.debian.org/trixie/xkb-data/xkeyboard-config.7.en.html).
 - [Debian Trixie — configuração do teclado em `/etc/default/keyboard`](https://manpages.debian.org/trixie/keyboard-configuration/keyboard.5.en.html).
 
 ## Conteúdo e ferramentas da sessão live
 
-A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários básicos, o metapacote Debian Live `live-task-non-free-firmware-pc` para firmwares comuns de PCs, firmwares adicionais selecionados para rede/GPU/áudio, microcodes Intel/AMD, Mesa/RADV e KDE Plasma com SDDM, Wayland e Xorg. O componente APT `non-free-firmware` permanece habilitado na sessão live e nas fontes Deb822 do sistema instalado pelo Calamares. Assim, todo o catálogo Debian desse componente fica disponível para instalar outros firmwares conforme o hardware; a ISO não tenta pré-instalar todos os pacotes especializados de servidores e dispositivos incomuns.
+A imagem inclui Debian Live, live-boot/live-config, NetworkManager, utilitários básicos, o metapacote Debian Live `live-task-non-free-firmware-pc` para firmwares comuns de PCs, firmwares adicionais selecionados para rede/GPU/áudio, microcodes Intel/AMD, Mesa/RADV e a sessão **XFCE com LightDM, LightDM GTK Greeter e Xorg**. O pacote `zenity` fornece os diálogos gráficos GTK do aplicativo BRASIL — Relatar um problema. A loja integrada é **GNOME Software**, com plugins Debian para APT, Flatpak e fwupd, sem GNOME Shell, GDM ou uma segunda sessão. O componente APT `non-free-firmware` permanece habilitado na sessão live e nas fontes Deb822 do sistema instalado pelo Calamares. Assim, todo o catálogo Debian desse componente fica disponível para instalar outros firmwares conforme o hardware; a ISO não tenta pré-instalar todos os pacotes especializados de servidores e dispositivos incomuns.
 
 ## Firmware adicional para kernels recentes
 
@@ -129,7 +128,7 @@ O build seleciona dinamicamente as versões candidatas publicadas em Trixie Back
 
 ## Flatpak e Flathub
 
-A ISO instala `flatpak` e o backend `plasma-discover-backend-flatpak` no **KDE Discover já existente**. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO. A loja gráfica ainda não foi selecionada; não são incluídos Discover, Plasma ou um segundo centro de aplicativos na sessão XFCE.
+A ISO instala `flatpak` e o plugin Debian `gnome-software-plugin-flatpak` na loja **GNOME Software**, integrada ao XFCE. O backend APT é fornecido por `gnome-software-plugin-deb` e o suporte de firmware pelo `gnome-software-plugin-fwupd`; não há uma segunda loja de aplicativos. O Flathub é cadastrado como remoto de sistema usando o arquivo oficial `https://dl.flathub.org/repo/flathub.flatpakrepo`. A chave incluída nesse arquivo é importada pelo Flatpak, mantendo a verificação de assinaturas GPG padrão. O build verifica o remoto na raiz Debian e no snapshot final da ISO.
 
 A ISO inclui `blackstar-test`, `blackstar-hw-audit` e `blackstar-mr9a-audit`, além do atalho **BRASIL — Teste de hardware** no menu de aplicativos. Esses recursos devem ser executados e avaliados no computador físico; não são validados automaticamente pelo workflow. Os relatórios são auxiliares e devem ser revisados antes de compartilhar.
 
