@@ -1,10 +1,9 @@
 # Flatpak e Flathub
 
-O BRASIL Linux usa Synaptic como gerenciador gráfico leve para pacotes APT.
-Synaptic não gerencia Flatpak. Para não introduzir uma segunda pilha gráfica
-(GTK4/libadwaita ou Qt/KDE), o sistema mantém o runtime Flatpak e o remoto
-Flathub sem instalar GNOME Software nem KDE Discover. Instalações Flatpak são
-feitas pelo comando Flatpak.
+O BRASIL Linux usa o GNOME Software como loja gráfica única para APT, Flatpak
+e atualizações de firmware. O plugin Flatpak oficial conecta a loja ao runtime
+Flatpak e ao remoto Flathub. Não é necessário instalar KDE Discover, usar o
+terminal ou manter uma segunda loja.
 
 O Flathub é pré-configurado para todos os usuários por meio do arquivo oficial
 flathub.flatpakrepo, instalado em
@@ -22,17 +21,16 @@ copiado para a raiz live e sua preservação é comparada byte a byte no snapsho
 final da ISO.
 
 A verificação GPG de metadados e aplicativos não é desativada. Nenhum aplicativo
-Flatpak é instalado por padrão. Synaptic continua limitado aos pacotes APT; o
-Flatpak é uma opção separada para quem precisar de aplicativos distribuídos
-pelo Flathub.
+Flatpak é instalado por padrão. A loja permite pesquisar, instalar, atualizar e
+remover aplicativos Flatpak e APT pela mesma interface.
 
 Depois de iniciar o sistema instalado, o remoto pode ser conferido com:
 
     flatpak remotes --system --show-details
 
-A saída deve incluir flathub e a URL https://dl.flathub.org/repo/. Para listar
-aplicativos: `flatpak remote-ls --app flathub`. Para instalar: `flatpak install
---user flathub ID_DO_APLICATIVO`.
+A saída deve incluir flathub e a URL https://dl.flathub.org/repo/. Os aplicativos
+Flatpak aparecem no GNOME Software junto dos pacotes APT; o usuário não precisa
+executar comandos para instalar ou atualizar aplicativos pela loja.
 
 Referências:
 - Flatpak Command Reference: pré-configuração estática em /usr/share/flatpak/remotes.d e /etc/flatpak/remotes.d.
