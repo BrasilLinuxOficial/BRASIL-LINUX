@@ -654,7 +654,7 @@ if "blackstar-mr9a-audit.desktop" not in build_script:
     raise SystemExit("Launcher gráfico da auditoria MR9A não está integrado à ISO.")
 
 bug_report_launcher = Path("build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop").read_text()
-if "Exec=/usr/local/bin/blackstar-bug-report" not in bug_report_launcher:
+if "Exec=/usr/bin/brasil-bug-report" not in bug_report_launcher:
     raise SystemExit("Atalho gráfico do relator de bugs inválido.")
 desktop_entry = Path("build/includes.chroot/usr/share/applications/blackstar-test.desktop").read_text()
 if "Exec=/usr/local/bin/blackstar-test" not in desktop_entry or "Terminal=true" not in desktop_entry or "konsole" in desktop_entry.lower():
