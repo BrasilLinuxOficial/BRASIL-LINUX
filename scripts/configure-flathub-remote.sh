@@ -30,13 +30,7 @@ if [[ "$status" != "install ok installed" ]]; then
     exit 1
 fi
 
-DISCOVER_STATUS="$(chroot "$TARGET_ROOT" /usr/bin/dpkg-query -W -f='${Status}' plasma-discover-backend-flatpak 2>/dev/null || true)"
-if [[ "$DISCOVER_STATUS" == "install ok installed" ]]; then
-    echo "KDE Discover está instalado; o descriptor Flathub será compartilhado com o backend oficial."
-else
-    echo "Perfil sem KDE Discover; configurando o remoto Flatpak sem adicionar uma loja gráfica."
-fi
-
+echo "Configurando o remoto estático Flathub para os clientes Flatpak do sistema."
 echo "Baixando a configuração oficial do Flathub pelo host do build..."
 curl --fail --location --silent --show-error \
     --retry 5 --retry-connrefused --connect-timeout 20 --max-time 180 \
