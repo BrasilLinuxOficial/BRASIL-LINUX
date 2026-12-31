@@ -103,8 +103,12 @@ else
     TEMP_POLICY=""
 fi
 
-# Preserve an explicit Debian debconf opt-out on existing installations.
+# A custom conflicting policy is preserved and must never cause us to enable
+# periodic installation under broader origin rules.
 PERIODIC_OPT_OUT="false"
+if [[ "$POLICY_MANAGED" != "true" ]]; then
+    PERIODIC_OPT_OUT="true"
+fi
 PERIODIC_MANAGED="true"
 if [[ "$MODE" == "installed" ]]; then
     CURRENT_APT_CONFIG="$(env -u APT_CONFIG apt-config dump)"
