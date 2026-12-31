@@ -166,7 +166,7 @@ if [[ ! -e "$NM_STATE_FILE" ]]; then
     nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-modern-only.XXXXXX")"
     printf '%s\n' '1.0.44' >"$nm_temporary_marker"
     mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
-fi}
+fi
 
 # Migrate old BRASIL Status Tray defaults independently of the historic
 # desktop marker. Keep explicit user icon sizing and symbolic-icon choices.
