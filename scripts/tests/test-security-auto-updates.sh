@@ -35,6 +35,11 @@ grep -Fq 'etc/calamares/modules/security-updates.conf' "$UNPACKFS" ||
 grep -Fq 'usr/local/libexec/brasil-linux/configure-security-updates' "$UNPACKFS" ||
     fail "O helper exclusivo do Live não é excluído do destino."
 
+POLICY_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"' "$HELPER" | cut -d: -f1)"
+ACTIVATION_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"' "$HELPER" | cut -d: -f1)"
+[[ -n "$POLICY_WRITE_LINE" && -n "$ACTIVATION_WRITE_LINE" && "$POLICY_WRITE_LINE" -lt "$ACTIVATION_WRITE_LINE" ]] ||
+    fail "A política restritiva precisa ser gravada antes de ativar as atualizações periódicas."
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 TARGET="$TMP/target"
