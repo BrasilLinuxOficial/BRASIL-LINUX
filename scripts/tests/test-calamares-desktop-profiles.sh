@@ -122,6 +122,7 @@ for live_only_path in \
     "etc/skel/Desktop/calamares-install-debian.desktop" \
     "usr/share/applications/calamares-install-debian.desktop" \
     "etc/calamares/modules/security-updates.conf" \
+    "etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic" \
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer" \
