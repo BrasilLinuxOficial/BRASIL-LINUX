@@ -242,7 +242,7 @@ cleanup_networkmanager_legacy_tray_items
 if [[ ! -e "$NM_STATE_FILE" ]]; then
     umask 077
     nm_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-modern-only.XXXXXX")"
-    printf '%s\n' '1.0.44' >"$nm_temporary_marker"
+    printf '%s\n' '1.0.45' >"$nm_temporary_marker"
     mv -f "$nm_temporary_marker" "$NM_STATE_FILE"
 fi
 
