@@ -51,7 +51,7 @@ CLEANUP_UNIT="$(root_path /usr/lib/systemd/system/brasil-kernel-transition-clean
 CLEANUP_WANTS="$(root_path /etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service)"
 
 require_privileges() {
-    if [[ "$EUID" -ne 0 && ( "$TEST_MODE" != "1" || "$ROOT_PREFIX" == "/" ) ]]; then
+    if [[ "$EUID" -ne 0 && ("$TEST_MODE" != "1" || "$ROOT_PREFIX" == "/") ]]; then
         fail "execute como root."
     fi
 }
