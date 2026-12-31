@@ -107,6 +107,39 @@ else
     TEMP_POLICY=""
 fi
 
+# Validate all effective APT fragments before activating periodic installation.
+# A later administrator fragment that adds a broad origin must fail closed.
+{
+    APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
+    if [[ -f "$APT_MAIN_CONFIG" ]]; then
+        printf '#include "%s";\n' "$APT_MAIN_CONFIG"
+    fi
+    for apt_fragment in "$APT_CONF_DIR"/*.conf; do
+        [[ -f "$apt_fragment" ]] || continue
+        printf '#include "%s";\n' "$apt_fragment"
+    done
+} >"$TMP_APT_CONFIG"
+APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
+    fail "apt-config não conseguiu interpretar a política de segurança antes da ativação."
+
+if [[ "$POLICY_MANAGED" == "true" ]]; then
+    for expected in \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Automatic-Reboot "false";' \
+        'Unattended-Upgrade::OnlyOnACPower "true";'; do
+        grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
+            fail "A política efetiva antes da ativação não corresponde ao valor exigido: $expected"
+    done
+    ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
+    [[ "$ORIGIN_COUNT" == "2" ]] ||
+        fail "A configuração efetiva contém origens além das duas Debian Security; atualização automática não foi ativada."
+    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
+        grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+        fail "Uma origem Debian Stable ampla permaneceu ativa; atualização automática não foi ativada."
+    fi
+fi
+
 # Identify the exact periodic file created by the older Calamares-only policy.
 # A non-matching 20auto-upgrades file is administrator/Debian configuration.
 TEMP_LEGACY_AUTO="$(mktemp "$APT_CONF_DIR/.legacy-20auto-upgrades.XXXXXX")"
