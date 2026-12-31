@@ -23,6 +23,7 @@ packages=(
     brasil-t495-power-kde
     brasil-bluez-obex-policy
     brasil-linux-archive-keyring
+    brasil-security-updates
 )
 for package_name in "${packages[@]}"; do
     matches=("$OUTPUT/${package_name}_"*.deb)
@@ -40,8 +41,8 @@ for package_name in "${packages[@]}"; do
     [[ "$(dpkg-deb -f "$package_file" Architecture)" == "all" ]]
 done
 
-[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 7 ]]
-[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 7 ]]
+[[ "$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 8 ]]
+[[ "$(wc -l <"$OUTPUT/SHA256SUMS")" -eq 8 ]]
 (
     cd "$OUTPUT"
     sha256sum --check SHA256SUMS
@@ -80,6 +81,17 @@ ACTUAL_FINGERPRINT="$(
 cmp -s "$SOURCE_KEYRING" "$INSTALLED_KEYRING"
 [[ "$ACTUAL_FINGERPRINT" == "$EXPECTED_FINGERPRINT" ]]
 
+SECURITY_PACKAGES=("$OUTPUT"/brasil-security-updates_*.deb)
+[[ "${#SECURITY_PACKAGES[@]}" -eq 1 && -s "${SECURITY_PACKAGES[0]}" ]]
+SECURITY_DEPENDS="$(dpkg-deb -f "${SECURITY_PACKAGES[0]}" Depends)"
+[[ "$SECURITY_DEPENDS" == *"unattended-upgrades (>= 2.12)"* ]]
+[[ "$SECURITY_DEPENDS" == *"powermgmt-base"* && "$SECURITY_DEPENDS" == *"systemd"* ]]
+SECURITY_ROOT="$TMP/security-root"
+dpkg-deb -x "${SECURITY_PACKAGES[0]}" "$SECURITY_ROOT"
+[[ -x "$SECURITY_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates" ]]
+grep -Fq 'systemd-detect-virt --chroot' "$SECURITY_ROOT/DEBIAN/postinst"
+grep -Fq -- '--installed-system' "$SECURITY_ROOT/DEBIAN/postinst"
+
 # A sidecar checksum must detect any package modification before publication.
 CORRUPT="$TMP/corrupt"
 cp -a "$OUTPUT" "$CORRUPT"
@@ -89,4 +101,4 @@ if (cd "$CORRUPT" && sha256sum --check SHA256SUMS >/dev/null 2>&1); then
     exit 1
 fi
 
-echo "Construtor compartilhado: sete pacotes, chaveiro público, metadados Debian e checksums aprovados."
+echo "Construtor compartilhado: oito pacotes, chaveiro público, metadados Debian e checksums aprovados."
