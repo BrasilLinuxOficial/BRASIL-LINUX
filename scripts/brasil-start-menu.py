@@ -351,15 +351,15 @@ def app_priority(info: Gio.DesktopAppInfo) -> tuple[int, str]:
 def menu_size_for_resolution(width: int, height: int) -> dict[str, int]:
     """Choose a compact menu profile that fits the available display resolution."""
     if width <= 1152 or height <= 700:
-        profile = (480, 400, 280, 170, 5)
+        profile = (480, 400, 260, 190, 5)
     elif width <= 1366 or height <= 768:
-        profile = (520, 440, 310, 180, 6)
+        profile = (520, 440, 290, 200, 6)
     elif width <= 1600 or height <= 900:
-        profile = (560, 470, 330, 200, 7)
+        profile = (560, 470, 320, 210, 7)
     elif width <= 1920 or height <= 1080:
-        profile = (600, 500, 355, 215, 8)
+        profile = (600, 500, 345, 225, 8)
     else:
-        profile = (640, 520, 380, 230, 8)
+        profile = (640, 520, 370, 240, 8)
     menu_width, menu_height, left_width, right_width, app_limit = profile
     return {
         "width": min(menu_width, max(1, width - 24)),
