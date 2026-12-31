@@ -146,7 +146,7 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"
 )
 BRASIL_PACKAGE_FILES=("$BRASIL_PACKAGE_OUTPUT"/brasil-*.deb)
 if [[ "${#BRASIL_PACKAGE_FILES[@]}" -ne 8 ]]; then
-    echo "ERRO: a receita compartilhada deve produzir exatamente sete pacotes BRASIL." >&2
+    echo "ERRO: a receita compartilhada deve produzir exatamente oito pacotes BRASIL." >&2
     exit 1
 fi
 
@@ -162,7 +162,7 @@ for package_file in "${BRASIL_PACKAGE_FILES[@]}"; do
     BRASIL_LIVE_PACKAGE_FILES+=("$package_file")
 done
 if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then
-    echo "ERRO: a sessão XFCE deve receber exatamente seis pacotes BRASIL, sem o launcher KDE." >&2
+    echo "ERRO: a sessão XFCE deve receber exatamente sete pacotes BRASIL, sem o launcher KDE." >&2
     exit 1
 fi
 cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/
