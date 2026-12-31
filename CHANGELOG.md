@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Seleciona GNOME Software como loja unificada para usuários iniciantes, com plugins Debian para APT, Flatpak e fwupd; mantém XFCE como único desktop e não instala GNOME Shell ou uma sessão GNOME completa.
+- Seleciona GNOME Software como loja unificada para usuários iniciantes, com plugins Debian para APT, Flatpak e fwupd; mantém XFCE como único desktop, não instala uma sessão GNOME completa e inclui as dependências no pacote de branding para atualizar instalações existentes; pacote XFCE 1.0.47.
 - Restaura a visibilidade dos controles deslizantes de saída e microfone no menu do xfce4-pulseaudio-plugin: define largura mínima e estilos de trilho, preenchimento e alça nos temas BRASIL claro e escuro; pacote XFCE 1.0.46.
 - Corrige a permanência do ícone Wi-Fi legado quando o NetworkManager já foi iniciado antes da migração de sessão: encerra somente instâncias `nm-applet` sem `--indicator` e inicia a instância moderna quando necessário, sem duplicar uma instância moderna ativa; pacote XFCE 1.0.45.
 - Torna AppIndicator/StatusNotifier o único modo de rede suportado: força `nm-applet --indicator` em perfis existentes, substitui autostarts personalizados/legados, remove backups do applet antigo e apaga entradas do NetworkManager nas listas conhecidas e ocultas da bandeja; pacote XFCE 1.0.44.
