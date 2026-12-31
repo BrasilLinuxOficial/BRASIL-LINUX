@@ -35,4 +35,4 @@ if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get -s --no-install-recommends install grub-pc >/dev/null
 fi
 
-echo "Calamares Secure Boot: shim Microsoft, GRUB EFI assinado Debian, ID EFI Debian e fallback Debian verificados."
+echo "Calamares Secure Boot: shim e GRUB EFI assinados pelo Debian e kernel Debian padrão verificados."
