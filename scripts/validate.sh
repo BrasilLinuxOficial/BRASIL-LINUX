@@ -237,6 +237,7 @@ expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "locales", "console-setup", "keyboard-configuration", "xkb-data",
     "zram-tools", "power-profiles-daemon", "pipewire-audio", "python3-minimal",
+    "powermgmt-base", "unattended-upgrades",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
     "mesa-va-drivers", "intel-media-va-driver", "i965-va-driver", "vdpau-driver-all",
