@@ -7,6 +7,8 @@ trap 'rm -rf "$TMP"' EXIT
 umask 077
 BIN="$TMP/bin"
 OUT="$TMP/reports"
+REPORTER="${BLACKSTAR_BUG_REPORT:-$REPORTER}"
+[[ -f "$REPORTER" && ! -L "$REPORTER" ]]
 BRANDING_CONTROL="$ROOT/build/brasil-xfce-branding/control"
 grep -Eq '^Depends: .*[, ]zenity([, ]|$)' "$BRANDING_CONTROL" || {
     echo "Zenity must remain a hard dependency of brasil-xfce-branding." >&2
@@ -23,7 +25,7 @@ MOCK
 chmod 700 "$BIN/journalctl"
 
 REPORT="$(
-    TEST_HOST="$TEST_HOST" BLACKSTAR_REDACT_HOSTNAME="$TEST_HOST" PATH="$BIN:$PATH" python3 "$ROOT/scripts/blackstar-bug-report.py" \
+    TEST_HOST="$TEST_HOST" BLACKSTAR_REDACT_HOSTNAME="$TEST_HOST" PATH="$BIN:$PATH" python3 "$REPORTER" \
         --batch \
         --category graphics \
         --title "Falha de renderização de teste" \
@@ -138,7 +140,7 @@ XDG_OPEN_LOG="$TMP/xdg-open.log"
 export KDL_LOG KDL_PLAIN_LOG KDL_YES_COUNT XDG_OPEN_LOG
 TEST_HOST="$TEST_HOST" BLACKSTAR_REDACT_HOSTNAME="$TEST_HOST" XDG_CURRENT_DESKTOP=KDE \
     XDG_DATA_HOME="$GUI_DATA" PATH="$BIN:$PATH" \
-    python3 "$ROOT/scripts/blackstar-bug-report.py"
+    python3 "$REPORTER"
 GUI_REPORT="$(find "$GUI_DATA/blackstar/bug-reports" -maxdepth 1 -type f -name 'brasil-bug-report-*.tar.gz' -print -quit)"
 [[ -s "$GUI_REPORT" ]]
 [[ "$(stat -c '%a' "$GUI_REPORT")" == "600" ]]
@@ -152,12 +154,12 @@ grep -Fq 'component=' "$XDG_OPEN_LOG"
 grep -Fq -- '--menu' "$KDL_LOG"
 grep -Fq 'BRASIL — Relatar um problema' "$KDL_PLAIN_LOG"
 # The same interactive report flow must be available through Zenity in Xfce.
-grep -Fq 'shutil.which("zenity")' "$ROOT/scripts/blackstar-bug-report.py"
-grep -Fq 'zenity, "--question"' "$ROOT/scripts/blackstar-bug-report.py"
-grep -Fq 'zenity, "--list"' "$ROOT/scripts/blackstar-bug-report.py"
-grep -Fq 'zenity, "--entry"' "$ROOT/scripts/blackstar-bug-report.py"
-grep -Fq 'zenity, "--text-info"' "$ROOT/scripts/blackstar-bug-report.py"
-grep -Fq 'BrasilLinuxOficial/BRASIL-LINUX' "$ROOT/scripts/blackstar-bug-report.py"
+grep -Fq 'shutil.which("zenity")' "$REPORTER"
+grep -Fq 'zenity, "--question"' "$REPORTER"
+grep -Fq 'zenity, "--list"' "$REPORTER"
+grep -Fq 'zenity, "--entry"' "$REPORTER"
+grep -Fq 'zenity, "--text-info"' "$REPORTER"
+grep -Fq 'BrasilLinuxOficial/BRASIL-LINUX' "$REPORTER"
 if grep -Fq ' 0 ' "$KDL_LOG"; then
     echo "KDialog received an invalid zero placeholder argument." >&2
     exit 1
