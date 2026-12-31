@@ -177,6 +177,7 @@ fi
 TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.99brasil-security-updates-periodic.XXXXXX")"
 cat >"$TEMP_AUTO" <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
@@ -239,6 +240,7 @@ fi
 if [[ "$PERIODIC_MANAGED" == "true" && -s "$AUTO_UPGRADES" ]]; then
     for expected in \
         'APT::Periodic::Update-Package-Lists "1";' \
+        'APT::Periodic::Download-Upgradeable-Packages "0";' \
         'APT::Periodic::Unattended-Upgrade "1";' \
         'APT::Periodic::AutocleanInterval "7";'; do
         grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
