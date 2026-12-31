@@ -335,7 +335,7 @@ jobs:
           install -d "$source_dir/scripts"
           install -m 0644 scripts/qemu-screen-check.py "$source_dir/scripts/qemu-screen-check.py"
           install -m 0644 scripts/qemu_live_menu_entry.py "$source_dir/scripts/qemu_live_menu_entry.py"
-          printf '%s\n' "$(git rev-parse HEAD)" >"$source_dir/source-revision.txt"
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >"$source_dir/source-revision.txt"
           (
             cd "$source_dir"
             sha256sum scripts/qemu-screen-check.py scripts/qemu_live_menu_entry.py >SHA256SUMS
