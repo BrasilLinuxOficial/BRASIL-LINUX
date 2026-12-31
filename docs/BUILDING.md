@@ -36,7 +36,7 @@ Use um host Debian Trixie amd64 dedicado à construção. Instale as ferramentas
 sudo apt update
 sudo apt install --no-install-recommends \
   live-build debootstrap debian-archive-keyring xorriso \
-  squashfs-tools coreutils dpkg python3 curl
+  squashfs-tools coreutils dpkg gnupg gpgv python3 curl
 ```
 
 No clone do repositório, execute:
