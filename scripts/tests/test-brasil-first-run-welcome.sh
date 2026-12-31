@@ -55,6 +55,6 @@ fi
 export FAIL_OPEN=0
 "$APP"
 [[ -f "$MARKER" ]]
-[[ "$(wc -l < "$CALLS")" -eq 3 ]]
+[[ "$(wc -l <"$CALLS")" -eq 3 ]]
 
 echo "Boas-vindas de primeira sessão: pacote, /etc/skel, execução única e nova tentativa após falha validados."
