@@ -184,6 +184,10 @@ install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-comecar.html" \
     "$XFCE_ROOT/usr/share/brasil-linux/ajuda/comecar.html"
 install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-comecar.desktop" \
     "$XFCE_ROOT/usr/share/applications/brasil-comecar.desktop"
+install -D -m 0755 "$ROOT/scripts/brasil-welcome.sh" \
+    "$XFCE_ROOT/usr/libexec/brasil-linux/brasil-welcome"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-welcome.desktop" \
+    "$XFCE_ROOT/etc/skel/.config/autostart/brasil-welcome.desktop"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xsettings.xml" \
