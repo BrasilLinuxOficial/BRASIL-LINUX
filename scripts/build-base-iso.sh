@@ -285,6 +285,19 @@ if [[ "$BUILD_XFCE_BRANDING_STATUS" != "install ok installed" ]]; then
     exit 1
 fi
 echo "Perfil visual BRASIL Clássico instalado e confirmado no APT BRASIL assinado: $XFCE_PACKAGE_APT_CANDIDATE."
+for reporter_file in \
+    "$BUILD_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py" \
+    "$BUILD_ROOT/usr/libexec/brasil-linux/blackstar-redact.py" \
+    "$BUILD_ROOT/usr/share/applications/blackstar-bug-report.desktop"; do
+    [[ -s "$reporter_file" ]] || {
+        echo "ERRO: o pacote APT brasil-xfce-branding não instalou o relator de problemas: $reporter_file." >&2
+        exit 1
+    }
+done
+[[ -x "$BUILD_ROOT/usr/bin/brasil-bug-report" && -x "$BUILD_ROOT/usr/bin/blackstar-bug-report" ]] || {
+    echo "ERRO: os comandos do relator de problemas não estão disponíveis após a instalação do pacote XFCE." >&2
+    exit 1
+}
 
 BUILD_ROOT_RESOLV_CONF="$BUILD_ROOT/etc/resolv.conf"
 BUILD_ROOT_RESOLV_BACKUP="$WORK/.build-root-resolv.conf.original"
