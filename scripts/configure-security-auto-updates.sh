@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 
 [[ "$#" -eq 1 ]] || fail "Uso: $0 RAIZ_DO_SISTEMA_INSTALADO."
 [[ -d "$1" && ! -L "$1" ]] || fail "Raiz do sistema instalado inválida."
