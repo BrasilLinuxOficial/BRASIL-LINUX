@@ -79,6 +79,8 @@ fwupd
 fwupd-amd64-signed
 xserver-xorg
 xdg-utils
+# GTK dialogs for the XFCE bug reporter.
+zenity
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
 brasil-release
