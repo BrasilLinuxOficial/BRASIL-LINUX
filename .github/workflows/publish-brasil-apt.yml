@@ -10,6 +10,7 @@ on:
       - "scripts/generate-brasil-xfwm-theme.py"
       - "build/apt/**"
       - "build/brasil-linux-archive-keyring/**"
+      - "build/brasil-security-updates/**"
       - "build/brasil-release/**"
       - "build/brasil-wallpaper/**"
       - "build/brasil-xfce-branding/**"
@@ -122,7 +123,8 @@ jobs:
             brasil-t495-power \
             brasil-t495-power-kde \
             brasil-bluez-obex-policy \
-            brasil-linux-archive-keyring; do
+            brasil-linux-archive-keyring \
+            brasil-security-updates; do
             grep -Fqx "Package: $package" "$DIST/main/binary-amd64/Packages" || {
               echo "::error::Pacote BRASIL ausente do índice APT: $package"
               exit 1
