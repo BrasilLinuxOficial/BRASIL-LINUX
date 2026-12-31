@@ -1301,6 +1301,8 @@ for integrity_guard in (
         raise SystemExit(f"ISO integrity/provenance validation is incomplete: {integrity_guard}")
 if "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" not in vm_job[checkout_step:preflight_step]:
     raise SystemExit("QEMU validation checkout must use the repository-pinned actions/checkout SHA.")
+if "ref: ${{ github.event.workflow_run.head_sha || github.sha }}" not in vm_job[checkout_step:preflight_step]:
+    raise SystemExit("QEMU validation must check out the exact revision that produced the ISO.")
 if "persist-credentials: false" not in vm_job[checkout_step:preflight_step]:
     raise SystemExit("QEMU validation checkout must not persist GitHub credentials.")
 if "run: test -x scripts/qemu-screen-check.py" not in vm_job[preflight_step:download_step]:
