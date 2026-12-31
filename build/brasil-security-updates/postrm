@@ -26,6 +26,7 @@ trap 'rm -f "$TEMP_FILE"' EXIT HUP INT TERM
 
 cat >"$TEMP_FILE" <<'EOF_AUTO'
 APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF_AUTO
