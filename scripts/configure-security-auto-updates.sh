@@ -62,12 +62,17 @@ for target_file in "$AUTO_UPGRADES" "$BRASIL_POLICY"; do
 done
 
 TMP_APT_CONFIG="$(mktemp "${TMPDIR:-/tmp}/brasil-apt-policy.XXXXXX")"
+TMP_APT_BOOTSTRAP="$(mktemp "${TMPDIR:-/tmp}/brasil-apt-bootstrap.XXXXXX")"
+TMP_EMPTY_APT_PARTS="$(mktemp -d "${TMPDIR:-/tmp}/brasil-empty-apt-parts.XXXXXX")"
+printf 'Dir::Etc::Parts "%s";\nDir::Etc::main "/dev/null";\n' "$TMP_EMPTY_APT_PARTS" >"$TMP_APT_BOOTSTRAP"
 TEMP_AUTO=""
 TEMP_POLICY=""
 TEMP_LEGACY_AUTO=""
 TEMP_LEGACY_POLICY=""
 cleanup() {
     [[ -z "$TMP_APT_CONFIG" ]] || rm -f -- "$TMP_APT_CONFIG"
+    [[ -z "$TMP_APT_BOOTSTRAP" ]] || rm -f -- "$TMP_APT_BOOTSTRAP"
+    [[ -z "$TMP_EMPTY_APT_PARTS" ]] || rm -rf -- "$TMP_EMPTY_APT_PARTS"
     [[ -z "$TEMP_AUTO" ]] || rm -f -- "$TEMP_AUTO"
     [[ -z "$TEMP_POLICY" ]] || rm -f -- "$TEMP_POLICY"
     [[ -z "$TEMP_LEGACY_AUTO" ]] || rm -f -- "$TEMP_LEGACY_AUTO"
@@ -132,7 +137,7 @@ fi
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
 write_effective_apt_config
-APT_POLICY_DUMP="$(env -u APT_CONFIG apt-config -c "$TMP_APT_CONFIG" dump)" ||
+APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política de segurança antes da ativação."
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
@@ -219,7 +224,7 @@ else
 fi
 
 write_effective_apt_config
-APT_POLICY_DUMP="$(env -u APT_CONFIG apt-config -c "$TMP_APT_CONFIG" dump)" ||
+APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política instalada no destino."
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
