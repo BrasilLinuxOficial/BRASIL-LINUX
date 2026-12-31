@@ -32,6 +32,7 @@ REPORTER_DESKTOP="$XFCE_ROOT/usr/share/applications/blackstar-bug-report.desktop
 [[ -x "$REPORTER" && -s "$REDACTOR" ]]
 [[ -L "$BRASIL_COMMAND" && "$(readlink "$BRASIL_COMMAND")" == "../libexec/brasil-linux/blackstar-bug-report.py" ]]
 [[ -x "$BRASIL_COMMAND" ]]
+"$BRASIL_COMMAND" --help >/dev/null
 cmp -s "$ROOT/scripts/blackstar-bug-report.py" "$REPORTER"
 cmp -s "$ROOT/scripts/blackstar-redact.py" "$REDACTOR"
 [[ -s "$REPORTER_DESKTOP" ]]
