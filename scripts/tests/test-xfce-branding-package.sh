@@ -585,7 +585,7 @@ for name, value in expected.items():
         raise SystemExit(f"Configuração de painel incorreta: {name}={value}")
 
 plugin_ids = [int(value.get("value")) for value in prop(panel, "plugin-ids").findall("value")]
-if plugin_ids != [1, 8, 11, 2, 3, 4, 5, 6, 7]:
+if plugin_ids != [1, 8, 11, 12, 2, 3, 4, 5, 6, 7]:
     raise SystemExit("A ordem de menu, atalhos, tarefas e bandeja está incorreta.")
 
 plugins_container = prop(root, "plugins")
