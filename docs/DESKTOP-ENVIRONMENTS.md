@@ -28,9 +28,9 @@ O perfil visual é instalado em `/usr/share` e `/etc/skel`; não substitui arqui
 
 A loja padrão é o **GNOME Software 48.3** dos repositórios oficiais Debian Trixie. Ela oferece uma experiência de catálogo de aplicativos mais adequada a iniciantes: pesquisa de programas, páginas de detalhes e ações de instalar/remover/atualizar. O plugin Debian conecta a loja ao APT/PackageKit; o plugin Flatpak permite instalar e atualizar aplicativos do Flathub; o plugin fwupd integra as atualizações de firmware compatíveis.
 
-A escolha não instala GNOME Shell, GDM, Nautilus nem uma sessão GNOME. Apenas o aplicativo da loja e suas bibliotecas GTK4/libadwaita, AppStream e PackageKit são adicionados ao XFCE. Isso usa mais espaço do que Synaptic, mas evita expor a um usuário recém-chegado uma interface focada em nomes técnicos e dependências. O lançador aparece no menu como **Loja de aplicativos**, com nome BRASIL em português.
+A escolha não instala GNOME Shell, GDM, Nautilus nem uma sessão GNOME. Apenas o aplicativo da loja e suas bibliotecas GTK4/libadwaita, AppStream e PackageKit são adicionados ao XFCE. Isso usa mais espaço do que Synaptic, mas evita expor a um usuário recém-chegado uma interface focada em nomes técnicos e dependências. O lançador oficial do GNOME Software aparece no menu de aplicativos; a integração é entregue também pelo pacote `brasil-xfce-branding`, sem exigir reinstalação da distribuição.
 
-O Flathub é pré-configurado pelo descriptor oficial com HTTPS e validação GPG. A instalação de Flatpaks ocorre na mesma loja, sem obrigar o usuário a usar o terminal. O teste de CI simula a instalação no Debian Trixie e reprova caso a resolução de dependências tente trazer GNOME Shell ou uma segunda sessão gráfica.
+O Flathub é pré-configurado pelo descriptor oficial com HTTPS e validação GPG. A instalação de Flatpaks ocorre na mesma loja, sem obrigar o usuário a usar o terminal. O teste de CI simula a instalação no Debian Trixie, valida as dependências no pacote de branding e reprova caso a resolução tente trazer GNOME Shell ou uma segunda sessão gráfica. Em instalações existentes, a atualização de `brasil-xfce-branding` adiciona a loja e seus plugins pelo APT.
 
 ## Base, hardware e desempenho
 
