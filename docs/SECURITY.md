@@ -40,7 +40,11 @@
 ## Sistema instalado
 A instalação Calamares e a atualização APT do pacote brasil-release 1.0.4 aplicam a [política de atualizações](UPDATE-POLICY.md): unattended-upgrades instala automaticamente somente atualizações das origens Debian Security, apenas com alimentação elétrica detectada por powermgmt-base e sem reinicialização automática. A automação respeita a desativação explícita do administrador. Atualizações Stable gerais, BRASIL, Flatpak e firmware permanecem sob decisão do usuário. A sessão Live e os chroots de build não ativam a política periódica.
 
-AppArmor, firewall, serviços ativos, permissões, Secure Boot e política de firmware continuam sujeitos a avaliação e testes próprios. Não declarar hardening completo sem validação.
+O pacote `apparmor` oficial do Debian Trixie é incluído nos manifestos Live e do destino instalado. O builder verifica a unidade `apparmor.service` do pacote e a habilita em `sysinit.target` no snapshot compartilhado com o Calamares. A unidade mantém `ConditionSecurity=apparmor` e as duas condições do Debian para não iniciar na mídia Live (`/rofs/etc/apparmor.d` e `/run/live/overlay/work`); não é necessário acrescentar parâmetros ao kernel ou ao GRUB. A sessão Live mantém o comportamento de overlay do Debian, enquanto a raiz extraída pelo Calamares conserva a habilitação para o primeiro boot instalado.
+
+Não incluímos `apparmor-profiles` nem `apparmor-profiles-extra`: o Debian classifica os perfis do primeiro pacote como experimentais e alerta que eles não estão maduros para serem distribuídos em modo enforce por padrão ([documentação Debian](https://wiki.debian.org/AppArmor/HowToUse), [pacote Trixie](https://packages.debian.org/trixie/apparmor-profiles)). A integração do pacote e da unidade não significa que todos os processos estejam confinados nem substitui a verificação em hardware. Após instalação, confirmar `cat /sys/module/apparmor/parameters/enabled` e `systemctl is-enabled apparmor.service`.
+
+Firewall, serviços habilitados, permissões, Secure Boot no firmware físico e recuperação continuam sujeitos a avaliação e testes próprios. Não declarar hardening completo sem validação.
 
 ## Reporte de vulnerabilidades
 A política pública de divulgação está em [SECURITY.md](../SECURITY.md). Ela explica como usar **Private vulnerability reporting** do GitHub quando o botão **Report a vulnerability** estiver disponível e qual solicitação neutra fazer quando o botão não aparecer.
