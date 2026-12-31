@@ -17,17 +17,18 @@ No protótipo KDE instalado no T495 pelo Calamares, o usuário informou que APT 
 
 **Importante:** os boots #240 e a instalação #216 pertencem a gerações KDE anteriores à arquitetura XFCE. Portanto, são evidências históricas válidas para aquelas imagens, mas não substituem a validação identificada da ISO XFCE atual.
 
-## 2. Situação do repositório e do QEMU
+## 2. Automação atual e histórico QEMU
 
-A revisão foi iniciada sobre `main` no commit `4ca2e459ce301bcebd2cd85cb2c73e2829f7e5b0` (antes desta atualização documental).
+A revisão desta documentação usa como base a `main` no commit `4d9aea2483600328119ef293720bff02be7d8ce5` antes das alterações documentais desta PR.
 
-- A instrumentação diagnóstica da PR #64 foi integrada e permanece restrita ao caminho `qemu_diagnostic=true`.
-- Os runs diagnósticos #236 (`none`) e #237 (`calamares`) foram executados sobre o commit anterior `640929d`. Eles exibiram problemas/inconclusões em QEMU, incluindo falhas de `llvmpipe` no perfil `none`; não há evidência de que esses eventos ocorram nos dois computadores físicos.
-- Os resultados QEMU são mantidos para diagnóstico, mas a matriz diagnóstica completa não será tratada como bloqueio automático para continuar a estabilização física. Um problema reproduzido no hardware ou um defeito que comprometa o objetivo declarado continua exigindo correção.
-- A execução manual #239 foi cancelada antes de concluir o build; o job de build terminou como `cancelled` e não há artefatos gerados. Portanto, ela não constitui aprovação nem reprovação funcional da ISO. A execução #238, disparada por push no mesmo commit, também foi cancelada e não produziu candidata validada.
+- A validação do repositório e o CodeQL são executados separadamente do build da ISO.
+- A publicação de pacotes próprios no APT assinado deve concluir antes da construção da ISO quando o commit altera esses pacotes.
+- O build principal constrói uma ISO única com Calamares. O job de QEMU executa um único smoke test UEFI com Secure Boot; não existe uma matriz BIOS/UEFI nem um seletor `qemu_diagnostic=true` no workflow atual.
+- O smoke test seleciona o kernel Debian amd64, confirma `SecureBoot enabled` dentro do convidado, aguarda o marcador XFCE pela serial e verifica conteúdo VGA no quadro, região central e painel.
+- O helper de prontidão exige virtualização e `/dev/ttyS0`; em hardware físico ele não executa. A linha de boot de produção permanece `boot=live components`.
+- Os resultados dos antigos runs #236–#240 pertencem a gerações anteriores e são mantidos como histórico. Não substituem o resultado do smoke test atual nem validam o desktop XFCE.
 
-Não reduzir o limite de visibilidade VGA, não transformar resultados inconclusivos em aprovação e não alterar o boot de produção para fazer o QEMU passar.
-
+Não reduzir os critérios de visibilidade VGA, não converter resultado inconclusivo em aprovação e não alterar o boot de produção apenas para fazer o QEMU passar.
 ## 3. Candidata histórica KDE — execução #240
 
 A candidata Calamares normal já foi construída:
