@@ -88,12 +88,32 @@ Unattended-Upgrade::Origins-Pattern {
     "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
 };
 EOF
+cat >"$APT_DIR/20auto-upgrades" <<'EOF_LEGACY_AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF_LEGACY_AUTO
+cat >"$APT_DIR/52brasil-unattended-upgrades" <<'EOF_LEGACY_POLICY'
+# Clear Debian defaults before allowing only the signed Debian Security archives.
+# Regular Stable updates and third-party repositories remain user-controlled.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_LEGACY_POLICY
 
 bash "$HELPER" "$TARGET"
 AUTO_UPGRADES="$APT_DIR/99brasil-security-updates-periodic"
 BRASIL_POLICY="$APT_DIR/52brasil-security-updates"
 [[ -s "$AUTO_UPGRADES" && ! -L "$AUTO_UPGRADES" ]] || fail "99brasil-security-updates-periodic não foi criado no destino."
 [[ -s "$BRASIL_POLICY" && ! -L "$BRASIL_POLICY" ]] || fail "52brasil-security-updates não foi criado no destino."
+[[ ! -e "$APT_DIR/20auto-upgrades" && ! -L "$APT_DIR/20auto-upgrades" ]] || fail "O arquivo antigo 20auto-upgrades ainda não foi migrado."
+[[ ! -e "$APT_DIR/52brasil-unattended-upgrades" && ! -L "$APT_DIR/52brasil-unattended-upgrades" ]] || fail "A política BRASIL legada ainda não foi migrada."
 grep -Fq '#clear Unattended-Upgrade::Allowed-Origins;' "$BRASIL_POLICY" ||
     fail "A lista legada Allowed-Origins não foi limpa."
 grep -Fq '#clear Unattended-Upgrade::Origins-Pattern;' "$BRASIL_POLICY" ||
