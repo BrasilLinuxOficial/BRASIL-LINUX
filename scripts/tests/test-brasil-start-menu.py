@@ -21,6 +21,7 @@ required_definitions = {
     "app_matches_search",
     "on_gtk_theme_changed",
     "special_directory",
+    "menu_size_for_resolution",
     "BrasilStartMenuWindow",
     "BrasilStartMenuApp",
     "main",
@@ -55,8 +56,8 @@ required_features = (
     "get_user_special_dir",
     "xfce4-session-logout",
     "gtk-theme-name",
-    "MENU_WIDTH = 720",
-    "MENU_HEIGHT = 600",
+    "MENU_WIDTH = 600",
+    "MENU_HEIGHT = 500",
     "FOCUS_OUT_CLOSE_DELAY_MS = 180",
     "OPEN_FOCUS_GRACE_MS = 400",
     'self.connect("focus-in-event", self.on_focus_in)',
@@ -68,8 +69,9 @@ required_features = (
     "Resultados da pesquisa",
     "Digite o nome de um programa",
     "Ver todos os programas",
-    "left.set_size_request(380, -1)",
-    "right.set_size_request(240, -1)",
+    'self.menu_layout["left_width"]',
+    'self.menu_layout["right_width"]',
+    'self.menu_layout["app_limit"]',
     "right.pack_start(header, False, False, 0)",
     'Gtk.Button(label="Desligar")',
     "footer.pack_end(power_button, False, False, 0)",
@@ -91,6 +93,21 @@ if not {"get_property", "add_class", "remove_class"}.issubset(theme_handler_call
     raise SystemExit("O Menu BRASIL precisa atualizar a classe visual quando o tema GTK3 muda.")
 if "DARK_CSS if self.dark_mode" in source:
     raise SystemExit("O CSS escuro deve permanecer carregado para permitir alternar o tema sem recriar a janela.")
+
+
+# Validate adaptive profiles for common display resolutions.
+layout_node = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "menu_size_for_resolution")
+layout_namespace = {"PANEL_HEIGHT": 48}
+layout_module = ast.fix_missing_locations(ast.Module(body=[layout_node], type_ignores=[]))
+exec(compile(layout_module, str(SOURCE), "exec"), layout_namespace)
+menu_size_for_resolution = layout_namespace["menu_size_for_resolution"]
+for width, height, expected in ((1024, 600, (480, 400, 5)), (1366, 768, (520, 440, 6)), (1600, 900, (560, 470, 7)), (1920, 1080, (600, 500, 8)), (2560, 1440, (640, 520, 8))):
+    layout = menu_size_for_resolution(width, height)
+    actual = (layout["width"], layout["height"], layout["app_limit"])
+    if actual != expected:
+        raise SystemExit(f"Perfil incorreto em {width}x{height}: {actual}, esperado {expected}.")
+    if layout["width"] > width or layout["height"] > height:
+        raise SystemExit(f"Menu excede a tela em {width}x{height}.")
 
 # Execute the pure search helpers without importing GTK/GObject, so these
 # regression tests also run in the minimal Debian validation container.
