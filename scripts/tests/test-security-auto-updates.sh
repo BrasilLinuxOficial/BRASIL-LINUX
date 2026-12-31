@@ -147,12 +147,16 @@ grep -Fq '#clear Unattended-Upgrade::Origins-Pattern;' "$BRASIL_POLICY" ||
     fail "A lista padrão Origins-Pattern não foi limpa."
 
 MAIN="$TMP/apt-policy.conf"
+TEST_APT_PARTS="$TMP/empty-apt-parts"
+TEST_APT_BOOTSTRAP="$TMP/apt-bootstrap.conf"
+mkdir -p "$TEST_APT_PARTS"
+printf 'Dir::Etc::Parts "%s";\nDir::Etc::main "/dev/null";\n' "$TEST_APT_PARTS" >"$TEST_APT_BOOTSTRAP"
 {
     printf '#include "%s";\n' "$AUTO_UPGRADES"
     printf '#include "%s";\n' "$APT_DIR/50unattended-upgrades"
     printf '#include "%s";\n' "$BRASIL_POLICY"
 } >"$MAIN"
-apt-config -c "$MAIN" dump >"$TMP/apt-config.dump" ||
+env APT_CONFIG="$TEST_APT_BOOTSTRAP" apt-config -c "$MAIN" dump >"$TMP/apt-config.dump" ||
     fail "apt-config rejeitou a configuração combinada."
 for expected in \
     'APT::Periodic::Update-Package-Lists "1";' \
