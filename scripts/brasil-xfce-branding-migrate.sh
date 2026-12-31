@@ -310,6 +310,76 @@ if [[ "$systray_changed" == "1" ]] && command -v xfce4-panel >/dev/null 2>&1; th
     xfce4-panel -r >/dev/null 2>&1 || true
 fi
 
+# Wallpaper migration has its own marker: older installations already carry the
+# legacy branding marker, which must not prevent a later wallpaper correction.
+BRASIL_WALLPAPER="/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+DEBIAN_DEFAULT="/usr/share/images/desktop-base/default"
+WALLPAPER_STATE_FILE="$STATE_DIR/wallpaper-1.0.1"
+migrate_wallpaper() {
+    local monitor_bases monitor_base current custom_wallpaper changed=0 property temporary_marker
+    [[ ! -e "$WALLPAPER_STATE_FILE" ]] || return 0
+    monitor_bases="$(
+        xfconf-query --channel xfce4-desktop --list 2>/dev/null |
+            sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+)/.*#\1#p' |
+            sort -u
+    )"
+    [[ -n "$monitor_bases" ]] || return 0
+    while IFS= read -r monitor_base; do
+        [[ -n "$monitor_base" ]] || continue
+        custom_wallpaper=false
+        for property in "$monitor_base/workspace0/last-image" "$monitor_base/image-path" "$monitor_base/last-image" "$monitor_base/last-single-image"; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$property" 2>/dev/null || true)"
+            if [[ -n "$current" && "$current" != "$DEBIAN_DEFAULT" && "$current" != "$BRASIL_WALLPAPER" ]]; then
+                custom_wallpaper=true
+                break
+            fi
+        done
+        [[ "$custom_wallpaper" == "false" ]] || continue
+        for property in image-path last-image last-single-image; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" 2>/dev/null || true)"
+            if [[ -z "$current" || "$current" == "$DEBIAN_DEFAULT" ]]; then
+                xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type string --set "$BRASIL_WALLPAPER" >/dev/null
+                changed=1
+            fi
+        done
+        for property in image-style image-show; do
+            current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" 2>/dev/null || true)"
+            if [[ -z "$current" ]]; then
+                if [[ "$property" == "image-style" ]]; then
+                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type int --set 5 >/dev/null
+                else
+                    xfconf-query --channel xfce4-desktop --property "$monitor_base/$property" --create --type bool --set true >/dev/null
+                fi
+                changed=1
+            fi
+        done
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/last-image" 2>/dev/null || true)"
+        if [[ -z "$current" || "$current" == "$DEBIAN_DEFAULT" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/last-image" --create --type string --set "$BRASIL_WALLPAPER" >/dev/null
+            changed=1
+        fi
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" 2>/dev/null || true)"
+        if [[ -z "$current" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/image-style" --create --type int --set 5 >/dev/null
+            changed=1
+        fi
+        current="$(xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/color-style" 2>/dev/null || true)"
+        if [[ -z "$current" ]]; then
+            xfconf-query --channel xfce4-desktop --property "$monitor_base/workspace0/color-style" --create --type int --set 0 >/dev/null
+            changed=1
+        fi
+    done <<<"$monitor_bases"
+    umask 077
+    mkdir -p "$STATE_DIR"
+    temporary_marker="$(mktemp "$STATE_DIR/.wallpaper.XXXXXX")"
+    printf '%s\n' '1.0.1' >"$temporary_marker"
+    mv -f "$temporary_marker" "$WALLPAPER_STATE_FILE"
+    if [[ "$changed" == "1" ]] && command -v xfdesktop >/dev/null 2>&1; then
+        xfdesktop --reload >/dev/null 2>&1 || true
+    fi
+}
+migrate_wallpaper
+
 # The original panel/theme/Thunar migration retains its historic marker.
 [[ ! -e "$STATE_FILE" ]] || exit 0
 

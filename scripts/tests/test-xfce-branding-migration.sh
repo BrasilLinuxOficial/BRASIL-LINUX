@@ -178,6 +178,37 @@ Terminal=false
 DESKTOP
 export BRASIL_NM_AUTOSTART_TEMPLATE="$NM_AUTOSTART_TEMPLATE"
 
+# Wallpaper migration runs independently of the legacy desktop marker and
+# preserves a custom wallpaper on a second monitor.
+HOME_WALLPAPER="$TMP/home-wallpaper"
+mkdir -p "$HOME_WALLPAPER/.config" "$HOME_WALLPAPER/.local/state/brasil-linux"
+printf '%s\n' '1.0.25' >"$HOME_WALLPAPER/.local/state/brasil-linux/xfce-branding-1.0.25"
+STATE_WALLPAPER="$TMP/xfconf-wallpaper"
+CUSTOM_WALLPAPER="$HOME_WALLPAPER/Pictures/familia.jpg"
+cat >"$STATE_WALLPAPER" <<STATE
+xfce4-desktop	/backdrop/screen0/monitor0/image-path	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/last-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/last-single-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor0/workspace0/last-image	$DEBIAN_DEFAULT
+xfce4-desktop	/backdrop/screen0/monitor1/image-path	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor1/last-image	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor1/last-single-image	$CUSTOM_WALLPAPER
+xfce4-desktop	/backdrop/screen0/monitor1/workspace0/last-image	$CUSTOM_WALLPAPER
+STATE
+PATH="$STUBS:$PATH" HOME="$HOME_WALLPAPER" \
+    XDG_CONFIG_HOME="$HOME_WALLPAPER/.config" XDG_STATE_HOME="$HOME_WALLPAPER/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_WALLPAPER" \
+    BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/wallpaper-desktop-reloaded" \
+    bash "$MIGRATOR"
+for property in image-path last-image last-single-image workspace0/last-image; do
+    grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitor0/'"$property"$'\t'"$BRASIL_WALLPAPER" "$STATE_WALLPAPER"
+done
+for property in image-path last-image last-single-image workspace0/last-image; do
+    grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitor1/'"$property"$'\t'"$CUSTOM_WALLPAPER" "$STATE_WALLPAPER"
+done
+[[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.1" ]]
+[[ -e "$TMP/wallpaper-desktop-reloaded" ]]
+
 # An untouched 1.0.9 profile whose compatibility backdrop still points to
 # Debian's default receives the BRASIL wallpaper and the classic desktop icons.
 HOME_DEFAULT="$TMP/home-default"
