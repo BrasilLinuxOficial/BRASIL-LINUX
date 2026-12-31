@@ -166,4 +166,3 @@ fi
 echo "KDialog compatibility flow, GitHub issue URL prefill and manual review flow passed."
 
 echo "BRASIL bug reporter archive and privacy test passed."
-
