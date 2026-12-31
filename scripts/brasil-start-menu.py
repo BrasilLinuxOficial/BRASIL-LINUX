@@ -327,9 +327,6 @@ SEARCH_ALIASES = {
     "volume": ("pavucontrol", "volume control"),
     "audio": ("pavucontrol", "volume control"),
     "microfone": ("pavucontrol", "volume control"),
-    "alto-falante": ("pavucontrol", "volume control"),
-    "fone de ouvido": ("pavucontrol", "volume control"),
-    "dispositivo de audio": ("pavucontrol", "volume control"),
     "teclado": ("xfce4-settings-manager", "keyboard settings"),
     "mouse": ("xfce4-settings-manager", "mouse settings"),
     "touchpad": ("xfce4-settings-manager", "mouse settings"),
@@ -338,7 +335,9 @@ SEARCH_ALIASES = {
     "impressora": ("system-config-printer", "print settings", "printer"),
     "imprimir": ("system-config-printer", "print settings", "printer"),
     "bluetooth": ("blueman-manager", "bluetooth", "dispositivos bluetooth"),
-    "fone": ("blueman-manager", "bluetooth", "headset"),
+    "fone": ("blueman-manager", "bluetooth", "headset", "pavucontrol", "volume control"),
+    "alto": ("pavucontrol", "volume control"),
+    "falante": ("pavucontrol", "volume control"),
     "ajuda": ("brasil-comecar", "help"),
 }
 
