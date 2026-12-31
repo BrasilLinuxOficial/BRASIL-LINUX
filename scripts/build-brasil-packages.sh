@@ -171,6 +171,10 @@ mkdir -p \
     "$XFCE_ROOT/usr/share/applications"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/copyright" \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding/copyright"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-comecar.html" \
+    "$XFCE_ROOT/usr/share/brasil-linux/ajuda/comecar.html"
+install -D -m 0644 "$ROOT/build/brasil-xfce-branding/brasil-comecar.desktop" \
+    "$XFCE_ROOT/usr/share/applications/brasil-comecar.desktop"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce4-desktop.xml" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xsettings.xml" \
