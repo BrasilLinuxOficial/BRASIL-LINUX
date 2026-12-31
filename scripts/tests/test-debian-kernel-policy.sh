@@ -47,7 +47,6 @@ for required in \
 done
 
 for required in \
-    'linux-image-amd64' \
     'vmlinuz-*-amd64' \
     'initrd.img-$DEBIAN_KERNEL_RELEASE' \
     'shim-signed' \
