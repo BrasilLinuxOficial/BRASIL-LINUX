@@ -636,8 +636,8 @@ workflow = Path(".github/workflows/iso-base.yml").read_text()
 # A bootloader banner or screenshot alone is not readiness. Every built ISO
 # must emit the in-session XFCE marker over a VM-only serial port.
 for qemu_readiness_guard in (
-    'if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then',
-    'elif python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then',
+    'if python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then',
+    'elif python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$final_ocr"; then',
     "grep -Fq 'BLACKSTAR_QEMU_XFCE_SESSION_READY' \"$serial_log\"",
     "capture_final_screen() {",
     "finish_confirmed_session() {",
@@ -1213,16 +1213,16 @@ for removed_iso_variant in (
         raise SystemExit(f"Workflow ainda possui variante/build paralela: {removed_iso_variant}")
 if "pull_request:" in iso_workflow:
     raise SystemExit("Build privilegiado da ISO não pode executar em pull_request.")
-menu_detection = 'if python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then'
+menu_detection = 'if python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$menu_ocr"; then'
 menu_detection_index = iso_workflow.find(menu_detection)
-menu_parser_index = iso_workflow.find('target_row="$(python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" "$menu_ocr")"')
+menu_parser_index = iso_workflow.find('target_row="$(python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" "$menu_ocr")"')
 menu_key_index = iso_workflow.find("if ! send_menu_selection; then")
 menu_sender_index = iso_workflow.find("send_menu_selection() {")
 if 'if grep -Eqi \'l?ive system\' "$menu_ocr"; then' in iso_workflow:
     raise SystemExit("A confirmação do menu GRUB não pode depender de uma frase rígida do OCR.")
 if menu_detection_index < 0 or menu_parser_index < menu_detection_index or menu_key_index < menu_parser_index:
     raise SystemExit("A entrada padrão Live do Debian deve ser identificada por OCR antes de enviar teclas ao menu.")
-menu_visibility_guard = 'python3 "$GITHUB_WORKSPACE/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"'
+menu_visibility_guard = 'python3 "$GITHUB_WORKSPACE/build-output-calamares/qemu-validation-source/scripts/qemu_live_menu_entry.py" --menu-visible "$post_ocr"'
 menu_visibility_index = iso_workflow.find(menu_visibility_guard)
 if menu_visibility_index < menu_key_index:
     raise SystemExit("A saída do menu deve ser detectada pelas opções visíveis, depois do envio das teclas.")
@@ -1254,16 +1254,17 @@ single_boot = iso_workflow[boot_policy_start:boot_policy_end]
 if single_boot.count("boot_test uefi ") != 1 or "boot_test bios" in single_boot or "boot_test uefi-secure" in single_boot:
     raise SystemExit("O workflow deve executar exatamente um único boot UEFI da ISO Calamares.")
 
-checkout_step = vm_job.find("      - name: Checkout QEMU validation source\n")
-preflight_step = vm_job.find("      - name: Verify QEMU screen checker is available\n")
-reuse_validation_step = vm_job.find("      - name: Validate optional existing ISO run selection\n")
-download_step = vm_job.find("      - name: Download ISO artifact from build job\n")
-reuse_download_step = vm_job.find("      - name: Download previously built Calamares ISO without rebuilding\n")
-if min(checkout_step, preflight_step, reuse_validation_step, download_step, reuse_download_step) < 0 or not checkout_step < preflight_step < reuse_validation_step < download_step < reuse_download_step:
-    raise SystemExit("QEMU validation must verify its checkout, validate the optional run ID, then download exactly one ISO artifact.")
+helper_verification_step = vm_job.find("      - name: Verify source-matched QEMU validation helpers\\n")
+reuse_validation_step = vm_job.find("      - name: Validate optional existing ISO run selection\\n")
+download_step = vm_job.find("      - name: Download ISO artifact from build job\\n")
+reuse_download_step = vm_job.find("      - name: Download previously built Calamares ISO without rebuilding\\n")
+if min(helper_verification_step, reuse_validation_step, download_step, reuse_download_step) < 0 or not reuse_validation_step < download_step < reuse_download_step < helper_verification_step:
+    raise SystemExit("QEMU must validate the optional run ID, download exactly one ISO artifact, then verify its bundled QEMU helpers.")
+if "actions/checkout@" in vm_job or "Checkout QEMU validation source" in vm_job:
+    raise SystemExit("The privileged QEMU job must not checkout a ref supplied by a workflow_run event.")
 if "if: env.REUSE_ISO_RUN_ID == ''" not in vm_job[download_step:reuse_download_step]:
     raise SystemExit("The normal same-run ISO download must be skipped when reusing an existing artifact.")
-reuse_download_block = vm_job[reuse_download_step:]
+reuse_download_block = vm_job[reuse_download_step:helper_verification_step]
 for reuse_guard in (
     "if: env.REUSE_ISO_RUN_ID != ''",
     "name: brasil-linux-calamares-amd64-experimental",
@@ -1279,10 +1280,21 @@ if "reuse_iso_run_id:" not in iso_workflow or "github.event.inputs.reuse_iso_run
     raise SystemExit("Manual recheck input is not wired to the build/validation job conditions.")
 if "brasil-linux-iso-${{ github.ref }}-${{ github.event.inputs.reuse_iso_run_id || 'build' }}" not in iso_workflow:
     raise SystemExit("Artifact rechecks must not cancel a normal ISO build through the concurrency group.")
-checksum_step = vm_job.find("      - name: Verify ISO checksum and artifact provenance\n")
-if checksum_step < reuse_download_step:
-    raise SystemExit("The ISO checksum/provenance must be verified after downloading the artifact.")
-checksum_end_step = vm_job.find("      - name: Install only QEMU boot-test dependencies\n", checksum_step)
+helper_verify_block = vm_job[helper_verification_step:vm_job.find("      - name: Verify ISO checksum and artifact provenance\\n", helper_verification_step)]
+for helper_guard in (
+    'source_dir="build-output-calamares/qemu-validation-source"',
+    'test -s "$source_dir/scripts/qemu-screen-check.py"',
+    'test -s "$source_dir/scripts/qemu_live_menu_entry.py"',
+    'sha256sum --check --strict SHA256SUMS',
+    'helper_commit="$(sed -n \'s/^commit=//p\' "$source_dir/source-revision.txt")"',
+    '[[ ! "$iso_commit" =~ ^[0-9a-f]{40}$ || "$helper_commit" != "$iso_commit" ]]',
+):
+    if helper_guard not in helper_verify_block:
+        raise SystemExit(f"Source-matched QEMU helper integrity check is incomplete: {helper_guard}")
+checksum_step = vm_job.find("      - name: Verify ISO checksum and artifact provenance\\n")
+if checksum_step < helper_verification_step:
+    raise SystemExit("Source-matched QEMU helpers must be verified after downloading the artifact.")
+checksum_end_step = vm_job.find("      - name: Install only QEMU boot-test dependencies\\n", checksum_step)
 if checksum_end_step < checksum_step:
     raise SystemExit("The ISO integrity check must precede QEMU dependency installation.")
 checksum_block = vm_job[checksum_step:checksum_end_step]
@@ -1294,17 +1306,11 @@ for integrity_guard in (
     'grep -Fxq "run_id=$GITHUB_RUN_ID" provenance/source-revision.txt',
     'grep -Fxq "commit=$EXPECTED_SOURCE_SHA" provenance/source-revision.txt',
     "grep -Fxq 'ref=refs/heads/main' provenance/source-revision.txt",
-    "grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt",
+    "grep -Fxq 'installer_profile=calamares' provenance/source-revision.txt',
     "grep -Fxq 'qemu_diagnostic=false' provenance/source-revision.txt",
 ):
     if integrity_guard not in checksum_block:
         raise SystemExit(f"ISO integrity/provenance validation is incomplete: {integrity_guard}")
-if "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" not in vm_job[checkout_step:preflight_step]:
-    raise SystemExit("QEMU validation checkout must use the repository-pinned actions/checkout SHA.")
-if "persist-credentials: false" not in vm_job[checkout_step:preflight_step]:
-    raise SystemExit("QEMU validation checkout must not persist GitHub credentials.")
-if "run: test -x scripts/qemu-screen-check.py" not in vm_job[preflight_step:download_step]:
-    raise SystemExit("QEMU screen checker must be verified before downloading/build-testing the ISO.")
 
 screen_checker = Path("scripts/qemu-screen-check.py").read_text()
 for screen_check_guard in ("P6", "minimum_visible_ratio", "minimum_center_visible_ratio", "center_visible_ratio", "visible_pixels", "visible_ratio"):
