@@ -103,6 +103,7 @@ NM_APPLET_AUTOSTART="$XFCE_ROOT/etc/skel/.config/autostart/nm-applet.desktop"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK4_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 THUNAR_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+THUNAR_VOLMAN_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
 DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
@@ -113,7 +114,7 @@ XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xset
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 GREETER_CONF="$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
-for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
+for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$THUNAR_VOLMAN_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
     [[ -s "$file" ]] || {
         echo "Configuração nativa Xfce/LightDM ausente no pacote: $file" >&2
         exit 1
@@ -314,6 +315,31 @@ for name, (kind, value) in expected.items():
     if node is None or node.get("type") != kind or node.get("value") != value:
         raise SystemExit(f"Preferência Thunar ausente ou incorreta: {name}")
 print("Padrões do Thunar validados: detalhes, trilha de pastas, painel lateral e confirmação da lixeira.")
+PY
+
+python3 - "$THUNAR_VOLMAN_XML" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+if root.tag != "channel" or root.get("name") != "thunar-volman":
+    raise SystemExit("Canal Xfconf do gerenciador de mídias removíveis inválido.")
+
+expected = {
+    "automount-drives": "true",
+    "automount-media": "true",
+    "autobrowse": "true",
+    "autoopen": "false",
+    "autorun": "false",
+}
+for name, value in expected.items():
+    group = root.find(f"property[@name='{name}']")
+    enabled = group.find("property[@name='enabled']") if group is not None else None
+    if group is None or group.get("type") != "empty" or enabled is None:
+        raise SystemExit(f"Configuração de mídia removível ausente: {name}")
+    if enabled.get("type") != "bool" or enabled.get("value") != value:
+        raise SystemExit(f"Configuração de mídia removível insegura/incorreta: {name}")
+print("USB e mídias removíveis: montagem e abertura no Thunar habilitadas; execução automática desabilitada.")
 PY
 
 BRASIL_ICON_THEME="$XFCE_ROOT/usr/share/icons/BRASIL"
