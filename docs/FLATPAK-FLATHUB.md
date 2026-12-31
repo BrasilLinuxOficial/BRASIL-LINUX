@@ -1,9 +1,10 @@
 # Flatpak e Flathub
 
-O BRASIL Linux mantém o KDE Discover como seu único centro gráfico de
-aplicativos. A imagem inclui o pacote flatpak e o backend oficial
-plasma-discover-backend-flatpak, permitindo pesquisar e instalar aplicativos
-Flatpak pela interface que já acompanha o KDE Plasma.
+O BRASIL Linux usa Synaptic como gerenciador gráfico leve para pacotes APT.
+Synaptic não gerencia Flatpak. Para não introduzir uma segunda pilha gráfica
+(GTK4/libadwaita ou Qt/KDE), o sistema mantém o runtime Flatpak e o remoto
+Flathub sem instalar GNOME Software nem KDE Discover. Instalações Flatpak são
+feitas pelo comando Flatpak.
 
 O Flathub é pré-configurado para todos os usuários por meio do arquivo oficial
 flathub.flatpakrepo, instalado em
@@ -21,14 +22,17 @@ copiado para a raiz live e sua preservação é comparada byte a byte no snapsho
 final da ISO.
 
 A verificação GPG de metadados e aplicativos não é desativada. Nenhum aplicativo
-Flatpak é instalado por padrão. O usuário escolhe os aplicativos pelo KDE
-Discover, que continua sendo o único centro de software.
+Flatpak é instalado por padrão. Synaptic continua limitado aos pacotes APT; o
+Flatpak é uma opção separada para quem precisar de aplicativos distribuídos
+pelo Flathub.
 
 Depois de iniciar o sistema instalado, o remoto pode ser conferido com:
 
     flatpak remotes --system --show-details
 
-A saída deve incluir flathub e a URL https://dl.flathub.org/repo/.
+A saída deve incluir flathub e a URL https://dl.flathub.org/repo/. Para listar
+aplicativos: `flatpak remote-ls --app flathub`. Para instalar: `flatpak install
+--user flathub ID_DO_APLICATIVO`.
 
 Referências:
 - Flatpak Command Reference: pré-configuração estática em /usr/share/flatpak/remotes.d e /etc/flatpak/remotes.d.
