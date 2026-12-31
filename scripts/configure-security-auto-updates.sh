@@ -172,9 +172,14 @@ else
 fi
 
 {
-    [[ ! -s "$AUTO_UPGRADES" ]] || printf '#include "%s";\n' "$AUTO_UPGRADES"
-    printf '#include "%s";\n' "$DEFAULT_POLICY"
-    printf '#include "%s";\n' "$BRASIL_POLICY"
+    APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
+    if [[ -f "$APT_MAIN_CONFIG" ]]; then
+        printf '#include "%s";\n' "$APT_MAIN_CONFIG"
+    fi
+    for apt_fragment in "$APT_CONF_DIR"/*.conf; do
+        [[ -f "$apt_fragment" ]] || continue
+        printf '#include "%s";\n' "$apt_fragment"
+    done
 } >"$TMP_APT_CONFIG"
 APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política instalada no destino."
