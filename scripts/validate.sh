@@ -1496,6 +1496,7 @@ bash scripts/tests/test-build-apt-diagnostics-cleanup.sh
 bash scripts/tests/test-build-apt-repository.sh
 bash scripts/tests/test-brasil-wallpaper-package.sh
 bash scripts/tests/test-xfce-branding-package.sh
+bash scripts/tests/test-brasil-first-run-welcome.sh
 bash scripts/tests/test-brasil-windows-compat.sh
 python3 scripts/tests/test-brasil-start-menu.py
 python3 scripts/tests/test-xfwm-theme-generator.py
