@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+case "${1:-}" in
+    configure)
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+# Package builds run inside a chroot. The Calamares Live session is also
+# intentionally excluded; its target is configured by the Calamares module.
+DPKG_ROOT="${DPKG_ROOT:-/}"
+[ "$DPKG_ROOT" = "/" ] || exit 0
+if [ -x /usr/bin/systemd-detect-virt ] &&
+    /usr/bin/systemd-detect-virt --chroot >/dev/null 2>&1; then
+    exit 0
+fi
+for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
+    [ ! -e "$live_mount" ] || exit 0
+done
+
+HELPER="/usr/libexec/brasil-linux/configure-security-auto-updates"
+if [ ! -x "$HELPER" ]; then
+    echo "brasil-security-updates: helper ausente: $HELPER" >&2
+    exit 1
+fi
+"$HELPER" --installed-system
