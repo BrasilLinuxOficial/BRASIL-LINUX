@@ -4,7 +4,10 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
-fail() { echo "ERRO: $*" >&2; exit 1; }
+fail() {
+    echo "ERRO: $*" >&2
+    exit 1
+}
 
 for command in apt-config dpkg-query mktemp grep sha256sum bash; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando ausente: $command"
