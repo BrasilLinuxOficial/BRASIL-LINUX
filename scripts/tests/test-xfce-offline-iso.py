@@ -86,7 +86,7 @@ package_builder = read("scripts/build-brasil-packages.sh")
 if "brasil-xfce-rootfs" in package_builder:
     raise SystemExit("ERRO: o construtor regular de pacotes não pode gerar manifesto para rootfs separado.")
 
-workflow = read(".github/workflows/publish-upstream-kernel-apt.yml")
+workflow = read(".github/workflows/publish-brasil-apt.yml")
 for obsolete in (
     "build_xfce_rootfs:",
     "scripts/build-xfce-rootfs.sh",
@@ -106,10 +106,20 @@ for item in (
     "Upload the signed APT repository to GitHub Pages",
     "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf",
     "path: ${{ runner.temp }}/brasil-apt-site",
-    "needs: [resolve, build]",
+    "needs: build",
     "needs.build.result == 'success'",
+    "name: Publish BRASIL Linux APT repository",
 ):
     require(workflow, item, "publicação direta do APT assinado")
+for forbidden in (
+    "linux-brasil-6.18",
+    "brasil-linux-kernel-mok",
+    "KERNEL_MOK_SIGNING_PEM",
+    "build-upstream-kernel-deb.sh",
+    "kernel.org",
+):
+    if forbidden in workflow:
+        raise SystemExit(f"ERRO: publicação APT não pode compilar/assinar kernel próprio: {forbidden}.")
 if workflow.index("Upload the signed APT repository to GitHub Pages") > workflow.index("  deploy:"):
     raise SystemExit("ERRO: o artefato Pages deve ser enviado antes do job de deploy.")
 if workflow.index("Upload the signed APT repository to GitHub Pages") < workflow.index(
