@@ -79,12 +79,16 @@ instances = """instances:
   - id: cleanup-target
     module: shellprocess
     config: cleanup-target.conf
+  - id: configure-security-updates
+    module: shellprocess
+    config: security-updates.conf
 """
 if re.search(r"(?m)^instances:\s*$", content):
     existing = re.search(r"(?ms)^instances:\s*\n.*?(?=^[^ \t#]|\Z)", content)
-    if not existing or content.count("id: prepare-target") > 1 or content.count("id: cleanup-target") > 1:
+    instance_ids = ("prepare-target", "cleanup-target", "configure-security-updates")
+    if not existing or any(content.count(f"id: {item}") > 1 for item in instance_ids):
         raise SystemExit("ERRO: seção instances do Calamares duplicada ou malformada.")
-    for item in ("prepare-target", "cleanup-target"):
+    for item in instance_ids:
         if f"id: {item}" not in existing.group(0):
             content = content.replace(
                 existing.group(0), existing.group(0).rstrip() + f"\n  - id: {item}\n    module: shellprocess\n    config: {item}.conf\n",
@@ -119,6 +123,14 @@ if content.count(cleanup_step) == 0:
 elif content.count(cleanup_step) != 1:
     raise SystemExit("ERRO: etapa cleanup-target duplicada.")
 
+security_step = "  - shellprocess@configure-security-updates\n"
+if content.count(security_step) == 0:
+    if content.count(cleanup_step) != 1:
+        raise SystemExit("ERRO: configure-security-updates precisa suceder cleanup-target.")
+    content = content.replace(cleanup_step, cleanup_step + security_step, 1)
+elif content.count(security_step) != 1:
+    raise SystemExit("ERRO: etapa configure-security-updates duplicada.")
+
 # packages must execute after bootloader and before umount so that only the
 # Live-only installer/runtime packages are removed from the installed system.
 if content.count("  - packages\n") > 1:
@@ -131,6 +143,7 @@ ordered = [
     prepare_step,
     "  - unpackfs\n",
     cleanup_step,
+    security_step,
     "  - bootloader\n",
     "  - packages\n",
     "  - umount\n",
@@ -138,9 +151,9 @@ ordered = [
 positions = [content.find(item) for item in ordered]
 if any(position < 0 for position in positions) or positions != sorted(positions):
     raise SystemExit(
-        "ERRO: ordem Calamares incorreta; prepare-target, unpackfs, cleanup-target, bootloader, packages, umount são obrigatórios."
+        "ERRO: ordem Calamares incorreta; configure-security-updates deve ocorrer após unpackfs e antes do bootloader."
     )
-for item in ("prepare-target", "cleanup-target"):
+for item in ("prepare-target", "cleanup-target", "configure-security-updates"):
     if content.count(f"id: {item}") != 1:
         raise SystemExit(f"ERRO: instância Calamares duplicada ou ausente: {item}")
 
@@ -235,7 +248,7 @@ os.replace(settings_temp, settings)
 PY
 
 install -d -m 0755 "$MODULES_DIR"
-for file in prepare-target.conf cleanup-target.conf unpackfs-profiles.conf; do
+for file in prepare-target.conf cleanup-target.conf security-updates.conf unpackfs-profiles.conf; do
     [[ -s "$CONFIG_DIR/$file" && ! -L "$CONFIG_DIR/$file" ]] || {
         echo "ERRO: configuração ausente ou inválida: $CONFIG_DIR/$file" >&2
         exit 1
@@ -243,18 +256,20 @@ for file in prepare-target.conf cleanup-target.conf unpackfs-profiles.conf; do
 done
 install -m 0644 "$CONFIG_DIR/prepare-target.conf" "$MODULES_DIR/prepare-target.conf"
 install -m 0644 "$CONFIG_DIR/cleanup-target.conf" "$MODULES_DIR/cleanup-target.conf"
+install -m 0644 "$CONFIG_DIR/security-updates.conf" "$MODULES_DIR/security-updates.conf"
 install -m 0644 "$CONFIG_DIR/unpackfs-profiles.conf" "$MODULES_DIR/unpackfs.conf"
 
-[[ -s "$MODULES_DIR/unpackfs.conf" && -s "$MODULES_DIR/prepare-target.conf" && -s "$MODULES_DIR/cleanup-target.conf" ]] || {
+[[ -s "$MODULES_DIR/unpackfs.conf" && -s "$MODULES_DIR/prepare-target.conf" && -s "$MODULES_DIR/cleanup-target.conf" && -s "$MODULES_DIR/security-updates.conf" ]] || {
     echo "ERRO: configurações locais XFCE do Calamares não foram instaladas." >&2
     exit 1
 }
-if grep -Eq 'packagechooser|brasil-profile|KDE Plasma|brasil-xfce-rootfs|apt-get|curl' "$SETTINGS" "$MODULES_DIR/prepare-target.conf" "$MODULES_DIR/cleanup-target.conf" "$MODULES_DIR/unpackfs.conf"; then
+if grep -Eq 'packagechooser|brasil-profile|KDE Plasma|brasil-xfce-rootfs|apt-get|curl' "$SETTINGS" "$MODULES_DIR/prepare-target.conf" "$MODULES_DIR/cleanup-target.conf" "$MODULES_DIR/security-updates.conf" "$MODULES_DIR/unpackfs.conf"; then
     echo "ERRO: a configuração Calamares ainda contém seleção de desktop, download ou dependência da antiga imagem Xfce." >&2
     exit 1
 fi
 grep -Fq 'shellprocess@prepare-target' "$SETTINGS"
 grep -Fq 'shellprocess@cleanup-target' "$SETTINGS"
+grep -Fq 'shellprocess@configure-security-updates' "$SETTINGS"
 grep -Fq '  - unpackfs' "$SETTINGS"
 grep -Fq '  - packages' "$SETTINGS"
 grep -Fq 'update_db: false' "$PACKAGES_CONFIG"
@@ -266,4 +281,4 @@ for package in live-boot live-config calamares calamares-settings-debian squashf
     }
 done
 
-echo "Calamares configurado: XFCE único, SquashFS local offline, sem seletor de desktop ou download."
+echo "Calamares configurado: XFCE único, SquashFS local offline e política Debian Security aplicada somente ao destino instalado."
