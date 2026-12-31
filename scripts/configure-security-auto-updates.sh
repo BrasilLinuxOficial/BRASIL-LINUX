@@ -136,6 +136,7 @@ if [[ "$MODE" == "installed" ]]; then
     elif { [[ -e "$APT_CONF_DIR/20auto-upgrades" ]] || [[ -L "$APT_CONF_DIR/20auto-upgrades" ]]; } &&
         [[ "$LEGACY_AUTO_MATCH" != "true" ]]; then
         PERIODIC_MANAGED="false"
+        PERIODIC_OPT_OUT="true"
         echo "AVISO: configuração APT local 20auto-upgrades foi preservada." >&2
     fi
 fi
