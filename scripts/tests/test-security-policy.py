@@ -27,7 +27,7 @@ for marker in (
     ".github/VULNERABILITY_REPORT.yml",
     "Se o botão privado não estiver disponível",
     "não envie detalhes da vulnerabilidade",
-    "não há prazo de resposta garantido",
+    "não há atualmente prazo de resposta garantido",
 ):
     if marker.casefold() not in policy.casefold():
         fail(f"SECURITY.md is missing the disclosure safeguard: {marker}")
