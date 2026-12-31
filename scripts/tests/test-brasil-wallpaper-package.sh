@@ -34,6 +34,8 @@ fi
 SHARED_WALLPAPER_DIR="$PACKAGE_ROOT/usr/share/backgrounds/brasil-linux"
 [[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg" ]]
 [[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro.jpg" ]]
+[[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro-1366x768.jpg" ]]
+[[ -s "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro-1366x768.jpg" ]]
 
 python3 - "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/metadata.json" \
     "$PACKAGE_ROOT/usr/share/desktop-base/brasil-theme/wallpaper/contents/images" \
@@ -84,15 +86,17 @@ def jpeg_dimensions(path):
     raise SystemExit(f"Dimensões JPEG não encontradas: {path}")
 
 for theme_name, images in (("claro", Path(sys.argv[2])), ("escuro", Path(sys.argv[4]))):
-    image = images / "1920x1080.jpg"
-    if not image.is_file() or jpeg_dimensions(image) != (1920, 1080):
-        raise SystemExit(f"Wallpaper fotográfico {theme_name} ausente ou com dimensão incorreta.")
+    expected = {"1920x1080.jpg": (1920, 1080), "1366x768.jpg": (1366, 768)}
+    for filename, dimensions in expected.items():
+        image = images / filename
+        if not image.is_file() or jpeg_dimensions(image) != dimensions:
+            raise SystemExit(f"Wallpaper fotográfico {theme_name}/{filename} ausente ou com dimensão incorreta.")
     default = images / "default-wallpaper"
-    if not default.is_symlink() or default.resolve() != image:
+    if not default.is_symlink() or default.resolve() != images / "1920x1080.jpg":
         raise SystemExit(f"default-wallpaper inválido no tema {theme_name}.")
     shipped_images = {path.name for path in images.iterdir() if path.suffix.lower() in {".jpg", ".jpeg", ".png", ".svg"}}
-    if shipped_images != {"1920x1080.jpg"}:
-        raise SystemExit(f"O tema {theme_name} deve conter somente o JPEG fotográfico principal.")
+    if shipped_images != set(expected):
+        raise SystemExit(f"O tema {theme_name} não contém exatamente as duas resoluções esperadas.")
 PY
 
 TEST_ROOT="$TMP/root"

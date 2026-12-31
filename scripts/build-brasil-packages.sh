@@ -130,12 +130,21 @@ install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
     "$LIGHT_WALLPAPER_IMAGES/1920x1080.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
     "$DARK_WALLPAPER_IMAGES/1920x1080.jpg"
+# Ship native-size variants for common HD displays alongside the defaults.
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro-1366x768.jpg" \
+    "$LIGHT_WALLPAPER_IMAGES/1366x768.jpg"
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro-1366x768.jpg" \
+    "$DARK_WALLPAPER_IMAGES/1366x768.jpg"
 # Desktop-independent paths let Plasma, Xfce and future supported desktops
 # reuse the exact same BRASIL artwork without depending on KDE packages.
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro.jpg"
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro-1366x768.jpg" \
+    "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro-1366x768.jpg"
+install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro-1366x768.jpg" \
+    "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro-1366x768.jpg"
 # Debian's wallpaper package layout allows a single native-size image. The
 # default-wallpaper link also provides a stable default for desktop-base tools.
 ln -s 1920x1080.jpg "$LIGHT_WALLPAPER_IMAGES/default-wallpaper"
