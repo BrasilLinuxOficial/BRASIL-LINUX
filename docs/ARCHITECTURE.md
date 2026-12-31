@@ -91,10 +91,9 @@ A ISO principal em desenvolvimento é uma imagem Live Debian Trixie com XFCE e C
 
 ## Decisões ainda abertas
 
-- Base definitiva após protótipos comparáveis.
-- Política e cadência de kernel/Mesa/firmware.
-- Consumo medido do XFCE em hardware modesto, estratégia de atualização e escolha definitiva da loja gráfica APT/Flatpak.
-- Suporte final a BIOS legado.
-- Validação funcional do Calamares, recuperação e manutenção em hardware físico.
-- Cadência de kernel/Mesa/firmware e suporte a BIOS legado.
-- Política de assinatura dos artefatos de release e política de suporte.
+- Aprovar a base Debian definitiva após protótipos comparáveis e validação de manutenção.
+- Definir a cadência de atualização e validação de kernel, Mesa, firmware e microcódigo.
+- Medir consumo de memória, responsividade e desempenho do XFCE em hardware real.
+- Definir o escopo suportado para BIOS legado, além do alvo UEFI prioritário.
+- Concluir a validação funcional do Calamares, recuperação e manutenção em hardware físico.
+- Definir política de suporte e assinatura dos artefatos de release.
