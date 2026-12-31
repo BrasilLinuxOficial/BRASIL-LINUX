@@ -19,13 +19,18 @@ As ferramentas de instalação exclusivas do Live são removidas com `try_remove
 - `thunar`, `thunar-volman`, `gvfs` e `file-roller`: arquivos, dispositivos e arquivos compactados.
 - `lightdm` e `lightdm-gtk-greeter`: tela de login.
 - `mate-polkit`: agente de autenticação PolicyKit; não instala o ambiente MATE.
+- `gnome-software`: loja gráfica unificada, com plugins Debian para pacotes APT, Flatpak e atualizações fwupd; funciona como aplicativo dentro do XFCE.
 - `brasil-xfce-branding`: identidade visual GTK/Xfwm4, painel, ícone do menu e configurações padrão para novos usuários.
 
 O perfil visual é instalado em `/usr/share` e `/etc/skel`; não substitui arquivos de configuração de propriedade dos pacotes Debian em `/etc/xdg`. O tema usa os ícones Breeze fornecidos pelo Debian e licenciados sob os termos próprios desse conjunto, sem reivindicar sua autoria.
 
-## Lojas e formatos de aplicativos
+## Loja de aplicativos
 
-O ambiente oferece Flatpak e o remoto Flathub. A loja gráfica padrão ainda será selecionada após avaliação de maturidade, integração APT/Flatpak, segurança, tamanho das dependências e consumo. O KDE Discover não é instalado porque depende do ecossistema KDE. Nenhuma loja experimental é incluída sem testes de instalação, atualização, remoção e autenticação gráfica.
+A loja padrão é o **GNOME Software 48.3** dos repositórios oficiais Debian Trixie. Ela oferece uma experiência de catálogo de aplicativos mais adequada a iniciantes: pesquisa de programas, páginas de detalhes e ações de instalar/remover/atualizar. O plugin Debian conecta a loja ao APT/PackageKit; o plugin Flatpak permite instalar e atualizar aplicativos do Flathub; o plugin fwupd integra as atualizações de firmware compatíveis.
+
+A escolha não instala GNOME Shell, GDM, Nautilus nem uma sessão GNOME. Apenas o aplicativo da loja e suas bibliotecas GTK4/libadwaita, AppStream e PackageKit são adicionados ao XFCE. Isso usa mais espaço do que Synaptic, mas evita expor a um usuário recém-chegado uma interface focada em nomes técnicos e dependências. O lançador aparece no menu como **Loja de aplicativos**, com nome BRASIL em português.
+
+O Flathub é pré-configurado pelo descriptor oficial com HTTPS e validação GPG. A instalação de Flatpaks ocorre na mesma loja, sem obrigar o usuário a usar o terminal. O teste de CI simula a instalação no Debian Trixie e reprova caso a resolução de dependências tente trazer GNOME Shell ou uma segunda sessão gráfica.
 
 ## Base, hardware e desempenho
 

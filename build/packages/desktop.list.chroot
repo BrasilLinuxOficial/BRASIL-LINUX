@@ -1,5 +1,5 @@
 # BRASIL Linux uses XFCE as its only graphical desktop in both Live and installed systems.
-# Keep this list lean: no KDE Plasma, SDDM, Discover or second desktop session.
+# Keep this list lean: no GNOME Shell/session, KDE Plasma, SDDM or second desktop session.
 xfce4
 xfce4-terminal
 xfce4-appfinder
@@ -22,7 +22,12 @@ xdg-utils
 # Debian-maintained Brazilian Portuguese language tasks.
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
-# Firmware updates and Flatpak support remain available in the XFCE session.
+# One beginner-friendly app center uses Debian-maintained APT, Flatpak and firmware plugins.
+gnome-software
+gnome-software-plugin-deb
+gnome-software-plugin-flatpak
+gnome-software-plugin-fwupd
+# The APT and Flatpak runtimes and firmware service are shared with the XFCE session.
 fwupd
 fwupd-amd64-signed
 flatpak
