@@ -23,6 +23,12 @@ O helper de prontidão faz parte da imagem, mas é um no-op em computadores fís
 
 O workflow atual não executa uma matriz BIOS/UEFI/UEFI Secure Boot: há somente o smoke test UEFI com Secure Boot. Esse teste não comprova compatibilidade com todo firmware físico, instalação em disco, rede real, áudio, aceleração de GPU física, suspensão, periféricos ou desempenho prolongado.
 
+### Build mais recente ainda em andamento — run #463
+
+- [Workflow #463](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53030547498), iniciado a partir do commit `9288d6a01dd37dd5ad6294bdf86084cbc52fea2c` após a integração da proteção que rejeita perfis AppArmor experimentais no snapshot final.
+- Na última consulta ao GitHub, o job `build` permanecia `in_progress` na etapa `Diagnose host network and bootstrap Debian Trixie`; ainda não havia artefato ISO, `SHA256SUMS` ou resultado QEMU disponível.
+- Este run ainda não é uma candidata aprovada. Até a conclusão do build e do smoke test, #460 continua sendo a última candidata com smoke test aprovado. Não atribuir ao run #463 o checksum nem os resultados da #460.
+
 ### Última candidata com smoke test aprovado — #460
 
 - [Workflow #460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363), build e smoke test UEFI Secure Boot concluídos com sucesso em 31/12/2026.
