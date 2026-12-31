@@ -468,11 +468,11 @@ build_script = Path("scripts/build-base-iso.sh").read_text()
 for live_xfce_guard in (
     'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
     'BUILD_T495_KDE_STATUS',
     'BUILD_XFCE_BRANDING_STATUS',
-    'Verificando os seis pacotes BRASIL da sessão XFCE',
+    'Verificando os sete pacotes BRASIL da sessão XFCE',
 ):
     if live_xfce_guard not in build_script:
         raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
@@ -879,7 +879,7 @@ if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not 
 for package_guard in (
     'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
 ):
     if package_guard not in build_script:
