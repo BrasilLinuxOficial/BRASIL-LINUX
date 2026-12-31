@@ -604,7 +604,6 @@ for reporter_guard in (
     '"$ROOT/build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"',
     '$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"',
     '$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"',
-    '"$XFCE_ROOT/usr/bin/blackstar-bug-report"',
     '"$XFCE_ROOT/usr/bin/brasil-bug-report"',
 ):
     if reporter_guard not in package_builder:
