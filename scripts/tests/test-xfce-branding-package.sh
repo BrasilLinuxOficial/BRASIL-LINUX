@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.41" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.42" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -408,11 +408,14 @@ MIGRATION="$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
 grep -Fq 'nm-applet-status-notifier-1.0.36' "$MIGRATION"
 grep -Fq 'xfce-status-tray-icons-1.0.37' "$MIGRATION"
-grep -Fq 'nm-applet-legacy-tray-cleanup-1.0.38' "$MIGRATION"
+grep -Fq 'nm-applet-legacy-tray-cleanup-1.0.42' "$MIGRATION"
 grep -Fq 'known-legacy-items' "$MIGRATION"
 grep -Fq 'hidden-legacy-items' "$MIGRATION"
 grep -Fq 'network connection' "$MIGRATION"
-grep -Fq 'nm-applet | network | networkmanager | network-manager' "$MIGRATION"
+grep -Fq 'miniaplicativo gerenciador de redes' "$MIGRATION"
+grep -Fq 'rede | networkmanager' "$MIGRATION"
+grep -Fq 'LC_ALL=C xfconf-query' "$MIGRATION"
+grep -Fq 'nm-applet | network | rede | networkmanager | network-manager' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"' "$MIGRATION"
 grep -Fq 'if [[ ! -e "$NM_STATE_FILE" && -s "$NM_AUTOSTART_TEMPLATE" ]]; then' "$MIGRATION"
