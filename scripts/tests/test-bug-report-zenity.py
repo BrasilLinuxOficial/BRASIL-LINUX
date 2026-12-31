@@ -11,8 +11,7 @@ from unittest.mock import patch
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / "scripts" / "blackstar-bug-report.py"
 ISSUE_FORM = ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
-DESKTOP_MANIFEST = ROOT / "build" / "packages" / "desktop.list.chroot"
-TARGET_MANIFEST = ROOT / "build" / "packages" / "target-common.list"
+BRANDING_CONTROL = ROOT / "build" / "brasil-xfce-branding" / "control"
 
 spec = importlib.util.spec_from_file_location("brasil_bug_report", APP)
 if spec is None or spec.loader is None:
@@ -78,8 +77,15 @@ def main() -> int:
     issue_options = ISSUE_FORM.read_text(encoding="utf-8")
     assert f"- {reporter.COMPONENTS['plasma']}" in issue_options
     assert "KDE Plasma / área de trabalho" not in issue_options
-    for manifest in (DESKTOP_MANIFEST, TARGET_MANIFEST):
-        assert "zenity" in manifest.read_text(encoding="utf-8").splitlines()
+    depends_line = next(
+        line for line in BRANDING_CONTROL.read_text(encoding="utf-8").splitlines()
+        if line.startswith("Depends:")
+    )
+    dependency_names = {
+        item.strip().split(" ", 1)[0]
+        for item in depends_line.partition(":")[2].split(",")
+    }
+    assert "zenity" in dependency_names
 
     print("XFCE selects Zenity for all dialogs; KDialog fallback and issue-form labels pass.")
     return 0
