@@ -39,7 +39,7 @@ grep -Fq 'systemd-detect-virt --chroot' "$PACKAGE_POSTINST" ||
     fail "O postinst deve ignorar o chroot temporário de live-build."
 grep -Fq '--installed-system' "$PACKAGE_POSTINST" ||
     fail "O postinst deve aplicar a política somente na instalação real."
-grep -Fq 'configure-security-auto-updates' "$CALAMARES_SCRIPT" ||
+grep -Fq 'configure-security-auto-updates "${ROOT}"' "$CALAMARES_SCRIPT" ||
     fail "O Calamares não aplica a política ao sistema de destino."
 grep -Fq 'shellprocess@configure-security-updates' "$PROFILE_CONFIG" ||
     fail "A etapa de política não está na sequência Calamares."
@@ -50,6 +50,8 @@ if grep -Fq 'usr/libexec/brasil-linux/configure-security-auto-updates' "$UNPACKF
 fi
 grep -Fq 'brasil-security-updates' "$PROFILE_CONFIG" ||
     fail "O pacote APT de segurança não está integrado ao fluxo de instalação."
+grep -Fq 'brasil-security-updates' "$TARGET_MANIFEST" ||
+    fail "O pacote APT de segurança está ausente do sistema instalado."
 
 POLICY_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"' "$HELPER" | cut -d: -f1)"
 ACTIVATION_WRITE_LINE="$(grep -n 'mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"' "$HELPER" | cut -d: -f1)"
@@ -68,6 +70,13 @@ Architecture: all
 Version: 2.12
 Description: automated installation of security upgrades
 Maintainer: Debian QA Group
+
+Package: powermgmt-base
+Status: install ok installed
+Architecture: all
+Version: 1.38
+Description: power management base utilities
+Maintainer: Debian QA Group
 EOF
 cat >"$APT_DIR/50unattended-upgrades" <<'EOF'
 Unattended-Upgrade::Allowed-Origins {
@@ -83,8 +92,8 @@ EOF
 bash "$HELPER" "$TARGET"
 AUTO_UPGRADES="$APT_DIR/99brasil-security-updates-periodic"
 BRASIL_POLICY="$APT_DIR/52brasil-security-updates"
-[[ -s "$AUTO_UPGRADES" && ! -L "$AUTO_UPGRADES" ]] || fail "20auto-upgrades não foi criado no destino."
-[[ -s "$BRASIL_POLICY" && ! -L "$BRASIL_POLICY" ]] || fail "52brasil-unattended-upgrades não foi criado no destino."
+[[ -s "$AUTO_UPGRADES" && ! -L "$AUTO_UPGRADES" ]] || fail "99brasil-security-updates-periodic não foi criado no destino."
+[[ -s "$BRASIL_POLICY" && ! -L "$BRASIL_POLICY" ]] || fail "52brasil-security-updates não foi criado no destino."
 grep -Fq '#clear Unattended-Upgrade::Allowed-Origins;' "$BRASIL_POLICY" ||
     fail "A lista legada Allowed-Origins não foi limpa."
 grep -Fq '#clear Unattended-Upgrade::Origins-Pattern;' "$BRASIL_POLICY" ||
