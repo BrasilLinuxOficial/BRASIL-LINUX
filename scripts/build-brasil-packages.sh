@@ -241,8 +241,7 @@ install -D -m 0644 "$ROOT/scripts/blackstar-redact.py" \
 install -D -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop" \
     "$XFCE_ROOT/usr/share/applications/blackstar-bug-report.desktop"
 install -d -m 0755 "$XFCE_ROOT/usr/bin"
-ln -s ../libexec/brasil-linux/blackstar-bug-report.py "$XFCE_ROOT/usr/bin/blackstar-bug-report"
-ln -s blackstar-bug-report "$XFCE_ROOT/usr/bin/brasil-bug-report"
+ln -s ../libexec/brasil-linux/blackstar-bug-report.py "$XFCE_ROOT/usr/bin/brasil-bug-report"
 
 echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
