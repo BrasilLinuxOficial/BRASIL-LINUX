@@ -100,3 +100,17 @@ Os relatos anteriores de rede, áudio, vídeo, USB, APT e sincronização de hor
 ## Critério final
 
 Uma candidata só pode ser considerada validada quando houver artefato identificado, SHA-256 conferido, proveniência revisada, smoke test UEFI Secure Boot aprovado e testes físicos aplicáveis registrados. O estado do projeto continua experimental até a conclusão dos portões definidos em docs/RELEASE-STABILIZATION.md.
+
+
+## Aceitação para usuários vindos do Windows
+
+A primeira utilização deve ser avaliada separadamente dos testes técnicos de boot e instalação. Use o roteiro [BEGINNER-EXPERIENCE.md](BEGINNER-EXPERIENCE.md) e associe os resultados ao commit e SHA-256 exatos da ISO.
+
+- [ ] Completar Wi-Fi, navegação, gestão de arquivos, áudio, USB, instalação/remoção de aplicativo e desligamento sem terminal.
+- [ ] Confirmar que GNOME Software permite localizar, instalar e remover um aplicativo de teste com APT/Flatpak sem expor detalhes técnicos desnecessários.
+- [ ] Verificar mensagens de erro, traduções pt_BR, teclado ABNT2, acessibilidade e ajuda para iniciantes.
+- [ ] Executar instalação Calamares somente em disco dedicado descartável; verificar se o risco de particionamento e o disco escolhido ficam claros.
+- [ ] Observar pelo menos três pessoas sem experiência habitual em Linux, sem instruções durante a primeira tentativa; registrar tarefas concluídas, hesitações e pontos de confusão sem coletar dados pessoais.
+- [ ] Corrigir bloqueadores e repetir os fluxos afetados.
+
+Classifique cada tarefa como aprovada, reprovada, inconclusiva ou não testada. Não considere um fluxo aprovado por existir um pacote, por funcionar em QEMU ou por ter sido testado em outra ISO. Não declarar a distribuição pronta para iniciantes enquanto houver bloqueadores em tarefas essenciais ou risco de perda de dados pouco claro.
