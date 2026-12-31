@@ -24,7 +24,7 @@ for command in realpath dpkg-query apt-config mktemp cmp; do
 done
 
 if [[ "$MODE" == "installed" ]]; then
-    [[ -s /etc/os-release && ! -L /etc/os-release ]] || fail "/etc/os-release ausente ou inválido."
+    [[ -s /etc/os-release && -f /etc/os-release ]] || fail "/etc/os-release ausente ou inválido."
     # shellcheck disable=SC1091
     . /etc/os-release
     [[ "${ID:-}" == "brasil" && "${BRASIL_BASE_CODENAME:-}" == "trixie" ]] ||
