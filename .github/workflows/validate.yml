@@ -30,8 +30,10 @@ jobs:
           shfmt -d -i 4 build/installer/calamares-bootloader-config
           shfmt -d -i 4 scripts/configure-calamares-desktop-profiles.sh
           shfmt -d -i 4 scripts/prepare-calamares-target.sh
-      - name: Check GitHub Actions and Dependabot YAML formatting
-        run: npx --yes prettier@3.5.3 --check ".github/workflows/*.yml" ".github/dependabot.yml"
+      - name: Check GitHub Actions, issue forms and Dependabot YAML formatting
+        run: npx --yes prettier@3.5.3 --check ".github/workflows/*.yml" ".github/ISSUE_TEMPLATE/*.yml" ".github/dependabot.yml"
+      - name: Validate the single privacy-aware bug-report form
+        run: python3 scripts/tests/test-issue-templates.py
       - name: Validate shell syntax, profiles and project structure
         run: bash scripts/validate.sh
 
