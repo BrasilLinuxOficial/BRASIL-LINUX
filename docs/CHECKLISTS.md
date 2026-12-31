@@ -16,7 +16,15 @@ Este documento resume os portões do projeto. A [matriz de validação](VALIDATI
 - [x] Atualizações automáticas limitadas às origens Debian Security conforme a [política de atualizações](UPDATE-POLICY.md); sem reinicialização automática.
 - [x] Uma única ISO principal com Calamares; não manter variantes paralelas de desktop ou de diagnóstico.
 
-## Candidata XFCE atual — ISO #460
+## Build mais recente em andamento — run #463
+
+- [ ] Concluir o [workflow #463](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53030547498), originado do commit `9288d6a01dd37dd5ad6294bdf86084cbc52fea2c`.
+- [ ] Conferir artefato ISO, proveniência e `SHA256SUMS`; exigir sucesso do smoke test UEFI Secure Boot antes de promover o resultado a candidata.
+- [ ] Após a conclusão, atualizar os registros desta checklist e da matriz para identificar a candidata pelo run, commit e SHA-256 exatos.
+
+Enquanto o run #463 não terminar com build e smoke test aprovados, a #460 permanece a última candidata com evidência QEMU aprovada; os registros de testes físicos abaixo não devem ser transferidos para uma imagem diferente.
+
+## Última candidata com smoke test aprovado — ISO #460
 
 - [x] Build principal concluído: [workflow #460](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53016424363).
 - [x] Provenìência registrada para o commit `eb641a995b7f8357e92653b26d6e4e9414c12631`.
