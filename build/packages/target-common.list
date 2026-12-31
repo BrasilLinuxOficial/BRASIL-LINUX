@@ -67,8 +67,11 @@ pulseaudio-utils
 usbutils
 iputils-ping
 flatpak
-# Small GTK3 APT frontend; Flatpak remains an independent runtime.
-synaptic
+# Unified graphical store for APT, Flatpak and firmware.
+gnome-software
+gnome-software-plugin-deb
+gnome-software-plugin-flatpak
+gnome-software-plugin-fwupd
 fwupd
 fwupd-amd64-signed
 xserver-xorg
