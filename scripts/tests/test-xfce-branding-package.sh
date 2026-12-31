@@ -52,7 +52,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.45" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.46" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -467,6 +467,18 @@ for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
         echo "A escala global dos itens StatusNotifier deve permanecer sem transformações." >&2
         exit 1
     fi
+done
+
+# O menu de áudio deve manter visíveis os sliders de saída e microfone nos dois temas.
+for theme_css in "$GTK_THEME/gtk-3.0/gtk.css" "$DARK_THEME/gtk-3.0/gtk.css"; do
+    for selector in '#pulseaudio-button window scale {' '#pulseaudio-button window scale trough {' '#pulseaudio-button window scale highlight {' '#pulseaudio-button window scale slider {'; do
+        grep -Fq "$selector" "$theme_css" || {
+            echo "Estilo do controle de volume ausente: $selector em $theme_css" >&2
+            exit 1
+        }
+    done
+    grep -Fq 'min-width: 128px;' "$theme_css"
+    grep -Fq 'min-height: 14px;' "$theme_css"
 done
 grep -Fq '@define-color theme_bg_color #202d39' "$DARK_THEME/gtk-3.0/gtk.css"
 grep -Fq '@define-color theme_base_color #15212b' "$DARK_THEME/gtk-3.0/gtk.css"
