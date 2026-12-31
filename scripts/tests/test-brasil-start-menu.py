@@ -18,6 +18,7 @@ desktop = DESKTOP.read_text(encoding="utf-8")
 required_definitions = {
     "all_desktop_apps",
     "search_tokens",
+    "search_term_matches",
     "app_matches_search",
     "on_gtk_theme_changed",
     "special_directory",
@@ -115,11 +116,20 @@ for width, height, expected in ((1024, 600, (480, 400, 5)), (1366, 768, (520, 44
 # regression tests also run in the minimal Debian validation container.
 search_nodes = [
     node for node in tree.body
-    if isinstance(node, ast.FunctionDef)
-    and node.name in {"search_tokens", "app_matches_search"}
+    if (
+        isinstance(node, ast.FunctionDef)
+        and node.name in {"search_tokens", "search_term_matches", "app_matches_search"}
+    )
+    or (
+        isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "SEARCH_ALIASES"
+            for target in node.targets
+        )
+    )
 ]
-if len(search_nodes) != 2:
-    raise SystemExit("Helpers puros da pesquisa do Menu BRASIL ausentes.")
+if len(search_nodes) != 4:
+    raise SystemExit("Helpers e aliases da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
 exec(compile(search_module, str(SOURCE), "exec"), search_namespace)
@@ -175,6 +185,17 @@ search_cases = (
         "tema arquivo",
         False,
     ),
+    ("Firefox", "Navegador da web", "firefox.desktop", "internet", True),
+    ("Firefox", "Navegador da web", "firefox.desktop", "navegar", True),
+    ("LibreOffice Writer", "Processador de texto", "writer.desktop", "documento", True),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "planilha", True),
+    ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "arquivos", True),
+    ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "instalar", True),
+    ("Thunderbird", "Cliente de e-mail", "thunderbird.desktop", "correio", True),
+    ("LibreOffice Impress", "Apresentações", "impress.desktop", "slides", True),
+    ("XFCE Screenshooter", "Captura de tela", "screenshooter.desktop", "captura", True),
+    ("Gerenciador de arquivos Thunar", "Pastas e documentos", "thunar.desktop", "pastas", True),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)

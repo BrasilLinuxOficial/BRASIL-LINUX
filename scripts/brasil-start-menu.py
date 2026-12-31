@@ -290,8 +290,48 @@ def search_tokens(value: str) -> tuple[str, ...]:
     return tuple(re.findall(r"[^\W_]+", without_marks, flags=re.UNICODE))
 
 
+# Plain-language terms help people coming from Windows find familiar tasks
+# without needing to know the Linux application or package name.
+SEARCH_ALIASES = {
+    "internet": ("firefox", "chromium", "browser"),
+    "navegador": ("firefox", "chromium", "browser"),
+    "navegar": ("firefox", "chromium", "browser"),
+    "correio": ("thunderbird", "email", "mail"),
+    "mensagem": ("thunderbird", "email", "mail"),
+    "texto": ("writer", "word processor"),
+    "documento": ("writer", "word processor"),
+    "documentos": ("writer", "word processor"),
+    "planilha": ("calc", "spreadsheet"),
+    "tabela": ("calc", "spreadsheet"),
+    "apresentacao": ("impress", "presentation"),
+    "slides": ("impress", "presentation"),
+    "arquivos": ("thunar", "file manager"),
+    "pastas": ("thunar", "file manager"),
+    "explorador": ("thunar", "file manager"),
+    "loja": ("gnome software", "software"),
+    "instalar": ("gnome software", "software"),
+    "aplicativos": ("gnome software", "software"),
+    "captura": ("screenshooter", "screenshot"),
+    "print": ("screenshooter", "screenshot"),
+}
+
+
+def search_term_matches(term: str, available_words: set[str]) -> bool:
+    """Match a literal word or a familiar task alias against app metadata."""
+    if any(word.startswith(term) for word in available_words):
+        return True
+    for alias in SEARCH_ALIASES.get(term, ()):
+        alias_words = search_tokens(alias)
+        if alias_words and all(
+            any(word.startswith(alias_word) for word in available_words)
+            for alias_word in alias_words
+        ):
+            return True
+    return False
+
+
 def app_matches_search(name: str, description: str, desktop_id: str, query: str) -> bool:
-    """Match every query word against the start of a searchable app word."""
+    """Match every query word using app metadata and beginner-friendly aliases."""
     terms = search_tokens(query)
     if not terms:
         return True
@@ -300,10 +340,7 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
     for value in (name, description, desktop_id):
         available_words.update(search_tokens(value))
 
-    return all(
-        any(word.startswith(term) for word in available_words)
-        for term in terms
-    )
+    return all(search_term_matches(term, available_words) for term in terms)
 
 
 def all_desktop_apps() -> list[Gio.DesktopAppInfo]:
