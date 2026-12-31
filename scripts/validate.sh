@@ -24,6 +24,11 @@ required = [
     "scripts/cleanup-build-apt-diagnostics.sh",
     "scripts/tests/test-build-apt-diagnostics-cleanup.sh",
     "build/brasil-linux-archive-keyring/control",
+    "build/brasil-security-updates/control",
+    "build/brasil-security-updates/postinst",
+    "build/brasil-security-updates/postrm",
+    "build/includes.chroot/etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic",
+    "build/brasil-release/postinst",
     "build/hooks/9900-verify-brasil-xfce-apt-origin.hook.chroot",
     "wallpapers/brasil-wallpaper-claro.jpg",
     "wallpapers/brasil-wallpaper-escuro.jpg",
@@ -234,6 +239,7 @@ expected_hardware = {
     "intel-microcode", "amd64-microcode", "mokutil", "firmware-iwlwifi", "firmware-realtek",
     "locales", "console-setup", "keyboard-configuration", "xkb-data",
     "zram-tools", "power-profiles-daemon", "pipewire-audio", "python3-minimal",
+    "powermgmt-base", "unattended-upgrades",
     "alsa-utils", "pulseaudio-utils", "usbutils", "iputils-ping",
     "pciutils", "dmidecode", "mesa-utils", "vulkan-tools", "lm-sensors", "sysbench",
     "mesa-va-drivers", "intel-media-va-driver", "i965-va-driver", "vdpau-driver-all",
@@ -334,21 +340,31 @@ for live_only_path in (
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.path",
     "usr/lib/tmpfiles.d/blackstar-qemu-readiness.conf",
     "etc/xdg/autostart/blackstar-qemu-xfce-readiness.desktop",
+    "etc/calamares/modules/security-updates.conf",
+    "etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic",
     "etc/systemd/system/graphical.target.wants/blackstar-qemu-xfce-readiness.path",
     "etc/systemd/system/timers.target.wants/blackstar-qemu-diagnostics.timer",
 ):
     if live_only_path not in unpack_config:
         raise SystemExit(f"Instrumentação de CI QEMU não deve chegar ao sistema instalado: {live_only_path}.")
+if "usr/libexec/brasil-linux/configure-security-auto-updates" in unpack_config:
+    raise SystemExit("O helper do pacote de atualizações de segurança precisa permanecer no sistema instalado.")
 target_common = packages("build/packages/target-common.list")
 for required_package in (
-    "linux-image-amd64",
-    "brasil-release", "brasil-wallpaper", "brasil-t495-power",
+    "linux-image-amd64", "powermgmt-base", "unattended-upgrades",
+    "brasil-release", "brasil-security-updates", "brasil-wallpaper", "brasil-t495-power",
     "brasil-bluez-obex-policy", "brasil-linux-archive-keyring",
     "mokutil", "bluez", "bluez-obexd", "flatpak", "gnome-software", "gnome-software-plugin-deb", "gnome-software-plugin-flatpak", "gnome-software-plugin-fwupd", "pipewire-audio",
     "power-profiles-daemon", "fwupd", "fwupd-amd64-signed",
 ):
     if required_package not in target_common:
         raise SystemExit(f"Pacote comum ausente do destino Xfce: {required_package}.")
+security_package_control = Path("build/brasil-security-updates/control").read_text()
+for dependency in ("unattended-upgrades (>= 2.12)", "powermgmt-base", "systemd"):
+    if dependency not in security_package_control:
+        raise SystemExit(f"O pacote de segurança precisa depender de {dependency}.")
+if "brasil-security-updates (>= 1.0.0)" not in Path("build/brasil-release/control").read_text():
+    raise SystemExit("brasil-release precisa migrar instalações existentes para brasil-security-updates.")
 for forbidden_package in (
     "task-kde-desktop", "task-brazilian-portuguese-kde-desktop",
     "plasma-workspace", "plasma-desktop", "sddm", "kdialog",
@@ -452,11 +468,11 @@ build_script = Path("scripts/build-base-iso.sh").read_text()
 for live_xfce_guard in (
     'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
     'BUILD_T495_KDE_STATUS',
     'BUILD_XFCE_BRANDING_STATUS',
-    'Verificando os seis pacotes BRASIL da sessão XFCE',
+    'Verificando os sete pacotes BRASIL da sessão XFCE',
 ):
     if live_xfce_guard not in build_script:
         raise SystemExit(f"O pacote de identidade XFCE deve ser incluído na sessão Live: {live_xfce_guard}")
@@ -800,7 +816,7 @@ if "blackstar-amd.list.chroot" not in build_script:
     raise SystemExit("Manifesto de pacotes AMD não está integrado ao build.")
 release_metadata = Path("build/brasil-release/os-release").read_text()
 release_control = Path("build/brasil-release/control").read_text()
-if "Version: 1.0.3" not in release_control or "Depends: base-files, linux-image-amd64" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
+if "Version: 1.0.4" not in release_control or "Depends: base-files, linux-image-amd64, brasil-security-updates (>= 1.0.0)" not in release_control or "Recommends: brasil-bluez-obex-policy" not in release_control:
     raise SystemExit("brasil-release deve recomendar OBEX e garantir o metapacote Debian usado para migrar instalações existentes.")
 
 wallpaper_control = Path("build/brasil-wallpaper/control").read_text()
@@ -863,7 +879,7 @@ if 'bash "$ROOT/scripts/build-brasil-packages.sh" "$BRASIL_PACKAGE_OUTPUT"' not 
 for package_guard in (
     'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then',
     'BRASIL_LIVE_PACKAGE_FILES+=("$package_file")',
-    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 6 ]]; then',
+    'if [[ "${#BRASIL_LIVE_PACKAGE_FILES[@]}" -ne 7 ]]; then',
     'cp "${BRASIL_LIVE_PACKAGE_FILES[@]}" config/packages.chroot/',
 ):
     if package_guard not in build_script:

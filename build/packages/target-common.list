@@ -11,6 +11,7 @@ ca-certificates
 debian-archive-keyring
 # Debian security updater; Calamares applies the policy to the installed target only.
 unattended-upgrades
+powermgmt-base
 curl
 wget
 nano
@@ -81,6 +82,7 @@ xdg-utils
 task-brazilian-portuguese
 task-brazilian-portuguese-desktop
 brasil-release
+brasil-security-updates
 brasil-wallpaper
 brasil-t495-power
 brasil-bluez-obex-policy

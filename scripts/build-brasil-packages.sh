@@ -95,6 +95,15 @@ install -m 0755 "$ROOT/scripts/brasil-kernel-migrate.sh" "$RELEASE_ROOT/usr/sbin
 install -m 0644 "$ROOT/build/brasil-release/brasil-kernel-transition-cleanup.service" \
     "$RELEASE_ROOT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
 
+echo "Preparando o pacote de atualizações automáticas de segurança BRASIL Linux..."
+SECURITY_UPDATES_ROOT="$(prepare_package brasil-security-updates)"
+install -m 0644 "$ROOT/build/brasil-security-updates/control" "$SECURITY_UPDATES_ROOT/DEBIAN/control"
+install -m 0755 "$ROOT/build/brasil-security-updates/postinst" "$SECURITY_UPDATES_ROOT/DEBIAN/postinst"
+install -m 0755 "$ROOT/build/brasil-security-updates/postrm" "$SECURITY_UPDATES_ROOT/DEBIAN/postrm"
+mkdir -p "$SECURITY_UPDATES_ROOT/usr/libexec/brasil-linux"
+install -m 0755 "$ROOT/scripts/configure-security-auto-updates.sh" \
+    "$SECURITY_UPDATES_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates"
+
 echo "Preparando o pacote de papel de parede BRASIL Linux..."
 WALLPAPER_ROOT="$(prepare_package brasil-wallpaper)"
 install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$WALLPAPER_ROOT/DEBIAN/control"
@@ -283,7 +292,7 @@ ACTUAL_FINGERPRINT="$(
 install -m 0644 "$PUBLIC_KEYRING" \
     "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 
-# Remove only previous versions of these seven packages; never touch other
+# Remove only previous versions of these eight packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
@@ -291,7 +300,8 @@ rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power-kde_*.deb \
     "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb \
-    "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb
+    "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb \
+    "$OUTPUT_DIR"/brasil-security-updates_*.deb
 
 PACKAGE_FILES=()
 PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
@@ -301,6 +311,7 @@ PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
 PACKAGE_FILES+=("$(build_package "$T495_KDE_ROOT" brasil-t495-power-kde)")
 PACKAGE_FILES+=("$(build_package "$OBEX_ROOT" brasil-bluez-obex-policy)")
 PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
+PACKAGE_FILES+=("$(build_package "$SECURITY_UPDATES_ROOT" brasil-security-updates)")
 
 (
     cd "$OUTPUT_DIR"
@@ -311,8 +322,8 @@ PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyrin
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 7 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os sete pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 8 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os oito pacotes próprios do BRASIL Linux." >&2
     exit 1
 }
 

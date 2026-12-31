@@ -6,14 +6,34 @@ fail() {
     exit 1
 }
 
-[[ "$#" -eq 1 ]] || fail "Uso: $0 RAIZ_DO_SISTEMA_INSTALADO."
-[[ -d "$1" && ! -L "$1" ]] || fail "Raiz do sistema instalado inválida."
-for command in realpath dpkg-query apt-config mktemp; do
+MODE="target"
+if [[ "$#" -eq 1 && "$1" == "--installed-system" ]]; then
+    MODE="installed"
+    ROOTFS="/"
+elif [[ "$#" -eq 1 ]]; then
+    [[ -d "$1" && ! -L "$1" ]] || fail "Raiz do sistema instalado inválida."
+    ROOTFS="$(realpath -- "$1")"
+    [[ "$ROOTFS" != "/" ]] || fail "A raiz do Live não pode ser usada como destino."
+else
+    fail "Uso: $0 RAIZ_DO_DESTINO | --installed-system"
+fi
+
+[[ "$EUID" -eq 0 ]] || fail "A configuração precisa ser executada como root."
+for command in realpath dpkg-query apt-config mktemp cmp; do
     command -v "$command" >/dev/null 2>&1 || fail "$command ausente."
 done
 
-ROOTFS="$(realpath -- "$1")"
-[[ "$ROOTFS" != "/" ]] || fail "A política nunca pode ser aplicada à raiz do Live."
+if [[ "$MODE" == "installed" ]]; then
+    [[ -s /etc/os-release && -f /etc/os-release ]] || fail "/etc/os-release ausente ou inválido."
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    [[ "${ID:-}" == "brasil" && "${BRASIL_BASE_CODENAME:-}" == "trixie" ]] ||
+        fail "A política automática destina-se ao BRASIL Linux baseado no Debian Trixie."
+    for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
+        [[ ! -e "$live_mount" ]] || fail "A política não pode ser aplicada à sessão Live."
+    done
+fi
+
 for relative in etc etc/apt etc/apt/apt.conf.d var var/lib var/lib/dpkg; do
     [[ -d "$ROOTFS/$relative" && ! -L "$ROOTFS/$relative" ]] ||
         fail "Diretório do destino ausente ou inseguro: $relative"
@@ -23,35 +43,69 @@ APT_CONF_DIR="$ROOTFS/etc/apt/apt.conf.d"
 DPKG_ADMIN_DIR="$ROOTFS/var/lib/dpkg"
 DPKG_STATUS="$DPKG_ADMIN_DIR/status"
 DEFAULT_POLICY="$APT_CONF_DIR/50unattended-upgrades"
-AUTO_UPGRADES="$APT_CONF_DIR/20auto-upgrades"
-BRASIL_POLICY="$APT_CONF_DIR/52brasil-unattended-upgrades"
+AUTO_UPGRADES="$APT_CONF_DIR/99brasil-security-updates-periodic"
+BRASIL_POLICY="$APT_CONF_DIR/52brasil-security-updates"
 
 [[ -s "$DPKG_STATUS" && ! -L "$DPKG_STATUS" ]] || fail "Banco dpkg do destino ausente ou inválido."
 [[ -s "$DEFAULT_POLICY" && -f "$DEFAULT_POLICY" && ! -L "$DEFAULT_POLICY" ]] ||
     fail "Configuração padrão 50unattended-upgrades do Debian ausente."
+PACKAGE_STATUS="$(dpkg-query --admindir="$DPKG_ADMIN_DIR" -W -f='${Status}' unattended-upgrades 2>/dev/null || true)"
+[[ "$PACKAGE_STATUS" == "install ok installed" ]] ||
+    fail "unattended-upgrades não está instalado no sistema de destino."
+POWER_STATUS="$(dpkg-query --admindir="$DPKG_ADMIN_DIR" -W -f='${Status}' powermgmt-base 2>/dev/null || true)"
+[[ "$POWER_STATUS" == "install ok installed" ]] ||
+    fail "powermgmt-base ausente; não é possível confirmar alimentação AC."
+
 for target_file in "$AUTO_UPGRADES" "$BRASIL_POLICY"; do
     [[ ! -L "$target_file" ]] || fail "Não será sobrescrito um link simbólico: $target_file"
     [[ ! -e "$target_file" || -f "$target_file" ]] || fail "Destino de configuração não é arquivo regular: $target_file"
 done
 
-PACKAGE_STATUS="$(dpkg-query --admindir="$DPKG_ADMIN_DIR" -W -f='${Status}' unattended-upgrades 2>/dev/null || true)"
-[[ "$PACKAGE_STATUS" == "install ok installed" ]] ||
-    fail "unattended-upgrades não está instalado no sistema de destino."
-
-APT_MAIN_FILE="$(mktemp "${TMPDIR:-/tmp}/brasil-apt-policy.XXXXXX")"
+TMP_APT_CONFIG="$(mktemp "${TMPDIR:-/tmp}/brasil-apt-policy.XXXXXX")"
+TMP_APT_BOOTSTRAP="$(mktemp "${TMPDIR:-/tmp}/brasil-apt-bootstrap.XXXXXX")"
+TMP_EMPTY_APT_PARTS="$(mktemp -d "${TMPDIR:-/tmp}/brasil-empty-apt-parts.XXXXXX")"
+printf 'Dir::Etc::Parts "%s";\nDir::Etc::main "/dev/null";\n' "$TMP_EMPTY_APT_PARTS" >"$TMP_APT_BOOTSTRAP"
 TEMP_AUTO=""
 TEMP_POLICY=""
+TEMP_LEGACY_AUTO=""
+TEMP_LEGACY_POLICY=""
 cleanup() {
-    [[ -z "$APT_MAIN_FILE" ]] || rm -f -- "$APT_MAIN_FILE"
+    [[ -z "$TMP_APT_CONFIG" ]] || rm -f -- "$TMP_APT_CONFIG"
+    [[ -z "$TMP_APT_BOOTSTRAP" ]] || rm -f -- "$TMP_APT_BOOTSTRAP"
+    [[ -z "$TMP_EMPTY_APT_PARTS" ]] || rm -rf -- "$TMP_EMPTY_APT_PARTS"
     [[ -z "$TEMP_AUTO" ]] || rm -f -- "$TEMP_AUTO"
     [[ -z "$TEMP_POLICY" ]] || rm -f -- "$TEMP_POLICY"
+    [[ -z "$TEMP_LEGACY_AUTO" ]] || rm -f -- "$TEMP_LEGACY_AUTO"
+    [[ -z "$TEMP_LEGACY_POLICY" ]] || rm -f -- "$TEMP_LEGACY_POLICY"
 }
 trap cleanup EXIT
 
-TEMP_POLICY="$(mktemp "$APT_CONF_DIR/.52brasil-unattended-upgrades.XXXXXX")"
+write_effective_apt_config() {
+    {
+        while IFS= read -r apt_fragment; do
+            [[ -f "$apt_fragment" ]] || continue
+            apt_fragment_name="${apt_fragment##*/}"
+            case "$apt_fragment_name" in
+            *.*)
+                [[ "${apt_fragment_name##*.}" == "conf" ]] || continue
+                ;;
+            esac
+            case "$apt_fragment_name" in
+            *[!A-Za-z0-9_.-]*) continue ;;
+            esac
+            printf '#include "%s";\n' "$apt_fragment"
+        done < <(printf '%s\n' "$APT_CONF_DIR"/* | LC_ALL=C sort)
+        APT_MAIN_CONFIG="$ROOTFS/etc/apt/apt.conf"
+        if [[ -f "$APT_MAIN_CONFIG" ]]; then
+            printf '#include "%s";\n' "$APT_MAIN_CONFIG"
+        fi
+    } >"$TMP_APT_CONFIG"
+}
+
+POLICY_MANAGED="true"
+TEMP_POLICY="$(mktemp "$APT_CONF_DIR/.52brasil-security-updates.XXXXXX")"
 cat >"$TEMP_POLICY" <<'EOF'
-# Clear Debian defaults before allowing only the signed Debian Security archives.
-# Regular Stable updates and third-party repositories remain user-controlled.
+# Override Debian defaults; only signed Debian Security archives are eligible.
 #clear Unattended-Upgrade::Allowed-Origins;
 #clear Unattended-Upgrade::Origins-Pattern;
 Unattended-Upgrade::Origins-Pattern {
@@ -62,10 +116,83 @@ Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::OnlyOnACPower "true";
 EOF
 chmod 0644 "$TEMP_POLICY"
-mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"
-TEMP_POLICY=""
 
-TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.20auto-upgrades.XXXXXX")"
+if [[ -e "$BRASIL_POLICY" ]]; then
+    if cmp -s "$TEMP_POLICY" "$BRASIL_POLICY"; then
+        rm -f -- "$TEMP_POLICY"
+        TEMP_POLICY=""
+    elif [[ "$MODE" == "installed" ]]; then
+        POLICY_MANAGED="false"
+        echo "AVISO: configuração local $BRASIL_POLICY foi preservada; revise manualmente as origens permitidas." >&2
+        rm -f -- "$TEMP_POLICY"
+        TEMP_POLICY=""
+    else
+        fail "Configuração de segurança preexistente divergente no destino Calamares."
+    fi
+else
+    mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"
+    TEMP_POLICY=""
+fi
+
+# Validate all effective APT fragments before activating periodic installation.
+# A later administrator fragment that adds a broad origin must fail closed.
+write_effective_apt_config
+APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_CONFIG" dump)" ||
+    fail "apt-config não conseguiu interpretar a política de segurança antes da ativação."
+
+if [[ "$POLICY_MANAGED" == "true" ]]; then
+    for expected in \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Automatic-Reboot "false";' \
+        'Unattended-Upgrade::OnlyOnACPower "true";'; do
+        grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
+            fail "A política efetiva antes da ativação não corresponde ao valor exigido: $expected"
+    done
+    ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
+    [[ "$ORIGIN_COUNT" == "2" ]] ||
+        fail "A configuração efetiva contém origens além das duas Debian Security; atualização automática não foi ativada."
+    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
+        grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+        fail "Uma origem Debian Stable ampla permaneceu ativa; atualização automática não foi ativada."
+    fi
+fi
+
+# Identify the exact periodic file created by the older Calamares-only policy.
+# A non-matching 20auto-upgrades file is administrator/Debian configuration.
+TEMP_LEGACY_AUTO="$(mktemp "$APT_CONF_DIR/.legacy-20auto-upgrades.XXXXXX")"
+cat >"$TEMP_LEGACY_AUTO" <<'EOF_LEGACY_AUTO'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+EOF_LEGACY_AUTO
+LEGACY_AUTO_MATCH="false"
+if [[ -f "$APT_CONF_DIR/20auto-upgrades" && ! -L "$APT_CONF_DIR/20auto-upgrades" ]] &&
+    cmp -s "$TEMP_LEGACY_AUTO" "$APT_CONF_DIR/20auto-upgrades"; then
+    LEGACY_AUTO_MATCH="true"
+fi
+
+# A custom conflicting origin policy must never cause us to enable periodic
+# installation under broader origin rules.
+PERIODIC_OPT_OUT="false"
+if [[ "$POLICY_MANAGED" != "true" ]]; then
+    PERIODIC_OPT_OUT="true"
+fi
+PERIODIC_MANAGED="true"
+if [[ "$MODE" == "installed" ]]; then
+    CURRENT_APT_CONFIG="$(env -u APT_CONFIG apt-config dump)"
+    if grep -Fqx 'APT::Periodic::Unattended-Upgrade "0";' <<<"$CURRENT_APT_CONFIG"; then
+        PERIODIC_OPT_OUT="true"
+    elif { [[ -e "$APT_CONF_DIR/20auto-upgrades" ]] || [[ -L "$APT_CONF_DIR/20auto-upgrades" ]]; } &&
+        [[ "$LEGACY_AUTO_MATCH" != "true" ]]; then
+        PERIODIC_MANAGED="false"
+        PERIODIC_OPT_OUT="true"
+        echo "AVISO: configuração APT local 20auto-upgrades foi preservada." >&2
+    fi
+fi
+
+TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.99brasil-security-updates-periodic.XXXXXX")"
 cat >"$TEMP_AUTO" <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Download-Upgradeable-Packages "0";
@@ -73,36 +200,89 @@ APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
 chmod 0644 "$TEMP_AUTO"
-mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"
-TEMP_AUTO=""
 
-{
-    printf '#include "%s";\n' "$AUTO_UPGRADES"
-    printf '#include "%s";\n' "$DEFAULT_POLICY"
-    printf '#include "%s";\n' "$BRASIL_POLICY"
-} >"$APT_MAIN_FILE"
-APT_POLICY_DUMP="$(apt-config -c "$APT_MAIN_FILE" dump)" ||
-    fail "apt-config não conseguiu interpretar a política instalada no destino."
-
-for expected in \
-    'APT::Periodic::Update-Package-Lists "1";' \
-    'APT::Periodic::Download-Upgradeable-Packages "0";' \
-    'APT::Periodic::Unattended-Upgrade "1";' \
-    'APT::Periodic::AutocleanInterval "7";' \
-    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
-    'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
-    'Unattended-Upgrade::Automatic-Reboot "false";' \
-    'Unattended-Upgrade::OnlyOnACPower "true";'; do
-    grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
-        fail "Política de atualização não corresponde ao valor exigido: $expected"
-done
-
-ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
-[[ "$ORIGIN_COUNT" == "2" ]] ||
-    fail "A atualização automática deve permitir exatamente duas origens Debian Security."
-if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
-    grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
-    fail "Uma origem Debian Stable não relacionada à segurança continuou autorizada."
+if [[ "$PERIODIC_OPT_OUT" == "true" ]]; then
+    PERIODIC_MANAGED="false"
+    rm -f -- "$TEMP_AUTO"
+    TEMP_AUTO=""
+    echo "Opção existente de desativar atualizações automáticas preservada."
+elif [[ -e "$AUTO_UPGRADES" ]]; then
+    if cmp -s "$TEMP_AUTO" "$AUTO_UPGRADES"; then
+        rm -f -- "$TEMP_AUTO"
+        TEMP_AUTO=""
+    elif [[ "$MODE" == "installed" ]]; then
+        PERIODIC_MANAGED="false"
+        echo "AVISO: configuração periódica local $AUTO_UPGRADES foi preservada." >&2
+        rm -f -- "$TEMP_AUTO"
+        TEMP_AUTO=""
+    else
+        fail "Configuração periódica preexistente divergente no destino Calamares."
+    fi
+else
+    mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"
+    TEMP_AUTO=""
 fi
 
-echo "BRASIL Linux: atualizações automáticas de segurança Debian configuradas somente no destino Calamares; sem atualização fora da segurança e sem reinicialização automática."
+write_effective_apt_config
+APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_CONFIG" dump)" ||
+    fail "apt-config não conseguiu interpretar a política instalada no destino."
+
+if [[ "$POLICY_MANAGED" == "true" ]]; then
+    for expected in \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Automatic-Reboot "false";' \
+        'Unattended-Upgrade::OnlyOnACPower "true";'; do
+        grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
+            fail "Política de atualização não corresponde ao valor exigido: $expected"
+    done
+
+    ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
+    [[ "$ORIGIN_COUNT" == "2" ]] ||
+        fail "A atualização automática deve permitir exatamente duas origens Debian Security."
+    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
+        grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+        fail "Uma origem Debian Stable não relacionada à segurança continuou autorizada."
+    fi
+fi
+
+if [[ "$PERIODIC_MANAGED" == "true" && -s "$AUTO_UPGRADES" ]]; then
+    for expected in \
+        'APT::Periodic::Update-Package-Lists "1";' \
+        'APT::Periodic::Download-Upgradeable-Packages "0";' \
+        'APT::Periodic::Unattended-Upgrade "1";' \
+        'APT::Periodic::AutocleanInterval "7";'; do
+        grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
+            fail "A ativação periódica não corresponde ao valor exigido: $expected"
+    done
+fi
+
+# Migrate only the exact files generated by the earlier Calamares-only policy.
+# Preserve any local edits or Debian's own debconf-generated configuration.
+if [[ "$LEGACY_AUTO_MATCH" == "true" ]]; then
+    rm -f -- "$APT_CONF_DIR/20auto-upgrades"
+fi
+rm -f -- "$TEMP_LEGACY_AUTO"
+TEMP_LEGACY_AUTO=""
+
+TEMP_LEGACY_POLICY="$(mktemp "$APT_CONF_DIR/.legacy-52brasil-unattended.XXXXXX")"
+cat >"$TEMP_LEGACY_POLICY" <<'EOF_LEGACY_POLICY'
+# Clear Debian defaults before allowing only the signed Debian Security archives.
+# Regular Stable updates and third-party repositories remain user-controlled.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_LEGACY_POLICY
+if [[ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" && ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ]] &&
+    cmp -s "$TEMP_LEGACY_POLICY" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
+    rm -f -- "$APT_CONF_DIR/52brasil-unattended-upgrades"
+fi
+rm -f -- "$TEMP_LEGACY_POLICY"
+TEMP_LEGACY_POLICY=""
+
+echo "BRASIL Linux: unattended-upgrades limitado às origens Debian Security; AC validado por powermgmt-base; sem reinicialização automática."

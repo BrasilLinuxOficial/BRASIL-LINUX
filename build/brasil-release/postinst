@@ -46,4 +46,26 @@ if [ "$DPKG_ROOT" = "/" ] && [ -x /usr/sbin/brasil-kernel-migrate ]; then
     fi
 fi
 
+# On first conversion from Debian to BRASIL, brasil-security-updates may have
+# configured before this package installed BRASIL's os-release identity.
+# Re-run its idempotent helper now that /usr/lib/os-release identifies BRASIL.
+if [ "$DPKG_ROOT" = "/" ] &&
+    [ -x /usr/libexec/brasil-linux/configure-security-auto-updates ]; then
+    RUN_SECURITY_UPDATES_HELPER=true
+    if [ -x /usr/bin/systemd-detect-virt ] &&
+        /usr/bin/systemd-detect-virt --chroot >/dev/null 2>&1; then
+        RUN_SECURITY_UPDATES_HELPER=false
+    fi
+    for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
+        if [ -e "$live_mount" ]; then
+            RUN_SECURITY_UPDATES_HELPER=false
+        fi
+    done
+    if [ "$RUN_SECURITY_UPDATES_HELPER" = true ] &&
+        ! /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system; then
+        echo "brasil-release: a política de atualizações de segurança não foi aplicada automaticamente." >&2
+        echo "Depois de corrigir a causa indicada, execute: sudo /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system" >&2
+    fi
+fi
+
 exit 0

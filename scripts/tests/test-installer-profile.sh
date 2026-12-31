@@ -38,7 +38,7 @@ for package in task-kde-desktop task-brazilian-portuguese-kde-desktop plasma-wor
 done
 
 build_script="scripts/build-base-iso.sh"
-for guard in 'INSTALLER_PROFILE="calamares"' 'brasil-t495-power-kde' 'BRASIL_LIVE_PACKAGE_FILES=()' 'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then' 'XFCE' 'prepare-calamares-target.sh' 'cleanup-calamares-target.sh' 'configure-calamares-desktop-profiles.sh' 'configure-security-updates' 'BRASIL_PACKAGE_FILES' 'brasil-xfce-branding'; do
+for guard in 'INSTALLER_PROFILE="calamares"' 'brasil-t495-power-kde' 'BRASIL_LIVE_PACKAGE_FILES=()' 'if [[ "$package_name" == "brasil-t495-power-kde" ]]; then' 'XFCE' '99brasil-live-disable-apt-periodic' 'prepare-calamares-target.sh' 'cleanup-calamares-target.sh' 'configure-calamares-desktop-profiles.sh' 'configure-security-updates' 'BRASIL_PACKAGE_FILES' 'brasil-xfce-branding'; do
     grep -Fq "$guard" "$build_script" || fail "Build principal sem configuração XFCE obrigatória: $guard"
 done
 if grep -Eq 'plasma-welcome|plasma-discover|plasma-workspace|plasma-desktop|task-kde-desktop|sddm|kdialog' build/packages/desktop.list.chroot; then
@@ -81,7 +81,7 @@ done
 grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$build_script" ||
     fail "O atalho precisa continuar no desktop Live da ISO."
 
-for package in linux-image-amd64 unattended-upgrades brasil-release brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
+for package in linux-image-amd64 unattended-upgrades powermgmt-base brasil-release brasil-security-updates brasil-wallpaper brasil-t495-power brasil-bluez-obex-policy brasil-linux-archive-keyring mokutil bluez bluez-obexd flatpak pipewire-audio; do
     grep -Fqx "$package" build/packages/target-common.list ||
         fail "Pacote compartilhado ausente do destino XFCE: $package"
 done

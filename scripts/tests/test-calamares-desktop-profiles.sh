@@ -106,19 +106,23 @@ grep -Fq 'prepare-calamares-target "${ROOT}"' "$PREPARE_CONF" ||
     fail "O helper deve receber apenas a raiz do destino."
 grep -Fq 'cleanup-calamares-target "${ROOT}"' "$CLEANUP_CONF" ||
     fail "O helper de limpeza deve receber apenas a raiz do destino."
-grep -Fq 'configure-security-updates "${ROOT}"' "$SECURITY_CONF" ||
+grep -Fq 'configure-security-auto-updates "${ROOT}"' "$SECURITY_CONF" ||
     fail "O helper de atualização deve receber apenas a raiz do destino."
 grep -Fq '/run/calamares/selected-rootfs.squashfs' "$UNPACK_CONF" ||
     fail "unpackfs não utiliza o SquashFS local."
 grep -Fq 'sourcefs: squashfs' "$UNPACK_CONF" ||
     fail "unpackfs precisa extrair SquashFS."
-for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates blackstar-qemu-mark-xfce-session blackstar-qemu-emit-xfce-session; do
+for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote blackstar-qemu-mark-xfce-session blackstar-qemu-emit-xfce-session; do
     grep -Fq "$helper" "$UNPACK_CONF" || fail "Helper exclusivo do Live não excluído do destino: $helper"
 done
+if grep -Fq 'usr/libexec/brasil-linux/configure-security-auto-updates' "$UNPACK_CONF"; then
+    fail "O helper do pacote brasil-security-updates precisa permanecer no destino instalado."
+fi
 for live_only_path in \
     "etc/skel/Desktop/calamares-install-debian.desktop" \
     "usr/share/applications/calamares-install-debian.desktop" \
     "etc/calamares/modules/security-updates.conf" \
+    "etc/apt/apt.conf.d/99brasil-live-disable-apt-periodic" \
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer" \
