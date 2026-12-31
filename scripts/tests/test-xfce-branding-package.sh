@@ -70,7 +70,7 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.48" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.49" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
@@ -139,6 +139,26 @@ grep -Fq 'application/x-ms-dos-executable' "$WINDOWS_DESKTOP"
 grep -Fq 'application/x-msi' "$WINDOWS_DESKTOP"
 grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPPS"
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
+
+# The beginner guide must ship in the signed desktop package and be discoverable
+# from the XFCE application menu, without starting a terminal or requiring a network.
+BEGINNER_GUIDE="$XFCE_ROOT/usr/share/brasil-linux/ajuda/comecar.html"
+BEGINNER_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-comecar.desktop"
+[[ -s "$BEGINNER_GUIDE" && -s "$BEGINNER_DESKTOP" ]]
+grep -Fqx 'Name=Comece aqui — BRASIL Linux' "$BEGINNER_DESKTOP"
+grep -Fqx 'Exec=xdg-open /usr/share/brasil-linux/ajuda/comecar.html' "$BEGINNER_DESKTOP"
+grep -Fqx 'Terminal=false' "$BEGINNER_DESKTOP"
+grep -Fqx 'Categories=Help;Documentation;' "$BEGINNER_DESKTOP"
+for topic in 'Conectar ao Wi-Fi' 'Instalar programas' 'Atualizar o sistema' 'Encontrar arquivos' 'Usar um pendrive' 'Desligar ou reiniciar' 'Quando precisar de ajuda'; do
+    grep -Fq "$topic" "$BEGINNER_GUIDE" || {
+        echo "Orientação para iniciantes ausente: $topic" >&2
+        exit 1
+    }
+done
+if grep -Eiq 'sudo |apt install|apt-get|bash ' "$BEGINNER_GUIDE"; then
+    echo "O guia inicial não deve orientar iniciantes a executar comandos no terminal." >&2
+    exit 1
+fi
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
 START_MENU_DESKTOP="$XFCE_ROOT/usr/share/applications/brasil-start-menu.desktop"
