@@ -12,6 +12,17 @@ fail() {
 for command in apt-config dpkg-query mktemp grep sha256sum bash; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando ausente: $command"
 done
+if [[ "$EUID" -ne 0 ]]; then
+    command -v sudo >/dev/null 2>&1 || fail "sudo ausente para testar o helper administrativo."
+fi
+
+run_security_helper() {
+    if [[ "$EUID" -eq 0 ]]; then
+        bash "$HELPER" "$@"
+    else
+        sudo bash "$HELPER" "$@"
+    fi
+}
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -134,7 +145,7 @@ Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::OnlyOnACPower "true";
 EOF_LEGACY_POLICY
 
-bash "$HELPER" "$TARGET"
+run_security_helper "$TARGET"
 AUTO_UPGRADES="$APT_DIR/99brasil-security-updates-periodic"
 BRASIL_POLICY="$APT_DIR/52brasil-security-updates"
 [[ -s "$AUTO_UPGRADES" && ! -L "$AUTO_UPGRADES" ]] || fail "99brasil-security-updates-periodic não foi criado no destino."
@@ -180,7 +191,7 @@ if grep -Eq 'Unattended-Upgrade::Automatic-Reboot "true";' "$TMP/apt-config.dump
 fi
 
 FIRST_HASH="$(sha256sum "$AUTO_UPGRADES" "$BRASIL_POLICY")"
-bash "$HELPER" "$TARGET"
+run_security_helper "$TARGET"
 SECOND_HASH="$(sha256sum "$AUTO_UPGRADES" "$BRASIL_POLICY")"
 [[ "$FIRST_HASH" == "$SECOND_HASH" ]] || fail "A aplicação repetida da política não é idempotente."
 
@@ -195,7 +206,7 @@ Unattended-Upgrade::Origins-Pattern {
     "origin=Debian,codename=${distro_codename},label=Debian";
 };
 EOF_CONFLICT
-if bash "$HELPER" "$CONFLICT" >/dev/null 2>&1; then
+if run_security_helper "$CONFLICT" >/dev/null 2>&1; then
     fail "O helper aceitou uma origem Stable ampla definida por arquivo posterior."
 fi
 [[ ! -e "$CONFLICT_APT/99brasil-security-updates-periodic" ]] ||
@@ -205,7 +216,7 @@ OUTSIDE="$TMP/outside.conf"
 printf 'preserve-me\n' >"$OUTSIDE"
 rm -f "$BRASIL_POLICY"
 ln -s "$OUTSIDE" "$BRASIL_POLICY"
-if bash "$HELPER" "$TARGET" >/dev/null 2>&1; then
+if run_security_helper "$TARGET" >/dev/null 2>&1; then
     fail "O helper aceitou um destino de configuração que é link simbólico."
 fi
 grep -Fqx 'preserve-me' "$OUTSIDE" || fail "A recusa de link simbólico não preservou o arquivo externo."
