@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Comece aqui — BRASIL Linux
+GenericName=Guia para iniciantes
+Comment=Aprenda a usar o BRASIL Linux sem precisar do terminal
+Exec=xdg-open /usr/share/brasil-linux/ajuda/comecar.html
+Icon=help-browser
+Terminal=false
+Categories=Help;Documentation;
+StartupNotify=true
