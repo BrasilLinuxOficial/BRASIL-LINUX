@@ -70,7 +70,9 @@ if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'task-xfce-desktop|sddm|plasma-work
     echo "O perfil Xfce não pode depender de metatarefas KDE/SDDM nem de componentes Plasma." >&2
     exit 1
 fi
-[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "1.0.53" ]]
+EXPECTED_XFCE_VERSION="$(sed -n '/^Version: /s/^Version: //p' "$ROOT/build/brasil-xfce-branding/control")"
+[[ -n "$EXPECTED_XFCE_VERSION" ]]
+[[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "$EXPECTED_XFCE_VERSION" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
 grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
 
