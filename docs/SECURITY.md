@@ -38,7 +38,9 @@
 - O único teste funcional automatizado da ISO é a inicialização QEMU em BIOS, UEFI e UEFI Secure Boot, usando OVMF, chaves provisionadas, SMM e pflash protegido. Não há mais inspeção automatizada de SquashFS, pacotes ou assinaturas EFI isoladas. A aprovação do boot demonstra inicialização virtual com a configuração indicada; não comprova que Secure Boot esteja habilitado em todo firmware físico.
 
 ## Sistema instalado
-Avaliar AppArmor, firewall, serviços ativos, atualizações automáticas, permissões, Secure Boot e política de firmware. Não declarar hardening concluído sem testes.
+A instalação Calamares aplica a [política de atualizações](UPDATE-POLICY.md): unattended-upgrades instala automaticamente somente atualizações das origens Debian Security, apenas com alimentação elétrica e sem reinicialização automática. Atualizações Stable gerais, BRASIL, Flatpak e firmware permanecem sob decisão do usuário. A sessão Live não ativa a política periódica.
+
+AppArmor, firewall, serviços ativos, permissões, Secure Boot e política de firmware continuam sujeitos a avaliação e testes próprios. Não declarar hardening completo sem validação.
 
 ## Reporte
 O aplicativo **BRASIL — Relatar um problema** destina-se a defeitos funcionais e de compatibilidade não sensíveis. Ele gera um pacote de diagnóstico local; o usuário revisa e anexa manualmente a uma issue pública. Não informe vulnerabilidades, credenciais, dados pessoais ou detalhes sensíveis nesse fluxo público. Até existir canal dedicado, reporte vulnerabilidades ao mantenedor em privado. Não publique detalhes exploráveis antes de correção coordenada.

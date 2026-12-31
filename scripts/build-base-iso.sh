@@ -124,6 +124,8 @@ install -m 0755 "$ROOT/scripts/prepare-calamares-target.sh" config/includes.chro
 install -m 0755 "$ROOT/scripts/cleanup-calamares-target.sh" config/includes.chroot/usr/local/libexec/brasil-linux/cleanup-calamares-target
 install -m 0755 "$ROOT/scripts/configure-ptbr-defaults.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-ptbr-defaults
 install -m 0755 "$ROOT/scripts/configure-flathub-remote.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-flathub-remote
+install -m 0755 "$ROOT/scripts/configure-security-auto-updates.sh" config/includes.chroot/usr/local/libexec/brasil-linux/configure-security-updates
+install -m 0644 "$ROOT/build/installer/security-updates.conf" config/includes.chroot/etc/calamares/modules/security-updates.conf
 install -D -m 0644 "$ROOT/build/packages/target-common.list" config/includes.chroot/usr/share/brasil-linux/target-common.list
 
 XFCE_PACKAGE_EXPECTED_VERSION="$(awk -F ': ' '$1 == "Version" { print $2; exit }' "$ROOT/build/brasil-xfce-branding/control")"
@@ -536,19 +538,22 @@ bash "$ROOT/scripts/configure-calamares-desktop-profiles.sh" \
 CALAMARES_SETTINGS="$BUILD_ROOT/etc/calamares/settings.conf"
 CALAMARES_PREPARE_CONFIG="$BUILD_ROOT/etc/calamares/modules/prepare-target.conf"
 CALAMARES_CLEANUP_CONFIG="$BUILD_ROOT/etc/calamares/modules/cleanup-target.conf"
+CALAMARES_SECURITY_CONFIG="$BUILD_ROOT/etc/calamares/modules/security-updates.conf"
 CALAMARES_UNPACKFS_CONFIG="$BUILD_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$CALAMARES_PREPARE_CONFIG" || -L "$CALAMARES_PREPARE_CONFIG" ||
     ! -s "$CALAMARES_CLEANUP_CONFIG" || -L "$CALAMARES_CLEANUP_CONFIG" ||
+    ! -s "$CALAMARES_SECURITY_CONFIG" || -L "$CALAMARES_SECURITY_CONFIG" ||
     ! -s "$CALAMARES_UNPACKFS_CONFIG" || -L "$CALAMARES_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@cleanup-target' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@configure-security-updates' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$CALAMARES_SETTINGS")" -ne 1 ]] ||
     grep -Eiq 'packagechooser|brasil-profile' "$CALAMARES_SETTINGS"; then
     echo "ERRO: Calamares não ficou configurado para uma única instalação XFCE offline." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates; do
     [[ -x "$BUILD_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar Live do Calamares ausente: $live_helper." >&2
         exit 1
@@ -569,7 +574,12 @@ for protected_calamares_package in linux-image-amd64; do
         exit 1
     fi
 done
-echo "Configuração do Calamares preserva o kernel oficial do Debian no sistema instalado."
+UPDATE_PACKAGE_STATUS="$(chroot "$BUILD_ROOT" /usr/bin/dpkg-query -W -f='${Status}' unattended-upgrades 2>/dev/null || true)"
+if [[ "$UPDATE_PACKAGE_STATUS" != "install ok installed" ]]; then
+    echo "ERRO: unattended-upgrades ausente do sistema Calamares." >&2
+    exit 1
+fi
+echo "Configuração do Calamares preserva o kernel Debian e inclui unattended-upgrades no sistema instalado."
 
 echo "Kernel Debian selecionado para a sessão Live: $(basename "$BUILD_DEBIAN_KERNEL_IMAGE")"
 
@@ -594,6 +604,12 @@ lb binary_chroot
 
 LIVE_ROOT="$WORK/chroot/chroot"
 bash "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" --live-root "$LIVE_ROOT"
+for live_policy_file in 20auto-upgrades 52brasil-unattended-upgrades; do
+    if [[ -e "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" || -L "$LIVE_ROOT/etc/apt/apt.conf.d/$live_policy_file" ]]; then
+        echo "ERRO: atualização automática não pode ser ativada na sessão Live: $live_policy_file." >&2
+        exit 1
+    fi
+done
 LIVE_USER_CONFIG="$LIVE_ROOT/etc/live/config.conf.d/10-brasil-linux-user.conf"
 if [[ ! -s "$LIVE_USER_CONFIG" || -L "$LIVE_USER_CONFIG" ]] ||
     ! grep -Fqx 'LIVE_USER_FULLNAME="BRASIL Linux"' "$LIVE_USER_CONFIG"; then
@@ -603,22 +619,27 @@ fi
 LIVE_SETTINGS="$LIVE_ROOT/etc/calamares/settings.conf"
 LIVE_PREPARE_CONFIG="$LIVE_ROOT/etc/calamares/modules/prepare-target.conf"
 LIVE_CLEANUP_CONFIG="$LIVE_ROOT/etc/calamares/modules/cleanup-target.conf"
+LIVE_SECURITY_CONFIG="$LIVE_ROOT/etc/calamares/modules/security-updates.conf"
 LIVE_UNPACKFS_CONFIG="$LIVE_ROOT/etc/calamares/modules/unpackfs.conf"
 if [[ ! -s "$LIVE_PREPARE_CONFIG" || -L "$LIVE_PREPARE_CONFIG" ||
     ! -s "$LIVE_CLEANUP_CONFIG" || -L "$LIVE_CLEANUP_CONFIG" ||
+    ! -s "$LIVE_SECURITY_CONFIG" || -L "$LIVE_SECURITY_CONFIG" ||
     ! -s "$LIVE_UNPACKFS_CONFIG" || -L "$LIVE_UNPACKFS_CONFIG" ]] ||
     [[ "$(grep -Fc 'shellprocess@prepare-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc 'shellprocess@cleanup-target' "$LIVE_SETTINGS")" -ne 1 ]] ||
+    [[ "$(grep -Fc 'shellprocess@configure-security-updates' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - unpackfs' "$LIVE_SETTINGS")" -ne 1 ]] ||
     [[ "$(grep -Fc '  - packages' "$LIVE_SETTINGS")" -ne 1 ]] ||
     ! grep -Fq '/run/calamares/selected-rootfs.squashfs' "$LIVE_UNPACKFS_CONFIG" ||
+    ! grep -Fq 'usr/local/libexec/brasil-linux/configure-security-updates' "$LIVE_UNPACKFS_CONFIG" ||
+    ! grep -Fq 'etc/calamares/modules/security-updates.conf' "$LIVE_UNPACKFS_CONFIG" ||
     ! grep -Fq 'etc/skel/Desktop/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
     ! grep -Fq 'usr/share/applications/calamares-install-debian.desktop' "$LIVE_UNPACKFS_CONFIG" ||
     grep -Eiq 'packagechooser|brasil-profile' "$LIVE_SETTINGS"; then
     echo "ERRO: configuração Calamares XFCE offline não foi preservada no snapshot." >&2
     exit 1
 fi
-for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote; do
+for live_helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates; do
     [[ -x "$LIVE_ROOT/usr/local/libexec/brasil-linux/$live_helper" ]] || {
         echo "ERRO: auxiliar de preparação do destino ausente no snapshot: $live_helper." >&2
         exit 1

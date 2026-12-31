@@ -76,8 +76,9 @@ SETTINGS="$ROOTFS/etc/calamares/settings.conf"
 PACKAGES_CONF="$MODULES/packages.conf"
 PREPARE_CONF="$MODULES/prepare-target.conf"
 CLEANUP_CONF="$MODULES/cleanup-target.conf"
+SECURITY_CONF="$MODULES/security-updates.conf"
 UNPACK_CONF="$MODULES/unpackfs.conf"
-for file in "$SETTINGS" "$PACKAGES_CONF" "$PREPARE_CONF" "$CLEANUP_CONF" "$UNPACK_CONF"; do
+for file in "$SETTINGS" "$PACKAGES_CONF" "$PREPARE_CONF" "$CLEANUP_CONF" "$SECURITY_CONF" "$UNPACK_CONF"; do
     [[ -s "$file" ]] || fail "Configuração obrigatória ausente: $file"
 done
 
@@ -86,14 +87,14 @@ grep -Fqx 'modules-search: [ local, /usr/lib/calamares/modules ]' "$SETTINGS" ||
 if grep -Eiq 'packagechooser|brasil-profile|KDE Plasma|brasil-xfce-rootfs|apt-get|curl' "$SETTINGS" "$PREPARE_CONF" "$CLEANUP_CONF" "$UNPACK_CONF"; then
     fail "O fluxo ainda contém seletor de desktop, dependência KDE ou download de imagem."
 fi
-for step in 'shellprocess@prepare-target' '  - unpackfs' 'shellprocess@cleanup-target' '  - bootloader' '  - packages' '  - umount'; do
+for step in 'shellprocess@prepare-target' '  - unpackfs' 'shellprocess@cleanup-target' 'shellprocess@configure-security-updates' '  - bootloader' '  - packages' '  - umount'; do
     grep -Fq "$step" "$SETTINGS" || fail "Etapa Calamares ausente: $step"
 done
 python3 - "$SETTINGS" <<'PY'
 import sys
 from pathlib import Path
 text=Path(sys.argv[1]).read_text()
-steps=("  - shellprocess@prepare-target\n","  - unpackfs\n","  - shellprocess@cleanup-target\n","  - bootloader\n","  - packages\n","  - umount\n")
+steps=("  - shellprocess@prepare-target\n","  - unpackfs\n","  - shellprocess@cleanup-target\n","  - shellprocess@configure-security-updates\n","  - bootloader\n","  - packages\n","  - umount\n")
 positions=[text.find(step) for step in steps]
 if any(position < 0 for position in positions) or positions != sorted(positions):
     raise SystemExit("Ordem Calamares offline incorreta.")
@@ -105,16 +106,19 @@ grep -Fq 'prepare-calamares-target "${ROOT}"' "$PREPARE_CONF" ||
     fail "O helper deve receber apenas a raiz do destino."
 grep -Fq 'cleanup-calamares-target "${ROOT}"' "$CLEANUP_CONF" ||
     fail "O helper de limpeza deve receber apenas a raiz do destino."
+grep -Fq 'configure-security-updates "${ROOT}"' "$SECURITY_CONF" ||
+    fail "O helper de atualização deve receber apenas a raiz do destino."
 grep -Fq '/run/calamares/selected-rootfs.squashfs' "$UNPACK_CONF" ||
     fail "unpackfs não utiliza o SquashFS local."
 grep -Fq 'sourcefs: squashfs' "$UNPACK_CONF" ||
     fail "unpackfs precisa extrair SquashFS."
-for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote blackstar-qemu-mark-xfce-session blackstar-qemu-emit-xfce-session; do
+for helper in prepare-calamares-target cleanup-calamares-target configure-ptbr-defaults configure-flathub-remote configure-security-updates blackstar-qemu-mark-xfce-session blackstar-qemu-emit-xfce-session; do
     grep -Fq "$helper" "$UNPACK_CONF" || fail "Helper exclusivo do Live não excluído do destino: $helper"
 done
 for live_only_path in \
     "etc/skel/Desktop/calamares-install-debian.desktop" \
     "usr/share/applications/calamares-install-debian.desktop" \
+    "etc/calamares/modules/security-updates.conf" \
     "usr/lib/systemd/system/blackstar-qemu-xfce-readiness.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.service" \
     "usr/lib/systemd/system/blackstar-qemu-diagnostics.timer" \
