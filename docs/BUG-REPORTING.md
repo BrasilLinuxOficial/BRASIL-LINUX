@@ -3,6 +3,7 @@
 ## Aplicativo gráfico
 
 Na sessão XFCE, abra **BRASIL — Relatar um problema** no menu de aplicativos. O assistente usa **Zenity** para exibir as janelas GTK nativas do XFCE; KDialog permanece como compatibilidade para ambientes antigos, mas não é necessário nem instalado na ISO atual.
+O executável, o redator de privacidade e o atalho gráfico são fornecidos pelo pacote assinado `brasil-xfce-branding`. Assim, correções do relator também chegam às instalações XFCE existentes por atualizações APT, sem depender de reinstalar a ISO. O comando `/usr/bin/brasil-bug-report` é o nome atual; `blackstar-bug-report` permanece disponível como alias de compatibilidade.
 
 O assistente pergunta o componente afetado, o aplicativo/pacote, o que aconteceu, os passos para reproduzir e o período aproximado do problema. Em seguida, cria um pacote `brasil-bug-report-*.tar.gz` em:
 
