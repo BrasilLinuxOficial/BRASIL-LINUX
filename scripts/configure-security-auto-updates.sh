@@ -48,7 +48,7 @@ trap cleanup EXIT
 TEMP_AUTO="$(mktemp "$APT_CONF_DIR/.20auto-upgrades.XXXXXX")"
 cat >"$TEMP_AUTO" <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::Download-Upgradeable-Packages "0";
 APT::Periodic::Unattended-Upgrade "1";
 APT::Periodic::AutocleanInterval "7";
 EOF
@@ -83,7 +83,7 @@ APT_POLICY_DUMP="$(apt-config -c "$APT_MAIN_FILE" dump)" ||
 
 for expected in \
     'APT::Periodic::Update-Package-Lists "1";' \
-    'APT::Periodic::Download-Upgradeable-Packages "1";' \
+    'APT::Periodic::Download-Upgradeable-Packages "0";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
     'APT::Periodic::AutocleanInterval "7";' \
     'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
@@ -97,7 +97,8 @@ done
 ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
 [[ "$ORIGIN_COUNT" == "2" ]] ||
     fail "A atualização automática deve permitir exatamente duas origens Debian Security."
-if grep -Eq 'Unattended-Upgrade::(Origins-Pattern|Allowed-Origins):: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
+    grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
     fail "Uma origem Debian Stable não relacionada à segurança continuou autorizada."
 fi
 
