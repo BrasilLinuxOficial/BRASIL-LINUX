@@ -143,7 +143,8 @@ grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPP
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
-grep -Fq 'Digite o nome de um programa' "$START_MENU_APP"
+grep -Fq 'Busque: internet, texto, Wi-Fi, tela...' "$START_MENU_APP"
+grep -Fq 'value="/usr/share/applications/brasil-comecar.desktop"' "$PANEL_XML"
 grep -Fq 'Resultados da pesquisa' "$START_MENU_APP"
 grep -Fq 'Programas mais usados' "$START_MENU_APP"
 grep -Fq 'Ver todos os programas' "$START_MENU_APP"
