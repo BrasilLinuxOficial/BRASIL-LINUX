@@ -7,7 +7,7 @@ O objetivo é desempenho consistente, não acumular tweaks. Toda otimização pr
 - Não distribuir builds com -march=native.
 - Avaliar flags padrão da distribuição antes de alterar.
 - LTO/PGO somente após testes de compatibilidade, tempo de build e ganho.
-- Kernel próprio somente se houver benefício repetível e custo de manutenção justificado.
+- Manter o kernel oficial Debian como única base; não introduzir compilação própria de kernel nesta linha de produto.
 - Não forçar afinidade de CPU nem trocar scheduler sem evidência.
 
 ## Memória
