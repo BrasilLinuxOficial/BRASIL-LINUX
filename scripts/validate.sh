@@ -158,6 +158,7 @@ required = [
     "docs/MR9A-PRO.md",
     "build/includes.chroot/usr/share/applications/blackstar-mr9a-audit.desktop",
     "build/includes.chroot/usr/share/applications/blackstar-test.desktop",
+    "build/includes.chroot/usr/local/share/applications/synaptic.desktop",
     "build/packages/base-live.list.chroot",
     "build/packages/desktop.list.chroot",
     "build/packages/amd.list.chroot",
