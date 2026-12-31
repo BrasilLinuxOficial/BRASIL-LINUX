@@ -1430,8 +1430,6 @@ python3 scripts/tests/test-t495-power.py
 python3 scripts/tests/test-t495-cpufreq-report.py
 bash scripts/tests/test-t495-power-package.sh
 
-
-
 python3 scripts/tests/test-qemu-screen-check.py
 python3 scripts/tests/test-qemu-live-menu-entry.py
 bash scripts/blackstar-apply-profile.sh universal
