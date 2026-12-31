@@ -132,7 +132,7 @@ fi
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
 write_effective_apt_config
-APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
+APT_POLICY_DUMP="$(env -u APT_CONFIG apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política de segurança antes da ativação."
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
@@ -219,7 +219,7 @@ else
 fi
 
 write_effective_apt_config
-APT_POLICY_DUMP="$(apt-config -c "$TMP_APT_CONFIG" dump)" ||
+APT_POLICY_DUMP="$(env -u APT_CONFIG apt-config -c "$TMP_APT_CONFIG" dump)" ||
     fail "apt-config não conseguiu interpretar a política instalada no destino."
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
