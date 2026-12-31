@@ -6,7 +6,7 @@ A integração do instalador está documentada em [INSTALLER-PROTOTYPE.md](INSTA
 
 A ISO amd64 única é baseada em Debian 13 Trixie, usa XFCE como único ambiente gráfico e inclui `calamares` com `calamares-settings-debian`. O kernel é exclusivamente o pacote oficial Debian `linux-image-amd64`, com atualização pelos repositórios assinados da distribuição. O projeto e o instalador continuam experimentais; a inclusão de Calamares não representa certificação para uso geral.
 
-O projeto acompanha a série Debian Stable Trixie, sem fixar uma atualização pontual. Em 22 de dezembro de 2026, o Debian Project lista a versão 13.8, publicada em 21 de novembro de 2026, como atualização estável mais recente. Builds posteriores continuam usando as suites oficiais `trixie`, `trixie-updates` e `trixie-security`, recebendo as atualizações publicadas nos repositórios.
+O projeto acompanha a série Debian Stable Trixie, sem fixar uma atualização pontual. Na revisão de 31 de dezembro de 2026, o Debian Project ainda lista a versão 13.8, publicada em 21 de novembro de 2026, como atualização estável mais recente ([anúncio oficial](https://www.debian.org/News/2026/20261121.pt.html)). Builds posteriores continuam usando as suites oficiais `trixie`, `trixie-updates` e `trixie-security`, recebendo as atualizações publicadas nos repositórios.
 
 ## Parâmetros padrão de inicialização Live
 
