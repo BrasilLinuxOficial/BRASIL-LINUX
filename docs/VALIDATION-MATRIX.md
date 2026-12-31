@@ -17,7 +17,7 @@ Build, QEMU, teste físico e instalação são evidências independentes. Uma ap
 | Repositório APT BRASIL | Metadados InRelease e Release.gpg | Verificação GPG e índice Packages | Publicação assinada; verificar após alterações em pacotes |
 | Proveniência | Manifesto, ferramentas, fontes e revisão de origem | provenance/source-revision.txt e arquivos de proveniência | Gerada no build |
 | SHA-256 | Verificação após download | Comparação local com SHA256SUMS | Manual, obrigatória antes de gravar a ISO |
-| Boot UEFI Secure Boot | Um único smoke test QEMU com OVMF, SMM e pflash protegido | Kernel Debian amd64, SecureBoot enabled, marcador XFCE e VGA visível | Automático; não representa BIOS ou todos os firmwares físicos |
+| Boot UEFI Secure Boot | Um único smoke test QEMU com OVMF, SMM e pflash protegido | Kernel Debian amd64, SecureBoot enabled, marcador XFCE e VGA visível | **Aprovado na candidata #456** (run 53008532028; commit e SHA-256 registrados abaixo); não representa BIOS ou firmware físico |
 | Boot BIOS/Legacy | Hardware que ofereça esse modo | Registro do equipamento e firmware | Não é testado pelo smoke test QEMU atual |
 | Boot físico XFCE | Pendrive no ThinkPad T495 e, quando útil, Machinist | ISO/commit/hash e relato por equipamento | Pendente para a arquitetura XFCE atual |
 | Sessão XFCE/LightDM | Uso da sessão Live | Login, painel, menu, janelas e estabilidade | Manual |
