@@ -6,7 +6,10 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 for command in bash dpkg-deb grep; do
-    command -v "$command" >/dev/null || { echo "Dependência ausente: $command" >&2; exit 1; }
+    command -v "$command" >/dev/null || {
+        echo "Dependência ausente: $command" >&2
+        exit 1
+    }
 done
 
 OUTPUT="$TMP/packages"
@@ -25,7 +28,7 @@ grep -Fqx 'NoDisplay=true' "$AUTOSTART"
 [[ ! -e "$EXTRACTED/etc/xdg/autostart/brasil-welcome.desktop" ]]
 
 mkdir -p "$TMP/bin" "$TMP/home"
-cat > "$TMP/bin/xdg-open" <<'SH'
+cat >"$TMP/bin/xdg-open" <<'SH'
 #!/bin/sh
 printf '%s\n' "$*" >> "$CALLS"
 [ "${FAIL_OPEN:-0}" != 1 ]
@@ -37,7 +40,7 @@ export XDG_STATE_HOME="$TMP/state"
 export PATH="$TMP/bin:$PATH"
 "$APP"
 "$APP"
-[[ "$(wc -l < "$CALLS")" -eq 1 ]]
+[[ "$(wc -l <"$CALLS")" -eq 1 ]]
 grep -Fqx '/usr/share/brasil-linux/ajuda/comecar.html' "$CALLS"
 MARKER="$XDG_STATE_HOME/brasil-linux/welcome-1.0"
 [[ -f "$MARKER" && "$(stat -c '%a' "$MARKER")" == 600 ]]
