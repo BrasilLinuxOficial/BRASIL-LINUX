@@ -294,7 +294,7 @@ for reporter_file in \
         exit 1
     }
 done
-[[ -x "$BUILD_ROOT/usr/bin/brasil-bug-report" && -x "$BUILD_ROOT/usr/bin/blackstar-bug-report" ]] || {
+[[ -L "$BUILD_ROOT/usr/bin/brasil-bug-report" && -x "$BUILD_ROOT/usr/bin/brasil-bug-report" ]] || {
     echo "ERRO: os comandos do relator de problemas não estão disponíveis após a instalação do pacote XFCE." >&2
     exit 1
 }
