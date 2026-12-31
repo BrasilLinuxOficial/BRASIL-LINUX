@@ -22,6 +22,10 @@ O aplicativo mostra o resumo, permite abrir a pasta para revisão e oferece abri
 
 O link do formulário usa o issue form `.github/ISSUE_TEMPLATE/bug_report.yml`. Os campos básicos são pré-preenchidos na URL, conforme os parâmetros suportados pelo GitHub. A criação/publicação da issue exige ação e autenticação do usuário no GitHub.
 
+## Vulnerabilidades de segurança
+
+O aplicativo e o formulário acima criam conteúdo em um repositório público e podem abrir uma **issue pública**; **não os use para comunicar vulnerabilidades**. Consulte a [política de segurança](../SECURITY.md). Use **Report a vulnerability** somente quando o recurso privado do GitHub estiver disponível. Se o botão não aparecer, abra apenas uma issue neutra pedindo um canal privado, sem descrever o problema ou anexar arquivos.
+
 ## Linha de comando
 
 Para coletar sem abrir o navegador (uso de testes e diagnóstico avançado):

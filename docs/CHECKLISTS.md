@@ -51,6 +51,8 @@ A #460 continua experimental. O boot físico da antiga candidata KDE #240 e a in
 - [x] Exigir na branch protegida `main` os checks `validate`, `validate-calamares-apt-debian`, `Analyze (actions)` e `Analyze (python)`.
 - [x] Manter validação de scripts, testes de integração, resolução de dependências Debian Trixie e CodeQL em PRs.
 - [x] Manter coleta de diagnóstico local, revisão manual e anexação explícita pelo usuário; não enviar relatórios automaticamente.
+- [x] Publicar `SECURITY.md` e formulário privado personalizado de vulnerabilidades.
+- [ ] Habilitar e testar Private vulnerability reporting no GitHub; a existência do formulário não ativa o recurso.
 - [ ] Completar os testes físicos e de instalação exigidos pela política de estabilidade.
 - [ ] Validar recuperação e funcionamento prolongado da instalação em hardware de teste.
 - [ ] Concluir revisão de licenças, proveniência, avisos de terceiros e conteúdo efetivamente distribuído na ISO.
