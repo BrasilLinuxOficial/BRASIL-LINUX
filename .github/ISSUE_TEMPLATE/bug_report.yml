@@ -9,7 +9,7 @@ body:
         Obrigado por ajudar a melhorar o BRASIL Linux.
         Este repositório é público: anexos publicados podem ser acessados por qualquer pessoa. Revise os dados antes de publicar. Nunca anexe senhas, tokens, chaves privadas ou arquivos pessoais.
 
-        Não use issues públicas para comunicar vulnerabilidades de segurança. Consulte a [política de segurança](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/blob/main/SECURITY.md). Se o botão privado **Report a vulnerability** não estiver disponível, abra uma issue apenas pedindo um canal privado, sem incluir detalhes, arquivos, provas de conceito ou logs sobre a vulnerabilidade.
+        Não use issues públicas para comunicar vulnerabilidades de segurança. Consulte a [política de segurança](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/blob/main/SECURITY.md). Se o botão privado **Report a vulnerability** não estiver disponível, abra uma issue apenas pedindo um canal privado, não inclua detalhes, arquivos, provas de conceito ou logs sobre a vulnerabilidade.
   - type: dropdown
     id: component
     attributes:
