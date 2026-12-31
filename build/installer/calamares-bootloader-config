@@ -63,9 +63,23 @@ fi
 
 GRUB_DEFAULT="$CHROOT/etc/default/grub"
 EXPECTED_TOP_LEVEL="/boot/vmlinuz-$DEBIAN_KERNEL_RELEASE"
-sed -i '/^[[:space:]]*GRUB_TOP_LEVEL=/d' "$GRUB_DEFAULT"
-printf '\n# Keep the official Debian-signed kernel as the default.\nGRUB_TOP_LEVEL="%s"\n' \
+# Hide the boot menu on the installed system so first-time users see a clean
+# startup. GRUB still allows the advanced menu to be requested with Shift/Esc.
+# Replace existing directives instead of appending duplicates on reruns.
+sed -i \
+    -e '/^[[:space:]]*GRUB_TOP_LEVEL=/d' \
+    -e '/^[[:space:]]*GRUB_TIMEOUT_STYLE=/d' \
+    -e '/^[[:space:]]*GRUB_TIMEOUT=/d' \
+    -e '/^[[:space:]]*GRUB_RECORDFAIL_TIMEOUT=/d' \
+    "$GRUB_DEFAULT"
+printf '\n# BRASIL Linux: quiet startup; hold Shift or press Esc for GRUB menu.\nGRUB_TIMEOUT_STYLE=hidden\nGRUB_TIMEOUT=1\nGRUB_RECORDFAIL_TIMEOUT=1\n# Keep the official Debian-signed kernel as the default.\nGRUB_TOP_LEVEL="%s"\n' \
     "$EXPECTED_TOP_LEVEL" >>"$GRUB_DEFAULT"
+grep -Fqx 'GRUB_TIMEOUT_STYLE=hidden' "$GRUB_DEFAULT" ||
+    fail "Não foi possível ocultar o menu GRUB no sistema instalado."
+grep -Fqx 'GRUB_TIMEOUT=1' "$GRUB_DEFAULT" ||
+    fail "Não foi possível configurar a inicialização direta do sistema instalado."
+grep -Fqx 'GRUB_RECORDFAIL_TIMEOUT=1' "$GRUB_DEFAULT" ||
+    fail "Não foi possível evitar a exibição inesperada do menu após uma inicialização interrompida."
 grep -Fqx "GRUB_TOP_LEVEL=\"$EXPECTED_TOP_LEVEL\"" "$GRUB_DEFAULT" ||
     fail "Não foi possível selecionar o kernel Debian assinado como padrão inicial."
 
