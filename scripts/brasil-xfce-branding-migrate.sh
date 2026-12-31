@@ -14,10 +14,27 @@ STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-status-notifier-1.0.36"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
-NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.42"
+NM_LEGACY_STATE_FILE="$STATE_DIR/nm-applet-legacy-tray-cleanup-1.0.43"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
+NM_SYSTEM_AUTOSTART="${BRASIL_NM_SYSTEM_AUTOSTART:-/etc/xdg/autostart/nm-applet.desktop}"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
+
+# Do not hide GtkStatusIcon entries when the effective autostart intentionally
+# selects Debian's legacy NetworkManager applet without --indicator.
+is_nm_status_notifier_autostart() {
+    local autostart_file="$NM_AUTOSTART_FILE"
+
+    if [[ ! -f "$autostart_file" ]]; then
+        autostart_file="$NM_SYSTEM_AUTOSTART"
+    fi
+    [[ -r "$autostart_file" ]] || return 1
+    if grep -Eiq '^[[:space:]]*Hidden[[:space:]]*=[[:space:]]*true[[:space:]]*$' "$autostart_file"; then
+        return 1
+    fi
+
+    grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet.*--indicator([[:space:]]|$)' "$autostart_file"
+}
 
 is_networkmanager_legacy_tray_item() {
     local label="${1,,}"
@@ -128,13 +145,14 @@ fi
 # When nm-applet moves to StatusNotifier, old network labels can remain beside
 # the new icon. Read xfconf arrays under a stable C locale and recognize labels
 # in the user's language; hide only NetworkManager records and preserve others.
+# A user who selected Debian's legacy nm-applet must keep that active icon.
 systray_changed=0
-if [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
+if is_nm_status_notifier_autostart && [[ ! -e "$NM_LEGACY_STATE_FILE" ]]; then
     cleanup_networkmanager_legacy_tray_items
     umask 077
     mkdir -p "$STATE_DIR"
     nm_legacy_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-legacy-tray.XXXXXX")"
-    printf '%s\n' '1.0.42' >"$nm_legacy_temporary_marker"
+    printf '%s\n' '1.0.43' >"$nm_legacy_temporary_marker"
     mv -f "$nm_legacy_temporary_marker" "$NM_LEGACY_STATE_FILE"
 fi
 
