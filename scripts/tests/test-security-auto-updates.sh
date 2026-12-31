@@ -156,6 +156,7 @@ apt-config -c "$MAIN" dump >"$TMP/apt-config.dump" ||
     fail "apt-config rejeitou a configuração combinada."
 for expected in \
     'APT::Periodic::Update-Package-Lists "1";' \
+    'APT::Periodic::Download-Upgradeable-Packages "0";' \
     'APT::Periodic::Unattended-Upgrade "1";' \
     'APT::Periodic::AutocleanInterval "7";' \
     'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
