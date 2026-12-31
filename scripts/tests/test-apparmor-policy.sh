@@ -27,6 +27,8 @@ for builder_guard in \
     'LIVE_APPARMOR_WANTS="$LIVE_ROOT/etc/systemd/system/sysinit.target.wants/apparmor.service"' \
     'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ enable apparmor.service' \
     'chroot "$LIVE_ROOT" /usr/bin/systemctl --root=/ is-enabled apparmor.service' \
+    'for apparmor_profile_package in apparmor-profiles apparmor-profiles-extra; do' \
+    'snapshot final não pode incluir perfis AppArmor experimentais' \
     'ConditionSecurity=apparmor' \
     'ConditionPathExists=!/run/live/overlay/work'; do
     grep -Fq -- "$builder_guard" "$BUILD_SCRIPT" ||

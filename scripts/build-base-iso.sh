@@ -918,6 +918,13 @@ if [[ ! -L "$LIVE_APPARMOR_WANTS" ]] ||
     echo "ERRO: apparmor.service não ficou habilitado no snapshot destinado ao sistema instalado." >&2
     exit 1
 fi
+for apparmor_profile_package in apparmor-profiles apparmor-profiles-extra; do
+    apparmor_profile_status="$(chroot "$LIVE_ROOT" /usr/bin/dpkg-query -W -f='${Status}' "$apparmor_profile_package" 2>/dev/null || true)"
+    if [[ "$apparmor_profile_status" == "install ok installed" ]]; then
+        echo "ERRO: o snapshot final não pode incluir perfis AppArmor experimentais: $apparmor_profile_package." >&2
+        exit 1
+    fi
+done
 APPARMOR_LINK_TARGET="$(readlink -- "$LIVE_APPARMOR_WANTS")"
 case "$APPARMOR_LINK_TARGET" in
 /usr/lib/systemd/system/apparmor.service | /lib/systemd/system/apparmor.service) ;;
