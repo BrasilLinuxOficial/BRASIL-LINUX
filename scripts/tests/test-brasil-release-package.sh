@@ -28,6 +28,8 @@ dpkg-deb -x "$PACKAGE" "$PACKAGE_CONTENT"
 RELEASE_CONTROL="$TMP/release-control"
 dpkg-deb -e "$PACKAGE" "$RELEASE_CONTROL"
 grep -Fq '/usr/libexec/brasil-linux/configure-security-auto-updates --installed-system' "$RELEASE_CONTROL/postinst"
+grep -Fq 'systemd-detect-virt --chroot' "$RELEASE_CONTROL/postinst"
+grep -Fq '/run/live/medium' "$RELEASE_CONTROL/postinst"
 [[ -x "$PACKAGE_CONTENT/usr/sbin/brasil-kernel-migrate" ]]
 [[ -s "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
 grep -Fq 'brasil-kernel-migrate --cleanup' "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
