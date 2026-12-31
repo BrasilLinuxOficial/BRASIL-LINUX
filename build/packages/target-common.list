@@ -67,11 +67,8 @@ pulseaudio-utils
 usbutils
 iputils-ping
 flatpak
-# Shared graphical store: Debian APT, Flatpak and fwupd backends.
-gnome-software
-gnome-software-plugin-deb
-gnome-software-plugin-flatpak
-gnome-software-plugin-fwupd
+# Small GTK3 APT frontend; Flatpak remains an independent runtime.
+synaptic
 fwupd
 fwupd-amd64-signed
 xserver-xorg
