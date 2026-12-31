@@ -30,7 +30,7 @@ A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inici
 2. **Sistema-base:** Debian, APT, systemd, bibliotecas, certificados e ferramentas essenciais.
 3. **Hardware:** kernel, microcódigo Intel/AMD quando aplicável, firmware, AMDGPU, Mesa, RADV, áudio e rede.
 4. **Desktop:** XFCE como ambiente gráfico único no Live e no sistema instalado, com LightDM GTK Greeter e pacote de identidade original BRASIL Clássico. O Calamares extrai offline o mesmo SquashFS incluído na ISO; não há seletor entre desktops nem segunda instalação por rede.
-5. **Aplicações:** navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
+5. **Aplicações:** GNOME Software como loja gráfica no XFCE, com plugins Debian para APT, Flatpak e fwupd; navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
 6. **Operação:** atualização, segurança, diagnóstico, recuperação e documentação.
 7. **Engenharia:** build, testes, SBOM/proveniência, checksums, assinatura e releases.
 
@@ -87,14 +87,13 @@ A política de perfis, ações AMDGPU, detecção de hardware e defaults conserv
 
 ## Construção e qualidade
 
-A primeira ISO é uma imagem live mínima para validar a cadeia de construção. Não representa o produto final. O pipeline deve registrar commit, suite, arquitetura, versões das ferramentas, logs e checksum. Builds que não inicializam não passam no critério de aceite.
+A ISO principal em desenvolvimento é uma imagem Live Debian Trixie com XFCE e Calamares, que instala offline a partir do SquashFS local. O pipeline registra commit, suite, arquitetura, versões das ferramentas, proveniência, logs e SHA-256; também executa um smoke test UEFI com Secure Boot. Esses gates automatizados não substituem a instalação e a validação da sessão XFCE em hardware físico.
 
 ## Decisões ainda abertas
 
-- Base definitiva após protótipos comparáveis.
-- Política e cadência de kernel/Mesa/firmware.
-- Consumo medido do XFCE em hardware modesto, estratégia de atualização e escolha definitiva da loja gráfica APT/Flatpak.
-- Suporte final a BIOS legado.
-- Instalador (Calamares ou alternativa) e integração.
-- Política de Secure Boot e assinatura.
-- Licença, marcas e política de suporte.
+- Aprovar a base Debian definitiva após protótipos comparáveis e validação de manutenção.
+- Definir a cadência de atualização e validação de kernel, Mesa, firmware e microcódigo.
+- Medir consumo de memória, responsividade e desempenho do XFCE em hardware real.
+- Definir o escopo suportado para BIOS legado, além do alvo UEFI prioritário.
+- Concluir a validação funcional do Calamares, recuperação e manutenção em hardware físico.
+- Definir política de suporte e assinatura dos artefatos de release.
