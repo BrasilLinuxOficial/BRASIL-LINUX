@@ -2,11 +2,11 @@
 # Native Ubuntu 26.04/Xubuntu live image build entrypoint for BRASIL-LINUX.
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 AUTO_DIR="/usr/share/livecd-rootfs/live-build/auto"
-MODE="\${1:-build}"
-WORK_DIR="\${BRASIL_BUILD_DIR:-$PWD}"
+MODE="${1:-build}"
+WORK_DIR="${BRASIL_BUILD_DIR:-$PWD}"
 
 case "$MODE" in
   build|--configure-only) ;;
@@ -16,7 +16,7 @@ case "$MODE" in
     ;;
 esac
 
-if [[ "\${EUID}" -ne 0 ]]; then
+if [[ "${EUID}" -ne 0 ]]; then
   echo "Execute em um builder Ubuntu 26.04 como root." >&2
   exit 2
 fi
@@ -86,8 +86,8 @@ fi
 
 shopt -s nullglob
 images=("$WORK_DIR"/livecd.xubuntu.iso*)
-if ((\${#images[@]} == 0)); then
+if ((${#images[@]} == 0)); then
   echo "O auto/build terminou sem produzir livecd.xubuntu.iso*." >&2
   exit 1
 fi
-printf 'Imagem gerada: %s\n' "\${images[@]}"
+printf 'Imagem gerada: %s\n' "${images[@]}"
