@@ -29,7 +29,7 @@ jobs:
           set -Eeuo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3 xorriso
+          apt-get install -y --no-install-recommends ca-certificates git gpg python3 xorriso
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -118,6 +118,13 @@ jobs:
           set -Eeuo pipefail
           python3 -m py_compile build/ubuntu-26.04/scripts/enable-google-chrome-repo.py
           python3 build/ubuntu-26.04/scripts/enable-google-chrome-repo.py --self-test
+          rootfs="$(mktemp -d)"
+          trap 'rm -rf "$rootfs"' EXIT
+          python3 build/ubuntu-26.04/scripts/enable-google-chrome-repo.py "$rootfs"
+          test -s "$rootfs/usr/share/keyrings/google-chrome.asc"
+          test -s "$rootfs/etc/apt/sources.list.d/google-chrome.sources"
+          grep -Fx 'URIs: https://dl.google.com/linux/chrome/deb/' "$rootfs/etc/apt/sources.list.d/google-chrome.sources"
+          grep -Fx 'Signed-By: /usr/share/keyrings/google-chrome.asc' "$rootfs/etc/apt/sources.list.d/google-chrome.sources"
 
       - name: Verify multiverse is enabled idempotently for live and target roots
         shell: bash
