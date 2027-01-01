@@ -17,7 +17,7 @@ cat >"$XML" <<'EOF'
  <setting><default_profile value="music"/></setting>
  <endpoint type="internal_speaker" operating_mode="normal">
   <profile type="dynamic"><tuning-cp><ieq-enable value="1"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
-  <profile type="music"><tuning-cp><ieq-enable value="1"/><volume-leveler-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
+  <profile type="music"><tuning-cp><ieq-enable value="1"/><ieq-bands-set preset="ieq_balanced"/><volume-leveler-enable value="1"/><regulator-enable value="1"/><graphic-equalizer-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
   <profile type="off"/>
  </endpoint>
 </device_data>
@@ -25,7 +25,12 @@ EOF
 output="$(BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML")"
 grep -Fq '"declared_default_profile": "music"' <<<"$output"
 grep -Fq '"audio_optimizer": true' <<<"$output"
-grep -Fq '"volume_leveler": false' <<<"$output"
+grep -Fq '"volume_leveler": true' <<<"$output"
+grep -Fq '"regulator": true' <<<"$output"
+grep -Fq '"speaker_distortion_protection": true' <<<"$output"
+grep -Fq '"graphic_eq": false' <<<"$output"
+grep -Fq '"ieq_curve": "ieq_balanced"' <<<"$output"
+grep -Fq '"sample_rate_hz": "48000"' <<<"$output"
 grep -Fq '"hardware_gate": "passed; processing remains disabled"' <<<"$output"
 if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then
     echo "FAIL: wrong filename accepted." >&2
