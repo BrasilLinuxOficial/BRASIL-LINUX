@@ -29,7 +29,7 @@ jobs:
           set -Eeuo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git gpg python3 xorriso
+          apt-get install -y --no-install-recommends ca-certificates git gpg python3 xorriso squashfs-tools
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -112,6 +112,48 @@ jobs:
           python3 -m py_compile build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py
           python3 build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py --self-test
 
+      - name: Test post-build Snap-free audit for every Casper layer
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/audit-casper-layers.py
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/bin"
+          cat >"$work/bin/unsquashfs" <<'SH'
+          #!/bin/sh
+          set -eu
+          destination=""
+          image=""
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              -d) destination="$2"; shift 2 ;;
+              *) image="$1"; shift ;;
+            esac
+          done
+          test -n "$destination" && test -n "$image"
+          mkdir -p "$destination/var/lib/dpkg"
+          if [ "${image##*/}" = "snap-layer.squashfs" ]; then
+            printf 'Package: snapd\nStatus: install ok installed\n\n' >"$destination/var/lib/dpkg/status"
+          else
+            printf 'Package: xfce4\nStatus: install ok installed\n\n' >"$destination/var/lib/dpkg/status"
+          fi
+          SH
+          chmod +x "$work/bin/unsquashfs"
+          : >"$work/base.squashfs"
+          : >"$work/desktop.squashfs"
+          : >"$work/snap-layer.squashfs"
+          PATH="$work/bin:$PATH" python3 build/ubuntu-26.04/scripts/audit-casper-layers.py \
+            --layer minimal="$work/base.squashfs" \
+            --layer standard="$work/desktop.squashfs"
+          if PATH="$work/bin:$PATH" python3 build/ubuntu-26.04/scripts/audit-casper-layers.py \
+            --layer minimal="$work/base.squashfs" \
+            --layer standard="$work/snap-layer.squashfs"; then
+            echo "::error::A auditor aceitou uma camada com snapd instalado."
+            exit 1
+          fi
+          echo "Auditoria pós-build testada: todas as camadas são verificadas e snapd bloqueia a composição."
+          
       - name: Validate official Google Chrome APT repository configuration
         shell: bash
         run: |
