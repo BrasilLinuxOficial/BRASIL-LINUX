@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 SNAP_ENTRY = re.compile(r"^\s*\*\s+snap:([^\s#]+)", re.IGNORECASE)
-DEFAULT_SEEDS = ("core", "desktop", "live")
+DEFAULT_SEEDS = ("desktop-minimal", "desktop", "live")
 
 
 def find_snap_entries(seed_dir: Path) -> list[tuple[Path, int, str]]:
@@ -51,7 +51,7 @@ def main() -> int:
         print("Auditoria informativa: esta composição NÃO está aprovada para build.")
         return 0
 
-    print("Seeds core/desktop/live sem declarações Snap.")
+    print("Seeds desktop-minimal/desktop/live sem declarações Snap.")
     return 0
 
 
