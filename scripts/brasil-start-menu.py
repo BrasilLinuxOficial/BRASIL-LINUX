@@ -293,6 +293,19 @@ def search_tokens(value: str) -> tuple[str, ...]:
 
 # Plain-language terms help people coming from Windows find familiar tasks
 # without needing to know the Linux application or package name.
+# All recovery phrases point to the same application. Keep that target
+# in one place so adding a phrase cannot silently change search behavior.
+RECOVERY_TASK_MANAGER_ALIASES = (
+    "xfce4-taskmanager",
+    "taskmanager",
+    "task manager",
+    "gerenciador de tarefas",
+)
+RECOVERY_CONTEXT_TERMS = frozenset({
+    "app", "aplicativo", "aplicativos", "chrome", "firefox", "libreoffice",
+    "navegador", "programa", "processos", "software", "tarefas", "task", "manager", "gerenciador", "janela",
+})
+
 SEARCH_ALIASES = {
     "internet": ("firefox", "chromium", "browser"),
     "navegador": ("firefox", "chromium", "browser"),
@@ -352,19 +365,6 @@ SEARCH_ALIASES = {
     "falante": ("pavucontrol", "volume control"),
     "ajuda": ("brasil-comecar", "help"),
 }
-
-# All recovery phrases point to the same application. Keep that target
-# in one place so adding a phrase cannot silently change search behavior.
-RECOVERY_TASK_MANAGER_ALIASES = (
-    "xfce4-taskmanager",
-    "taskmanager",
-    "task manager",
-    "gerenciador de tarefas",
-)
-RECOVERY_CONTEXT_TERMS = frozenset({
-    "app", "aplicativo", "aplicativos", "chrome", "firefox", "libreoffice",
-    "navegador", "programa", "processos", "software", "tarefas", "task", "manager", "gerenciador", "janela",
-})
 
 # Multi-word recovery requests are intentionally matched as phrases. Mapping
 # generic words such as "programa" or "fechar" alone to the task manager
