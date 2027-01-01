@@ -61,12 +61,8 @@ jobs:
           echo "===== layerfs-path from GRUB ====="
           grep -n -E 'layerfs-path|linux[[:space:]]' "$out/grub.cfg" || true
           echo
-          echo "===== SquashFS superblocks (no extraction) ====="
-          for layer in minimal.squashfs minimal.standard.squashfs minimal.standard.live.squashfs; do
-            echo "--- $layer ---"
-            unsquashfs -s "$RUNNER_TEMP/xubuntu-26.04.1-desktop-amd64.iso" 2>/dev/null || true
-            break
-          done
+          echo "===== SquashFS superblocks ====="
+          echo "A inspeção dos superblocos será feita após extrair individualmente as camadas, se necessário."
           echo
           echo "===== Manifest package counts and incremental differences ====="
           python3 - "$out" <<'PY'
