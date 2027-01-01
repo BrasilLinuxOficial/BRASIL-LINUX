@@ -57,21 +57,28 @@ python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
   --config "$WORK_DIR/config" \
   --manifests "$SCRIPT_DIR/packages"
 
+# Install a live-build chroot hook. It runs inside each generated rootfs layer
+# after package installation and before SquashFS creation.
+hook_source="$SCRIPT_DIR/hooks/999-brasil-linux-remove-snap-integration.hook.chroot"
+hook_target="$WORK_DIR/config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot"
+[[ -f "$hook_source" && ! -L "$hook_source" ]] || {
+  echo "Hook de limpeza Snap ausente ou inválido: $hook_source" >&2
+  exit 1
+}
+install -D -m 0755 "$hook_source" "$hook_target"
+
 # The Ubuntu archive already declares multiverse in its deb822 source.
 # Do not add a second .list file: that creates duplicate apt targets and warnings.
 # Keep enable-multiverse.py for explicit repair of installed systems when needed.
 
-# Apply the Linux Mint APT pin inside the live rootfs. Because Calamares
-# installs this rootfs, the same policy is inherited by the installed system.
+# Apply Linux Mint's APT pin to the final live root; Calamares inherits it.
 python3 "$SCRIPT_DIR/scripts/install-nosnap-policy.py" "$WORK_DIR/config"
 
-# Stage the verified official Google key and deb822 source into the chroot
-# include tree so the assembled Live filesystem carries the official APT repo.
-# Persistence into the installed target still depends on Calamares unpackfs.
+# Stage the verified official Google key and deb822 source into the chroot.
 python3 "$SCRIPT_DIR/scripts/enable-google-chrome-repo.py" \
   "$WORK_DIR/config/includes.chroot"
 
-# Keep a final package-list gate immediately before invoking Canonical's build.
+# Final package-list gate immediately before invoking Canonical's build.
 python3 "$SCRIPT_DIR/scripts/check-snap-free-manifests.py" \
   "$WORK_DIR"/config/package-lists/*.list.chroot*
 
@@ -84,11 +91,11 @@ fi
 
 shopt -s nullglob
 images=("$WORK_DIR"/livecd.xubuntu.iso*)
-if ((${#images[@]} == 0)); then
+if (("${#images[@]}" == 0)); then
   echo "O auto/build terminou sem produzir livecd.xubuntu.iso*." >&2
   exit 1
 fi
-printf 'Imagem gerada: %s\n' "${images[@]}"
+printf 'Imagem gerada: %s\\n' "${images[@]}"
 
 # Never publish an image whose embedded Casper layers contain Snap packages
 # or runtime residue. Audit the actual ISO output, not just package manifests.
