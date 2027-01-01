@@ -21,7 +21,7 @@ A documentação do Curtin define `fsimage-layered` como imagens montadas e sobr
 
 Referência: https://curtin.readthedocs.io/en/stable/topics/config.html#sources
 
-O módulo `unpackfs` do Calamares aceita múltiplas entradas SquashFS e as processa em ordem. Na implementação Python consultada, cada entrada é montada individualmente, extraída com `unsquashfs` e copiada ao destino com `rsync -aHAXSr`. Isso é uma sequência de cópias, não uma montagem OverlayFS.
+O módulo `unpackfs` do Calamares aceita múltiplas entradas SquashFS e as processa em ordem. Na implementação Python consultada, cada entrada é montada individualmente e seu conteúdo é copiado ao destino com `rsync -aHAXSr --filter=-x trusted.overlay.*`. Isso é uma sequência de cópias, não a visão unificada criada pelo Curtin.
 
 Referências:
 - https://github.com/calamares/calamares/blob/calamares/src/modules/unpackfs/unpackfs.conf
@@ -51,4 +51,4 @@ Se a extração sequencial não for equivalente, avaliar um módulo/hook própri
 
 ## Limite desta decisão
 
-Nenhum teste de montagem/comparação das duas camadas reais foi executado nesta etapa. Nenhuma instalação Calamares Ubuntu foi habilitada. A ISO oficial foi apenas inspecionada estruturalmente e seus metadados/manifestos foram analisados.
+O teste automatizado foi adicionado ao workflow de inspeção, mas seu resultado ainda depende da execução no GitHub Actions. Até aprovação desse teste, nenhuma instalação Calamares Ubuntu foi habilitada. A comparação verifica a árvore visível e metadados suportados pelo rsync; não substitui um teste de instalação/boot.
