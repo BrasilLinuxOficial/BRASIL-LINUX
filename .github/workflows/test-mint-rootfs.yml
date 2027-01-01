@@ -152,6 +152,7 @@ jobs:
 
           sudo bash build/mint-27/configure-google-chrome-repo.sh "$root"
           sudo chroot "$root" apt-get update | tee "$report/google-chrome-update.log"
+          sudo chroot "$root" python3 /usr/lib/linuxmint/mintsystem/mint-adjust.py | tee "$report/mint-adjust.log"
           sudo chroot "$root" apt-cache policy google-chrome-stable > "$report/google-chrome-policy.txt"
           grep -Eq '^  Candidate: [^ (]' "$report/google-chrome-policy.txt"
           sudo chroot "$root" apt-get -s autoremove > "$report/autoremove-simulation.txt"
@@ -172,10 +173,15 @@ jobs:
           test -s "$root/etc/linuxmint/info"
           test -s "$root/etc/apt/preferences.d/nosnap.pref"
           grep -Fq 'Pin-Priority: -10' "$root/etc/apt/preferences.d/nosnap.pref"
+          test -s "$root/etc/apt/preferences.d/official-extra-repositories.pref"
+          test -s "$root/etc/apt/apt.conf.d/52brasil-security-updates"
           grep -Fq 'multiverse' "$root/etc/apt/sources.list.d/official-package-repositories.sources"
           test -s "$root/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
           test -s "$root/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
           test -s "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          grep -Fq 'thunar.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          grep -Fq 'mintinstall.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          test -s "$root/usr/share/icons/BRASIL/index.theme"
           test -s "$root/etc/apt/keyrings/google-chrome.gpg"
           grep -Fqx 'deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main' "$root/etc/apt/sources.list.d/google-chrome.list"
 
