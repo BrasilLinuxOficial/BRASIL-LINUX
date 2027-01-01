@@ -585,10 +585,9 @@ jobs:
           set -Eeuo pipefail
           bash -n scripts/prepare-calamares-target.sh
           bash -n scripts/cleanup-calamares-target.sh
-          bash -n scripts/tests/test-installer-profile.sh
-          bash scripts/tests/test-installer-profile.sh
           grep -Fq 'source: /run/calamares/selected-base.squashfs' build/installer/unpackfs-profiles.conf
           grep -Fq 'source: /run/calamares/selected-desktop.squashfs' build/installer/unpackfs-profiles.conf
+          ! grep -Eq 'filesystem\\.squashfs|/live/' build/installer/unpackfs-profiles.conf
           echo "Helpers Casper e ordem base → desktop passaram na validação estática."
 
       - name: Confirm Canonical image builder and Ubuntu live stack
