@@ -677,7 +677,7 @@ if prop(separator, "style").get("value") != "0":
     raise SystemExit("Estilo de separador incorreto.")
 
 for plugin_id, desktop_file in (
-    (8, "xfce4-file-manager.desktop"),
+    (8, "thunar.desktop"),
     (11, "mintinstall.desktop"),
 ):
     items = prop(plugin_map[f"plugin-{plugin_id}"], "items")
@@ -690,7 +690,7 @@ grep -Fq 'plugin-1" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'value="/usr/share/applications/brasil-start-menu.desktop"' "$PANEL_XML"
 grep -Fq 'plugin-8" type="string" value="launcher"' "$PANEL_XML"
 grep -Fq 'plugin-11" type="string" value="launcher"' "$PANEL_XML"
-for launcher in xfce4-file-manager.desktop mintinstall.desktop; do
+for launcher in thunar.desktop mintinstall.desktop; do
     grep -Fq "value=\"$launcher\"" "$PANEL_XML" || {
         echo "Atalho fixo do painel ausente: $launcher" >&2
         exit 1
