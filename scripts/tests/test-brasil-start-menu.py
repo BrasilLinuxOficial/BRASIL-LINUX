@@ -155,7 +155,7 @@ search_nodes = [
     node for node in tree.body
     if (
         isinstance(node, ast.FunctionDef)
-        and node.name in {"search_tokens", "search_term_matches", "app_matches_search"}
+        and node.name in {"search_tokens", "search_term_matches", "app_matches_search", "is_recovery_search"}
     )
     or (
         isinstance(node, ast.Assign)
@@ -166,12 +166,29 @@ search_nodes = [
         )
     )
 ]
-if len(search_nodes) != 5:
+if len(search_nodes) != 6:
     raise SystemExit("Helpers e aliases da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
 exec(compile(search_module, str(SOURCE), "exec"), search_namespace)
 app_matches_search = search_namespace["app_matches_search"]
+is_recovery_search = search_namespace["is_recovery_search"]
+
+recovery_cases = (
+    ("aplicativo não responde", True),
+    ("programa não responde processos", True),
+    ("janela travada", True),
+    ("fechar aplicativo", True),
+    ("gerenciador de tarefas", False),
+    ("programa travadox", False),
+)
+for query, expected in recovery_cases:
+    actual = is_recovery_search(query)
+    if actual is not expected:
+        raise SystemExit(
+            f"Detecção de orientação de recuperação incorreta para {query!r}: "
+            f"esperado {expected}, recebido {actual}."
+        )
 
 search_cases = (
     (
