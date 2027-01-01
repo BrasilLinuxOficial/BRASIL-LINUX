@@ -91,11 +91,37 @@ def main() -> int:
         except ValueError as exc:
             print(f"ABORT: invalid tuning array in profile {name!r}: {exc}", file=sys.stderr)
             return 10
+        volmax = p.find("tuning-cp/volmax-boost")
+        volmax_raw = None
+        if volmax is not None and volmax.get("value") is not None:
+            try:
+                volmax_raw = int(volmax.get("value"))
+            except ValueError:
+                print(f"ABORT: invalid volmax-boost in profile {name!r}.", file=sys.stderr)
+                return 11
+        ao_values = [
+            value
+            for channel in optimizer.values() if channel is not None
+            for value in channel.get("values", [])
+        ]
+        ao_extrema = {
+            "minimum_raw": min(ao_values) if ao_values else None,
+            "maximum_raw": max(ao_values) if ao_values else None,
+        }
+        ao_enabled = flag(p, FLAG_PATHS["audio_optimizer"]) is True
         profiles.append({
             "name": name,
             "flags": {k: flag(p, v) for k, v in FLAG_PATHS.items()},
             "ieq_curve": ieq_curve.get("preset") if ieq_curve is not None else None,
             "audio_optimizer_raw": optimizer,
+            "audio_optimizer_extrema_raw": ao_extrema,
+            "volmax_boost_raw": volmax_raw,
+            "headroom_review_required": bool(
+                ao_enabled and (
+                    (ao_extrema["maximum_raw"] is not None and ao_extrema["maximum_raw"] > 0)
+                    or (volmax_raw is not None and volmax_raw > 0)
+                )
+            ),
             "speaker_regulator_raw": regulator,
         })
     if not profiles:
