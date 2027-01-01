@@ -336,6 +336,27 @@ jobs:
             exit 1
           }
 
+      - name: Configure an isolated Xubuntu live build with Canonical entrypoint
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          export ARCH=amd64
+          export PROJECT=xubuntu
+          export SUBPROJECT=live
+          export SUITE=resolute
+          /usr/share/livecd-rootfs/live-build/auto/clean
+          /usr/share/livecd-rootfs/live-build/auto/config
+          test -s config/binary
+          test -s config/chroot
+          grep -Rqs 'xubuntu' config || {
+            echo "::error::A configuração não identificou o projeto Xubuntu."
+            exit 1
+          }
+          printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
+
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
