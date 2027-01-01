@@ -362,6 +362,12 @@ jobs:
             find config -maxdepth 3 -type f -print
             exit 1
           }
+          echo "=== Arquivos e diretórios gerados pela receita Xubuntu ==="
+          find config -maxdepth 5 -type f -o -type l | sort
+          echo "=== Referências a Seeds, pacotes, hooks e includes ==="
+          grep -RniE 'seed|germinate|package-list|hooks|includes|live-build' config /usr/share/livecd-rootfs/live-build/xubuntu 2>/dev/null | head -160 || true
+          echo "=== Estrutura upstream de personalização Xubuntu ==="
+          find /usr/share/livecd-rootfs/live-build/xubuntu -maxdepth 5 -type f -o -type l 2>/dev/null | sort | head -200 || true
           printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
 
       - name: Confirm Canonical image builder and Ubuntu live stack
