@@ -322,7 +322,7 @@ SEARCH_ALIASES = {
     "print": ("screenshooter", "screenshot"),
     # Match both the desktop-file ID and Portuguese-localized metadata.
     "tarefas": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "processos": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "processos": RECOVERY_TASK_MANAGER_ALIASES,
     "travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "travada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
@@ -353,46 +353,59 @@ SEARCH_ALIASES = {
     "ajuda": ("brasil-comecar", "help"),
 }
 
+# All recovery phrases point to the same application. Keep that target
+# in one place so adding a phrase cannot silently change search behavior.
+RECOVERY_TASK_MANAGER_ALIASES = (
+    "xfce4-taskmanager",
+    "taskmanager",
+    "task manager",
+    "gerenciador de tarefas",
+)
+RECOVERY_CONTEXT_TERMS = frozenset({
+    "app", "aplicativo", "aplicativos", "chrome", "firefox", "libreoffice",
+    "navegador", "programa", "software", "janela",
+})
+
 # Multi-word recovery requests are intentionally matched as phrases. Mapping
 # generic words such as "programa" or "fechar" alone to the task manager
 # creates noisy results for unrelated searches.
 SEARCH_PHRASE_ALIASES = {
-    "nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo nao fecha": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa nao fecha": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "janela nao fecha": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "janela travada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "janela congelada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "encerrar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "finalizar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "fechar aplicativo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "fechar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "janela travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "parou de responder": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "nao esta respondendo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "app nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "app travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "app congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "aplicativo parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "programa parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "navegador travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "firefox travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "chrome travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "libreoffice travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "navegador congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "firefox congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "chrome congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
-    "libreoffice congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela travada": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela congelada": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa travado": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa congelado": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo travado": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo congelado": RECOVERY_TASK_MANAGER_ALIASES,
+    "encerrar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "finalizar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "fechar aplicativo": RECOVERY_TASK_MANAGER_ALIASES,
+    "fechar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "parou de responder": RECOVERY_TASK_MANAGER_ALIASES,
+    "nao esta respondendo": RECOVERY_TASK_MANAGER_ALIASES,
+    "app nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "app travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "app congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo parou de funcionar": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa parou de funcionar": RECOVERY_TASK_MANAGER_ALIASES,
+    "navegador travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "firefox travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "chrome travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "libreoffice travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "navegador congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "firefox congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "chrome congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "libreoffice congelou": RECOVERY_TASK_MANAGER_ALIASES,
 }
 
 
@@ -452,9 +465,12 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
             matched_aliases.append(aliases)
 
     if matched_aliases:
-        # A recovery phrase is a strong intent signal. Do not require words
-        # naming the affected application (for example, "Firefox") to also
-        # appear in the task manager's own metadata.
+        # Ignore only recognized names/context words for the affected app.
+        # Any unrelated extra term must still match the task manager, so a
+        # query such as "Firefox travou tema" does not return a false result.
+        remaining_terms = search_tokens(remaining)
+        if any(term not in RECOVERY_CONTEXT_TERMS for term in remaining_terms):
+            return False
         return any(
             all(
                 any(word.startswith(alias_word) for word in available_words)
