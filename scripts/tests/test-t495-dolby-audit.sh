@@ -27,7 +27,13 @@ grep -Fq '"declared_default_profile": "music"' <<<"$output"
 grep -Fq '"audio_optimizer": true' <<<"$output"
 grep -Fq '"volume_leveler": false' <<<"$output"
 grep -Fq '"hardware_gate": "passed; processing remains disabled"' <<<"$output"
-if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then echo "FAIL: wrong filename accepted." >&2; exit 1; fi
+if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then
+    echo "FAIL: wrong filename accepted." >&2
+    exit 1
+fi
 sed -i 's/0x17aa5125/0x00000000/' "$TMP/asound/card0/codec#0"
-if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML" >/dev/null 2>&1; then echo "FAIL: wrong subsystem accepted." >&2; exit 1; fi
+if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML" >/dev/null 2>&1; then
+    echo "FAIL: wrong subsystem accepted." >&2
+    exit 1
+fi
 echo "PASS: T495 local XML audit, profile flags and hardware gate."
