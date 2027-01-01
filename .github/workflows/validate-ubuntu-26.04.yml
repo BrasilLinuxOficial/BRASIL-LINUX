@@ -111,7 +111,7 @@ jobs:
               second = deb822.read_text()
               assert first == second, "A configuração não é idempotente."
               assert "Components: main restricted universe multiverse" in second
-              assert "Components: main multiverse" in legacy.read_text()
+              assert "resolute-security main multiverse" in legacy.read_text()
               assert "example.invalid/repo" in second
               assert "Components: main\n" in second, "A fonte de terceiros foi alterada."
           print("Multiverse validado: fontes Deb822 e .list, sem alterar terceiros, de forma idempotente.")
