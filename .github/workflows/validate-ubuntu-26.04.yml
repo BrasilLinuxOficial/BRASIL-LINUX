@@ -112,6 +112,13 @@ jobs:
           python3 -m py_compile build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py
           python3 build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py --self-test
 
+      - name: Validate official Google Chrome APT repository configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/enable-google-chrome-repo.py
+          python3 build/ubuntu-26.04/scripts/enable-google-chrome-repo.py --self-test
+
       - name: Verify multiverse is enabled idempotently for live and target roots
         shell: bash
         run: |
