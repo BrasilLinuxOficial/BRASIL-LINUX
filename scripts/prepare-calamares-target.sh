@@ -2,7 +2,8 @@
 set -Eeuo pipefail
 
 TARGET_ROOT_INPUT="${1:-}"
-SELECTED_IMAGE="/run/calamares/selected-rootfs.squashfs"
+SELECTED_BASE="/run/calamares/selected-base.squashfs"
+SELECTED_DESKTOP="/run/calamares/selected-desktop.squashfs"
 
 fail() {
     echo "ERRO: $*" >&2
@@ -16,21 +17,39 @@ TARGET_ROOT="$(realpath -- "$TARGET_ROOT_INPUT")"
 [[ "$TARGET_ROOT" != "/" ]] || fail "O destino não pode ser a raiz do Live."
 command -v mountpoint >/dev/null 2>&1 || fail "mountpoint ausente."
 command -v findmnt >/dev/null 2>&1 || fail "findmnt ausente."
+command -v awk >/dev/null 2>&1 || fail "awk ausente."
+command -v realpath >/dev/null 2>&1 || fail "realpath ausente."
 mountpoint -q "$TARGET_ROOT" || fail "A partição raiz não está montada."
 
-# Extract the exact complete XFCE system that booted from this ISO. Installation
-# is offline and deterministic: the source is the SquashFS shipped on this media.
+# Ubuntu 26.04 Casper media is not a Debian Live /live/filesystem.squashfs
+# layout. Resolve only the installer source declared by Casper and fail closed
+# unless it is the known Xubuntu layered source validated for this branch.
 MEDIA_ROOT=""
-for candidate in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
-    if [[ -s "$candidate/live/filesystem.squashfs" && ! -L "$candidate/live/filesystem.squashfs" ]]; then
+for candidate in /cdrom /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
+    if [[ -s "$candidate/casper/install-sources.yaml" && ! -L "$candidate/casper/install-sources.yaml" ]]; then
         MEDIA_ROOT="$candidate"
         break
     fi
 done
-[[ -n "$MEDIA_ROOT" ]] || fail "Imagem Live do BRASIL Linux não encontrada na mídia."
-SOURCE_IMAGE="$MEDIA_ROOT/live/filesystem.squashfs"
-[[ -f "$SOURCE_IMAGE" && -s "$SOURCE_IMAGE" && ! -L "$SOURCE_IMAGE" ]] || fail "SquashFS Live ausente ou inválido."
-[[ ! -e "$SELECTED_IMAGE" && ! -L "$SELECTED_IMAGE" ]] || fail "Já existe imagem selecionada nesta sessão."
+[[ -n "$MEDIA_ROOT" ]] || fail "Descritor Casper /casper/install-sources.yaml não encontrado na mídia."
+
+SOURCES_FILE="$MEDIA_ROOT/casper/install-sources.yaml"
+if ! grep -Eq '^[[:space:]]*type:[[:space:]]*fsimage-layered[[:space:]]*$' "$SOURCES_FILE"; then
+    fail "A fonte Casper não declara type: fsimage-layered."
+fi
+if ! grep -Eq '^[[:space:]]*path:[[:space:]]*minimal\.standard\.squashfs[[:space:]]*$' "$SOURCES_FILE"; then
+    fail "A fonte padrão não aponta para a cadeia minimal.standard.squashfs validada."
+fi
+
+BASE_IMAGE="$MEDIA_ROOT/casper/minimal.squashfs"
+DESKTOP_IMAGE="$MEDIA_ROOT/casper/minimal.standard.squashfs"
+for image in "$BASE_IMAGE" "$DESKTOP_IMAGE"; do
+    [[ -f "$image" && -s "$image" && ! -L "$image" ]] ||
+        fail "Camada Casper ausente, vazia ou não regular: $image"
+done
+# Never use minimal.standard.live.squashfs: it is exclusive to the Live session.
+[[ ! -e "$SELECTED_BASE" && ! -L "$SELECTED_BASE" ]] || fail "Já existe camada base selecionada nesta sessão."
+[[ ! -e "$SELECTED_DESKTOP" && ! -L "$SELECTED_DESKTOP" ]] || fail "Já existe camada desktop selecionada nesta sessão."
 
 # Fail closed if the root partition contains data from an earlier installation.
 if [[ -s "$TARGET_ROOT/var/lib/dpkg/status" || -e "$TARGET_ROOT/etc/os-release" ]]; then
@@ -53,13 +72,22 @@ for entry in "$TARGET_ROOT"/* "$TARGET_ROOT"/.[!.]* "$TARGET_ROOT"/..?*; do
 done
 
 install -d -m 0700 /run/calamares
-TEMP_LINK="/run/calamares/.selected-rootfs.squashfs.$$"
-[[ ! -e "$TEMP_LINK" && ! -L "$TEMP_LINK" ]] || fail "Arquivo temporário de seleção já existe."
-trap 'rm -f -- "$TEMP_LINK"' EXIT HUP INT TERM
-ln -s "$SOURCE_IMAGE" "$TEMP_LINK"
-mv -Tf "$TEMP_LINK" "$SELECTED_IMAGE"
+TEMP_BASE="/run/calamares/.selected-base.squashfs.$$"
+TEMP_DESKTOP="/run/calamares/.selected-desktop.squashfs.$$"
+cleanup() {
+    rm -f -- "$TEMP_BASE" "$TEMP_DESKTOP"
+}
+trap cleanup EXIT HUP INT TERM
+ln -s "$BASE_IMAGE" "$TEMP_BASE"
+ln -s "$DESKTOP_IMAGE" "$TEMP_DESKTOP"
+mv -Tf "$TEMP_BASE" "$SELECTED_BASE"
+mv -Tf "$TEMP_DESKTOP" "$SELECTED_DESKTOP"
 trap - EXIT HUP INT TERM
 
-[[ -L "$SELECTED_IMAGE" && "$(readlink -- "$SELECTED_IMAGE")" == "$SOURCE_IMAGE" ]] ||
-    fail "Não foi possível selecionar com segurança a imagem Live."
-echo "BRASIL Linux XFCE: SquashFS local selecionado. Instalação offline, sem download de uma segunda imagem e sem necessidade de internet."
+[[ -L "$SELECTED_BASE" && "$(readlink -- "$SELECTED_BASE")" == "$BASE_IMAGE" ]] ||
+    fail "Não foi possível selecionar com segurança a camada base."
+[[ -L "$SELECTED_DESKTOP" && "$(readlink -- "$SELECTED_DESKTOP")" == "$DESKTOP_IMAGE" ]] ||
+    fail "Não foi possível selecionar com segurança a camada desktop."
+
+echo "BRASIL Linux Ubuntu: camadas Casper base e desktop selecionadas na ordem correta."
+echo "A camada minimal.standard.live.squashfs foi excluída do sistema instalado."
