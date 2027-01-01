@@ -31,7 +31,9 @@ grep -Fq '"speaker_distortion_protection": true' <<<"$output"
 grep -Fq '"graphic_eq": false' <<<"$output"
 grep -Fq '"ieq_curve": "ieq_balanced"' <<<"$output"
 grep -Fq '"sample_rate_hz": "48000"' <<<"$output"
-grep -Fq '"hardware_gate": "passed; processing remains disabled"' <<<"$output"\ngrep -Fq '"preset": "array_20_zero"' <<<"$output"\ngrep -Fq '"values": [' <<<"$output"
+grep -Fq '"hardware_gate": "passed; processing remains disabled"' <<<"$output"
+grep -Fq '"preset": "array_20_zero"' <<<"$output"
+grep -Fq '"values": [' <<<"$output"
 if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then
     echo "FAIL: wrong filename accepted." >&2
     exit 1
