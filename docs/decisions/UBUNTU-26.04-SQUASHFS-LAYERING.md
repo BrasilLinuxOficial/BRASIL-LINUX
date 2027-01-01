@@ -1,6 +1,6 @@
 # Ubuntu 26.04: composição das camadas SquashFS no instalador
 
-**Estado:** decisão técnica provisória; implementação do instalador bloqueada até teste de equivalência.
+**Estado:** equivalência da extração sequencial aprovada para as duas camadas da ISO oficial Xubuntu 26.04.1; integração no instalador BRASIL-LINUX ainda pendente.
 
 ## Evidência da imagem oficial Xubuntu 26.04.1
 
@@ -13,7 +13,7 @@ A resolução hierárquica do nome exige estas camadas, nesta ordem lógica:
 
 A camada `minimal.standard.live.squashfs` é específica do ambiente Live e não integra a fonte padrão de instalação.
 
-A inspeção automatizada da ISO valida o descritor, a cadeia e a presença dos manifestos. Ela não monta as imagens nem prova que um método alternativo de extração produz a mesma árvore.
+A inspeção automatizada da ISO valida o descritor, a cadeia e a presença dos manifestos. O workflow também monta as imagens reais e compara a extração sequencial do Calamares com a visão OverlayFS do Curtin.
 
 ## Diferença semântica entre Curtin e Calamares
 
@@ -27,7 +27,7 @@ Referências:
 - https://github.com/calamares/calamares/blob/calamares/src/modules/unpackfs/unpackfs.conf
 - https://github.com/calamares/calamares/blob/calamares/src/modules/unpackfs/main.py
 
-Portanto, configurar duas entradas SquashFS no `unpackfs` **não está aprovado** como substituto de `fsimage-layered`. A cópia sequencial pode não reproduzir corretamente ocultação de arquivos, whiteouts, metadados e atributos estendidos da composição overlay. A opção `-A` do rsync preserva ACLs e `-X` preserva xattrs, mas isso, isoladamente, não implementa a semântica de união do OverlayFS.
+A equivalência não deve ser presumida apenas pela documentação. Ela foi medida com os arquivos reais da ISO oficial, conforme o teste abaixo. O resultado permite usar a sequência base seguida da camada desktop para esta cadeia específica, sob os atributos efetivamente comparados; não é uma garantia universal para outras imagens ou outras cadeias.
 
 ## Decisão
 
@@ -42,7 +42,7 @@ O código real do Curtin em `curtin/commands/extract.py` confirma que as camadas
 
 Referência de implementação: https://github.com/canonical/curtin/blob/master/curtin/commands/extract.py
 
-O teste automatizado agora reproduz as duas rotas com os arquivos reais da ISO oficial:
+O teste automatizado reproduz as duas rotas com os arquivos reais da ISO oficial:
 
 1. Monta `minimal.squashfs` e `minimal.standard.squashfs` como SquashFS somente de leitura.
 2. Monta uma visão OverlayFS somente com `lowerdir=minimal.standard:minimal`, como Curtin.
@@ -50,10 +50,15 @@ O teste automatizado agora reproduz as duas rotas com os arquivos reais da ISO o
 4. Copia a base e depois a camada desktop para uma segunda árvore, usando os argumentos de rsync do Calamares.
 5. Compara a árvore resultante com rsync em modo dry-run, incluindo conteúdo, caminhos, links, hardlinks, permissões, proprietários, ACLs e xattrs.
 
-O workflow baixa e verifica a ISO por SHA-256, extrai as duas imagens e executa o teste como root. Uma divergência falha o job; nenhuma configuração do instalador é aprovada automaticamente.
+O workflow baixa e verifica a ISO por SHA-256, extrai as duas imagens e executa o teste como root. **Resultado real:** execução [#6](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53168665076), commit `28ba9f2c0f0bc43cd2e28d7dd18e3e510f13867e`, concluída com sucesso em 1º de janeiro de 2027. O log terminou com `OK: extração sequencial equivalente à visão em camadas nos atributos verificados.` Assim, para esta ISO e esta cadeia, a sequência de cópias base → desktop passou na comparação.
 
 Se a extração sequencial não for equivalente, avaliar um módulo/hook próprio que copie a visão OverlayFS já composta ou uma imagem achatada produzida no build. A solução escolhida também deverá ser testada com os arquivos reais da ISO.
 
 ## Limite desta decisão
 
-O teste automatizado foi adicionado ao workflow de inspeção, mas seu resultado ainda depende da execução no GitHub Actions. Até aprovação desse teste, nenhuma instalação Calamares Ubuntu foi habilitada. A comparação verifica a árvore visível e metadados suportados pelo rsync; não substitui um teste de instalação/boot.
+O teste automatizado foi adicionado ao workflow de inspeção, mas seu resultado ainda depende da execução no GitHub Actions. A aprovação do teste não habilita automaticamente o instalador BRASIL-LINUX: o teste usa as imagens upstream Xubuntu, não a imagem final produzida pela receita BRASIL-LINUX. Também não valida o caminho de origem, a configuração `unpackfs` efetivamente instalada, a instalação em disco, o boot ou a política Snap-free. A ISO upstream inspecionada contém referências a pacotes como `firefox` e `gir1.2-snapd-2` no manifesto desktop; portanto, suas SquashFS não podem ser reutilizadas como rootfs final da distro. A integração deve consumir a imagem BRASIL-LINUX produzida pelo nosso build e manter a auditoria Snap-free. A comparação verifica a árvore visível e metadados suportados pelo rsync; não substitui um teste de instalação/boot.
+
+
+## Próximo bloqueio de integração
+
+A configuração atual em `build/installer/unpackfs-profiles.conf` aponta para `/run/calamares/selected-rootfs.squashfs`, enquanto `scripts/prepare-calamares-target.sh` procura `live/filesystem.squashfs` em caminhos próprios de outro fluxo Live. A imagem Ubuntu gerada por `livecd-rootfs` usa a estrutura Casper (`/casper`), com descritor `install-sources.yaml` e camadas nomeadas; portanto, esses caminhos não devem ser reutilizados sem adaptação. Antes de habilitar Calamares na branch Ubuntu, é necessário confirmar a estrutura exata do rootfs BRASIL gerado, selecionar a fonte instalável correta e garantir que o módulo `unpackfs` receba as camadas corretas em ordem base → desktop, sem incluir camada exclusiva do Live. O teste com a ISO oficial é um teste de semântica de cópia, não substitui essa integração.
