@@ -409,7 +409,7 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
         key=lambda item: len(search_tokens(item[0])),
         reverse=True,
     ):
-        pattern = rf"(?<!\\w){re.escape(phrase)}(?!\\w)"
+        pattern = rf"(?<!\w){re.escape(phrase)}(?!\w)"
         if re.search(pattern, remaining):
             remaining = re.sub(pattern, " ", remaining, count=1)
             matched_aliases.append(aliases)
