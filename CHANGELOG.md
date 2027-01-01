@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Completa a Loja de aplicativos também em instalações XFCE já existentes: o pacote de branding passa a instalar explicitamente Flatpak e fwupd (incluindo firmware assinado AMD64), além dos plugins GNOME Software; pacote XFCE 1.0.69.
 - Garante nos sistemas novos e existentes a integração completa de armazenamento do Thunar: inclui `thunar-volman`, `gvfs` e `gvfs-backends` como dependências do perfil XFCE, para montagem de mídias, lixeira e acesso a locais/rede; pacote XFCE 1.0.68.
 - Garante nas instalações novas e existentes a integração do Thunar com arquivos compactados, incluindo menu de contexto para extrair e criar arquivos compactados; adiciona `thunar-archive-plugin` e `file-roller` às dependências do pacote; versão 1.0.67.
 - Adiciona ao Menu BRASIL um acesso direto à **Lixeira** e permite encontrá-la pesquisando por lixeira ou excluídos; pacote XFCE 1.0.66.
