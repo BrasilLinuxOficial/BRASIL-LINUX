@@ -429,13 +429,9 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
             matched_aliases.append(aliases)
 
     if matched_aliases:
-        # Match a recovery phrase against any complete application alias,
-        # while preserving additional words the user supplied.
-        remaining_terms = search_tokens(remaining)
-        if not all(
-            search_term_matches(term, available_words) for term in remaining_terms
-        ):
-            return False
+        # A recovery phrase is a strong intent signal. Do not require words
+        # naming the affected application (for example, "Firefox") to also
+        # appear in the task manager's own metadata.
         return any(
             all(
                 any(word.startswith(alias_word) for word in available_words)
