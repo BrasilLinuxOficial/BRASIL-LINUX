@@ -205,6 +205,8 @@ xfce4-desktop	/backdrop/screen0/monitor1/image-path	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor1/last-image	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor1/last-single-image	$CUSTOM_WALLPAPER
 xfce4-desktop	/backdrop/screen0/monitor1/workspace0/last-image	$CUSTOM_WALLPAPER
+thunar	/last-view	ThunarIconView
+thunar	/misc-single-click	true
 STATE
 PATH="$STUBS:$PATH" HOME="$HOME_WALLPAPER" \
     XDG_CONFIG_HOME="$HOME_WALLPAPER/.config" XDG_STATE_HOME="$HOME_WALLPAPER/.local/state" \
@@ -226,6 +228,13 @@ grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-style\t4' "$STATE_
 grep -Fqx $'xfce4-desktop\t/backdrop/screen0/monitoreDP/image-show\ttrue' "$STATE_WALLPAPER"
 [[ -e "$HOME_WALLPAPER/.local/state/brasil-linux/wallpaper-1.0.2" ]]
 [[ -e "$TMP/wallpaper-desktop-reloaded" ]]
+# Existing users already carrying the legacy branding marker still receive
+# newly introduced Thunar defaults; explicit per-user choices remain intact.
+grep -Fqx $'thunar\t/last-view\tThunarIconView' "$STATE_WALLPAPER"
+grep -Fqx $'thunar\t/misc-single-click\ttrue' "$STATE_WALLPAPER"
+grep -Fqx $'thunar\t/last-details-view-visible-columns\tTHUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED' "$STATE_WALLPAPER"
+grep -Fqx $'thunar\t/misc-folders-first\ttrue' "$STATE_WALLPAPER"
+grep -Fqx $'thunar\t/misc-confirm-move-to-trash\ttrue' "$STATE_WALLPAPER"
 
 # An untouched 1.0.9 profile whose compatibility backdrop still points to
 # Debian's default receives the BRASIL wallpaper and the classic desktop icons.
