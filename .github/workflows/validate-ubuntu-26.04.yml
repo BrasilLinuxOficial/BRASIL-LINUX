@@ -401,6 +401,8 @@ jobs:
           test -x "$auto_dir/build"
           "$auto_dir/clean"
           "$auto_dir/config"
+          python3 "$GITHUB_WORKSPACE/build/ubuntu-26.04/scripts/prepare-xubuntu-config.py" --config "$work/config"
+          python3 "$GITHUB_WORKSPACE/build/ubuntu-26.04/scripts/enable-google-chrome-repo.py" "$work/config/includes.chroot"
           test -s config/binary
           test -s config/chroot
           grep -RqsE 'xubuntu|resolute' config || {
@@ -424,6 +426,18 @@ jobs:
             find config/package-lists -maxdepth 1 -type f -name "*.$pass*" -printf '%f ' 2>/dev/null || true
             echo
           done
+          echo "=== Listas após aplicação da política BRASIL-LINUX ==="
+          for list in config/package-lists/livecd-rootfs.list.chroot_minimal config/package-lists/livecd-rootfs.list.chroot_minimal.standard; do
+            echo "--- $list"
+            cat "$list"
+          done
+          test -d config/includes.chroot/usr/share/keyrings
+          test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
+          test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
+          if find config/package-lists -maxdepth 1 -name '*.snaplist*' | grep -q .; then
+            echo "::error::Lista Snap residual após personalização."
+            exit 1
+          fi
           echo "=== Configuração live-build gerada ==="
           for file in config/binary config/chroot config/bootstrap config/source; do
             if [ -f "$file" ]; then
@@ -436,6 +450,13 @@ jobs:
           echo "=== Referências upstream a extensões e listas de pacotes ==="
           grep -RniE 'package-lists|includes.chroot|hooks.chroot|PROJECT|SUBPROJECT' /usr/share/livecd-rootfs/live-build 2>/dev/null | head -180 || true
           printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
+
+      - name: Test BRASIL-LINUX Xubuntu layer preparation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/prepare-xubuntu-config.py
+          python3 build/ubuntu-26.04/scripts/prepare-xubuntu-config.py --self-test
 
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
