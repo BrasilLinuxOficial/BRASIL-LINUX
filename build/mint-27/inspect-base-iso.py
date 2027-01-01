@@ -44,9 +44,11 @@ def main() -> int:
     (args.output / "iso-inventory.txt").write_text("\n".join(paths) + "\n")
     boot_metadata = {
         "/.disk/README.diskdefines", "/.disk/info", "/.disk/mkisofs",
+        "/.disk/casper-uuid-generic", "/.disk/live-uuid", "/.disk/mint_iso",
+        "/.disk/cd_type", "/.disk/base_installable", "/.disk/release_notes_url",
         "/isolinux/live.cfg", "/isolinux/menu.cfg", "/isolinux/stdmenu.cfg",
-        "/isolinux/utilities.cfg", "/boot/grub/config.cfg", "/boot/grub/theme.cfg",
-        "/boot/grub/live-theme/theme.txt",
+        "/isolinux/utilities.cfg", "/isolinux/splash.png", "/boot/grub/config.cfg",
+        "/boot/grub/theme.cfg", "/boot/grub/splash.png", "/boot/grub/live-theme/theme.txt",
     }
     metadata = [p for p in paths if p in boot_metadata or p.lower().endswith((
         "grub.cfg", "isolinux.cfg", "syslinux.cfg", "filesystem.manifest",

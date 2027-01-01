@@ -6,7 +6,9 @@ on:
     branches: [migration/ubuntu-26.04-lts]
     paths:
       - ".github/workflows/test-mint-rootfs.yml"
-      - "build/mint-27/**"
+      - "build/mint-27/configure-google-chrome-repo.sh"
+      - "build/mint-27/apply-brasil-overlay.sh"
+      - "build/mint-27/verify-base-iso.sh"
       - "build/brasil-release/**"
       - "build/brasil-security-updates/**"
       - "build/brasil-xfce-branding/**"

@@ -53,3 +53,6 @@ A política `unattended-upgrades` destina-se somente aos pockets Ubuntu Security
 ### Boot e remasterização
 
 A inspeção da ISO agora deve arquivar `/.disk/mkisofs`, os arquivos de menu GRUB/ISOLINUX e os relatórios El Torito/system area do xorriso. O GRUB da ISO usa um UUID fixo para localizar o volume Casper; portanto, a remasterização deve substituir os arquivos dentro da ISO original e reproduzir os metadados de boot com xorriso (`-boot_image any replay`). Não reconstruir o ISO do zero com `mkisofs`, pois isso pode alterar o UUID e quebrar o boot. A auditoria de rootfs também executa `mint-adjust.py` para confirmar que o ajuste Mint oculta `xfce4-file-manager.desktop` sem ocultar o lançador `thunar.desktop` usado pelo painel BRASIL.
+
+
+A inspeção também arquiva `/.disk/casper-uuid-generic`, `/.disk/live-uuid` e o marcador `/.disk/mint_iso`. O UUID Casper usado nas entradas GRUB/ISOLINUX deve ser preservado exatamente; os rótulos e metadados visíveis podem ser adaptados sem alterar esse identificador. As imagens de splash BIOS e GRUB também são capturadas para planejar a identidade visual de boot.
