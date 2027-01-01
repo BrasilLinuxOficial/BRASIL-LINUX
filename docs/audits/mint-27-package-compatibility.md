@@ -113,3 +113,8 @@ O painel BRASIL usa `thunar.desktop`, não a entrada que o Mint oculta. Os arqui
 
 
 A simulação de instalação no rootfs Mint detectou e removeu uma recomendação residual: `brasil-release` ainda recomendava `brasil-bluez-obex-policy`, embora o workaround tenha sido retirado por ser específico de uma base BlueZ antiga. A recomendação foi removida e a versão do pacote passou de 1.0.5 para 1.0.6. A validação APT será executada com as recomendações padrão habilitadas, para detectar esse tipo de referência órfã.
+
+
+### Repositório oficial do Google Chrome
+
+A derivação configura `https://dl.google.com/linux/chrome/deb/` como `stable main`, limitado a `amd64`, com `signed-by=/etc/apt/keyrings/google-chrome.gpg`. O script valida o fingerprint primário Google `EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796`, exporta apenas essa chave e não usa `apt-key`. A validação no rootfs deve confirmar que `google-chrome-stable` tem candidato APT, mas continua não instalado. A política BRASIL de unattended-upgrades permanece restrita a Ubuntu Security/ESM, portanto o repositório Google não entra na atualização automática de segurança.

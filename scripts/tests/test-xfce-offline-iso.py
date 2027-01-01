@@ -29,10 +29,13 @@ for obsolete in (
 mint_readme = read("build/mint-27/README.md")
 installer_readme = read("build/mint-27/installer/README.md")
 inspector = read("build/mint-27/inspect-base-iso.py")
+chrome_repo = read("build/mint-27/configure-google-chrome-repo.sh")
 workflow = read(".github/workflows/verify-mint-27-base.yml")
 package_builder = read("scripts/build-brasil-packages.sh")
 release_control = read("build/brasil-release/control")
 
+require("EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796" in chrome_repo, "o repositório Chrome deve validar o fingerprint oficial Google.")
+require("signed-by=/etc/apt/keyrings/google-chrome.gpg" in chrome_repo, "o repositório Chrome deve usar keyring dedicado, não apt-key.")
 require("filesystem.squashfs" in mint_readme, "a base Mint deve usar o SquashFS único oficial.")
 require("live-installer" in installer_readme, "o instalador nativo Mint deve ser documentado.")
 require("usr/lib/live-installer/installer.py" in inspector, "a auditoria deve extrair o código real do Live Installer.")
