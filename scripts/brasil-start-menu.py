@@ -377,6 +377,11 @@ SEARCH_PHRASE_ALIASES = {
     "programa congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "parou de responder": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "nao esta respondendo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "app nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "app travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "app congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
 }
 
 
