@@ -6,6 +6,6 @@ Section: admin
 Priority: optional
 Depends: apt, unattended-upgrades (>= 2.12), powermgmt-base, systemd
 Description: Security-only automatic updates for BRASIL Linux
- Installs the Debian unattended-upgrades policy for signed Debian Security
+ Installs the Ubuntu unattended-upgrades policy for signed Ubuntu Security
  origins only, requires AC power, preserves explicit local opt-outs and
  never enables automatic reboots.

@@ -28,7 +28,7 @@ if [ ! -r /etc/os-release ]; then
     exit 0
 fi
 . /etc/os-release
-if [ "${ID:-}" != "brasil" ] || [ "${BRASIL_BASE_CODENAME:-}" != "trixie" ]; then
+if [ "${ID:-}" != "brasil" ] || [ "${BRASIL_BASE_ID:-}" != "ubuntu" ] || [ "${BRASIL_BASE_CODENAME:-}" != "resolute" ]; then
     exit 0
 fi
 
