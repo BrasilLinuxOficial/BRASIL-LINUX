@@ -68,12 +68,17 @@ done
 # Install a live-build chroot hook. It runs inside each generated rootfs layer
 # after package installation and before SquashFS creation.
 hook_source="$SCRIPT_DIR/hooks/999-brasil-linux-remove-snap-integration.hook.chroot"
-hook_target="$WORK_DIR/config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot"
+hook_target="$WORK_DIR/config/hooks/999-brasil-linux-remove-snap-integration.hook.chroot"
 [[ -f "$hook_source" && ! -L "$hook_source" ]] || {
   echo "Hook de limpeza Snap ausente ou inválido: $hook_source" >&2
   exit 1
 }
 install -D -m 0755 "$hook_source" "$hook_target"
+[[ -x "$hook_target" ]] || {
+  echo "Hook Snap não foi instalado no caminho reconhecido pelo live-build Ubuntu: $hook_target" >&2
+  exit 1
+}
+echo "Hook Snap instalado para live-build 3.0~a57: $hook_target"
 
 # The Ubuntu archive already declares multiverse in its deb822 source.
 # Do not add a second .list file: that creates duplicate apt targets and warnings.
