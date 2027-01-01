@@ -75,11 +75,11 @@ jobs:
           print(f"Todos os pacotes dos {len(manifests)} manifestos existem no arquivo Ubuntu 26.04.")
           PY
 
-      - name: Confirm Ubuntu-native installer and live stack
+      - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
           set -Eeuo pipefail
-          for package in live-build debootstrap casper calamares squashfs-tools linux-generic ubuntu-keyring; do
+          for package in livecd-rootfs casper calamares squashfs-tools linux-generic ubuntu-keyring; do
             apt-cache show "$package" >/dev/null || {
               echo "::error::Pacote Ubuntu obrigatório ausente: $package"
               exit 1
