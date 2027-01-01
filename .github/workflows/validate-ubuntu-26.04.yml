@@ -363,11 +363,26 @@ jobs:
             exit 1
           }
           echo "=== Arquivos e diretórios gerados pela receita Xubuntu ==="
-          find config -maxdepth 5 -type f -o -type l | sort
-          echo "=== Referências a Seeds, pacotes, hooks e includes ==="
-          grep -RniE 'seed|germinate|package-list|hooks|includes|live-build' config /usr/share/livecd-rootfs/live-build/xubuntu 2>/dev/null | head -160 || true
-          echo "=== Estrutura upstream de personalização Xubuntu ==="
-          find /usr/share/livecd-rootfs/live-build/xubuntu -maxdepth 5 -type f -o -type l 2>/dev/null | sort | head -200 || true
+          find config -maxdepth 3 -type d -print | sort
+          find config -maxdepth 5 -type f -o -type l | sort | head -240
+          echo "=== Listas de pacotes geradas pelo livecd-rootfs ==="
+          for list in config/package-lists/livecd-rootfs.list.chroot_minimal config/package-lists/livecd-rootfs.list.chroot_minimal.standard config/package-lists/livecd-rootfs.list.chroot_minimal.standard.live; do
+            if [ -f "$list" ]; then
+              echo "--- $list"
+              sed -n '1,180p' "$list"
+            fi
+          done
+          echo "=== Configuração live-build gerada ==="
+          for file in config/binary config/chroot config/bootstrap config/source; do
+            if [ -f "$file" ]; then
+              echo "--- $file"
+              sed -n '1,100p' "$file"
+            fi
+          done
+          echo "=== Arquivos upstream do livecd-rootfs relacionados a Xubuntu ==="
+          dpkg -L livecd-rootfs | grep -Ei 'xubuntu|live-build/.+(hook|package|config)|auto/config' | head -240 || true
+          echo "=== Referências upstream a extensões e listas de pacotes ==="
+          grep -RniE 'package-lists|includes.chroot|hooks.chroot|PROJECT|SUBPROJECT' /usr/share/livecd-rootfs/live-build 2>/dev/null | head -180 || true
           printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
 
       - name: Confirm Canonical image builder and Ubuntu live stack
