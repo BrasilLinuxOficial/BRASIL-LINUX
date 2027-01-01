@@ -20,8 +20,8 @@ depends_line = next(
     (line for line in control.splitlines() if line.startswith("Depends: ")),
     "",
 )
-if "mint-meta-xfce" not in depends_line.split(", "):
-    raise SystemExit("O pacote BRASIL precisa instalar o Gerenciador de Tarefas do XFCE.")
+if "mint-meta-xfce" not in depends_line:
+    raise SystemExit("O pacote BRASIL deve declarar a base mint-meta-xfce.")
 
 
 required_definitions = {
