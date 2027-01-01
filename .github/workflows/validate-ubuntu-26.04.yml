@@ -94,22 +94,12 @@ jobs:
               print("\\n".join(missing), file=sys.stderr)
               raise SystemExit(1)
 
-          forbidden_snap = {
-              "snap", "snapd", "snap-confine", "snapd-xdg-open",
-              "snapd-desktop-integration", "snap-store",
-              "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
-              # Ubuntu's transitional DEBs install the browser/mail clients as Snaps.
-              "firefox", "thunderbird",
-          }
-          included_snap = sorted({
-              raw.split("#", 1)[0].strip()
-              for manifest in manifests
-              for raw in manifest.read_text().splitlines()
-              if raw.split("#", 1)[0].strip() in forbidden_snap
-          })
-          if included_snap:
-              print("Pacotes proibidos por trazerem Snap ou serem transicionais: " + ", ".join(included_snap), file=sys.stderr)
-              raise SystemExit(1)
+          subprocess.run([
+              sys.executable,
+              "build/ubuntu-26.04/scripts/check-snap-free-manifests.py",
+              "--self-test",
+              *map(str, manifests),
+          ], check=True)
 
           print(f"{checked} referências a pacotes do sistema/Ubuntu encontradas no índice Ubuntu 26.04.")
           print(f"{len(set(deferred))} pacotes próprios BRASIL aguardam validação contra o repositório APT BRASIL assinado.")
