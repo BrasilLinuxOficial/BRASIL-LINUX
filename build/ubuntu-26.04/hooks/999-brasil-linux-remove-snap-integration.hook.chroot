@@ -76,5 +76,5 @@ done
 # Keep the canonical APT pin and remove only malformed nested/saved copies.
 rm -rf -- "$ROOT/etc/apt/preferences.d/preferences.d"
 rm -rf -- "$ROOT/etc/apt/preferences.d.save/preferences.d"
-find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f \
-  \\( -name '*nosnap*.pref' -o -name 'brasil-linux-nosnap.pref' \\) -delete 2>/dev/null || true
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name '*nosnap*.pref' -delete 2>/dev/null || true
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name 'brasil-linux-nosnap.pref' -delete 2>/dev/null || true
