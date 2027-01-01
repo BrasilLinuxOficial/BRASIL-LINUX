@@ -8,11 +8,12 @@ EXPECTED_NAME = "HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml"
 FLAG_PATHS = {
     "ieq": ".//tuning-cp/ieq-enable",
     "audio_optimizer": ".//tuning-vlldp/audio-optimizer-enable",
-    "regulator": ".//tuning-vlldp/regulator-speaker-dist-enable",
+    "regulator": ".//tuning-cp/regulator-enable",
+    "speaker_distortion_protection": ".//tuning-vlldp/regulator-speaker-dist-enable",
     "volume_leveler": ".//tuning-cp/volume-leveler-enable",
     "dialog_enhancer": ".//tuning-cp/dialog-enhancer-enable",
     "surround": ".//tuning-cp/surround-decoder-enable",
-    "graphic_eq": ".//tuning-cp/geq-enable",
+    "graphic_eq": ".//tuning-cp/graphic-equalizer-enable",
     "bass_enhancer": ".//tuning-cp/bass-enhancer-enable",
 }
 
@@ -56,7 +57,12 @@ def main() -> int:
         if not name:
             print("ABORT: unnamed profile in target endpoint.", file=sys.stderr)
             return 7
-        profiles.append({"name": name, "flags": {k: flag(p, v) for k, v in FLAG_PATHS.items()}})
+        ieq_curve = p.find("tuning-cp/ieq-bands-set")
+        profiles.append({
+            "name": name,
+            "flags": {k: flag(p, v) for k, v in FLAG_PATHS.items()},
+            "ieq_curve": ieq_curve.get("preset") if ieq_curve is not None else None,
+        })
     if not profiles:
         print("ABORT: target endpoint contains no profiles.", file=sys.stderr)
         return 8
@@ -68,7 +74,19 @@ def main() -> int:
     print(json.dumps({
         "hardware_gate": "passed; processing remains disabled",
         "source_file": source.name,
-        "endpoint": {"type": "internal_speaker", "operating_mode": "normal", "profiles": profiles},
+        "source_metadata": {
+            "product": (root.find("setting/product").get("value") if root.find("setting/product") is not None else None),
+            "sku": (root.find("setting/sku").get("value") if root.find("setting/sku") is not None else None),
+            "operator": (root.find("setting/operator").get("value") if root.find("setting/operator") is not None else None),
+            "tuning_version": (root.find("tuning_version").get("value") if root.find("tuning_version") is not None else None),
+            "tuning_date": (root.find("tuning_date").get("value") if root.find("tuning_date") is not None else None),
+        },
+        "endpoint": {
+            "type": "internal_speaker", "operating_mode": "normal",
+            "sample_rate_hz": matches[0].get("fs"),
+            "channels": matches[0].get("ch_count"),
+            "profiles": profiles,
+        },
         "declared_default_profile": default_name,
         "policy": "read-only: no conversion, installation, routing or DSP activation",
     }, indent=2, ensure_ascii=False))
