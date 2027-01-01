@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/inspect-xubuntu-26.04.1.yml"
       - "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py"
+      - "build/ubuntu-26.04/scripts/compare-xubuntu-layer-extraction.py"
   workflow_dispatch:
 
 permissions:
@@ -31,7 +32,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso python3-yaml
+          sudo apt-get install -y --no-install-recommends xorriso python3-yaml squashfs-tools rsync
 
       - name: Download official Xubuntu 26.04.1 image and verify checksum
         env:
@@ -60,6 +61,8 @@ jobs:
             -extract /boot/grub/grub.cfg "$out/grub.cfg" \
             -extract /casper/minimal.manifest "$out/minimal.manifest" \
             -extract /casper/minimal.standard.manifest "$out/minimal.standard.manifest" \
+            -extract /casper/minimal.squashfs "$out/minimal.squashfs" \
+            -extract /casper/minimal.standard.squashfs "$out/minimal.standard.squashfs" \
             -extract /casper/minimal.standard.live.manifest "$out/minimal.standard.live.manifest"
           python3 - "$out/install-sources.yaml" "$out" <<'PY'
           from pathlib import Path
@@ -126,3 +129,10 @@ jobs:
                   print("  " + ", ".join(added[:80]))
               previous = packages
           PY
+
+      - name: Compare Calamares extraction with Curtin layered filesystem
+        run: |
+          set -Eeuo pipefail
+          sudo python3 build/ubuntu-26.04/scripts/compare-xubuntu-layer-extraction.py \
+            "$RUNNER_TEMP/xubuntu-inspection/minimal.squashfs" \
+            "$RUNNER_TEMP/xubuntu-inspection/minimal.standard.squashfs"
