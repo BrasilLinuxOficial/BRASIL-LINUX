@@ -386,6 +386,10 @@ SEARCH_PHRASE_ALIASES = {
     "firefox travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "chrome travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "libreoffice travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "navegador congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "firefox congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "chrome congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "libreoffice congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
 }
 
 
