@@ -114,6 +114,39 @@ jobs:
           python3 -m py_compile build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py
           python3 build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py --self-test
 
+      - name: Test removal of inherited Snap runtime integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          hook="build/ubuntu-26.04/hooks/999-brasil-linux-remove-snap-integration.hook.chroot"
+          bash -n "$hook"
+          root="$(mktemp -d)"
+          trap 'rm -rf "$root"' EXIT
+          mkdir -p "$root/etc/apparmor.d/abstractions" "$root/etc/apparmor.d" \
+            "$root/etc/polkit-1/rules.d" "$root/etc/systemd/system/display-manager.service.d" \
+            "$root/etc/systemd/system/snapd.service.d" "$root/usr/lib/systemd/user" \
+            "$root/etc/xdg/xdg-xubuntu/xfce4/whiskermenu" "$root/etc/skel/.config/xfce4/panel" \
+            "$root/etc/apt/preferences.d/preferences.d" "$root/etc/apt/preferences.d.save/preferences.d"
+          printf '%s\\n' 'allow /var/lib/snapd/desktop/applications/* r,' 'allow /usr/share/applications/* r,' > "$root/etc/apparmor.d/abstractions/freedesktop.org"
+          printf '%s\\n' 'allow /var/lib/snapd/* r,' 'allow /usr/bin/gio r,' > "$root/etc/apparmor.d/abstractions/gio-open"
+          printf '%s\\n' 'allow /run/snapd.socket rw,' 'allow /run/cups/* rw,' > "$root/etc/apparmor.d/usr.sbin.cupsd"
+          printf '%s\\n' 'Snap rules' > "$root/etc/apparmor.d/abstractions/snap_browsers"
+          printf '%s\\n' 'if (action.id == "io.snapcraft.snapd.manage-configuration") {}' > "$root/etc/polkit-1/rules.d/10-allow-installer-wait-on-snap.rules"
+          printf '%s\\n' 'After=snapd.seeded.service' > "$root/etc/systemd/system/display-manager.service.d/wait-for-snapd-seeding.conf"
+          printf '%s\\n' 'ExecStart=/snap/bin/snapd' > "$root/etc/systemd/system/snapd.service.d/snapd-snap-reexec.conf"
+          printf '%s\\n' 'ExecStart=sh -c "/snap/bin/ubuntu-desktop-bootstrap --try-or-install"' > "$root/usr/lib/systemd/user/xubuntu-installer.service"
+          printf '%s\\n' 'favorites=thunar.desktop,snap-store_snap-store.desktop,firefox.desktop' > "$root/etc/xdg/xdg-xubuntu/xfce4/whiskermenu/defaults.rc"
+          printf '%s\\n' 'favorites=snap-store_snap-store.desktop,thunar.desktop' > "$root/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
+          : > "$root/etc/apt/preferences.d/preferences.d/duplicate.pref"
+          : > "$root/etc/apt/preferences.d.save/preferences.d/duplicate.pref"
+          bash "$hook" "$root"
+          ! grep -RqiE 'snapd|snap-store|ubuntu-desktop-bootstrap|/snap/bin' "$root/etc/apparmor.d" "$root/etc/polkit-1" "$root/etc/systemd" "$root/usr/lib/systemd" "$root/etc/xdg" "$root/etc/skel"
+          grep -Fq 'usr/share/applications' "$root/etc/apparmor.d/abstractions/freedesktop.org"
+          grep -Fq 'thunar.desktop' "$root/etc/xdg/xdg-xubuntu/xfce4/whiskermenu/defaults.rc"
+          test ! -e "$root/etc/apt/preferences.d/preferences.d"
+          test ! -e "$root/etc/apt/preferences.d.save/preferences.d"
+          echo "Hook Snap: regras ativas removidas, conteúdo genérico e favoritos XFCE preservados."
+          
       - name: Test post-build Snap-free audit for every Casper layer
         shell: bash
         run: |
