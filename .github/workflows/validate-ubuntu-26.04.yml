@@ -252,6 +252,7 @@ jobs:
           rootfs="$(mktemp -d)"
           trap 'rm -rf "$rootfs"' EXIT
           python3 build/ubuntu-26.04/scripts/install-nosnap-policy.py "$rootfs"
+          test -s "$rootfs/includes.chroot_before_packages/etc/apt/preferences.d/nosnap.pref"
           test -s "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
           test ! -e "$rootfs/archives"
           grep -Fx 'Package: snapd' "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
