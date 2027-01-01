@@ -70,6 +70,11 @@ def main() -> int:
     print("\nCamadas SquashFS:")
     for path in squashfs:
         print(f"  {path}")
+    print("Camadas Xubuntu 26.04 esperadas: " + (
+        "completas" if required_layers.issubset(squashfs_names)
+        else "incompletas"
+    ))
+    print("Descritor de fontes de instalação: " + ("presente" if install_sources else "ausente"))
     print("\nKernel:")
     for path in kernels:
         print(f"  {path}")
