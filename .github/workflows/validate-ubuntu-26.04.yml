@@ -58,6 +58,10 @@ jobs:
                   package = raw.split("#", 1)[0].strip()
                   if not package:
                       continue
+                  # BRASIL packages come from our separately signed APT repository,
+                  # not from the Ubuntu archive checked by this job.
+                  if package.startswith("brasil-"):
+                      continue
                   result = subprocess.run(
                       ["apt-cache", "show", package],
                       stdout=subprocess.DEVNULL,
@@ -72,7 +76,8 @@ jobs:
               print("\\n".join(missing), file=sys.stderr)
               raise SystemExit(1)
 
-          print(f"Todos os pacotes dos {len(manifests)} manifestos existem no arquivo Ubuntu 26.04.")
+          print(f"Todos os pacotes de terceiros/sistema nos {len(manifests)} manifestos existem no arquivo Ubuntu 26.04.")
+          print("Pacotes brasil-* foram reservados para validação posterior contra o repositório APT BRASIL assinado.")
           PY
 
       - name: Confirm Canonical image builder and Ubuntu live stack
