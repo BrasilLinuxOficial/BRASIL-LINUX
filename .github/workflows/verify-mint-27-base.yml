@@ -28,6 +28,15 @@ jobs:
           set -Eeuo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg xorriso squashfs-tools python3
+      - name: Prepare ISO cache directory
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/mint-27"
+      - name: Restore cached official Mint 27 Xfce ISO
+        id: mint-iso-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/mint-27/linuxmint-27-xfce-64bit.iso
+          key: linuxmint-27-xfce-64bit-iso-v1
       - name: Download official Mint 27 Xfce ISO and signed checksums
         shell: bash
         env:
@@ -35,8 +44,13 @@ jobs:
         run: |
           set -Eeuo pipefail
           work="$RUNNER_TEMP/mint-27"
-          mkdir -p "$work"
-          for file in linuxmint-27-xfce-64bit.iso sha256sum.txt sha256sum.txt.gpg; do
+          if [[ ! -s "$work/linuxmint-27-xfce-64bit.iso" ]]; then
+            echo "ISO não encontrada no cache; baixando a imagem oficial."
+            curl --fail --location --retry 5 --retry-all-errors --output "$work/linuxmint-27-xfce-64bit.iso" "$MINT_BASE_URL/linuxmint-27-xfce-64bit.iso"
+          else
+            echo "ISO restaurada do cache; o download completo será ignorado."
+          fi
+          for file in sha256sum.txt sha256sum.txt.gpg; do
             curl --fail --location --retry 5 --retry-all-errors --output "$work/$file" "$MINT_BASE_URL/$file"
           done
           test -s "$work/linuxmint-27-xfce-64bit.iso"
