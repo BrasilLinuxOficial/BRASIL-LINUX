@@ -29,7 +29,7 @@ jobs:
           set -Eeuo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3
+          apt-get install -y --no-install-recommends ca-certificates git python3 xorriso
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -210,6 +210,61 @@ jobs:
               assert missing_layer.returncode == 2
               assert "camada obrigatória ausente: /casper/minimal.standard.squashfs" in missing_layer.stdout
               print("Auditoria estrutural testada: BIOS, UEFI, camadas Casper, descritor de instalação, kernel e initrd.")
+          PY
+
+      - name: Smoke-test the real xorriso listing command and path parser
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import importlib.util
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          module_path = Path("build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py")
+          spec = importlib.util.spec_from_file_location("iso_inspector", module_path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+
+          with tempfile.TemporaryDirectory() as temporary:
+              root = Path(temporary)
+              tree = root / "tree"
+              casper = tree / "casper"
+              casper.mkdir(parents=True)
+              for name in (
+                  "minimal.squashfs",
+                  "minimal.standard.squashfs",
+                  "minimal.standard.live.squashfs",
+                  "install-sources.yaml",
+                  "vmlinuz",
+                  "initrd",
+              ):
+                  (casper / name).write_bytes(b"fixture")
+              iso = root / "fixture.iso"
+              subprocess.run(
+                  ["xorriso", "-as", "mkisofs", "-quiet", "-o", str(iso), str(tree)],
+                  check=True,
+              )
+              listing = module.run_xorriso(
+                  iso, "-find", "/casper", "-type", "f", "-exec", "lsdl"
+              )
+              found = module.extract_paths(listing)
+              expected = {f"/casper/{name}" for name in (
+                  "minimal.squashfs",
+                  "minimal.standard.squashfs",
+                  "minimal.standard.live.squashfs",
+                  "install-sources.yaml",
+                  "vmlinuz",
+                  "initrd",
+              )}
+              missing = sorted(expected - found)
+              if missing:
+                  raise SystemExit(
+                      "xorriso real não listou os caminhos esperados: " + ", ".join(missing)
+                      + "\\nSaída recebida:\\n" + listing
+                  )
+              print("xorriso real validado: -find/-exec lsdl e parser reconheceram os 6 arquivos.")
           PY
 
       - name: Confirm Canonical image builder and Ubuntu live stack
