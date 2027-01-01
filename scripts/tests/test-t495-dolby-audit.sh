@@ -15,7 +15,7 @@ XML="$TMP/HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml"
 cat >"$XML" <<'EOF'
 <device_data>
  <setting><default_profile value="music"/></setting>
- <endpoint type="internal_speaker" operating_mode="normal">
+ <endpoint type="internal_speaker" operating_mode="normal" fs="48000" ch_count="2">
   <profile type="dynamic"><tuning-cp><ieq-enable value="1"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
   <profile type="music"><tuning-cp><ieq-enable value="1"/><ieq-bands-set preset="ieq_balanced"/><volume-leveler-enable value="1"/><regulator-enable value="1"/><graphic-equalizer-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
   <profile type="off"/>
