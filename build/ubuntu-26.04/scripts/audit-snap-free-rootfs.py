@@ -12,7 +12,7 @@ FORBIDDEN_PACKAGES = {
     "snapd", "snap-confine", "snapd-xdg-open",
     "snapd-desktop-integration", "snap-store",
     "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
-    "firefox", "thunderbird",
+    "firefox", "thunderbird", "gir1.2-snapd-2", "libsnapd-glib-2-1",
 }
 FORBIDDEN_TEXT = re.compile(
     r"snapd(?=$|[./\\s])|"
@@ -122,9 +122,12 @@ def self_test() -> None:
         status.parent.mkdir(parents=True)
         status.write_text(
             "Package: xfce4\nStatus: install ok installed\n\n"
-            "Package: snapd\nStatus: install ok installed\n\n"
+            "Package: snapd\nStatus: install ok installed\n\n"            "Package: gir1.2-snapd-2\nStatus: install ok installed\n\n"
+
         )
-        assert any("pacote instalado: snapd" in item for item in audit(root))
+        findings = audit(root)
+        assert any("pacote instalado: snapd" in item for item in findings)
+        assert any("pacote instalado: gir1.2-snapd-2" in item for item in findings)
 
         status.write_text("Package: xfce4\nStatus: install ok installed\n\n")
         service = root / "usr/lib/systemd/system/example.service"
