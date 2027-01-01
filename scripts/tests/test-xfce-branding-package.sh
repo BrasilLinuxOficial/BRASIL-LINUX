@@ -834,4 +834,4 @@ if dpkg-deb -c "$XFCE_PACKAGE" | grep -Eiq 'netinstall-finalize|netinstall-apt-u
     exit 1
 fi
 
-echo "Pacote Xfce: temas claro/escuro GTK e Xfwm4, painel inferior, menu BRASIL, wallpapers, Xfconf e LightDM verificados."
+echo "Pacote Xfce: temas claro/escuro GTK e Xfwm4, painel inferior, menu BRASIL, wallpapers e Xfconf verificados; Slick Greeter Mint preservado."
