@@ -117,6 +117,45 @@ jobs:
           print("Multiverse validado: fontes Deb822 e .list, sem alterar terceiros, de forma idempotente.")
           PY
 
+      - name: Test read-only Xubuntu ISO structural inspector
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          with tempfile.TemporaryDirectory() as temporary:
+              root = Path(temporary)
+              fakebin = root / "bin"
+              fakebin.mkdir()
+              fake = fakebin / "xorriso"
+              fake.write_text("""#!/bin/sh
+          case "$*" in
+            *-find*)
+              printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
+              ;;
+            *-report_el_torito*) echo "El Torito boot catalog: present" ;;
+            *) echo "System area: MBR/GPT metadata present" ;;
+          esac
+          """)
+              fake.chmod(0o755)
+              iso = root / "xubuntu.iso"
+              iso.write_bytes(b"fixture")
+              env = dict(os.environ, PATH=f"{fakebin}:{os.environ['PATH']}")
+              result = subprocess.run(
+                  ["python3", "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py", str(iso)],
+                  env=env, text=True, capture_output=True, check=True,
+              )
+              assert "/casper/minimal.squashfs" in result.stdout
+              assert "/casper/minimal.live.squashfs" in result.stdout
+              assert "NÃO comprova boot UEFI/BIOS" in result.stdout
+          print("Auditoria estrutural testada com fixture: camadas, kernel, initrd e metadados de boot.")
+          PY
+
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
