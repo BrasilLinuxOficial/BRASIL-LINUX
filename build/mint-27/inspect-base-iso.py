@@ -72,9 +72,55 @@ def main() -> int:
                                 stderr=subprocess.PIPE)
         if result.returncode == 0:
             (args.output / output_name).write_text(result.stdout)
+    # Record APT configuration and keyring paths from the actual Mint rootfs.
+    internal_listing = run("unsquashfs", "-ll", str(rootfs_image))
+    (args.output / "rootfs-file-list.txt").write_text(internal_listing)
+    apt_paths = []
+    for line in internal_listing.splitlines():
+        candidate = line.split()[-1] if line.split() else ""
+        if candidate.startswith("squashfs-root/"):
+            candidate = candidate[len("squashfs-root/"):]
+        if (candidate.startswith("etc/apt/sources.list") or
+                candidate.startswith("etc/apt/sources.list.d/") or
+                candidate.startswith("etc/apt/apt.conf.d/") or
+                candidate.startswith("etc/apt/keyrings/") or
+                (candidate.startswith("usr/share/keyrings/") and "mint" in candidate.lower())):
+            if candidate.endswith("/") or candidate in apt_paths:
+                continue
+            apt_paths.append(candidate)
+    apt_dir = args.output / "apt"
+    apt_dir.mkdir(exist_ok=True)
+    (apt_dir / "paths.txt").write_text("\\n".join(sorted(apt_paths)) + "\\n")
+    for index, internal in enumerate(sorted(apt_paths)):
+        if internal.endswith((".list", ".sources", ".conf")):
+            result = subprocess.run(["unsquashfs", "-cat", str(rootfs_image), internal],
+                                    check=False, text=True, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE)
+            if result.returncode == 0:
+                (apt_dir / f"{index:03d}-{Path(internal).name}").write_text(result.stdout)
+
+    # Produce a concise package inventory focused on Mint installer, desktop,
+    # kernel, boot and repository integration; retain full dpkg status as evidence.
+    status_file = args.output / "dpkg-status.txt"
+    if status_file.is_file():
+        paragraphs = status_file.read_text(errors="replace").split("\\n\\n")
+        selected = []
+        for paragraph in paragraphs:
+            package = re.search(r"(?m)^Package: (.+)$", paragraph)
+            if package and re.search(
+                r"(mint|live-installer|ubiquity|calamares|casper|grub|linux-image|linux-generic|"
+                r"xfce|lightdm|apt|unattended-upgrades|flatpak|snapd)",
+                package.group(1), re.IGNORECASE
+            ):
+                selected.append(paragraph)
+        (args.output / "package-inventory-focus.txt").write_text("\\n\\n".join(selected) + "\\n")
+
     os_release = args.output / "rootfs-os-release.txt"
     if not os_release.is_file() or "ID=linuxmint" not in os_release.read_text():
         raise SystemExit("O rootfs extraído não declara ID=linuxmint; base inesperada.")
+
+    # The SquashFS copy is temporary and must not inflate the uploaded audit artifact.
+    rootfs_image.unlink(missing_ok=True)
 
     print(f"ISO: {iso.name} ({iso.stat().st_size} bytes)")
     print(f"Arquivos: {len(paths)}; SquashFS: {len(squashfs)}; EFI: {len(efi)}")

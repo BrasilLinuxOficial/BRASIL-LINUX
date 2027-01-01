@@ -45,6 +45,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash scripts/tests/test-security-auto-updates.sh
+          bash scripts/tests/test-brasil-release-package.sh
       - name: Ensure Debian kernel migration is absent from Mint package payload
         shell: bash
         run: |
@@ -54,6 +55,9 @@ jobs:
           grep -Fq 'BRASIL_UPSTREAM_ID=linuxmint' build/brasil-release/os-release
           grep -Fq 'BRASIL_UPSTREAM_CODENAME=adrien' build/brasil-release/os-release
           grep -Fq 'UBUNTU_CODENAME=resolute' build/brasil-release/os-release
+          ! grep -Eq '^Depends:.*(linux-generic|linux-image-amd64)' build/brasil-release/control
+          grep -Fq 'brasil-kernel-migrate' scripts/tests/test-kernel-migration.sh
+          test -s build/mint-27/installer/README.md
       - name: Verify Mint base verifier and inventory tool are present
         shell: bash
         run: |
