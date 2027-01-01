@@ -15,7 +15,7 @@ FORBIDDEN_PACKAGES = {
     "firefox", "thunderbird",
 }
 FORBIDDEN_TEXT = re.compile(
-    r"snapd(?:\.seeded\.service|\.service|\.socket)?|"
+    r"snapd(?=$|[./\\s])|"
     r"snap-store|snapd-desktop-integration|"
     r"ubuntu-desktop-bootstrap|gnome-software-plugin-snap",
     re.IGNORECASE,
@@ -99,6 +99,13 @@ def audit(root: Path) -> list[str]:
         if ".snaplist" in path.name and text.strip():
             findings.append(f"lista de Snaps gerada não vazia: {relative}")
         for number, line in enumerate(text.splitlines(), 1):
+            # The canonical APT pin is required to block snapd. It is policy,
+            # not runtime integration, and must remain in the image.
+            if (
+                relative == Path("etc/apt/preferences.d/nosnap.pref")
+                and line.strip() == "Package: snapd"
+            ):
+                continue
             if FORBIDDEN_TEXT.search(line):
                 findings.append(
                     f"referência Snap: {relative}:{number}: {line.strip()[:180]}"
