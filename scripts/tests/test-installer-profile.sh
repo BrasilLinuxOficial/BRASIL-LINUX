@@ -94,9 +94,20 @@ for package in 'brasil-xfce-branding' 'xfce4' 'python3-gi' 'gir1.2-gtk-3.0'; do
     grep -Fq "$package" build/brasil-xfce-branding/control || fail "Branding XFCE incompleto: $package"
 done
 
-for guard in 'mountpoint -q "$TARGET_ROOT"' 'filesystem.squashfs' 'ln -s "$SOURCE_IMAGE"' 'selected-rootfs.squashfs'; do
-    grep -Fq "$guard" scripts/prepare-calamares-target.sh || fail "Preparação local/offline incompleta: $guard"
+for guard in 'mountpoint -q "$TARGET_ROOT"' 'casper/install-sources.yaml' 'minimal.squashfs' 'minimal.standard.squashfs' 'fsimage-layered' 'selected-base.squashfs' 'selected-desktop.squashfs'; do
+    grep -Fq "$guard" scripts/prepare-calamares-target.sh || fail "Preparação Casper local/offline incompleta: $guard"
 done
+for guard in 'selected-base.squashfs' 'selected-desktop.squashfs' 'minimal.standard.live.squashfs'; do
+    grep -Fq "$guard" build/installer/unpackfs-profiles.conf || fail "Configuração unpackfs não documenta a cadeia Casper: $guard"
+done
+if grep -Fq 'selected-rootfs.squashfs' build/installer/unpackfs-profiles.conf; then
+    fail "A configuração unpackfs ainda usa a imagem única incompatível."
+fi
+for guard in 'selected-base.squashfs' 'selected-desktop.squashfs' 'minimal.standard.squashfs'; do
+    grep -Fq "$guard" scripts/cleanup-calamares-target.sh || fail "Limpeza das camadas Casper incompleta: $guard"
+done
+sh -n scripts/prepare-calamares-target.sh
+sh -n scripts/cleanup-calamares-target.sh
 if grep -Eiq 'apt-get|apt-cache|curl|debootstrap|rsync|unsquashfs|brasil-xfce-rootfs' scripts/prepare-calamares-target.sh; then
     fail "Calamares não pode baixar, compilar ou instalar pacotes em massa no computador do usuário."
 fi
