@@ -15,6 +15,7 @@ FORBIDDEN = {
     "snap", "snapd", "snap-confine", "snapd-xdg-open",
     "snapd-desktop-integration", "snap-store",
     "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
+    "gir1.2-snapd-2", "libsnapd-glib1",
     "firefox", "thunderbird",
 }
 PASSES = {
@@ -51,6 +52,10 @@ def package_name(line: str) -> str:
     return line.split("#", 1)[0].strip().split()[0]
 
 
+def forbidden(package: str) -> bool:
+    return package in FORBIDDEN or "snapd" in package.lower()
+
+
 def prepare(config: Path, manifests: Path) -> dict[str, int]:
     lists = config / "package-lists"
     if not lists.is_dir():
@@ -76,7 +81,7 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
             if not stripped or stripped.startswith("#"):
                 kept.append(raw)
                 continue
-            if package_name(raw) in FORBIDDEN:
+            if forbidden(package_name(raw)):
                 sanitized += 1
                 continue
             kept.append(raw)
@@ -98,7 +103,7 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
         for manifest_name in MANIFESTS[layer]:
             manifest = manifests / manifest_name
             for package in read_packages(manifest):
-                if package in FORBIDDEN:
+                if forbidden(package):
                     raise ValueError(f"Pacote proibido no manifesto {manifest}: {package}")
                 if package not in existing:
                     additions.append(package)
@@ -120,7 +125,7 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
             for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if raw.strip() and not raw.lstrip().startswith("#"):
                     name = package_name(raw)
-                    if name in FORBIDDEN:
+                    if forbidden(name):
                         violations.append(f"{path.name}:{number}: {name}")
     if violations:
         raise ValueError("Composição não Snap-free:\n" + "\n".join(violations))
@@ -144,7 +149,7 @@ def self_test() -> None:
         lists.mkdir(parents=True)
         manifests.mkdir()
         (lists / "livecd-rootfs.list.chroot_minimal").write_text(
-            "systemd-sysv\nsnapd\n", encoding="utf-8"
+            "systemd-sysv\nsnapd\ngir1.2-snapd-2\n", encoding="utf-8"
         )
         (lists / "livecd-rootfs.list.chroot_minimal.standard").write_text(
             "xfce4\nfirefox\n", encoding="utf-8"
@@ -167,11 +172,12 @@ def self_test() -> None:
         result = prepare(config, manifests)
         assert result == {
             "snaplists_removed": 1,
-            "apt_entries_removed": 2,
+            "apt_entries_removed": 3,
             "minimal_packages_added": 2,
             "desktop_packages_added": 4,
         }, result
         assert "snapd" not in (lists / PASSES["minimal"]).read_text()
+        assert "gir1.2-snapd-2" not in (lists / PASSES["minimal"]).read_text()
         assert "firefox" not in (lists / PASSES["desktop"]).read_text()
         assert "brasil-release" not in (lists / PASSES["desktop"]).read_text()
         assert not list(lists.glob("*.snaplist*"))
