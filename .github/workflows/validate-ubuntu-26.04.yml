@@ -211,6 +211,20 @@ jobs:
           fi
           echo "Auditoria integrada da ISO: todas as camadas Casper são extraídas e verificadas; Snap bloqueia a imagem."
           
+      - name: Validate Linux Mint-style APT Snap block policy
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/install-nosnap-policy.py
+          python3 build/ubuntu-26.04/scripts/install-nosnap-policy.py --self-test
+          rootfs="$(mktemp -d)"
+          trap 'rm -rf "$rootfs"' EXIT
+          python3 build/ubuntu-26.04/scripts/install-nosnap-policy.py "$rootfs"
+          test -s "$rootfs/etc/apt/preferences.d/nosnap.pref"
+          grep -Fx 'Package: snapd' "$rootfs/etc/apt/preferences.d/nosnap.pref"
+          grep -Fx 'Pin: release a=*' "$rootfs/etc/apt/preferences.d/nosnap.pref"
+          grep -Fx 'Pin-Priority: -10' "$rootfs/etc/apt/preferences.d/nosnap.pref"
+
       - name: Validate official Google Chrome APT repository configuration
         shell: bash
         run: |

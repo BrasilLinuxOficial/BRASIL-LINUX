@@ -61,6 +61,11 @@ python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
 # Do not add a second .list file: that creates duplicate apt targets and warnings.
 # Keep enable-multiverse.py for explicit repair of installed systems when needed.
 
+# Apply the Linux Mint APT pin inside the live rootfs. Because Calamares
+# installs this rootfs, the same policy is inherited by the installed system.
+python3 "$SCRIPT_DIR/scripts/install-nosnap-policy.py" \\
+  "$WORK_DIR/config/includes.chroot"
+
 # Stage the verified official Google key and deb822 source into the chroot
 # include tree so the assembled Live filesystem carries the official APT repo.
 # Persistence into the installed target still depends on Calamares unpackfs.
