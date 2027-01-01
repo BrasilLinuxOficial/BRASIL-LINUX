@@ -19,6 +19,8 @@ PACKAGE="$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.deb' -prin
 
 [[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.5" ]]
 DEPENDS="$(dpkg-deb -f "$PACKAGE" Depends)"
+RECOMMENDS="$(dpkg-deb -f "$PACKAGE" Recommends)"
+[[ -z "$RECOMMENDS" ]] || { echo "brasil-release não pode recomendar o workaround BlueZ removido da edição Mint." >&2; exit 1; }
 [[ "$DEPENDS" == *"base-files"* ]]
 [[ "$DEPENDS" == *"brasil-security-updates (>= 1.0.0)"* ]]
 [[ "$DEPENDS" != *"linux-generic"* && "$DEPENDS" != *"linux-image-amd64"* ]] ||

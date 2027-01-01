@@ -140,7 +140,7 @@ jobs:
 
           sudo chroot "$root" /bin/bash -Eeuo pipefail -c '
             apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            DEBIAN_FRONTEND=noninteractive apt-get install -y \
               /tmp/brasil-mint-packages/brasil-release_*.deb \
               /tmp/brasil-mint-packages/brasil-security-updates_*.deb \
               /tmp/brasil-mint-packages/brasil-wallpaper_*.deb \

@@ -110,3 +110,6 @@ O instalador remove `casper`, `live-installer` e `mint-live-session` conforme `f
 - `20-apt-set-recommends.execute` restaura o comportamento Mint de recomendações APT.
 
 O painel BRASIL usa `thunar.desktop`, não a entrada que o Mint oculta. Os arquivos de ajustes Mint e os sons permanecem intactos; não fazer alterações de áudio nesta etapa.
+
+
+A simulação de instalação no rootfs Mint detectou e removeu uma recomendação residual: `brasil-release` ainda recomendava `brasil-bluez-obex-policy`, embora o workaround tenha sido retirado por ser específico de uma base BlueZ antiga. A recomendação foi removida e a versão do pacote passou de 1.0.5 para 1.0.6. A validação APT será executada com as recomendações padrão habilitadas, para detectar esse tipo de referência órfã.

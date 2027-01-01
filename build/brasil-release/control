@@ -1,10 +1,9 @@
 Package: brasil-release
-Version: 1.0.5
+Version: 1.0.6
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: base
 Priority: optional
 Depends: base-files, brasil-security-updates (>= 1.0.0)
-Recommends: brasil-bluez-obex-policy
 Description: Operating system identification for BRASIL Linux
  BRASIL Linux system identity and Linux Mint 27 Xfce and Ubuntu 26.04 LTS compatibility metadata.
