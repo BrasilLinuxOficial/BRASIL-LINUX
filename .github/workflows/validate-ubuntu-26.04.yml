@@ -36,6 +36,24 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Audit official Xubuntu Resolute seeds for Snap declarations
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          git clone --quiet --depth 1 --branch resolute https://github.com/Xubuntu/xubuntu-seed.git "$work/xubuntu-seed"
+          echo "Xubuntu seed revision: $(git -C "$work/xubuntu-seed" rev-parse HEAD)"
+          python3 build/ubuntu-26.04/scripts/audit-xubuntu-seeds.py "$work/xubuntu-seed"
+          mkdir "$work/fixture"
+          for seed in desktop-minimal desktop live; do : > "$work/fixture/$seed"; done
+          printf ' * snap:fixture\n' >> "$work/fixture/desktop"
+          if python3 build/ubuntu-26.04/scripts/audit-xubuntu-seeds.py --require-snap-free "$work/fixture"; then
+            echo "::error::O auditor aceitou uma Seed com Snap."
+            exit 1
+          fi
+          echo "O modo bloqueante do auditor rejeitou corretamente uma Seed com Snap."
+
       - name: Verify every manifest package exists in Ubuntu 26.04
         shell: bash
         run: |
