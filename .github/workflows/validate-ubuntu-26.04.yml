@@ -391,7 +391,7 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           cd "$work"
           bash -n "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh"
-          "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh" --configure-only
+          bash "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh" --configure-only
           echo "=== Camadas APT personalizadas ==="
           for list in config/package-lists/livecd-rootfs.list.chroot_minimal config/package-lists/livecd-rootfs.list.chroot_minimal.standard; do
             echo "--- $list"
