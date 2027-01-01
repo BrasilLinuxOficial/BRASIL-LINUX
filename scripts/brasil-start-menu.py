@@ -370,6 +370,13 @@ SEARCH_PHRASE_ALIASES = {
     "finalizar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "fechar aplicativo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "fechar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "janela travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "parou de responder": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "nao esta respondendo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
 }
 
 
