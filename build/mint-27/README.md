@@ -8,7 +8,7 @@ Este diretório é a nova área de migração para Linux Mint 27 "Adrien" Xfce (
 
 Use somente a ISO estável indicada na [página oficial Linux Mint 27 Xfce](https://www.linuxmint.com/edition.php?id=330) ou em um dos mirrors listados nela. Baixe do mesmo mirror a ISO, `sha256sum.txt` e `sha256sum.txt.gpg`.
 
-A chave de assinatura deve ser obtida conforme o [guia oficial de verificação](https://linuxmint-installation-guide.readthedocs.io/en/latest/verify.html). O script abaixo fixa o fingerprint oficial publicado pelo Mint e não confia apenas no nome/UID da chave:
+A chave de assinatura deve ser obtida conforme o [guia oficial de verificação](https://linuxmint-installation-guide.readthedocs.io/en/latest/verify.html). O script fixa o fingerprint da chave primária publicado pelo Mint e permite fingerprints de subchaves:
 
 ```bash
 gpg --keyserver hkp://keys.openpgp.org:80 --recv-key 27DEB15644C6B3CF3BD7D291300F846BA25BAE09
@@ -21,7 +21,11 @@ bash build/mint-27/verify-base-iso.sh \
   linuxmint-signing-key.asc
 ```
 
-O script verifica primeiro o fingerprint exato da chave, depois a assinatura GPG dos checksums e, por fim, o SHA-256 da ISO. Não prossiga com a extração se qualquer etapa falhar.
+O script verifica primeiro o fingerprint exato da chave primária, depois a assinatura GPG dos checksums e, por fim, o SHA-256 da ISO. Não prossiga com a extração se qualquer etapa falhar. A verificação segue o procedimento oficial documentado pelo Linux Mint.
+
+## Auditoria de compatibilidade
+
+Antes de integrar os pacotes BRASIL, consulte `docs/audits/mint-27-package-compatibility.md`. Foram identificados bloqueadores Debian/Trixie nos scripts de atualizações de segurança e migração de kernel; os pacotes ainda não devem ser instalados na base Mint.
 
 ## Etapas obrigatórias antes do builder
 
@@ -30,8 +34,7 @@ O script verifica primeiro o fingerprint exato da chave, depois a assinatura GPG
 3. Executar `verify-base-iso.sh` e guardar o hash validado e os arquivos de prova como artefatos de auditoria.
 4. Registrar versão, nome do arquivo, hash, assinatura, URL do mirror e data da captura.
 5. Inventariar conteúdo ISO, SquashFS, initrd, fontes APT/keyrings, pacotes e Live Installer.
-6. Implementar derivação idempotente com diretório de trabalho descartável e sem sobrescrever a ISO original.
-
-Consulte `docs/decisions/0002-linux-mint-27-xfce-base.md` para arquitetura, critérios de aceite e política de preservação.
+6. Corrigir os bloqueadores de compatibilidade e testar os .deb em rootfs Mint descartável.
+7. Implementar derivação idempotente com diretório de trabalho descartável e sem sobrescrever a ISO original.
 
 Não adicione `mint-meta-xfce` ou qualquer pacote presumido à ISO antes de comparar o conjunto real da ISO oficial e simular a resolução APT no repositório `adrien`/Ubuntu `resolute`.

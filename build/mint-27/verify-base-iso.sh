@@ -29,11 +29,23 @@ trap 'rm -rf "$work"' EXIT
 export GNUPGHOME="$work/gnupg"
 install -d -m 0700 "$GNUPGHOME"
 
-# Inspect the supplied key before importing it; trust only the pinned fingerprint.
-mapfile -t fingerprints < <(gpg --batch --with-colons --import-options show-only --import "$keyfile" 2>/dev/null | awk -F: '$1 == "fpr" {print toupper($10)}')
-if [[ "${#fingerprints[@]}" -ne 1 || "${fingerprints[0]}" != "$EXPECTED_FINGERPRINT" ]]; then
+# Require exactly one primary key with the pinned fingerprint. Subkey
+# fingerprints are allowed; the ISO guide publishes the primary fingerprint.
+gpg --batch --with-colons --import-options show-only --import "$keyfile" \
+  >"$work/key-info" 2>/dev/null
+awk -F: '
+  $1 == "pub" { pubs++; in_primary=1; next }
+  $1 == "sub" { in_primary=0; next }
+  $1 == "fpr" && in_primary { print toupper($10); primary_fprs++; in_primary=0 }
+  END { if (pubs != 1 || primary_fprs != 1) exit 1 }
+' "$work/key-info" >"$work/primary-fingerprint" || {
+  echo "O arquivo precisa conter exatamente uma chave primária OpenPGP válida." >&2
+  exit 1
+}
+primary_fingerprint=$(<"$work/primary-fingerprint")
+if [[ "$primary_fingerprint" != "$EXPECTED_FINGERPRINT" ]]; then
   echo "Fingerprint da chave não corresponde à chave oficial fixada." >&2
-  printf 'Fingerprint(s) recebido(s): %s\n' "${fingerprints[*]:-(nenhum)}" >&2
+  echo "Recebido: $primary_fingerprint" >&2
   exit 1
 fi
 
