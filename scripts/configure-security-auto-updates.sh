@@ -138,6 +138,27 @@ fi
 # Remove only the exact Debian policy emitted by the previous BRASIL package.
 # Do this before evaluating the effective APT configuration: otherwise its later
 # fragment would override the new Ubuntu policy during the first migration run.
+# Remove only an exact known legacy file; preserve local edits and symlinks.
+TEMP_LEGACY_POLICY="$(mktemp "$APT_CONF_DIR/.legacy-52brasil-unattended.XXXXXX")"
+cat >"$TEMP_LEGACY_POLICY" <<'EOF_LEGACY_POLICY'
+# Clear Debian defaults before allowing only the signed Debian Security archives.
+# Regular Stable updates and third-party repositories remain user-controlled.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_LEGACY_POLICY
+if [[ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" && ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ]] &&
+    cmp -s "$TEMP_LEGACY_POLICY" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
+    rm -f -- "$APT_CONF_DIR/52brasil-unattended-upgrades"
+fi
+rm -f -- "$TEMP_LEGACY_POLICY"
+TEMP_LEGACY_POLICY=""
+
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
 write_effective_apt_config
@@ -268,25 +289,5 @@ if [[ "$LEGACY_AUTO_MATCH" == "true" ]]; then
 fi
 rm -f -- "$TEMP_LEGACY_AUTO"
 TEMP_LEGACY_AUTO=""
-
-TEMP_LEGACY_POLICY="$(mktemp "$APT_CONF_DIR/.legacy-52brasil-unattended.XXXXXX")"
-cat >"$TEMP_LEGACY_POLICY" <<'EOF_LEGACY_POLICY'
-# Clear Debian defaults before allowing only the signed Debian Security archives.
-# Regular Stable updates and third-party repositories remain user-controlled.
-#clear Unattended-Upgrade::Allowed-Origins;
-#clear Unattended-Upgrade::Origins-Pattern;
-Unattended-Upgrade::Origins-Pattern {
-    "origin=Debian,codename=${distro_codename},label=Debian-Security";
-    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
-};
-Unattended-Upgrade::Automatic-Reboot "false";
-Unattended-Upgrade::OnlyOnACPower "true";
-EOF_LEGACY_POLICY
-if [[ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" && ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ]] &&
-    cmp -s "$TEMP_LEGACY_POLICY" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
-    rm -f -- "$APT_CONF_DIR/52brasil-unattended-upgrades"
-fi
-rm -f -- "$TEMP_LEGACY_POLICY"
-TEMP_LEGACY_POLICY=""
 
 echo "BRASIL Linux: unattended-upgrades limitado às origens Ubuntu Security/ESM; AC validado por powermgmt-base; sem reinicialização automática."

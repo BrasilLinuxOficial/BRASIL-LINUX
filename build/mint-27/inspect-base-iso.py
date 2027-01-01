@@ -90,7 +90,7 @@ def main() -> int:
             apt_paths.append(candidate)
     apt_dir = args.output / "apt"
     apt_dir.mkdir(exist_ok=True)
-    (apt_dir / "paths.txt").write_text("\\n".join(sorted(apt_paths)) + "\\n")
+    (apt_dir / "paths.txt").write_text("\n".join(sorted(apt_paths)) + "\n")
     for index, internal in enumerate(sorted(apt_paths)):
         if internal.endswith((".list", ".sources", ".conf")):
             result = subprocess.run(["unsquashfs", "-cat", str(rootfs_image), internal],
@@ -103,7 +103,7 @@ def main() -> int:
     # kernel, boot and repository integration; retain full dpkg status as evidence.
     status_file = args.output / "dpkg-status.txt"
     if status_file.is_file():
-        paragraphs = status_file.read_text(errors="replace").split("\\n\\n")
+        paragraphs = status_file.read_text(errors="replace").split("\n\n")
         selected = []
         for paragraph in paragraphs:
             package = re.search(r"(?m)^Package: (.+)$", paragraph)
@@ -113,7 +113,7 @@ def main() -> int:
                 package.group(1), re.IGNORECASE
             ):
                 selected.append(paragraph)
-        (args.output / "package-inventory-focus.txt").write_text("\\n\\n".join(selected) + "\\n")
+        (args.output / "package-inventory-focus.txt").write_text("\n\n".join(selected) + "\n")
 
     os_release = args.output / "rootfs-os-release.txt"
     if not os_release.is_file() or "ID=linuxmint" not in os_release.read_text():
