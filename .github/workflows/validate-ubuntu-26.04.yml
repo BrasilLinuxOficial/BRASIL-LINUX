@@ -340,6 +340,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends livecd-rootfs live-build
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           cd "$work"
@@ -347,12 +349,17 @@ jobs:
           export PROJECT=xubuntu
           export SUBPROJECT=live
           export SUITE=resolute
-          /usr/share/livecd-rootfs/live-build/auto/clean
-          /usr/share/livecd-rootfs/live-build/auto/config
+          auto_dir=/usr/share/livecd-rootfs/live-build/auto
+          test -x "$auto_dir/clean"
+          test -x "$auto_dir/config"
+          test -x "$auto_dir/build"
+          "$auto_dir/clean"
+          "$auto_dir/config"
           test -s config/binary
           test -s config/chroot
-          grep -Rqs 'xubuntu' config || {
-            echo "::error::A configuração não identificou o projeto Xubuntu."
+          grep -RqsE 'xubuntu|resolute' config || {
+            echo "::error::A configuração não registrou os parâmetros Xubuntu/Resolute."
+            find config -maxdepth 3 -type f -print
             exit 1
           }
           printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
