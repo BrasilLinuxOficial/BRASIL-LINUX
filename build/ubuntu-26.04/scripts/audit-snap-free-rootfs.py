@@ -12,6 +12,7 @@ FORBIDDEN_PACKAGES = {
     "snapd", "snap-confine", "snapd-xdg-open",
     "snapd-desktop-integration", "snap-store",
     "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
+    "gir1.2-snapd-2", "libsnapd-glib1",
     "firefox", "thunderbird",
 }
 FORBIDDEN_TEXT = re.compile(
@@ -79,8 +80,9 @@ def relevant_text_files(root: Path):
 def audit(root: Path) -> list[str]:
     findings: list[str] = []
     installed = dpkg_packages(root / "var/lib/dpkg/status")
-    for package in sorted(installed & FORBIDDEN_PACKAGES):
-        findings.append(f"pacote instalado: {package}")
+    for package in sorted(installed):
+        if package in FORBIDDEN_PACKAGES or "snapd" in package.lower():
+            findings.append(f"pacote instalado: {package}")
 
     for relative in SNAP_PATHS:
         path = root / relative
@@ -115,8 +117,10 @@ def self_test() -> None:
         status.write_text(
             "Package: xfce4\nStatus: install ok installed\n\n"
             "Package: snapd\nStatus: install ok installed\n\n"
+            "Package: gir1.2-snapd-2\nStatus: install ok installed\n\n"
         )
         assert any("pacote instalado: snapd" in item for item in audit(root))
+        assert any("pacote instalado: gir1.2-snapd-2" in item for item in audit(root))
 
         status.write_text("Package: xfce4\nStatus: install ok installed\n\n")
         service = root / "usr/lib/systemd/system/example.service"
