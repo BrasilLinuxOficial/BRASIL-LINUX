@@ -32,8 +32,8 @@ Execute a partir de um checkout desta branch e use um diretório descartável fo
 ```bash
 export BRASIL_BUILD_DIR=/var/tmp/brasil-linux-ubuntu-26.04-build
 sudo mkdir -p "$BRASIL_BUILD_DIR"
-sudo bash build/ubuntu-26.04/build-xubuntu.sh --configure-only
-sudo bash build/ubuntu-26.04/build-xubuntu.sh build
+sudo env BRASIL_BUILD_DIR="$BRASIL_BUILD_DIR" bash build/ubuntu-26.04/build-xubuntu.sh --configure-only
+sudo env BRASIL_BUILD_DIR="$BRASIL_BUILD_DIR" bash build/ubuntu-26.04/build-xubuntu.sh build
 ```
 
 A opção `--configure-only` prepara a configuração sem gerar rootfs ou ISO. A opção `build` chama a receita Canonical e audita a ISO e as camadas Casper resultantes. Não considere a ISO pronta para teste enquanto a build e as auditorias reais não terminarem com sucesso e o artefato não estiver publicado.
