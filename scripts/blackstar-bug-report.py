@@ -77,7 +77,7 @@ def dialog(args: list[str]) -> str | None:
     # XFCE is the shipped desktop: prefer its GTK-native dialogs when available.
     prefer_zenity = "xfce" in current_desktops
 
-    if kdialog and not prefer_zenity:
+    if kdialog and (not prefer_zenity or not zenity):
         command = [kdialog, "--title", title, *args]
     elif zenity:
         mode = args[0] if args else ""
