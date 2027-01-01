@@ -307,6 +307,8 @@ search_cases = (
     ("Bluetooth Manager", "Configure Bluetooth devices", "blueman-manager.desktop", "fone", True),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "tarefas", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "Firefox não responde", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "Firefox não responde", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)
