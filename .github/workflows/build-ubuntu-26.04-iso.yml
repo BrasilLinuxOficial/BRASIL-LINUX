@@ -7,6 +7,7 @@ on:
       - migration/ubuntu-26.04-lts
     paths:
       - ".github/workflows/build-ubuntu-26.04-iso.yml"
+      - "build/ubuntu-26.04/**"
 
 permissions:
   contents: read
