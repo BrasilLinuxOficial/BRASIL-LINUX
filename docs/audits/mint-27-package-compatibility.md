@@ -96,3 +96,17 @@ A lista real de pacotes confirmou que Mint usa `mintinstall`, `mintupdate` e `sl
 - A configuração de LightDM/Slick Greeter da ISO Mint permanece intacta; o pacote BRASIL não sobrescreve o greeter.
 - `brasil-wallpaper` é agora um pacote de dados com os quatro JPEGs em `/usr/share/backgrounds/brasil-linux`, sem dependência `desktop-base`, alternativas Plasma, daemon ou autostart KDE.
 - O construtor da edição Mint Xfce deixa de gerar `brasil-t495-power-kde` e `brasil-bluez-obex-policy`; o segundo contém workaround específico para BlueZ antigo e não deve ser instalado no Mint sem revalidação. O pacote T495 comum continua opcional, não instalado por padrão.
+
+
+### Política Snap e ajustes pós-instalação Mint
+
+A ISO oficial já fornece `/etc/apt/preferences.d/nosnap.pref`, com `Package: snapd` e `Pin-Priority: -10`; a derivação deve preservar esse arquivo, não duplicar hooks de bloqueio. O pacote `snapd` e arquivos `.snap` não estão instalados. `libsnapd-glib-2-1` permanece como dependência DEB do stack CUPS/PipeWire.
+
+O instalador remove `casper`, `live-installer` e `mint-live-session` conforme `filesystem.manifest-remove`. Após a cópia, `mint-adjust.py` executa regras `.execute`, `.overwrite`, `.menu` e `.preserve` do diretório `/usr/share/linuxmint/adjustments`. A auditoria capturou os arquivos reais:
+- `15-mint-logos.overwrite` substitui logos de ícones em vários temas;
+- `15-mimeapps.overwrite` e `15-mintsystem.overwrite` repõem defaults MIME e preferências APT Mint;
+- `15-ubuntu-system-adjustments.menu` oculta entradas como `xfce4-file-manager.desktop`;
+- `15-mint-artwork-sound.overwrite` e `15-ubuntu-system-adjustments.overwrite` ajustam sons do sistema;
+- `20-apt-set-recommends.execute` restaura o comportamento Mint de recomendações APT.
+
+O painel BRASIL usa `thunar.desktop`, não a entrada que o Mint oculta. Os arquivos de ajustes Mint e os sons permanecem intactos; não fazer alterações de áudio nesta etapa.
