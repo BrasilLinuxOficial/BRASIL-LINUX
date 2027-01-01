@@ -325,14 +325,6 @@ SEARCH_ALIASES = {
     "processos": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "travada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "nao": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "parou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "aplicativo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "encerrar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "finalizar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
-    "fechar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "congelada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "wifi": ("nm-connection-editor", "network"),
@@ -361,6 +353,22 @@ SEARCH_ALIASES = {
     "ajuda": ("brasil-comecar", "help"),
 }
 
+# Multi-word recovery requests are intentionally matched as phrases. Mapping
+# generic words such as "programa" or "fechar" alone to the task manager
+# creates noisy results for unrelated searches.
+SEARCH_PHRASE_ALIASES = {
+    "nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "encerrar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "finalizar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "fechar aplicativo": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "fechar programa": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+}
+
+
 
 def search_term_matches(term: str, available_words: set[str]) -> bool:
     """Match a literal word or a familiar task alias against app metadata."""
@@ -385,6 +393,27 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
     available_words: set[str] = set()
     for value in (name, description, desktop_id):
         available_words.update(search_tokens(value))
+
+    normalized_query = " ".join(terms)
+    phrase_matches = [
+        (phrase, aliases)
+        for phrase, aliases in SEARCH_PHRASE_ALIASES.items()
+        if phrase in normalized_query
+    ]
+    if phrase_matches:
+        # Replace the matched phrase with canonical application identifiers,
+        # preserving any additional words the user supplied.
+        remaining = normalized_query
+        for phrase, _aliases in phrase_matches:
+            remaining = remaining.replace(phrase, " ")
+        expanded_terms = search_tokens(remaining)
+        for _phrase, aliases in phrase_matches:
+            expanded_terms.extend(
+                word for alias in aliases for word in search_tokens(alias)
+            )
+        return all(
+            search_term_matches(term, available_words) for term in expanded_terms
+        )
 
     return all(search_term_matches(term, available_words) for term in terms)
 
