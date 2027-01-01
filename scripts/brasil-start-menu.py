@@ -399,17 +399,24 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
         available_words.update(search_tokens(value))
 
     normalized_query = " ".join(terms)
-    phrase_matches = [
-        (phrase, aliases)
-        for phrase, aliases in SEARCH_PHRASE_ALIASES.items()
-        if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized_query)
-    ]
-    if phrase_matches:
+    # Consume the longest matching phrases first. This prevents a short
+    # phrase such as "nao responde" from partially consuming
+    # "aplicativo nao responde" and leaving a generic word behind.
+    remaining = normalized_query
+    matched_aliases = []
+    for phrase, aliases in sorted(
+        SEARCH_PHRASE_ALIASES.items(),
+        key=lambda item: len(search_tokens(item[0])),
+        reverse=True,
+    ):
+        pattern = rf"(?<!\\w){re.escape(phrase)}(?!\\w)"
+        if re.search(pattern, remaining):
+            remaining = re.sub(pattern, " ", remaining, count=1)
+            matched_aliases.append(aliases)
+
+    if matched_aliases:
         # Match a recovery phrase against any complete application alias,
         # while preserving additional words the user supplied.
-        remaining = normalized_query
-        for phrase, _aliases in phrase_matches:
-            remaining = remaining.replace(phrase, " ")
         remaining_terms = search_tokens(remaining)
         if not all(
             search_term_matches(term, available_words) for term in remaining_terms
@@ -420,9 +427,10 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
                 any(word.startswith(alias_word) for word in available_words)
                 for alias_word in search_tokens(alias)
             )
-            for _phrase, aliases in phrase_matches
+            for aliases in matched_aliases
             for alias in aliases
         )
+
 
     return all(search_term_matches(term, available_words) for term in terms)
 
