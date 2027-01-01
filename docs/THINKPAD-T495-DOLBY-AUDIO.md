@@ -158,7 +158,7 @@ This feature is separate from the Machinist MR9A PRO audit PR. It must not alter
 
 ## Inspection of the user-supplied archive
 
-The supplied ZIP contains five XML files. All five are well-formed XML documents. The exact device XML has root element device_data and nine profile entries with these type values:
+The supplied ZIP contains 572 archive entries, including 101 XML files. The exact device XML was independently parsed and has root element device_data and nine profile entries with these type values:
 
 - dynamic
 - movie
@@ -174,7 +174,7 @@ The device XML contains per-profile DAX3 parameters including dialog enhancer, I
 
 The matching device XML was successfully parsed as XML during this audit. This is **not** yet a successful conversion by the upstream converter: that converter has not been executed against this archive in the current build environment. No EasyEffects preset or PipeWire configuration has been generated or installed.
 
-The user-facing Dolby app displayed a 10-band graphic equalizer. This is a UI control and must not be confused with the separate 20-band arrays present in the device XML. Profile-stage flags in this document remain subject to a fresh local parse of the original archive before they are used to generate or approve a preset.
+The user-facing Dolby app displayed a 10-band graphic equalizer. This is a UI control and must not be confused with the separate 20-band arrays present in the device XML. Profile-stage flags in this document were re-parsed from the exact local XML and are recorded in the detailed findings below. They are source observations only, not approval of a Linux preset.
 
 Archive contents:
 - exact ALC257 / 17AA5125 device XML;
@@ -183,7 +183,7 @@ Archive contents:
 - Dolby default settings;
 - a generic headphone tuning XML.
 
-The generic headphone XML is not evidence of a T495-specific headphone calibration. The device XML is the relevant source for the internal-speaker profile. Do not assume the generic headphone file belongs to the T495.
+The archive also contains a generic headphone tuning XML. It is not evidence of a T495-specific headphone calibration. The device XML is the relevant source for the internal-speaker profile. Do not assume the generic headphone file belongs to the T495.
 
 ## Detailed T495 XML findings (local inspection)
 
@@ -191,14 +191,17 @@ The exact HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml was parsed fr
 
 The nine profiles are dynamic, movie, music, game, voice, personalize_user1, personalize_user2, personalize_user3 and off. The global constants include 20 frequency bands for the IEQ curves (balanced, detailed, warm) and separate 20-element arrays for graphic-EQ values. These are not the same control as the 10-band EQ shown in the Windows UI.
 
-Profile flags observed in the XML:
-- music: IEQ enabled with the ieq_balanced curve; regulator enabled; graphic EQ and bass enhancer disabled. The volume-leveler enable flag is marked for reinspection against the original local XML because earlier notes disagree; do not infer this stage from the profile name or Windows UI. The local XML's `<default_profile>` value has not been reverified here.
-- voice: dialog enhancer enabled; IEQ and volume-leveler disabled; regulator enabled.
-- game: IEQ and volume-leveler disabled; regulator enabled; surround decoder enabled.
-- off: IEQ, dialog enhancer and volume-leveler disabled; audio optimizer disabled.
-- The tuning-vlldp section enables audio optimizer for the active non-off profiles. This is a distinct section from the tuning-cp controls and must be mapped according to the converter parser, not inferred from the UI.
-- Upstream issue #46 identifies `music` as this T495 tuning's declared `default_profile`. The converter's default first-profile choice is `dynamic`, and upstream analysis notes that the dynamic profile's MI steering cannot be reproduced by its static Linux chain. For the first diagnostic pass, explicitly select `music`; do not assume this alone guarantees Windows equivalence.
+Profile flags confirmed by parsing the exact local XML (values below refer to the named XML sections, not inferred Linux DSP behavior):
 
+- The XML declares `<default_profile value="music"/>`; this is verified locally, not borrowed from upstream issue #46.
+- In `tuning-cp`, the `music` profile has IEQ enabled with `ieq_balanced`, volume-leveler enabled, regulator enabled, dialog enhancer disabled, surround decoder disabled, graphic equalizer disabled and bass enhancer disabled.
+- In `tuning-vlldp`, `music` has audio optimizer enabled and `regulator-speaker-dist-enable` enabled. This is a separate control from `tuning-cp/regulator-enable`. The latter is enabled in all nine profiles, including `off`; therefore it must not be used as a synonym for active speaker-distortion protection.
+- The `music` profile's `tuning-cp/volmax-boost` is `144`. Its scale and safe Linux headroom mapping are not established by this audit; do not convert it to a gain value or apply it directly.
+- The `off` profile has audio optimizer and speaker-distortion protection disabled in `tuning-vlldp`, while the generic `tuning-cp/regulator-enable` flag remains set. This confirms why reporting only one generic “regulator” flag is misleading.
+- The `graphic-equalizer-enable` element is the actual XML tag. It is not named `geq-enable`; the parser and tests now use the exact tag.
+- The audio optimizer contains distinct 20-element left/right gain arrays under `tuning-vlldp`. These are not a plain graphic EQ and must not be applied as one.
+
+The exact file reports DAX 3 / DolbyAudioPremium, tuning version 50, date 2019-02-13, internal_speaker/normal, 48 kHz and two channels. The declared default profile and the profile-stage flags above are now direct local observations. None of these observations proves that the proprietary processing stages can be reproduced by EasyEffects or PipeWire.
 These flags are source observations, not proof that the Linux conversion will reproduce the Windows APO. The XML's presence of regulator, virtualizer, optimizer or multiband-related parameters does not prove the corresponding Linux stage is enabled or semantically equivalent.
 
 ## Reproducible local conversion procedure
