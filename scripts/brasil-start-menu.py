@@ -302,8 +302,10 @@ RECOVERY_TASK_MANAGER_ALIASES = (
     "gerenciador de tarefas",
 )
 RECOVERY_CONTEXT_TERMS = frozenset({
-    "app", "aplicativo", "aplicativos", "chrome", "firefox", "libreoffice",
-    "navegador", "programa", "processos", "software", "tarefas", "task", "manager", "gerenciador", "janela",
+    "a", "as", "o", "os", "um", "uma", "meu", "minha", "meus", "minhas",
+    "seu", "sua", "seus", "suas", "app", "aplicativo", "aplicativos",
+    "chrome", "firefox", "libreoffice", "navegador", "programa", "processos",
+    "software", "tarefas", "task", "manager", "gerenciador", "janela",
 })
 
 SEARCH_ALIASES = {
