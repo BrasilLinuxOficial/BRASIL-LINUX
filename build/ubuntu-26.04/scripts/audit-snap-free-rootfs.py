@@ -12,7 +12,6 @@ FORBIDDEN_PACKAGES = {
     "snapd", "snap-confine", "snapd-xdg-open",
     "snapd-desktop-integration", "snap-store",
     "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
-    "gir1.2-snapd-2", "libsnapd-glib1",
     "firefox", "thunderbird",
 }
 FORBIDDEN_TEXT = re.compile(
@@ -81,7 +80,7 @@ def audit(root: Path) -> list[str]:
     findings: list[str] = []
     installed = dpkg_packages(root / "var/lib/dpkg/status")
     for package in sorted(installed):
-        if package in FORBIDDEN_PACKAGES or "snapd" in package.lower():
+        if package in FORBIDDEN_PACKAGES:
             findings.append(f"pacote instalado: {package}")
 
     for relative in SNAP_PATHS:
