@@ -38,14 +38,19 @@ Portanto, configurar duas entradas SquashFS no `unpackfs` **não está aprovado*
 
 ## Teste de equivalência obrigatório
 
-Usando as duas camadas reais da ISO oficial, em ambiente Linux com suporte a OverlayFS:
+O código real do Curtin em `curtin/commands/extract.py` confirma que as camadas são montadas como SquashFS somente de leitura. Para mais de uma imagem, ele monta OverlayFS sem camada gravável, com `lowerdir` na ordem inversa da cadeia descoberta: camada desktop primeiro, base depois. Em seguida, copia a visão unificada com rsync.
 
-1. Montar a camada base como lowerdir e a camada desktop como upperdir, respeitando a semântica e a ordem usadas pelo Curtin.
-2. Produzir uma árvore de referência a partir da visão OverlayFS montada.
-3. Produzir uma segunda árvore pelo método proposto para o Calamares.
-4. Comparar caminhos, tipos de arquivo, conteúdo, links simbólicos, hardlinks, permissões, proprietários, ACLs, xattrs e arquivos esparsos.
-5. Incluir casos explícitos de substituição e remoção/whiteout, se presentes nas imagens, e verificar como são representados.
-6. Só aprovar o método se a árvore instalada for equivalente à visão montada; registrar diferenças e logs como artefatos do CI.
+Referência de implementação: https://github.com/canonical/curtin/blob/master/curtin/commands/extract.py
+
+O teste automatizado agora reproduz as duas rotas com os arquivos reais da ISO oficial:
+
+1. Monta `minimal.squashfs` e `minimal.standard.squashfs` como SquashFS somente de leitura.
+2. Monta uma visão OverlayFS somente com `lowerdir=minimal.standard:minimal`, como Curtin.
+3. Copia a visão unificada para uma árvore de referência.
+4. Copia a base e depois a camada desktop para uma segunda árvore, usando os argumentos de rsync do Calamares.
+5. Compara a árvore resultante com rsync em modo dry-run, incluindo conteúdo, caminhos, links, hardlinks, permissões, proprietários, ACLs e xattrs.
+
+O workflow baixa e verifica a ISO por SHA-256, extrai as duas imagens e executa o teste como root. Uma divergência falha o job; nenhuma configuração do instalador é aprovada automaticamente.
 
 Se a extração sequencial não for equivalente, avaliar um módulo/hook próprio que copie a visão OverlayFS já composta ou uma imagem achatada produzida no build. A solução escolhida também deverá ser testada com os arquivos reais da ISO.
 
