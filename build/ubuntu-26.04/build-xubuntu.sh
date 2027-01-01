@@ -57,15 +57,9 @@ python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
   --config "$WORK_DIR/config" \
   --manifests "$SCRIPT_DIR/packages"
 
-# Enable only the Ubuntu archive's multiverse component. The scoped keyring
-# keeps this source authenticated by Ubuntu's archive key, without adding
-# another main/universe source or trusting third-party keys globally.
-mkdir -p "$WORK_DIR/config/archives"
-cat > "$WORK_DIR/config/archives/brasil-ubuntu-multiverse.list.chroot" <<'EOF'
-deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu resolute multiverse
-deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu resolute-updates multiverse
-deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://security.ubuntu.com/ubuntu resolute-security multiverse
-EOF
+# The Ubuntu archive already declares multiverse in its deb822 source.
+# Do not add a second .list file: that creates duplicate apt targets and warnings.
+# Keep enable-multiverse.py for explicit repair of installed systems when needed.
 
 # Stage the verified official Google key and deb822 source into the chroot
 # include tree so the assembled Live filesystem carries the official APT repo.
