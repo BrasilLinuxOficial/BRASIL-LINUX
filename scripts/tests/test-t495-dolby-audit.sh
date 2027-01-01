@@ -18,7 +18,7 @@ cat >"$XML" <<'EOF'
  <endpoint type="internal_speaker" operating_mode="normal" fs="48000" ch_count="2">
   <profile type="dynamic"><tuning-cp><ieq-enable value="1"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
   <profile type="music"><tuning-cp><ieq-enable value="1"/><ieq-bands-set preset="ieq_balanced"/><volume-leveler-enable value="1"/><regulator-enable value="1"/><volmax-boost value="144"/><graphic-equalizer-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/><audio-optimizer-bands><gain_l value="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"/><gain_r value="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"/></audio-optimizer-bands><regulator-tuning><threshold_high value="0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"/><threshold_low value="-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1"/><isolated_band value="0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"/></regulator-tuning></tuning-vlldp></profile>
-  <profile type="off"><tuning-vlldp><regulator-tuning><threshold_high preset="array_20_zero"/><threshold_low preset="array_20_n192"/><isolated_band preset="array_20_zero"/></regulator-tuning></tuning-vlldp></profile>
+  <profile type="off"><tuning-vlldp><audio-optimizer-enable value="0"/><regulator-speaker-dist-enable value="0"/><regulator-tuning><threshold_high preset="array_20_zero"/><threshold_low preset="array_20_n192"/><isolated_band preset="array_20_zero"/></regulator-tuning></tuning-vlldp></profile>
  </endpoint>
 </device_data>
 EOF
@@ -37,6 +37,9 @@ grep -Fq '"values": [' <<<"$output"
 grep -Fq '"volmax_boost_raw": 144' <<<"$output"
 grep -Fq '"maximum_raw": 19' <<<"$output"
 grep -Fq '"headroom_review_required": true' <<<"$output"
+grep -Fq '"audio_optimizer": false' <<<"$output"
+grep -Fq '"speaker_distortion_protection": false' <<<"$output"
+grep -Fq '"headroom_review_required": false' <<<"$output"
 if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then
     echo "FAIL: wrong filename accepted." >&2
     exit 1
@@ -46,4 +49,4 @@ if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$R
     echo "FAIL: wrong subsystem accepted." >&2
     exit 1
 fi
-echo "PASS: T495 local XML audit, profile flags and hardware gate."
+echo "PASS: T495 local XML audit, active/off profiles and hardware gate."
