@@ -409,7 +409,7 @@ jobs:
             echo "::error::Lista Snap residual após personalização."
             exit 1
           fi
-          printf 'Receita BRASIL-LINUX configurada; nenhum rootfs/ISO foi construído neste teste.\n'
+          printf 'Receita BRASIL-LINUX configurada; teste de configuração sem rootfs/ISO.\n'
 
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
