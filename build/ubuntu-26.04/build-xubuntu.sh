@@ -57,6 +57,14 @@ python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
   --config "$WORK_DIR/config" \
   --manifests "$SCRIPT_DIR/packages"
 
+# Mark only the disposable target chroot. The hook runs without arguments
+# inside each layer; this marker prevents accidental execution on the builder.
+for include_root in \
+  "$WORK_DIR/config/includes.chroot_before_packages" \
+  "$WORK_DIR/config/includes.chroot"; do
+  install -D -m 0644 /dev/null "$include_root/etc/brasil-linux-build-hook"
+done
+
 # Install a live-build chroot hook. It runs inside each generated rootfs layer
 # after package installation and before SquashFS creation.
 hook_source="$SCRIPT_DIR/hooks/999-brasil-linux-remove-snap-integration.hook.chroot"
