@@ -107,6 +107,7 @@ jobs:
             ! grep -Fxq "$package" "$work/filesystem.manifest-remove"
           done
           sudo unsquashfs -d "$work/rootfs" "$work/filesystem.squashfs"
+          rm -f "$work/filesystem.squashfs"
           test -s "$work/rootfs/etc/linuxmint/info"
           grep -Fq 'RELEASE=27' "$work/rootfs/etc/linuxmint/info"
           grep -Fq 'Pin-Priority: -10' "$work/rootfs/etc/apt/preferences.d/nosnap.pref"
@@ -158,7 +159,8 @@ jobs:
             | sort > "$report/installed-packages.tsv"
           sudo chroot "$root" apt-config dump > "$report/apt-config.dump"
           sudo chroot "$root" apt-cache policy snapd > "$report/snapd-policy.txt"
-          grep -E '[[:space:]]-10
+          grep -E '[[:space:]]-10$' "$report/snapd-policy.txt"
+          sudo chroot "$root" apt-get clean
           cp "$work/filesystem.manifest-remove" "$report/filesystem.manifest-remove"
 
           grep -Fqx 'ID=brasil' "$root/usr/lib/os-release"
@@ -185,33 +187,19 @@ jobs:
             }
           done
 
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' snapd 2>/dev/null | grep -q 'install ok installed'; then
-            echo "snapd foi instalado na base Mint; isso é proibido." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' gnome-software 2>/dev/null | grep -q 'install ok installed'; then
-            echo "GNOME Software foi instalado em paralelo ao Mintinstall." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' lightdm-gtk-greeter 2>/dev/null | grep -q 'install ok installed'; then
-            echo "LightDM GTK Greeter substituiu o Slick Greeter Mint." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' google-chrome-stable 2>/dev/null | grep -q 'install ok installed'; then
-            echo "O repositório Chrome deve estar disponível sem instalar o navegador." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' brasil-t495-power 2>/dev/null | grep -q 'install ok installed'; then
-            echo "O pacote T495 opcional não pode ser instalado em todas as máquinas." >&2
-            exit 1
-          fi
+          for package in snapd gnome-software lightdm-gtk-greeter google-chrome-stable brasil-t495-power; do
+            if sudo chroot "$root" dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
+              echo "Pacote não permitido instalado: $package" >&2
+              exit 1
+            fi
+          done
           if find "$root" -type f -name '*.snap' -print -quit | grep -q .; then
             echo "Arquivo .snap encontrado no rootfs." >&2
             exit 1
           fi
-          for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service; do
+          for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service brasil-bluez-obex-policy; do
             if find "$root" -name "$forbidden" -print -quit | grep -q .; then
-              echo "Migrador de kernel Debian encontrado: $forbidden" >&2
+              echo "Componente legado encontrado no rootfs: $forbidden" >&2
               exit 1
             fi
           done
@@ -227,82 +215,6 @@ jobs:
             exit 1
           fi
           if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)(:| )' "$report/autoremove-simulation.txt"; then
-            echo "apt autoremove tentou remover um pacote BRASIL." >&2
-            exit 1
-          fi
-
-      - name: Upload Mint rootfs package-resolution report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: brasil-mint-27-rootfs-package-validation
-          path: ${{ runner.temp }}/mint-27/report/
-          if-no-files-found: ignore
-          retention-days: 30
- "$report/snapd-policy.txt"
-          sudo chroot "$root" apt-get clean
-          cp "$work/filesystem.manifest-remove" "$report/filesystem.manifest-remove"
-
-          grep -Fqx 'ID=brasil' "$root/usr/lib/os-release"
-          grep -Fqx 'ID_LIKE="linuxmint ubuntu debian"' "$root/usr/lib/os-release"
-          grep -Fqx 'BRASIL_UPSTREAM_ID=linuxmint' "$root/usr/lib/os-release"
-          grep -Fqx 'BRASIL_UPSTREAM_CODENAME=adrien' "$root/usr/lib/os-release"
-          grep -Fqx 'BRASIL_BASE_ID=ubuntu' "$root/usr/lib/os-release"
-          grep -Fqx 'BRASIL_BASE_CODENAME=resolute' "$root/usr/lib/os-release"
-          test -s "$root/etc/linuxmint/info"
-          test -s "$root/etc/apt/preferences.d/nosnap.pref"
-          grep -Fq 'Pin-Priority: -10' "$root/etc/apt/preferences.d/nosnap.pref"
-          grep -Fq 'multiverse' "$root/etc/apt/sources.list.d/official-package-repositories.sources"
-          test -s "$root/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
-          test -s "$root/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
-          test -s "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-
-          for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding mint-meta-xfce mintinstall mintupdate flatpak unattended-upgrades powermgmt-base; do
-            status="$(sudo chroot "$root" dpkg-query -W -f='${Status}' "$package")"
-            [[ "$status" == "install ok installed" ]] || {
-              echo "Pacote esperado ausente: $package ($status)" >&2
-              exit 1
-            }
-          done
-
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' snapd 2>/dev/null | grep -q 'install ok installed'; then
-            echo "snapd foi instalado na base Mint; isso é proibido." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' gnome-software 2>/dev/null | grep -q 'install ok installed'; then
-            echo "GNOME Software foi instalado em paralelo ao Mintinstall." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' lightdm-gtk-greeter 2>/dev/null | grep -q 'install ok installed'; then
-            echo "LightDM GTK Greeter substituiu o Slick Greeter Mint." >&2
-            exit 1
-          fi
-          if sudo chroot "$root" dpkg-query -W -f='${Status}' brasil-t495-power 2>/dev/null | grep -q 'install ok installed'; then
-            echo "O pacote T495 opcional não pode ser instalado em todas as máquinas." >&2
-            exit 1
-          fi
-          if find "$root" -type f -name '*.snap' -print -quit | grep -q .; then
-            echo "Arquivo .snap encontrado no rootfs." >&2
-            exit 1
-          fi
-          for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service; do
-            if find "$root" -name "$forbidden" -print -quit | grep -q .; then
-              echo "Migrador de kernel Debian encontrado: $forbidden" >&2
-              exit 1
-            fi
-          done
-
-          grep -Fq 'Unattended-Upgrade::Origins-Pattern:: "origin=Ubuntu,codename=resolute-security";' "$report/apt-config.dump"
-          grep -Fq 'Unattended-Upgrade::Automatic-Reboot "false";' "$report/apt-config.dump"
-          grep -Fq 'Unattended-Upgrade::OnlyOnACPower "true";' "$report/apt-config.dump"
-          grep -Fq 'APT::Periodic::Unattended-Upgrade "1";' "$report/apt-config.dump"
-          [[ "$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' "$report/apt-config.dump")" -eq 3 ]]
-          ! grep -Fq 'Unattended-Upgrade::Allowed-Origins::' "$report/apt-config.dump"
-          if grep -Fq 'brasil-bluez-obex-policy' "$report/chroot-install.log"; then
-            echo "Uma recomendação residual tentou instalar o workaround BlueZ removido." >&2
-            exit 1
-          fi
-          if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)(:| )' "$report/chroot-install.log"; then
             echo "apt autoremove tentou remover um pacote BRASIL." >&2
             exit 1
           fi
