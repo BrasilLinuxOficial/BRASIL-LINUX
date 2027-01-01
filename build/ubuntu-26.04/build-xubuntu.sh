@@ -92,4 +92,8 @@ if ((${#images[@]} == 0)); then
 fi
 printf 'Imagem gerada: %s\n' "${images[@]}"
 
-# Never publish an image whose embedded Casper layers contain Snap packages\n# or runtime residue. Audit the actual ISO output, not just package manifests.\nfor image in "${images[@]}"; do\n  python3 "$SCRIPT_DIR/scripts/audit-casper-iso.py" "$image"\ndone
+# Never publish an image whose embedded Casper layers contain Snap packages
+# or runtime residue. Audit the actual ISO output, not just package manifests.
+for image in "${images[@]}"; do
+  python3 "$SCRIPT_DIR/scripts/audit-casper-iso.py" "$image"
+done
