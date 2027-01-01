@@ -107,7 +107,7 @@ install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$WALLPAPER_ROOT/DEBIAN/c
 install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
 SHARED_WALLPAPER_DIR="$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux"
-mkdir -p "$SHARED_WALLPAPER_DIR"
+mkdir -p "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper" "$SHARED_WALLPAPER_DIR"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
