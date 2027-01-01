@@ -35,7 +35,7 @@ jobs:
           set -Eeuo pipefail
           iso="$RUNNER_TEMP/xubuntu-26.04.1-desktop-amd64.iso"
           curl --fail --location --retry 4 --retry-all-errors --output "$iso" "$ISO_URL"
-          printf '%s  %s\\n' "$ISO_SHA256" "$iso" | sha256sum --check -
+          printf '%s  %s\n' "$ISO_SHA256" "$iso" | sha256sum --check -
 
       - name: Run read-only structural inspection
         run: |
