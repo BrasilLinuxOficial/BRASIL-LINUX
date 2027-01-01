@@ -86,3 +86,13 @@ A inspeção do código original `live-installer` 2026.12.14.1 confirmou que ele
 - executa `mint-adjust.py` quando disponível e termina com `apt-get autoremove`.
 
 O reconhecimento Mint depende de `ubuntu-system-adjustments` ou de `ubuntu` em `distro.like()`. O `os-release` BRASIL deve, portanto, manter `ID_LIKE` com `ubuntu`, como já está definido. A derivação deverá atualizar `filesystem.manifest`, revisar `filesystem.manifest-remove` sem incluir pacotes BRASIL e marcar manualmente os pacotes que precisam sobreviver ao `autoremove`. A instalação real deve confirmar esse comportamento.
+
+
+### Ajuste de pacotes e integração Xfce para Mint
+
+A lista real de pacotes confirmou que Mint usa `mintinstall`, `mintupdate` e `slick-greeter`; GNOME Software e LightDM GTK Greeter não estão instalados. Por isso:
+- O painel BRASIL passa a abrir `mintinstall.desktop`; o menu abre `mintinstall` para aplicativos e `mintupdate-launcher` para atualizações.
+- `brasil-xfce-branding` depende do metapacote já instalado `mint-meta-xfce` e dos bindings GTK necessários; deixa de puxar `xfce4` Debian, File Roller, GNOME Software, plugins GNOME e LightDM GTK Greeter.
+- A configuração de LightDM/Slick Greeter da ISO Mint permanece intacta; o pacote BRASIL não sobrescreve o greeter.
+- `brasil-wallpaper` é agora um pacote de dados com os quatro JPEGs em `/usr/share/backgrounds/brasil-linux`, sem dependência `desktop-base`, alternativas Plasma, daemon ou autostart KDE.
+- O construtor da edição Mint Xfce deixa de gerar `brasil-t495-power-kde` e `brasil-bluez-obex-policy`; o segundo contém workaround específico para BlueZ antigo e não deve ser instalado no Mint sem revalidação. O pacote T495 comum continua opcional, não instalado por padrão.

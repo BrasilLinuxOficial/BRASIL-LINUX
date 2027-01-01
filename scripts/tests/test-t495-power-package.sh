@@ -39,12 +39,10 @@ if dpkg-deb -c "$PACKAGE" | grep -Fq "./usr/share/applications/blackstar-t495-po
 fi
 
 KDE_PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-t495-power-kde_*.deb' -print -quit)"
-[[ -s "$KDE_PACKAGE" ]]
-KDE_ROOT="$TMP/kde-package"
-dpkg-deb --raw-extract "$KDE_PACKAGE" "$KDE_ROOT"
-[[ "$(dpkg-deb -f "$KDE_PACKAGE" Depends)" == *"plasma-workspace"* ]]
-[[ "$(dpkg-deb -f "$KDE_PACKAGE" Depends)" == *"kdialog"* ]]
-dpkg-deb -c "$KDE_PACKAGE" | grep -Fq "./usr/share/applications/blackstar-t495-power.desktop"
+[[ -z "$KDE_PACKAGE" ]] || {
+    echo "A edição Mint Xfce não deve gerar o pacote opcional de integração KDE." >&2
+    exit 1
+}
 
 SERVICE="$BASE_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
 grep -Fq 'Wants=power-profiles-daemon.service' "$SERVICE"
@@ -85,4 +83,4 @@ grep -Fq 'invoke stop brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEM
 grep -Fq 'helper disable brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
 grep -Fq 'helper purge brasil-t495-amdgpu-dpm-default.service' "$T495_FAKE_SYSTEMD_LOG"
 
-echo "Pacotes T495: serviço compartilhado sem KDE e lançador KDE opcional aprovados."
+echo "Pacote T495 opcional: serviço compartilhado sem integração KDE; não instalado por padrão na ISO Mint."

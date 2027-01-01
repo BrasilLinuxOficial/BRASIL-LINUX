@@ -20,7 +20,7 @@ depends_line = next(
     (line for line in control.splitlines() if line.startswith("Depends: ")),
     "",
 )
-if "xfce4-taskmanager" not in depends_line.split(", "):
+if "mint-meta-xfce" not in depends_line.split(", "):
     raise SystemExit("O pacote BRASIL precisa instalar o Gerenciador de Tarefas do XFCE.")
 
 
@@ -85,8 +85,8 @@ required_features = (
     "Comece aqui",
     "/usr/share/brasil-linux/ajuda/comecar.html",
     "Atualizações",
-    "--mode=updates",
-    "gnome-software",
+    "mintupdate-launcher",
+    "mintinstall",
     "Rede e Wi-Fi",
     "Impressoras",
     "system-config-printer",
@@ -229,9 +229,9 @@ search_cases = (
     ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "arquivos", True),
     ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "lixeira", True),
     ("Gerenciador de arquivos", "Navegue pelas pastas", "thunar.desktop", "excluídos", True),
-    ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "instalar", True),
-    ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "atualizar", True),
-    ("GNOME Software", "Loja de aplicativos", "org.gnome.Software.desktop", "atualizações", True),
+    ("Gerenciador de Aplicativos", "Loja de aplicativos", "mintinstall.desktop", "instalar", True),
+    ("Gerenciador de Atualizações", "Atualizações do sistema", "mintupdate.desktop", "atualizar", True),
+    ("Gerenciador de Atualizações", "Atualizações do sistema", "mintupdate.desktop", "atualizações", True),
     ("Thunderbird", "Cliente de e-mail", "thunderbird.desktop", "correio", True),
     ("LibreOffice Impress", "Apresentações", "impress.desktop", "slides", True),
     ("XFCE Screenshooter", "Captura de tela", "screenshooter.desktop", "captura", True),

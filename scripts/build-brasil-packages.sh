@@ -101,39 +101,13 @@ mkdir -p "$SECURITY_UPDATES_ROOT/usr/libexec/brasil-linux"
 install -m 0755 "$ROOT/scripts/configure-security-auto-updates.sh" \
     "$SECURITY_UPDATES_ROOT/usr/libexec/brasil-linux/configure-security-auto-updates"
 
-echo "Preparando o pacote de papel de parede BRASIL Linux..."
+echo "Preparando o pacote de wallpapers compartilhados BRASIL Linux..."
 WALLPAPER_ROOT="$(prepare_package brasil-wallpaper)"
 install -m 0644 "$ROOT/build/brasil-wallpaper/control" "$WALLPAPER_ROOT/DEBIAN/control"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postinst" "$WALLPAPER_ROOT/DEBIAN/postinst"
-install -m 0755 "$ROOT/build/brasil-wallpaper/postrm" "$WALLPAPER_ROOT/DEBIAN/postrm"
-mkdir -p "$WALLPAPER_ROOT/usr/libexec" "$WALLPAPER_ROOT/etc/xdg/autostart"
-install -m 0755 "$ROOT/build/brasil-wallpaper/sync-wallpaper.py" "$WALLPAPER_ROOT/usr/libexec/brasil-wallpaper-sync"
-install -m 0644 "$ROOT/build/brasil-wallpaper/brasil-wallpaper-sync.desktop" "$WALLPAPER_ROOT/etc/xdg/autostart/brasil-wallpaper-sync.desktop"
-LIGHT_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/desktop-base/brasil-theme/wallpaper"
-DARK_WALLPAPER_DEST="$WALLPAPER_ROOT/usr/share/wallpapers/BRASIL-Linux-Dark"
-LIGHT_WALLPAPER_IMAGES="$LIGHT_WALLPAPER_DEST/contents/images"
-DARK_WALLPAPER_IMAGES="$DARK_WALLPAPER_DEST/contents/images"
-SHARED_WALLPAPER_DIR="$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux"
-mkdir -p \
-    "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper" \
-    "$LIGHT_WALLPAPER_IMAGES" \
-    "$DARK_WALLPAPER_IMAGES" \
-    "$SHARED_WALLPAPER_DIR"
 install -m 0644 "$ROOT/build/brasil-wallpaper/copyright" \
     "$WALLPAPER_ROOT/usr/share/doc/brasil-wallpaper/copyright"
-install -m 0644 "$ROOT/build/brasil-wallpaper/wallpaper/metadata.json" \
-    "$LIGHT_WALLPAPER_DEST/metadata.json"
-install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
-    "$LIGHT_WALLPAPER_IMAGES/1920x1080.jpg"
-install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
-    "$DARK_WALLPAPER_IMAGES/1920x1080.jpg"
-# Ship native-size variants for common HD displays alongside the defaults.
-install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro-1366x768.jpg" \
-    "$LIGHT_WALLPAPER_IMAGES/1366x768.jpg"
-install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro-1366x768.jpg" \
-    "$DARK_WALLPAPER_IMAGES/1366x768.jpg"
-# Desktop-independent paths let Plasma, Xfce and future supported desktops
-# reuse the exact same BRASIL artwork without depending on KDE packages.
+SHARED_WALLPAPER_DIR="$WALLPAPER_ROOT/usr/share/backgrounds/brasil-linux"
+mkdir -p "$SHARED_WALLPAPER_DIR"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro.jpg" \
@@ -142,27 +116,6 @@ install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-claro-1366x768.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-claro-1366x768.jpg"
 install -m 0644 "$ROOT/wallpapers/brasil-wallpaper-escuro-1366x768.jpg" \
     "$SHARED_WALLPAPER_DIR/brasil-wallpaper-escuro-1366x768.jpg"
-# Debian's wallpaper package layout allows a single native-size image. The
-# default-wallpaper link also provides a stable default for desktop-base tools.
-ln -s 1920x1080.jpg "$LIGHT_WALLPAPER_IMAGES/default-wallpaper"
-DARK_METADATA="$WORK/brasil-wallpaper-dark-metadata.json"
-python3 - "$DARK_METADATA" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-metadata = {
-    "KPlugin": {
-        "Name": "BRASIL Linux — Escuro",
-        "Id": "BrasilLinuxDark",
-        "License": "LicenseRef-BRASIL-Linux-Artwork",
-        "Authors": [{"Name": "BRASIL Linux Project"}],
-    }
-}
-Path(sys.argv[1]).write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
-PY
-install -m 0644 "$DARK_METADATA" "$DARK_WALLPAPER_DEST/metadata.json"
-ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"
 
 echo "Preparando a identidade compartilhada do BRASIL Linux para Xfce..."
 XFCE_ROOT="$(prepare_package brasil-xfce-branding)"
@@ -208,8 +161,6 @@ install -D -m 0644 "$FLATHUB_REPO_FILE" \
 mkdir -p \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml" \
-    "$XFCE_ROOT/etc/lightdm/lightdm.conf.d" \
-    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d" \
     "$XFCE_ROOT/usr/libexec/brasil-linux" \
     "$XFCE_ROOT/etc/xdg/autostart" \
     "$XFCE_ROOT/usr/share/applications"
@@ -265,10 +216,6 @@ while IFS= read -r -d '' icon_file; do
 done < <(find "$ICON_THEME_SOURCE" -type f -print0)
 python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" "$XFCE_ROOT/usr/share/themes/BRASIL-Classico/xfwm4"
 python3 "$ROOT/scripts/generate-brasil-xfwm-theme.py" --variant dark "$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro/xfwm4"
-install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm.conf" \
-    "$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
-install -m 0644 "$ROOT/build/brasil-xfce-branding/lightdm-gtk-greeter.conf" \
-    "$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
 install -m 0755 "$ROOT/scripts/brasil-xfce-branding-migrate.sh" \
     "$XFCE_ROOT/usr/libexec/brasil-linux/xfce-branding-migrate"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/xfce-branding-migrate.desktop" \
@@ -309,27 +256,6 @@ mkdir -p \
 install -m 0755 "$ROOT/scripts/blackstar-t495-power.py" "$T495_ROOT/usr/libexec/brasil-t495-power"
 install -m 0644 "$ROOT/build/brasil-t495-power/systemd/brasil-t495-amdgpu-dpm-default.service" \
     "$T495_ROOT/usr/lib/systemd/system/brasil-t495-amdgpu-dpm-default.service"
-echo "Preparando a integração gráfica KDE do controle de energia T495..."
-T495_KDE_ROOT="$(prepare_package brasil-t495-power-kde)"
-install -m 0644 "$ROOT/build/brasil-t495-power-kde/control" "$T495_KDE_ROOT/DEBIAN/control"
-mkdir -p "$T495_KDE_ROOT/usr/share/applications"
-install -m 0644 "$ROOT/build/brasil-t495-power/desktop/blackstar-t495-power.desktop" \
-    "$T495_KDE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
-
-echo "Preparando o pacote de compatibilidade OBEX Bluetooth do BRASIL Linux..."
-OBEX_ROOT="$(prepare_package brasil-bluez-obex-policy)"
-install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/control" "$OBEX_ROOT/DEBIAN/control"
-mkdir -p \
-    "$OBEX_ROOT/usr/libexec" \
-    "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d" \
-    "$OBEX_ROOT/etc/xdg/autostart"
-install -m 0755 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obexd" "$OBEX_ROOT/usr/libexec/brasil-bluez-obexd"
-install -m 0755 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obex-policy-refresh" "$OBEX_ROOT/usr/libexec/brasil-bluez-obex-policy-refresh"
-install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf" \
-    "$OBEX_ROOT/usr/lib/systemd/user/obex.service.d/10-brasil-bluez-obex-policy.conf"
-install -m 0644 "$ROOT/build/brasil-bluez-obex-policy/brasil-bluez-obex-policy.desktop" \
-    "$OBEX_ROOT/etc/xdg/autostart/brasil-bluez-obex-policy.desktop"
-
 echo "Preparando o pacote de chave pública do repositório APT BRASIL Linux..."
 APT_KEYRING_ROOT="$(prepare_package brasil-linux-archive-keyring)"
 install -m 0644 "$ROOT/build/brasil-linux-archive-keyring/control" "$APT_KEYRING_ROOT/DEBIAN/control"
@@ -357,15 +283,13 @@ ACTUAL_FINGERPRINT="$(
 install -m 0644 "$PUBLIC_KEYRING" \
     "$APT_KEYRING_ROOT/usr/share/keyrings/brasil-linux-archive-keyring.gpg"
 
-# Remove only previous versions of these eight packages; never touch other
+# Remove only previous versions of the six Mint-targeted packages; never touch other
 # artifacts that may share an output directory.
 rm -f "$OUTPUT_DIR"/brasil-release_*.deb \
     "$OUTPUT_DIR"/brasil-wallpaper_*.deb \
     "$OUTPUT_DIR"/brasil-xfce-branding_*.deb \
     "$OUTPUT_DIR"/brasil-t495-power_*.deb \
-    "$OUTPUT_DIR"/brasil-t495-power-kde_*.deb \
     "$OUTPUT_DIR"/brasil-linux-archive-keyring_*.deb \
-    "$OUTPUT_DIR"/brasil-bluez-obex-policy_*.deb \
     "$OUTPUT_DIR"/brasil-security-updates_*.deb
 
 PACKAGE_FILES=()
@@ -373,8 +297,6 @@ PACKAGE_FILES+=("$(build_package "$RELEASE_ROOT" brasil-release)")
 PACKAGE_FILES+=("$(build_package "$WALLPAPER_ROOT" brasil-wallpaper)")
 PACKAGE_FILES+=("$(build_package "$XFCE_ROOT" brasil-xfce-branding)")
 PACKAGE_FILES+=("$(build_package "$T495_ROOT" brasil-t495-power)")
-PACKAGE_FILES+=("$(build_package "$T495_KDE_ROOT" brasil-t495-power-kde)")
-PACKAGE_FILES+=("$(build_package "$OBEX_ROOT" brasil-bluez-obex-policy)")
 PACKAGE_FILES+=("$(build_package "$APT_KEYRING_ROOT" brasil-linux-archive-keyring)")
 PACKAGE_FILES+=("$(build_package "$SECURITY_UPDATES_ROOT" brasil-security-updates)")
 
@@ -387,8 +309,8 @@ PACKAGE_FILES+=("$(build_package "$SECURITY_UPDATES_ROOT" brasil-security-update
     sha256sum "${basenames[@]}" >SHA256SUMS
 )
 
-[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 8 ]] || {
-    echo "ERRO: o conjunto deve conter exatamente os oito pacotes próprios do BRASIL Linux." >&2
+[[ "$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'brasil-*.deb' | wc -l)" -eq 6 ]] || {
+    echo "ERRO: o conjunto deve conter exatamente os seis pacotes próprios do BRASIL Linux para a base Mint Xfce." >&2
     exit 1
 }
 

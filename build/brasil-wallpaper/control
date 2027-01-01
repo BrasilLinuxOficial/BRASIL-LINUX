@@ -1,11 +1,10 @@
 Package: brasil-wallpaper
-Version: 1.3.2
+Version: 1.3.3
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: graphics
 Priority: optional
-Depends: desktop-base, python3
-Description: Shared BRASIL Linux wallpapers for multiple desktop environments
- Provides common light and dark photographic wallpapers in multiple resolutions and a KDE Plasma
- integration that follows the active color scheme. Legacy BRASIL SVG selections
- are migrated; user-selected wallpapers and manual alternatives are preserved.
+Description: Shared BRASIL Linux wallpapers for Linux Mint Xfce
+ Provides shared light and dark photographic wallpapers in multiple resolutions for Xfce. The
+ user chooses the wallpaper through the standard Xfce desktop settings; no KDE or desktop-base
+ components are required.

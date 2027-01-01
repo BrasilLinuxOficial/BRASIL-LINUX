@@ -71,19 +71,23 @@ grep -Fqx "Name=BRASIL — Relatar um problema" "$REPORTER_DESKTOP"
 BLACKSTAR_BUG_REPORT="$REPORTER" bash "$ROOT/scripts/tests/test-bug-report.sh"
 
 WALLPAPER_DEPENDS="$(dpkg-deb -f "$WALLPAPER_PACKAGE" Depends)"
-[[ "$WALLPAPER_DEPENDS" == *"desktop-base"* && "$WALLPAPER_DEPENDS" == *"python3"* ]]
+[[ -z "$WALLPAPER_DEPENDS" ]]
 if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
     echo "O pacote de wallpapers compartilhados não pode depender do Plasma." >&2
     exit 1
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 thunar-archive-plugin file-roller thunar-volman gvfs gvfs-backends xfce4-terminal python3 python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin desktop-file-utils pkexec system-config-printer blueman pavucontrol gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak gnome-software-plugin-fwupd flatpak fwupd fwupd-amd64-signed; do
+for dependency in mint-meta-xfce brasil-wallpaper python3-gi gir1.2-gtk-3.0 zenity flatpak xdg-utils; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
     }
 done
+if printf '%s\n' "$XFCE_DEPENDS" | grep -Eiq 'gnome-software|lightdm-gtk-greeter|desktop-base|file-roller|xfce4,'; then
+    echo "O perfil Mint Xfce não pode puxar GNOME Software, outro greeter ou dependências do desktop Debian." >&2
+    exit 1
+fi
 XFCE_SUGGESTS="$(dpkg-deb -f "$XFCE_PACKAGE" Suggests)"
 [[ "$XFCE_SUGGESTS" == *"wine"* ]] || {
     echo "O perfil Xfce deve informar Wine como componente opcional instalado sob demanda." >&2
@@ -101,7 +105,7 @@ EXPECTED_XFCE_VERSION="$(sed -n '/^Version: /s/^Version: //p' "$ROOT/build/brasi
 [[ -n "$EXPECTED_XFCE_VERSION" ]]
 [[ "$(dpkg-deb -f "$XFCE_PACKAGE" Version)" == "$EXPECTED_XFCE_VERSION" ]]
 # Notifications use the daemon already shipped in the single XFCE desktop profile.
-grep -Fxq 'xfce4-notifyd' "$ROOT/build/packages/desktop.list.chroot"
+grep -Fq 'mint-meta-xfce' "$ROOT/build/brasil-xfce-branding/control"
 
 if [[ "${1:-}" == "--apt-simulate" ]]; then
     apt-get install --simulate --no-install-recommends "$WALLPAPER_PACKAGE" "$XFCE_PACKAGE"
@@ -139,9 +143,7 @@ MENU_ICON="$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.sv
 
 XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
-LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
-GREETER_CONF="$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
-for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$THUNAR_VOLMAN_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
+for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$THUNAR_VOLMAN_XML"; do
     [[ -s "$file" ]] || {
         echo "Configuração nativa Xfce/LightDM ausente no pacote: $file" >&2
         exit 1
@@ -813,16 +815,14 @@ for theme_root in "$XFWM_THEME" "$DARK_XFWM_THEME"; do
     grep -Fq '"20 20 ' "$theme_root/close-active.xpm"
 done
 
-grep -Fq 'greeter-session=lightdm-gtk-greeter' "$LIGHTDM_CONF"
-grep -Fq 'user-session=xfce' "$LIGHTDM_CONF"
-grep -Fqx 'greeter-hide-users=false' "$LIGHTDM_CONF" || {
-    echo "O LightDM deve listar contas locais para evitar confusão entre nome completo e nome de login." >&2
+# Keep the Mint Slick Greeter and its vendor configuration untouched.
+[[ ! -e "$XFCE_ROOT/etc/lightdm" && ! -e "$XFCE_ROOT/etc/xdg/lightdm" ]]
+grep -Fq 'mintinstall.desktop' "$PANEL_XML"
+grep -Fq 'mintupdate-launcher' "$START_MENU_APP"
+if grep -Fq 'org.gnome.Software.desktop' "$PANEL_XML"; then
+    echo "O painel Mint não pode apontar para GNOME Software ausente." >&2
     exit 1
-}
-grep -Fq 'theme-name=BRASIL-Classico' "$GREETER_CONF"
-grep -Fq 'icon-theme-name=BRASIL' "$GREETER_CONF"
-grep -Fq 'background=/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg' "$GREETER_CONF"
-
+fi
 if dpkg-deb --contents "$XFCE_PACKAGE" |
     grep -Fq './etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml'; then
     echo "O pacote BRASIL não pode sobrescrever xsettings.xml pertencente ao xfce4-settings." >&2
