@@ -267,6 +267,50 @@ jobs:
               print("xorriso real validado: -find/-exec lsdl e parser reconheceram os 6 arquivos.")
           PY
 
+      - name: Smoke-test the exact multi-file extraction used by the ISO audit workflow
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          with tempfile.TemporaryDirectory() as temporary:
+              root = Path(temporary)
+              tree = root / "tree"
+              (tree / "casper").mkdir(parents=True)
+              (tree / "boot/grub").mkdir(parents=True)
+              expected = {
+                  "casper/install-sources.yaml": "version: 2\\nsources: []\\n",
+                  "boot/grub/grub.cfg": "set timeout=5\\n",
+                  "casper/minimal.manifest": "base-files 1\\n",
+                  "casper/minimal.standard.manifest": "base-files 1\\nxfce4 1\\n",
+                  "casper/minimal.standard.live.manifest": "base-files 1\\nxfce4 1\\ncasper 1\\n",
+              }
+              for relative, content in expected.items():
+                  source = tree / relative
+                  source.write_text(content)
+              iso = root / "fixture.iso"
+              subprocess.run(
+                  ["xorriso", "-as", "mkisofs", "-quiet", "-o", str(iso), str(tree)],
+                  check=True,
+              )
+              output = root / "inspection"
+              output.mkdir()
+              command = [
+                  "xorriso", "-osirrox", "on", "-indev", str(iso),
+              ]
+              for relative in expected:
+                  command.extend(["-extract", "/" + relative, str(output / Path(relative).name)])
+              subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+              for relative, content in expected.items():
+                  extracted = output / Path(relative).name
+                  if not extracted.is_file() or extracted.read_text() != content:
+                      raise SystemExit(f"Extração incorreta ou ausente: {relative}")
+              print("xorriso real validado: extração múltipla de metadados e manifestos.")
+          PY
+
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
