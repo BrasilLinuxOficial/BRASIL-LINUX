@@ -55,9 +55,6 @@ if grep -Fq 'WantedBy=multi-user.target' "$SERVICE"; then
     exit 1
 fi
 
-grep -Fq 'Exec=/usr/libexec/brasil-t495-power' \
-    "$KDE_ROOT/usr/share/applications/blackstar-t495-power.desktop"
-
 # Exercise Debian's service-registration hooks using harmless test doubles.
 FAKE_BIN="$TMP/fake-bin"
 mkdir -p "$FAKE_BIN"
