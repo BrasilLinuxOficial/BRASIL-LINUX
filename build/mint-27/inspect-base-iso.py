@@ -144,6 +144,27 @@ def main() -> int:
             destination = installer_dir / internal.replace("/", "__")
             destination.write_text(result.stdout)
 
+    # Capture all Mint post-install adjustments. The Live Installer invokes
+    # mint-adjust.py after copying the system, and these rules may overwrite
+    # files supplied by a derivative.
+    adjustment_paths = []
+    for line in internal_listing.splitlines():
+        candidate = line.split()[-1] if line.split() else ""
+        if candidate.startswith("squashfs-root/"):
+            candidate = candidate[len("squashfs-root/"):]
+        if candidate.startswith("usr/share/linuxmint/adjustments/") and not candidate.endswith("/"):
+            adjustment_paths.append(candidate)
+    adjustment_paths.append("etc/linuxmint/mintSystem.conf")
+    adjustments_dir = installer_dir / "mint-adjustments"
+    adjustments_dir.mkdir(exist_ok=True)
+    for internal in sorted(set(adjustment_paths)):
+        result = subprocess.run(["unsquashfs", "-cat", str(rootfs_image), internal],
+                                check=False, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        if result.returncode == 0:
+            destination = adjustments_dir / Path(internal).name
+            destination.write_text(result.stdout)
+
     # Summarize installed package identity and duplicate names from dpkg status.
     if status_file.is_file():
         records = []

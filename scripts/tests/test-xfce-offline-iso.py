@@ -38,6 +38,7 @@ require("live-installer" in installer_readme, "o instalador nativo Mint deve ser
 require("usr/lib/live-installer/installer.py" in inspector, "a auditoria deve extrair o código real do Live Installer.")
 require("filesystem.manifest-remove" in inspector, "a auditoria deve extrair a lista de pacotes removidos pelo instalador.")
 require("usr/lib/linuxmint/mintsystem/mint-adjust.py" in inspector, "a auditoria deve preservar a integração mint-adjust.")
+require("usr/share/linuxmint/adjustments/" in inspector, "a auditoria deve capturar as regras de sobrescrita executadas pelo mint-adjust.")
 require('ID_LIKE="linuxmint ubuntu debian"' in read("build/brasil-release/os-release"), "o instalador Mint precisa continuar reconhecendo Ubuntu via ID_LIKE.")
 require("etc/casper.conf" in inspector, "a auditoria deve registrar a configuração Casper.")
 require("inspect-base-iso.py" in workflow, "o workflow deve inventariar a ISO oficial.")
