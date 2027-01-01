@@ -63,8 +63,7 @@ python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
 
 # Apply the Linux Mint APT pin inside the live rootfs. Because Calamares
 # installs this rootfs, the same policy is inherited by the installed system.
-python3 "$SCRIPT_DIR/scripts/install-nosnap-policy.py" \\
-  "$WORK_DIR/config"
+python3 "$SCRIPT_DIR/scripts/install-nosnap-policy.py" "$WORK_DIR/config"
 
 # Stage the verified official Google key and deb822 source into the chroot
 # include tree so the assembled Live filesystem carries the official APT repo.
