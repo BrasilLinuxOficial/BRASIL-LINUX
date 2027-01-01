@@ -155,6 +155,7 @@ jobs:
               assert "/casper/minimal.squashfs" in result.stdout
               assert "/casper/minimal.live.squashfs" in result.stdout
               assert "Entradas de firmware identificadas: BIOS, UEFI" in result.stdout
+              assert "Entradas de firmware identificadas: BIOS, UEFI" in result.stdout
               assert "NÃO comprova boot UEFI/BIOS" in result.stdout
           print("Auditoria estrutural testada com fixture: camadas, kernel, initrd e metadados de boot.")
           PY
