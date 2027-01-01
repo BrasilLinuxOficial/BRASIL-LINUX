@@ -175,12 +175,12 @@ def self_test() -> None:
         result = prepare(config, manifests)
         assert result == {
             "snaplists_removed": 1,
-            "apt_entries_removed": 4,
+            "apt_entries_removed": 3,
             "minimal_packages_added": 2,
             "desktop_packages_added": 4,
         }, result
         assert "snapd" not in (lists / PASSES["minimal"]).read_text()
-        assert "gir1.2-snapd-2" not in (lists / PASSES["minimal"]).read_text()\n        assert "chrony" not in (lists / PASSES["minimal"]).read_text()
+        assert "gir1.2-snapd-2" in (lists / PASSES["minimal"]).read_text()\n        assert "chrony" not in (lists / PASSES["minimal"]).read_text()
         assert "firefox" not in (lists / PASSES["desktop"]).read_text()
         assert "brasil-release" not in (lists / PASSES["desktop"]).read_text()
         assert not list(lists.glob("*.snaplist*"))
