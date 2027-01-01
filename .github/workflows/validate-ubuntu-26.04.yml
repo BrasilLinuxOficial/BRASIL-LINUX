@@ -511,7 +511,7 @@ jobs:
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           cd "$work"
-          apt-get download livecd-rootfs
+          apt-get download livecd-rootfs live-build
           deb="$(find . -maxdepth 1 -name 'livecd-rootfs_*.deb' -print -quit)"
           test -n "$deb"
           dpkg-deb -x "$deb" extracted
@@ -528,6 +528,16 @@ jobs:
             echo "::error::Não foi encontrada referência a PROJECT na receita instalada."
             exit 1
           }
+          live_build_deb="$(find . -maxdepth 1 -name 'live-build_*.deb' -print -quit)"
+          test -n "$live_build_deb"
+          dpkg-deb -x "$live_build_deb" live-build-extracted
+          hook_runner="live-build-extracted/usr/lib/live/build/lb_chroot_hooks"
+          test -x "$hook_runner"
+          grep -Fq 'config/hooks/*.chroot' "$hook_runner" || {
+            echo "::error::O caminho de hooks não corresponde ao live-build Resolute instalado."
+            exit 1
+          }
+          printf 'live-build %s: hooks locais chroot procurados em config/hooks/*.chroot.\\n' "$(dpkg-deb -f "$live_build_deb" Version)"
 
       - name: Run the BRASIL-LINUX native Xubuntu build recipe in configure-only mode
         shell: bash
@@ -548,8 +558,9 @@ jobs:
           test -s config/includes.chroot_before_packages/etc/apt/preferences.d/nosnap.pref
           test -s config/includes.chroot/etc/apt/preferences.d/nosnap.pref
           test ! -e config/archives/brasil-linux-nosnap.pref.chroot
-          test -x config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot
-          bash -n config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot
+          test -x config/hooks/999-brasil-linux-remove-snap-integration.hook.chroot
+          bash -n config/hooks/999-brasil-linux-remove-snap-integration.hook.chroot
+          test ! -e config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot
           test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
           test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
           if find config/archives -maxdepth 1 -name 'brasil-ubuntu-multiverse.list.chroot' -print -quit | grep -q .; then
