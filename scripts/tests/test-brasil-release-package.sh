@@ -39,7 +39,7 @@ grep -Fqx 'BRASIL_BASE_CODENAME=resolute' "$CONTENT/usr/lib/os-release"
 # Exercise the os-release diversion against a disposable root, without touching
 # the host and without installing or removing any kernel package.
 TARGET="$TMP/root"
-mkdir -p "$TARGET/usr/lib" "$TARGET/etc"
+mkdir -p "$TARGET/usr/lib" "$TARGET/etc" "$TARGET/var/lib/dpkg"
 cat >"$TARGET/usr/lib/os-release" <<'EOF_VENDOR'
 NAME="Linux Mint"
 ID=linuxmint
