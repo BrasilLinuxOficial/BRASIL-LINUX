@@ -80,6 +80,43 @@ jobs:
           print(f"{len(set(deferred))} pacotes próprios BRASIL aguardam validação contra o repositório APT BRASIL assinado.")
           PY
 
+      - name: Verify multiverse is enabled idempotently for live and target roots
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          script = Path("build/ubuntu-26.04/scripts/enable-multiverse.py").resolve()
+          with tempfile.TemporaryDirectory() as temporary:
+              root = Path(temporary)
+              sources = root / "etc/apt/sources.list.d"
+              sources.mkdir(parents=True)
+              deb822 = sources / "ubuntu.sources"
+              deb822.write_text(
+                  "Types: deb\nURIs: http://archive.ubuntu.com/ubuntu\n"
+                  "Suites: resolute resolute-updates\n"
+                  "Components: main restricted universe\n\n"
+                  "Types: deb\nURIs: https://example.invalid/repo\n"
+                  "Suites: stable\nComponents: main\n"
+              )
+              legacy = sources / "extra.list"
+              legacy.write_text("deb [arch=amd64] http://security.ubuntu.com/ubuntu resolute-security main\n")
+              subprocess.run(["python3", str(script), str(root)], check=True)
+              first = deb822.read_text()
+              subprocess.run(["python3", str(script), str(root)], check=True)
+              second = deb822.read_text()
+              assert first == second, "A configuração não é idempotente."
+              assert "Components: main restricted universe multiverse" in second
+              assert "Components: main multiverse" in legacy.read_text()
+              assert "example.invalid/repo" in second
+              assert "Components: main\n" in second, "A fonte de terceiros foi alterada."
+          print("Multiverse validado: fontes Deb822 e .list, sem alterar terceiros, de forma idempotente.")
+          PY
+
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
