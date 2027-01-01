@@ -143,7 +143,10 @@ jobs:
                 printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'"
               fi
               if [ "${OMIT_SQUASHFS:-0}" = "0" ]; then
-                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.live.squashfs'"
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.live.squashfs'"
+                if [ "${OMIT_STANDARD_LAYER:-0}" = "0" ]; then
+                  printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.squashfs'"
+                fi
               fi
               if [ "${OMIT_INSTALL_SOURCES:-0}" = "0" ]; then
                 printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/install-sources.yaml'"
@@ -199,16 +202,10 @@ jobs:
                   )
                   assert broken.returncode == 2, f"{missing} deveria bloquear a pré-inspeção."
                   assert expected in broken.stdout
-              missing_layer_env = dict(env, OMIT_SQUASHFS="0")
-              # A fixture específica omite apenas a camada intermediária.
-              original_fake = fake.read_text()
-              fake.write_text(original_fake.replace(
-                  '"-rw-r--r-- 1 0 0 1 Jan 1 00:00 \'/casper/minimal.standard.squashfs\'" ',
-                  '',
-              ))
+              missing_layer_env = dict(env, OMIT_STANDARD_LAYER="1")
               missing_layer = subprocess.run(
                   ["python3", "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py", str(iso)],
-                  env=env, text=True, capture_output=True, check=False,
+                  env=missing_layer_env, text=True, capture_output=True, check=False,
               )
               assert missing_layer.returncode == 2
               assert "camada obrigatória ausente: /casper/minimal.standard.squashfs" in missing_layer.stdout
