@@ -138,7 +138,9 @@ jobs:
             *-find*)
               printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
               ;;
-            *-report_el_torito*) echo "El Torito boot catalog: present" ;;
+            *-report_el_torito*)
+              printf "%s\\n" "El Torito boot catalog: 100 1" "El Torito boot img :   1  BIOS  y  none  0x0000 0x00 4 111" "El Torito boot img :   2  UEFI  y  none  0x0000 0x00 0 392704"
+              ;;
             *) echo "System area: MBR/GPT metadata present" ;;
           esac
           """)
@@ -152,6 +154,7 @@ jobs:
               )
               assert "/casper/minimal.squashfs" in result.stdout
               assert "/casper/minimal.live.squashfs" in result.stdout
+              assert "Entradas de firmware identificadas: BIOS, UEFI" in result.stdout
               assert "NÃO comprova boot UEFI/BIOS" in result.stdout
           print("Auditoria estrutural testada com fixture: camadas, kernel, initrd e metadados de boot.")
           PY
