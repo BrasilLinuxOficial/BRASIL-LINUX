@@ -16,8 +16,8 @@ wget
 nano
 less
 bash-completion
+# python3 already depends on python3-minimal; list only the full interpreter.
 python3
-python3-minimal
 locales
 console-setup
 keyboard-configuration
