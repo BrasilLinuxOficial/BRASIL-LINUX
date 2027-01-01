@@ -136,7 +136,12 @@ jobs:
               fake.write_text("""#!/bin/sh
           case "$*" in
             *-find*)
-              printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'"
+              if [ "${OMIT_KERNEL:-0}" = "0" ]; then
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'"
+              fi
+              if [ "${OMIT_INITRD:-0}" = "0" ]; then
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'"
+              fi
               if [ "${OMIT_SQUASHFS:-0}" = "0" ]; then
                 printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
               fi
@@ -177,6 +182,8 @@ jobs:
               for missing, expected in (
                   ("OMIT_BIOS", "entrada de boot El Torito BIOS não identificada"),
                   ("OMIT_SQUASHFS", "nenhuma camada .squashfs encontrada em /casper"),
+                  ("OMIT_KERNEL", "kernel vmlinuz não identificado em /casper"),
+                  ("OMIT_INITRD", "initrd não identificado em /casper"),
               ):
                   broken_env = dict(env, **{missing: "1"})
                   broken = subprocess.run(
@@ -185,7 +192,7 @@ jobs:
                   )
                   assert broken.returncode == 2, f"{missing} deveria bloquear a pré-inspeção."
                   assert expected in broken.stdout
-          print("Auditoria estrutural testada: caso válido e rejeição de ausência de BIOS, UEFI e SquashFS.")
+          print("Auditoria estrutural testada: caso válido e rejeição de ausência de BIOS, UEFI, SquashFS, kernel e initrd.")
           PY
 
       - name: Confirm Canonical image builder and Ubuntu live stack
