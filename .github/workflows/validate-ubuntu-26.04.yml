@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-ubuntu-26.04-${{ github.ref }}
+  group: validate-ubuntu-26.04
   cancel-in-progress: true
 jobs:
   package-availability:
