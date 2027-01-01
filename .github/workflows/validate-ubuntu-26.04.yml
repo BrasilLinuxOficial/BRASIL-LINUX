@@ -19,6 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   package-availability:
+    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
     name: Check Ubuntu archive package availability
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
