@@ -401,18 +401,23 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
         if phrase in normalized_query
     ]
     if phrase_matches:
-        # Replace the matched phrase with canonical application identifiers,
-        # preserving any additional words the user supplied.
+        # Match a recovery phrase against any complete application alias,
+        # while preserving additional words the user supplied.
         remaining = normalized_query
         for phrase, _aliases in phrase_matches:
             remaining = remaining.replace(phrase, " ")
-        expanded_terms = search_tokens(remaining)
-        for _phrase, aliases in phrase_matches:
-            expanded_terms.extend(
-                word for alias in aliases for word in search_tokens(alias)
+        remaining_terms = search_tokens(remaining)
+        if not all(
+            search_term_matches(term, available_words) for term in remaining_terms
+        ):
+            return False
+        return any(
+            all(
+                any(word.startswith(alias_word) for word in available_words)
+                for alias_word in search_tokens(alias)
             )
-        return all(
-            search_term_matches(term, available_words) for term in expanded_terms
+            for _phrase, aliases in phrase_matches
+            for alias in aliases
         )
 
     return all(search_term_matches(term, available_words) for term in terms)
