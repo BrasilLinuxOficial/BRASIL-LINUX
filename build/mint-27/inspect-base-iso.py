@@ -131,7 +131,7 @@ def main() -> int:
         "etc/apt/apt.conf.d/99-mintsysadm-keep-kernels",
         "etc/apt/preferences.d/official-extra-repositories.pref",
         "usr/lib/systemd/system/casper.service",
-        "usr/lib/linuxmint/mintSystem/mint-adjust.py",
+        "usr/lib/linuxmint/mintsystem/mint-adjust.py",
         "usr/share/initramfs-tools/scripts/casper",
     )
     installer_dir = args.output / "installer"
