@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Garante nos sistemas novos e existentes a integração completa de armazenamento do Thunar: inclui `thunar-volman`, `gvfs` e `gvfs-backends` como dependências do perfil XFCE, para montagem de mídias, lixeira e acesso a locais/rede; pacote XFCE 1.0.68.
 - Garante nas instalações novas e existentes a integração do Thunar com arquivos compactados, incluindo menu de contexto para extrair e criar arquivos compactados; adiciona `thunar-archive-plugin` e `file-roller` às dependências do pacote; versão 1.0.67.
 - Adiciona ao Menu BRASIL um acesso direto à **Lixeira** e permite encontrá-la pesquisando por lixeira ou excluídos; pacote XFCE 1.0.66.
 - Adiciona ao Menu BRASIL o atalho permanente **Comece aqui**, que reabre o guia inicial a qualquer momento sem depender da primeira sessão; pacote XFCE 1.0.65.
