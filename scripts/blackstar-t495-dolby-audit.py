@@ -108,7 +108,7 @@ def main() -> int:
             "minimum_raw": min(ao_values) if ao_values else None,
             "maximum_raw": max(ao_values) if ao_values else None,
         }
-        ao_enabled = flag(p, FLAG_PATHS["audio_optimizer"]) is True
+        ao_enabled = flag(p, FLAG_PATHS["audio_optimizer"]) is not False
         profiles.append({
             "name": name,
             "flags": {k: flag(p, v) for k, v in FLAG_PATHS.items()},
