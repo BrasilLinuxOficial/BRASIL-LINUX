@@ -73,13 +73,13 @@ def main() -> int:
     firmware_entries = {
         match.group(1).upper()
         for match in re.finditer(
-            r"El Torito boot img\\s*:\\s*\\d+\\s+(BIOS|UEFI)\\b",
+            r"El Torito boot img\s*:\s*\d+\s+(BIOS|UEFI)\b",
             el_torito,
             flags=re.IGNORECASE,
         )
     }
 
-    print("\\nResumo de boot El Torito:")
+    print("\nResumo de boot El Torito:")
     print(el_torito.strip() or "(sem informações)")
     print("Entradas de firmware identificadas: " + (", ".join(sorted(firmware_entries)) or "nenhuma"))
     print("\nResumo da área de sistema (MBR/GPT):")
