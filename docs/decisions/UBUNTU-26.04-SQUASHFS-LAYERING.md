@@ -62,3 +62,10 @@ O teste automatizado foi adicionado ao workflow de inspeção, mas seu resultado
 ## Próximo bloqueio de integração
 
 A configuração atual em `build/installer/unpackfs-profiles.conf` aponta para `/run/calamares/selected-rootfs.squashfs`, enquanto `scripts/prepare-calamares-target.sh` procura `live/filesystem.squashfs` em caminhos próprios de outro fluxo Live. A imagem Ubuntu gerada por `livecd-rootfs` usa a estrutura Casper (`/casper`), com descritor `install-sources.yaml` e camadas nomeadas; portanto, esses caminhos não devem ser reutilizados sem adaptação. Antes de habilitar Calamares na branch Ubuntu, é necessário confirmar a estrutura exata do rootfs BRASIL gerado, selecionar a fonte instalável correta e garantir que o módulo `unpackfs` receba as camadas corretas em ordem base → desktop, sem incluir camada exclusiva do Live. O teste com a ISO oficial é um teste de semântica de cópia, não substitui essa integração.
+
+
+## Auditoria pós-build das camadas Casper (Snap-free)
+
+Foi adicionado `build/ubuntu-26.04/scripts/audit-casper-layers.py` para inspecionar cada SquashFS que será distribuído. O utilitário extrai cada camada com `unsquashfs` para diretório temporário e reutiliza a auditoria de rootfs Snap-free, verificando pacotes instalados, caminhos de runtime, serviços/configurações e listas geradas. Cada camada deve ser passada explicitamente como `--layer NOME=ARQUIVO`; uma imagem ausente, inválida ou com resíduos Snap bloqueia a execução.
+
+O workflow de validação recebeu um teste com um extrator simulado: duas camadas limpas devem passar, e uma camada contendo o pacote `snapd` deve falhar. A execução do CI para o commit `77aee0b` está pendente; o commit anterior `675efdb` também iniciou a validação do script. Esta ferramenta ainda não foi conectada a uma ISO BRASIL-LINUX porque a receita ainda não produziu as imagens Casper finais. Ela é uma barreira pós-build, não uma evidência de que as camadas atuais estejam limpas.
