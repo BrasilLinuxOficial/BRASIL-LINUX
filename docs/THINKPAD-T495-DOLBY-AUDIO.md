@@ -310,3 +310,12 @@ bash scripts/blackstar-t495-dolby-detect.sh
 It requires the DMI product name/version to identify ThinkPad T495 and at least one readable ALSA HDA codec dump to report both Realtek vendor/device `10EC:0257` and subsystem `17AA:5125`. It is read-only and exits non-zero if either identity check fails or the codec inventory is unavailable. It does not inspect or import the proprietary XML, generate presets, install EasyEffects, start services, select an audio sink, or alter routing.
 
 The helper is an eligibility gate only. Automatic profile selection and activation remain deliberately unimplemented until the exact local XML has been converted and reviewed, the generated chain passes headroom/clipping inspection, and physical T495 listening plus sink-isolation and rollback tests pass. A matching hardware ID must never cause DSP to turn on by itself at this stage.
+
+
+### Local profile comparison: dynamic versus music
+
+A second read-only comparison of the exact XML from the supplied archive found that the entire `tuning-vlldp` subtree is byte-for-byte equivalent after XML canonicalization in the `dynamic` and `music` profiles (and also in movie, game and the three personalization profiles). In particular, the 20-band left/right audio-optimizer arrays and all three regulator arrays are identical between local `dynamic` and `music`. This is a local source comparison, not a claim that the resulting sound is identical.
+
+The meaningful differences between those two profiles are in `tuning-cp` and other DAX control blocks: `music` enables IEQ with `ieq_balanced`, while `dynamic` enables additional dialog-enhancer, surround-decoder and MI-steering controls. Those adaptive/steering controls are not fully represented by the static Linux conversion. The converter's default-first-profile behavior can therefore select a materially different processing mode from the XML's declared `music` default even though the speaker-correction arrays are shared.
+
+The local XML also confirms that `music` is not simply a less aggressive speaker correction: its shared audio-optimizer and speaker-regulator data remain enabled. Choosing `music` avoids some of the extra dynamic-mode blocks, but it does **not** remove the +12 dB AO peaks, the +9 dB volmax parameter, or the need to inspect limiter/headroom behavior. Keep the explicit `--profile music --dry-run` comparison, and do not treat profile selection alone as a safety fix.
