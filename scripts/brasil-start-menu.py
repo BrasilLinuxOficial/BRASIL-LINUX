@@ -382,6 +382,10 @@ SEARCH_PHRASE_ALIASES = {
     "app congelou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "aplicativo parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "programa parou de funcionar": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "navegador travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "firefox travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "chrome travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "libreoffice travou": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
 }
 
 
