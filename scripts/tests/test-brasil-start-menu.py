@@ -190,6 +190,9 @@ recovery_cases = (
     ("o aplicativo parou de funcionar", True),
     ("meu programa parou de funcionar", True),
     ("gerenciador de tarefas", False),
+    ("travou", False),
+    ("congelou", False),
+    ("parou", False),
     ("programa travadox", False),
 )
 for query, expected in recovery_cases:
@@ -331,6 +334,8 @@ search_cases = (
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
     ("Firefox", "Navegador da web", "firefox.desktop", "Firefox não responde", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "Firefox não responde", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "app travou", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "aplicativo parou de funcionar", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)
