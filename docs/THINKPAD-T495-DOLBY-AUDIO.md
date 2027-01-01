@@ -319,3 +319,8 @@ A second read-only comparison of the exact XML from the supplied archive found t
 The meaningful differences between those two profiles are in `tuning-cp` and other DAX control blocks: `music` enables IEQ with `ieq_balanced`, while `dynamic` enables additional dialog-enhancer, surround-decoder and MI-steering controls. Those adaptive/steering controls are not fully represented by the static Linux conversion. The converter's default-first-profile behavior can therefore select a materially different processing mode from the XML's declared `music` default even though the speaker-correction arrays are shared.
 
 The local XML also confirms that `music` is not simply a less aggressive speaker correction: its shared audio-optimizer and speaker-regulator data remain enabled. Choosing `music` avoids some of the extra dynamic-mode blocks, but it does **not** remove the +12 dB AO peaks, the +9 dB volmax parameter, or the need to inspect limiter/headroom behavior. Keep the explicit `--profile music --dry-run` comparison, and do not treat profile selection alone as a safety fix.
+
+
+### Explicit headroom-review signal in the local auditor
+
+The read-only auditor now reports each profile's raw audio-optimizer minimum/maximum, the raw `volmax-boost` value when present, and `headroom_review_required`. That flag is deliberately conservative: it becomes true when the audio optimizer is enabled and either a positive optimizer value or positive volmax value is present. It is a review gate, not a clipping prediction, a limiter simulation, or a dBFS measurement. The auditor does not infer safe attenuation from these source values and does not write or activate any DSP. Regression tests cover the positive optimizer/volmax case.
