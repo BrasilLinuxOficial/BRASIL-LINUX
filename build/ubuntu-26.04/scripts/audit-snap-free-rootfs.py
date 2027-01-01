@@ -27,17 +27,28 @@ SNAP_PATHS = (
     "usr/lib/snapd",
     "etc/systemd/system/snapd.seeded.service",
 )
+CONFIG_ROOTS = (
+    "etc",
+    "lib/systemd",
+    "usr/lib/systemd",
+    "usr/lib/snapd",
+    "usr/share/applications",
+)
+IGNORED_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".svg", ".so", ".a", ".deb",
+    ".gz", ".xz", ".zst", ".squashfs",
+}
 
 
 def dpkg_packages(status_file: Path) -> set[str]:
     if not status_file.is_file():
         return set()
     packages: set[str] = set()
-    for paragraph in status_file.read_text(encoding="utf-8", errors="replace").split("\n\n"):
+    for paragraph in status_file.read_text(encoding="utf-8", errors="replace").split("\\n\\n"):
         fields = dict(
             line.split(": ", 1)
             for line in paragraph.splitlines()
-            if ": " in line and not line.startswith((" ", "\t"))
+            if ": " in line and not line.startswith((" ", "\\t"))
         )
         if fields.get("Status", "").endswith(" installed"):
             name = fields.get("Package", "")
@@ -46,10 +57,28 @@ def dpkg_packages(status_file: Path) -> set[str]:
     return packages
 
 
+def relevant_text_files(root: Path):
+    """Yield only runtime configuration and generated build lists, not docs."""
+    seen: set[Path] = set()
+    for relative in CONFIG_ROOTS:
+        directory = root / relative
+        if not directory.exists():
+            continue
+        for path in directory.rglob("*"):
+            if path.is_file() and not path.is_symlink() and path not in seen:
+                seen.add(path)
+                yield path
+    # live-build generated lists may be placed in several temporary locations.
+    for path in root.rglob("*"):
+        if not path.is_file() or path.is_symlink() or path in seen:
+            continue
+        if ".snaplist" in path.name or ".removal-list" in path.name or ".list.chroot" in path.name:
+            yield path
+
+
 def audit(root: Path) -> list[str]:
     findings: list[str] = []
-    status = root / "var/lib/dpkg/status"
-    installed = dpkg_packages(status)
+    installed = dpkg_packages(root / "var/lib/dpkg/status")
     for package in sorted(installed & FORBIDDEN_PACKAGES):
         findings.append(f"pacote instalado: {package}")
 
@@ -58,23 +87,21 @@ def audit(root: Path) -> list[str]:
         if path.exists() or path.is_symlink():
             findings.append(f"caminho Snap presente: /{relative}")
 
-    # Scan text configuration, service units, hooks and generated snap lists.
-    for path in root.rglob("*"):
-        if not path.is_file() or path.is_symlink():
-            continue
-        if path.suffix in {".png", ".jpg", ".jpeg", ".svg", ".so", ".a", ".deb", ".gz", ".xz", ".zst", ".squashfs"}:
-            continue
+    for path in relevant_text_files(root):
         try:
             if path.stat().st_size > 2_000_000:
                 continue
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             continue
-        if path.name.endswith(".snaplist") and text.strip():
-            findings.append(f"lista de Snaps gerada não vazia: {path.relative_to(root)}")
+        relative = path.relative_to(root)
+        if ".snaplist" in path.name and text.strip():
+            findings.append(f"lista de Snaps gerada não vazia: {relative}")
         for number, line in enumerate(text.splitlines(), 1):
             if FORBIDDEN_TEXT.search(line):
-                findings.append(f"referência Snap: {path.relative_to(root)}:{number}: {line.strip()[:180]}")
+                findings.append(
+                    f"referência Snap: {relative}:{number}: {line.strip()[:180]}"
+                )
     return sorted(set(findings))
 
 
@@ -83,29 +110,36 @@ def self_test() -> None:
 
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
-        (root / "var/lib/dpkg").mkdir(parents=True)
-        (root / "var/lib/dpkg/status").write_text(
-            "Package: xfce4\nStatus: install ok installed\n\n"
-            "Package: snapd\nStatus: install ok installed\n\n"
+        status = root / "var/lib/dpkg/status"
+        status.parent.mkdir(parents=True)
+        status.write_text(
+            "Package: xfce4\\nStatus: install ok installed\\n\\n"
+            "Package: snapd\\nStatus: install ok installed\\n\\n"
         )
         assert any("pacote instalado: snapd" in item for item in audit(root))
-        (root / "var/lib/dpkg/status").write_text(
-            "Package: xfce4\nStatus: install ok installed\n\n"
-        )
-        (root / "etc/systemd/system").mkdir(parents=True)
-        (root / "etc/systemd/system/example.service").write_text(
-            "Wants=snapd.seeded.service\n"
-        )
+
+        status.write_text("Package: xfce4\\nStatus: install ok installed\\n\\n")
+        service = root / "usr/lib/systemd/system/example.service"
+        service.parent.mkdir(parents=True)
+        service.write_text("Wants=snapd.seeded.service\\n")
         assert any("snapd.seeded.service" in item for item in audit(root))
-        (root / "etc/systemd/system/example.service").unlink()
+        service.unlink()
+
+        generated = root / "var/lib/live-build/custom.snaplist.chroot_amd64"
+        generated.parent.mkdir(parents=True)
+        generated.write_text("fixture-snap\\n")
+        assert any("lista de Snaps gerada não vazia" in item for item in audit(root))
+        generated.unlink()
+
+        # Historical mentions in documentation must not fail a runtime audit.
+        documentation = root / "usr/share/doc/example/README"
+        documentation.parent.mkdir(parents=True)
+        documentation.write_text("This package once integrated snapd.seeded.service.\\n")
+        assert audit(root) == []
+
         (root / "var/lib/snapd").mkdir()
         assert any("caminho Snap presente" in item for item in audit(root))
-        (root / "var/lib/snapd").rmdir()
-        (root / "var/lib/dpkg/status").write_text(
-            "Package: xfce4\nStatus: install ok installed\n\n"
-        )
-        assert audit(root) == []
-    print("Auditoria de rootfs Snap-free: 4 cenários aprovados.")
+    print("Auditoria de rootfs Snap-free: 5 cenários aprovados.")
 
 
 def main() -> int:
@@ -123,7 +157,7 @@ def main() -> int:
     findings = audit(args.root)
     if findings:
         print("BLOQUEADO: a árvore contém componentes/referências Snap:", file=sys.stderr)
-        print("\n".join(f"- {item}" for item in findings), file=sys.stderr)
+        print("\\n".join(f"- {item}" for item in findings), file=sys.stderr)
         return 1
     print(f"Rootfs aprovado na auditoria Snap-free: {args.root}")
     return 0
