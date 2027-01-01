@@ -140,9 +140,9 @@ jobs:
           fi
           SH
           chmod +x "$work/bin/unsquashfs"
-          : >"$work/base.squashfs"
-          : >"$work/desktop.squashfs"
-          : >"$work/snap-layer.squashfs"
+          printf "fixture-squashfs\\n" >"$work/base.squashfs"
+          printf "fixture-squashfs\\n" >"$work/desktop.squashfs"
+          printf "fixture-squashfs\\n" >"$work/snap-layer.squashfs"
           PATH="$work/bin:$PATH" python3 build/ubuntu-26.04/scripts/audit-casper-layers.py \
             --layer minimal="$work/base.squashfs" \
             --layer standard="$work/desktop.squashfs"
