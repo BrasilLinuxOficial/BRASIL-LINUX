@@ -48,3 +48,8 @@ A política `unattended-upgrades` destina-se somente aos pockets Ubuntu Security
 
 - `.github/workflows/verify-mint-27-base.yml`: autentica e inventaria a ISO oficial.
 - `.github/workflows/validate-mint-27.yml`: testa sintaxe, política APT e pacotes BRASIL.
+
+
+### Boot e remasterização
+
+A inspeção da ISO agora deve arquivar `/.disk/mkisofs`, os arquivos de menu GRUB/ISOLINUX e os relatórios El Torito/system area do xorriso. O GRUB da ISO usa um UUID fixo para localizar o volume Casper; portanto, a remasterização deve substituir os arquivos dentro da ISO original e reproduzir os metadados de boot com xorriso (`-boot_image any replay`). Não reconstruir o ISO do zero com `mkisofs`, pois isso pode alterar o UUID e quebrar o boot. A auditoria de rootfs também executa `mint-adjust.py` para confirmar que o ajuste Mint oculta `xfce4-file-manager.desktop` sem ocultar o lançador `thunar.desktop` usado pelo painel BRASIL.

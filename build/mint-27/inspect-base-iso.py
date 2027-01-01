@@ -42,8 +42,16 @@ def main() -> int:
               "file_count": len(paths), "files": paths}
     (args.output / "iso-inventory.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     (args.output / "iso-inventory.txt").write_text("\n".join(paths) + "\n")
-    metadata = [p for p in paths if p.lower().endswith(("grub.cfg", "isolinux.cfg", "syslinux.cfg",
-        "filesystem.manifest", "filesystem.manifest-remove", "filesystem.size", "filesystem.manifest-desktop", "mintsystem.conf"))]
+    boot_metadata = {
+        "/.disk/README.diskdefines", "/.disk/info", "/.disk/mkisofs",
+        "/isolinux/live.cfg", "/isolinux/menu.cfg", "/isolinux/stdmenu.cfg",
+        "/isolinux/utilities.cfg", "/boot/grub/config.cfg", "/boot/grub/theme.cfg",
+        "/boot/grub/live-theme/theme.txt",
+    }
+    metadata = [p for p in paths if p in boot_metadata or p.lower().endswith((
+        "grub.cfg", "isolinux.cfg", "syslinux.cfg", "filesystem.manifest",
+        "filesystem.manifest-remove", "filesystem.size", "filesystem.manifest-desktop",
+        "mintsystem.conf"))]
     extract_dir = args.output / "metadata"
     extract_dir.mkdir(exist_ok=True)
     for index, path in enumerate(metadata):
@@ -51,6 +59,20 @@ def main() -> int:
         subprocess.run(["xorriso", "-osirrox", "on", "-indev", str(iso), "-extract", path,
                         str(destination)], check=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, text=True)
+    # Capture El Torito and system-area boot recipes so remastering can replay
+    # the original hybrid BIOS/UEFI layout instead of rebuilding boot sectors.
+    boot_dir = args.output / "boot"
+    boot_dir.mkdir(exist_ok=True)
+    for filename, report_args in (
+        ("xorriso-report-el-torito.txt", ("-report_el_torito", "plain")),
+        ("xorriso-report-as-mkisofs.txt", ("-report_el_torito", "as_mkisofs")),
+        ("xorriso-report-system-area.txt", ("-report_system_area", "plain")),
+    ):
+        result = subprocess.run(["xorriso", "-indev", str(iso), *report_args],
+                                check=False, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+        (boot_dir / filename).write_text(result.stdout)
+
     # Extract the first Casper filesystem image to a disposable audit directory.
     # This reads actual rootfs metadata without mounting or modifying the ISO.
     squashfs_dir = args.output / "squashfs"

@@ -180,6 +180,10 @@ jobs:
           test -s "$root/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
           test -s "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
           grep -Fq 'thunar.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          test -s "$root/usr/share/applications/xfce4-file-manager.desktop"
+          grep -Fq 'NoDisplay=true' "$root/usr/share/applications/xfce4-file-manager.desktop"
+          test -s "$root/usr/share/applications/thunar.desktop"
+          ! grep -Fq 'NoDisplay=true' "$root/usr/share/applications/thunar.desktop"
           grep -Fq 'mintinstall.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
           test -s "$root/usr/share/icons/BRASIL/index.theme"
           test -s "$root/etc/apt/keyrings/google-chrome.gpg"
@@ -199,12 +203,12 @@ jobs:
               exit 1
             fi
           done
-          if find "$root" -type f -name '*.snap' -print -quit | grep -q .; then
+          if find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o -type f -name '*.snap' -print -quit | grep -q .; then
             echo "Arquivo .snap encontrado no rootfs." >&2
             exit 1
           fi
           for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service brasil-bluez-obex-policy; do
-            if find "$root" -name "$forbidden" -print -quit | grep -q .; then
+            if find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o -name "$forbidden" -print -quit | grep -q .; then
               echo "Componente legado encontrado no rootfs: $forbidden" >&2
               exit 1
             fi

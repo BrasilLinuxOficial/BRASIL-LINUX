@@ -42,6 +42,8 @@ require("usr/lib/live-installer/installer.py" in inspector, "a auditoria deve ex
 require("filesystem.manifest-remove" in inspector, "a auditoria deve extrair a lista de pacotes removidos pelo instalador.")
 require("usr/lib/linuxmint/mintsystem/mint-adjust.py" in inspector, "a auditoria deve preservar a integração mint-adjust.")
 require("usr/share/linuxmint/adjustments/" in inspector, "a auditoria deve capturar as regras de sobrescrita executadas pelo mint-adjust.")
+require("/.disk/mkisofs" in inspector and "as_mkisofs" in inspector, "a auditoria deve preservar a receita híbrida BIOS/UEFI para remasterização.")
+require("/isolinux/live.cfg" in inspector and "xorriso-report-el-torito.txt" in inspector, "a auditoria deve capturar as configurações reais do boot Mint.")
 require('ID_LIKE="linuxmint ubuntu debian"' in read("build/brasil-release/os-release"), "o instalador Mint precisa continuar reconhecendo Ubuntu via ID_LIKE.")
 require("etc/casper.conf" in inspector, "a auditoria deve registrar a configuração Casper.")
 require("inspect-base-iso.py" in workflow, "o workflow deve inventariar a ISO oficial.")
