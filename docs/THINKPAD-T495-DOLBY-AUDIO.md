@@ -185,6 +185,19 @@ Archive contents:
 
 The archive also contains a generic headphone tuning XML. It is not evidence of a T495-specific headphone calibration. The device XML is the relevant source for the internal-speaker profile. Do not assume the generic headphone file belongs to the T495.
 
+### Risk review against the exact recovered tuning
+
+The original XML exposes a material headroom risk that must be resolved before any preset is accepted:
+
+- The active `tuning-vlldp/audio-optimizer-bands` contains 20 left/right gains. Its largest raw entries are `192`; the converter's documented scale interprets these as +12.0 dB. This is a strongly non-flat correction, not a small EQ.
+- The active `music` profile also declares `volmax-boost=144`; the converter interprets this as +9.0 dB. The XML itself does not specify a Linux-safe placement for that gain.
+- The `tuning-vlldp/regulator-tuning` thresholds are non-zero only in five of the twenty bands (indices 4–8). The remaining bands have a 0 dBFS high threshold. The protection layer is therefore not evidence that arbitrary positive static gain is safe.
+- The upstream converter's report for the same exact hardware (ThinkPad T495, ALC257, subsystem 17AA:5125) describes tinny/robotic sound and clipping-like distortion. The reporter used the same Lenovo tuning XML family. This is directly relevant evidence, not a hardware validation of our own machine: [upstream issue #46](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/46).
+
+**Decision:** do not accept the converter's default `music` output or apply the +9 dB `volmax-boost` as-is. Do not enable the audio-optimizer curve and static loudness boost together until the converter's exact math, limiter placement, peak headroom and output attenuation have been independently reviewed. The first experimental candidate, if we proceed, must be generated offline with static loudness boost disabled and conservative pre-attenuation; it still requires measured playback and user listening on the T495. This document does not claim that such a candidate has been generated or tested.
+
+The XML's `tuning-cp/audio-optimizer-enable=0` and `tuning-vlldp/audio-optimizer-enable=1` are separate layer flags. Do not collapse them into one generic switch. Likewise, `tuning-cp/regulator-speaker-dist-enable=0` and `tuning-vlldp/regulator-speaker-dist-enable=1` belong to different processing layers.
+
 ## Detailed T495 XML findings (local inspection)
 
 The exact HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml was parsed from the user-supplied archive. Its metadata identifies DAX 3, tuning version 50, dated 2019-02-13, and the DolbyAudioPremium SKU. The endpoint is internal_speaker, operating mode normal, 48,000 Hz, two channels. The pinned upstream converter's T495 issue #46 independently identifies this same codec/subsystem and matching XML filename in a Lenovo T495 report; that report is a valuable external cross-check, not proof that the exact archive/package revision is byte-identical.
