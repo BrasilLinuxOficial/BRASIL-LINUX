@@ -213,6 +213,10 @@ jobs:
           grep -Fq 'APT::Periodic::Unattended-Upgrade "1";' "$report/apt-config.dump"
           [[ "$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' "$report/apt-config.dump")" -eq 3 ]]
           ! grep -Fq 'Unattended-Upgrade::Allowed-Origins::' "$report/apt-config.dump"
+          if grep -Fq 'brasil-bluez-obex-policy' "$report/chroot-install.log"; then
+            echo "Uma recomendação residual tentou instalar o workaround BlueZ removido." >&2
+            exit 1
+          fi
           if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)(:| )' "$report/chroot-install.log"; then
             echo "apt autoremove tentou remover um pacote BRASIL." >&2
             exit 1
