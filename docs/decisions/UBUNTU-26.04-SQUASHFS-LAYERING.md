@@ -78,3 +78,12 @@ A receita nativa agora executa `build/ubuntu-26.04/scripts/audit-casper-iso.py` 
 O workflow `validate-ubuntu-26.04.yml` também testa a integração com ferramentas simuladas: uma ISO fixture com duas camadas limpas deve passar; se o extrator reportar `snapd` instalado em uma camada, a auditoria da ISO deve falhar. Esse teste valida a lógica do gate, não uma ISO BRASIL-LINUX real.
 
 **Estado da integração:** a barreira foi conectada ao caminho de build, mas ainda não foi exercitada contra uma ISO produzida pelo builder Ubuntu 26.04. A próxima validação necessária é executar o build completo em ambiente Ubuntu compatível, inspecionar o layout Casper efetivo e confirmar que todas as camadas distribuíveis são reconhecidas e aprovadas.
+
+
+## Adaptação inicial do helper Calamares para Casper (2027-01-01)
+
+O helper `scripts/prepare-calamares-target.sh` deixou de procurar somente o caminho Debian Live `live/filesystem.squashfs`. Na branch Ubuntu ele agora procura `/casper/install-sources.yaml`, exige a fonte `fsimage-layered` com `path: minimal.standard.squashfs`, valida as duas imagens e cria links temporários para `minimal.squashfs` e `minimal.standard.squashfs`. O helper não seleciona `minimal.standard.live.squashfs`.
+
+A configuração `build/installer/unpackfs-profiles.conf` agora declara duas entradas SquashFS em ordem base → desktop. O helper de limpeza remove apenas os dois links temporários e confirma que apontam para as camadas esperadas na mídia Casper.
+
+**Limite importante:** isto corrige a resolução de origem e a configuração do módulo, mas ainda não habilita nem comprova a instalação Ubuntu. A receita `build/ubuntu-26.04/build-xubuntu.sh` ainda não injeta/ativa as configurações Calamares no rootfs final; a integração dos módulos, da sequência de execução e das configurações específicas Ubuntu continua pendente. O workflow atual não produziu uma ISO BRASIL-LINUX validada para instalação. Não declarar Calamares funcional até integrar essas configurações ao rootfs Casper, executar a auditoria Snap-free e testar instalação/boot em VM.
