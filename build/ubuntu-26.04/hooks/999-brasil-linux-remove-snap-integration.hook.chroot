@@ -38,7 +38,9 @@ fi
 for file in \
   "$ROOT/etc/xdg/xdg-xubuntu/xfce4/whiskermenu/defaults.rc" \
   "$ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"; do
-  remove_lines "$file" 'snap-store'
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    sed -i 's/,snap-store_snap-store\.desktop//g; s/snap-store_snap-store\.desktop,//g; s/snap-store_snap-store\.desktop//g' "$file"
+  fi
 done
 # A malformed live-build archive preference was nested under preferences.d.
 # Keep the canonical /etc/apt/preferences.d/nosnap.pref installed by includes.
