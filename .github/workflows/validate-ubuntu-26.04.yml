@@ -136,10 +136,16 @@ jobs:
               fake.write_text("""#!/bin/sh
           case "$*" in
             *-find*)
-              printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
+              printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/vmlinuz'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'"
+              if [ "${OMIT_SQUASHFS:-0}" = "0" ]; then
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
+              fi
               ;;
             *-report_el_torito*)
-              printf "%s\\n" "El Torito boot catalog: 100 1" "El Torito boot img :   1  BIOS  y  none  0x0000 0x00 4 111"
+              printf "%s\\n" "El Torito boot catalog: 100 1"
+              if [ "${OMIT_BIOS:-0}" = "0" ]; then
+                printf "%s\\n" "El Torito boot img :   1  BIOS  y  none  0x0000 0x00 4 111"
+              fi
               if [ "${OMIT_UEFI:-0}" = "0" ]; then
                 printf "%s\\n" "El Torito boot img :   2  UEFI  y  none  0x0000 0x00 0 392704"
               fi
@@ -167,7 +173,19 @@ jobs:
               )
               assert negative.returncode == 2, "A ausência de UEFI deveria bloquear a pré-inspeção."
               assert "entrada de boot El Torito UEFI não identificada" in negative.stdout
-          print("Auditoria estrutural testada com fixture: camadas, kernel, initrd e metadados de boot.")
+
+              for missing, expected in (
+                  ("OMIT_BIOS", "entrada de boot El Torito BIOS não identificada"),
+                  ("OMIT_SQUASHFS", "nenhuma camada .squashfs encontrada em /casper"),
+              ):
+                  broken_env = dict(env, **{missing: "1"})
+                  broken = subprocess.run(
+                      ["python3", "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py", str(iso)],
+                      env=broken_env, text=True, capture_output=True, check=False,
+                  )
+                  assert broken.returncode == 2, f"{missing} deveria bloquear a pré-inspeção."
+                  assert expected in broken.stdout
+          print("Auditoria estrutural testada: caso válido e rejeição de ausência de BIOS, UEFI e SquashFS.")
           PY
 
       - name: Confirm Canonical image builder and Ubuntu live stack
