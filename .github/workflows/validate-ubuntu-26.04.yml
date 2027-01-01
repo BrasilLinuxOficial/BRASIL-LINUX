@@ -154,6 +154,61 @@ jobs:
           fi
           echo "Auditoria pós-build testada: todas as camadas são verificadas e snapd bloqueia a composição."
           
+      - name: Test full ISO Casper Snap-free audit and build gate
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/audit-casper-iso.py
+          bash -n build/ubuntu-26.04/build-xubuntu.sh
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/bin"
+          cat >"$work/bin/xorriso" <<'SH'
+          #!/bin/sh
+          set -eu
+          case "$*" in
+            *-find*)
+              printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.squashfs'"
+              ;;
+            *)
+              destination=""
+              previous=""
+              for argument in "$@"; do
+                if [ "$previous" = "-extract" ]; then previous=extract-path; continue; fi
+                if [ "$previous" = "extract-path" ]; then destination="$argument"; previous=; continue; fi
+                if [ "$argument" = "-extract" ]; then previous=-extract; fi
+              done
+              test -n "$destination"
+              printf "fixture-squashfs\\n" >"$destination"
+              ;;
+          esac
+          SH
+          cat >"$work/bin/unsquashfs" <<'SH'
+          #!/bin/sh
+          set -eu
+          destination=""
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              -d) destination="$2"; shift 2 ;;
+              *) image="$1"; shift ;;
+            esac
+          done
+          mkdir -p "$destination/var/lib/dpkg"
+          if [ "${SNAP_FIXTURE:-0}" = "1" ]; then
+            printf 'Package: snapd\\nStatus: install ok installed\\n\\n' >"$destination/var/lib/dpkg/status"
+          else
+            printf 'Package: xfce4\\nStatus: install ok installed\\n\\n' >"$destination/var/lib/dpkg/status"
+          fi
+          SH
+          chmod +x "$work/bin/xorriso" "$work/bin/unsquashfs"
+          printf "fixture-iso\\n" >"$work/brasil-linux.iso"
+          PATH="$work/bin:$PATH" python3 build/ubuntu-26.04/scripts/audit-casper-iso.py "$work/brasil-linux.iso"
+          if PATH="$work/bin:$PATH" SNAP_FIXTURE=1 python3 build/ubuntu-26.04/scripts/audit-casper-iso.py "$work/brasil-linux.iso"; then
+            echo "::error::A auditor da ISO aceitou uma camada com snapd."
+            exit 1
+          fi
+          echo "Auditoria integrada da ISO: todas as camadas Casper são extraídas e verificadas; Snap bloqueia a imagem."
+          
       - name: Validate official Google Chrome APT repository configuration
         shell: bash
         run: |
