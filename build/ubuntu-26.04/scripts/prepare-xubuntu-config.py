@@ -20,7 +20,6 @@ FORBIDDEN = {
 # chrony conflicts with the selected systemd-timesyncd time-daemon provider.
 EXCLUDED_CONFLICTS = {"chrony"}
 
-#}
 PASSES = {
     "minimal": "livecd-rootfs.list.chroot_minimal",
     "desktop": "livecd-rootfs.list.chroot_minimal.standard",
