@@ -15,9 +15,12 @@ FORBIDDEN = {
     "snap", "snapd", "snap-confine", "snapd-xdg-open",
     "snapd-desktop-integration", "snap-store",
     "gnome-software-plugin-snap", "ubuntu-desktop-bootstrap",
-    "gir1.2-snapd-2", "libsnapd-glib1",
     "firefox", "thunderbird",
 }
+# chrony conflicts with the selected systemd-timesyncd time-daemon provider.
+EXCLUDED_CONFLICTS = {"chrony"}
+
+#}
 PASSES = {
     "minimal": "livecd-rootfs.list.chroot_minimal",
     "desktop": "livecd-rootfs.list.chroot_minimal.standard",
@@ -81,7 +84,8 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
             if not stripped or stripped.startswith("#"):
                 kept.append(raw)
                 continue
-            if forbidden(package_name(raw)):
+            name = package_name(raw)
+            if forbidden(name) or name in EXCLUDED_CONFLICTS:
                 sanitized += 1
                 continue
             kept.append(raw)
@@ -125,7 +129,7 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
             for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if raw.strip() and not raw.lstrip().startswith("#"):
                     name = package_name(raw)
-                    if forbidden(name):
+                    if forbidden(name) or name in EXCLUDED_CONFLICTS:
                         violations.append(f"{path.name}:{number}: {name}")
     if violations:
         raise ValueError("Composição não Snap-free:\n" + "\n".join(violations))
@@ -172,12 +176,12 @@ def self_test() -> None:
         result = prepare(config, manifests)
         assert result == {
             "snaplists_removed": 1,
-            "apt_entries_removed": 3,
+            "apt_entries_removed": 4,
             "minimal_packages_added": 2,
             "desktop_packages_added": 4,
         }, result
         assert "snapd" not in (lists / PASSES["minimal"]).read_text()
-        assert "gir1.2-snapd-2" not in (lists / PASSES["minimal"]).read_text()
+        assert "gir1.2-snapd-2" not in (lists / PASSES["minimal"]).read_text()\n        assert "chrony" not in (lists / PASSES["minimal"]).read_text()
         assert "firefox" not in (lists / PASSES["desktop"]).read_text()
         assert "brasil-release" not in (lists / PASSES["desktop"]).read_text()
         assert not list(lists.glob("*.snaplist*"))
