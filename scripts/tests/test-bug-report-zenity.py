@@ -65,6 +65,14 @@ def main() -> int:
         "/usr/bin/kdialog",
         "--title",
     )
+    # XFCE prefers Zenity, but must still work if only KDialog is installed.
+    exercise_dialog(
+        "XFCE",
+        {"kdialog": "/usr/bin/kdialog"},
+        ["--msgbox", "Fallback KDialog no XFCE"],
+        "/usr/bin/kdialog",
+        "--title",
+    )
     exercise_dialog(
         "",
         {"zenity": "/usr/bin/zenity"},

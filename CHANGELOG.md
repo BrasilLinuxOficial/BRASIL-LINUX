@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Inclui o descriptor oficial assinado do Flathub no pacote `brasil-xfce-branding`, para que instalações existentes recebam o catálogo Flatpak ao atualizar pelo APT, sem baixar arquivos durante o postinst; pacote XFCE 1.0.70.
+- Completa a Loja de aplicativos também em instalações XFCE já existentes: o pacote de branding passa a instalar explicitamente Flatpak e fwupd (incluindo firmware assinado AMD64), além dos plugins GNOME Software; pacote XFCE 1.0.69.
+- Garante nos sistemas novos e existentes a integração completa de armazenamento do Thunar: inclui `thunar-volman`, `gvfs` e `gvfs-backends` como dependências do perfil XFCE, para montagem de mídias, lixeira e acesso a locais/rede; pacote XFCE 1.0.68.
+- Garante nas instalações novas e existentes a integração do Thunar com arquivos compactados, incluindo menu de contexto para extrair e criar arquivos compactados; adiciona `thunar-archive-plugin` e `file-roller` às dependências do pacote; versão 1.0.67.
+- Adiciona ao Menu BRASIL um acesso direto à **Lixeira** e permite encontrá-la pesquisando por lixeira ou excluídos; pacote XFCE 1.0.66.
+- Adiciona ao Menu BRASIL o atalho permanente **Comece aqui**, que reabre o guia inicial a qualquer momento sem depender da primeira sessão; pacote XFCE 1.0.65.
+- Adiciona ao Menu BRASIL um atalho **Atualizações** que abre diretamente a área de atualizações da Loja de aplicativos; a busca também reconhece atualizar, atualização e atualizações; pacote XFCE 1.0.64.
+- Abre automaticamente o guia “Comece aqui” apenas na primeira sessão de contas novas, sem alterar o início de sessão de utilizadores existentes; permite tentar novamente se o navegador não abrir; pacote XFCE 1.0.63.
+- Adiciona acesso direto às configurações de acessibilidade pelo Menu BRASIL e permite encontrá-las pesquisando por “acessibilidade” ou “acessível”; pacote XFCE 1.0.62.
+- Facilita a escolha de alto-falantes, fones e microfones: inclui o PulseAudio Volume Control, adiciona o atalho **Som e microfone** e direciona buscas por som, volume, áudio, microfone e dispositivos de saída/entrada; pacote XFCE 1.0.61.
+- Facilita o uso de acessórios Bluetooth: inclui o Blueman, adiciona o atalho **Bluetooth** às configurações do Menu BRASIL e reconhece buscas por `bluetooth` e `fone`; pacote XFCE 1.0.60.
+- Facilita a configuração de impressoras pelo Menu BRASIL: inclui a ferramenta gráfica do CUPS, adiciona o atalho `Impressoras` e reconhece buscas por `impressora` e `imprimir`; pacote XFCE 1.0.59.
+- Torna a ajuda inicial acessível por um ícone permanente no painel; amplia a busca do Menu BRASIL para entender tarefas comuns como Wi-Fi, tela, som, teclado e bateria; adiciona atalhos diretos para configurações de tela e rede; pacote XFCE 1.0.57.
+- Configura o Thunar para montar automaticamente unidades USB e mídias removíveis e abrir seu conteúdo, sem executar programas automaticamente; adiciona validação do perfil seguro; pacote XFCE 1.0.58.
 - Amplia e adapta a altura do Menu BRASIL às resoluções de 480p a 1440p, aproveitando melhor a área acima do painel sem cobri-lo; acrescenta regressões para telas compactas e comuns; pacote XFCE 1.0.56.
 - Distribui o relator gráfico de problemas e seu redator de privacidade pelo pacote APT assinado `brasil-xfce-branding` 1.0.48; instalações XFCE existentes recebem as correções sem reinstalar a ISO. Move os executáveis para `/usr/libexec/brasil-linux` e fornece o comando `/usr/bin/brasil-bug-report`, removendo a cópia direta do relator em `/usr/local` na construção da ISO.
 - Distribui a política de atualizações Debian Security pelo novo pacote APT assinado `brasil-security-updates`; `brasil-release 1.0.4` passa a depender dele para migrar instalações existentes sem reinstalação. Requer `powermgmt-base` para detectar alimentação AC, preserva a desativação explícita do administrador e nunca reinicia automaticamente.

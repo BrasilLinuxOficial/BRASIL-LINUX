@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Boas-vindas ao BRASIL Linux
+Comment=Abra o guia inicial na primeira sessão
+Exec=/usr/libexec/brasil-linux/brasil-welcome
+TryExec=/usr/libexec/brasil-linux/brasil-welcome
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

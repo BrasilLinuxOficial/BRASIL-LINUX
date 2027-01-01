@@ -36,6 +36,14 @@ duplicates="$(printf '%s\n' "${packages[@]}" | LC_ALL=C sort | uniq -d)"
 if ! grep -Fqx 'flatpak' "$MANIFEST"; then
     fail "Flatpak deve permanecer no perfil XFCE."
 fi
+PACKAGE_BUILDER="$ROOT/scripts/build-brasil-packages.sh"
+grep -Fq 'FLATHUB_REPO_FILE="$WORK/flathub.flatpakrepo"' "$PACKAGE_BUILDER" ||
+    fail "O pacote XFCE precisa incorporar o descriptor Flathub para instalações existentes."
+grep -Fq 'https://dl.flathub.org/repo/flathub.flatpakrepo' "$PACKAGE_BUILDER" ||
+    fail "O pacote XFCE deve obter o descriptor da origem oficial."
+grep -Fq '"$XFCE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' "$PACKAGE_BUILDER" ||
+    fail "O descriptor Flathub deve ser instalado no diretório de remotos do sistema."
+
 for guard in \
     'FLATHUB_REPO_FILE_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"' \
     'REMOTE_RELATIVE="/usr/share/flatpak/remotes.d/flathub.flatpakrepo"' \

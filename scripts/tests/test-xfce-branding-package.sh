@@ -25,6 +25,33 @@ XFCE_ROOT="$TMP/xfce"
 dpkg-deb -x "$WALLPAPER_PACKAGE" "$WALLPAPER_ROOT"
 dpkg-deb -x "$XFCE_PACKAGE" "$XFCE_ROOT"
 
+# The signed APT package must carry the Flathub descriptor for upgrades on
+# already-installed systems; postinst must not need network access.
+FLATHUB_DESCRIPTOR="$XFCE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
+[[ -s "$FLATHUB_DESCRIPTOR" && ! -L "$FLATHUB_DESCRIPTOR" ]] || {
+    echo "O pacote XFCE deve instalar o descriptor Flathub para sistemas existentes." >&2
+    exit 1
+}
+python3 - "$FLATHUB_DESCRIPTOR" <<'PY'
+import base64
+import configparser
+import sys
+from urllib.parse import urlsplit
+
+parser = configparser.ConfigParser(interpolation=None)
+if not parser.read(sys.argv[1], encoding="utf-8") or not parser.has_section("Flatpak Repo"):
+    raise SystemExit("Descriptor Flathub ausente ou inválido no pacote XFCE.")
+section = parser["Flatpak Repo"]
+url = urlsplit(section.get("Url", "").strip())
+if section.get("Title", "").strip().casefold() != "flathub":
+    raise SystemExit("O pacote XFCE contém um descriptor que não identifica Flathub.")
+if url.scheme != "https" or url.netloc != "dl.flathub.org" or url.path.rstrip("/") != "/repo":
+    raise SystemExit("O descriptor Flathub do pacote não usa o endpoint oficial HTTPS.")
+key = "".join(section.get("GPGKey", "").split())
+if not base64.b64decode(key, validate=True):
+    raise SystemExit("O descriptor Flathub do pacote não contém chave GPG.")
+PY
+
 REPORTER="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"
 REDACTOR="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"
 BRASIL_COMMAND="$XFCE_ROOT/usr/bin/brasil-bug-report"
@@ -51,7 +78,7 @@ if printf '%s\n' "$WALLPAPER_DEPENDS" | grep -Fq "plasma-workspace"; then
 fi
 
 XFCE_DEPENDS="$(dpkg-deb -f "$XFCE_PACKAGE" Depends)"
-for dependency in brasil-wallpaper xfce4 xfce4-terminal python3 python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin desktop-file-utils pkexec gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak gnome-software-plugin-fwupd; do
+for dependency in brasil-wallpaper xfce4 thunar-archive-plugin file-roller thunar-volman gvfs gvfs-backends xfce4-terminal python3 python3-gi gir1.2-gtk-3.0 xfce4-power-manager xfce4-pulseaudio-plugin network-manager-gnome lightdm lightdm-gtk-greeter zenity mate-polkit breeze-icon-theme xdg-desktop-portal xdg-desktop-portal-gtk gsettings-desktop-schemas dconf-gsettings-backend libglib2.0-bin desktop-file-utils pkexec system-config-printer blueman pavucontrol gnome-software gnome-software-plugin-deb gnome-software-plugin-flatpak gnome-software-plugin-fwupd flatpak fwupd fwupd-amd64-signed; do
     [[ "$XFCE_DEPENDS" == *"$dependency"* ]] || {
         echo "Dependência obrigatória ausente do perfil Xfce: $dependency" >&2
         exit 1
@@ -103,6 +130,7 @@ NM_APPLET_AUTOSTART="$XFCE_ROOT/etc/skel/.config/autostart/nm-applet.desktop"
 GTK_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-3.0/settings.ini"
 GTK4_SETTINGS="$XFCE_ROOT/etc/skel/.config/gtk-4.0/settings.ini"
 THUNAR_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+THUNAR_VOLMAN_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar-volman.xml"
 GTK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico"
 XFWM_THEME="$GTK_THEME/xfwm4"
 DARK_THEME="$XFCE_ROOT/usr/share/themes/BRASIL-Classico-Escuro"
@@ -113,7 +141,7 @@ XSETTINGS_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xset
 XFWM_XML="$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
 LIGHTDM_CONF="$XFCE_ROOT/etc/lightdm/lightdm.conf.d/50-brasil-linux.conf"
 GREETER_CONF="$XFCE_ROOT/etc/xdg/lightdm/lightdm-gtk-greeter.conf.d/50-brasil-linux.conf"
-for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
+for file in "$DESKTOP_XML" "$XSETTINGS_XML" "$XFWM_XML" "$THUNAR_XML" "$THUNAR_VOLMAN_XML" "$LIGHTDM_CONF" "$GREETER_CONF"; do
     [[ -s "$file" ]] || {
         echo "Configuração nativa Xfce/LightDM ausente no pacote: $file" >&2
         exit 1
@@ -143,7 +171,8 @@ grep -Fq 'application/x-ms-dos-executable=brasil-windows-run.desktop;' "$MIMEAPP
 grep -Fq 'application/x-msi=brasil-windows-run.desktop;' "$MIMEAPPS"
 
 START_MENU_APP="$XFCE_ROOT/usr/libexec/brasil-linux/brasil-start-menu"
-grep -Fq 'Digite o nome de um programa' "$START_MENU_APP"
+grep -Fq 'Busque: internet, texto, Wi-Fi, tela...' "$START_MENU_APP"
+grep -Fq 'value="/usr/share/applications/brasil-comecar.desktop"' "$PANEL_XML"
 grep -Fq 'Resultados da pesquisa' "$START_MENU_APP"
 grep -Fq 'Programas mais usados' "$START_MENU_APP"
 grep -Fq 'Ver todos os programas' "$START_MENU_APP"
@@ -313,6 +342,31 @@ for name, (kind, value) in expected.items():
     if node is None or node.get("type") != kind or node.get("value") != value:
         raise SystemExit(f"Preferência Thunar ausente ou incorreta: {name}")
 print("Padrões do Thunar validados: detalhes, trilha de pastas, painel lateral e confirmação da lixeira.")
+PY
+
+python3 - "$THUNAR_VOLMAN_XML" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+if root.tag != "channel" or root.get("name") != "thunar-volman":
+    raise SystemExit("Canal Xfconf do gerenciador de mídias removíveis inválido.")
+
+expected = {
+    "automount-drives": "true",
+    "automount-media": "true",
+    "autobrowse": "true",
+    "autoopen": "false",
+    "autorun": "false",
+}
+for name, value in expected.items():
+    group = root.find(f"property[@name='{name}']")
+    enabled = group.find("property[@name='enabled']") if group is not None else None
+    if group is None or group.get("type") != "empty" or enabled is None:
+        raise SystemExit(f"Configuração de mídia removível ausente: {name}")
+    if enabled.get("type") != "bool" or enabled.get("value") != value:
+        raise SystemExit(f"Configuração de mídia removível insegura/incorreta: {name}")
+print("USB e mídias removíveis: montagem e abertura no Thunar habilitadas; execução automática desabilitada.")
 PY
 
 BRASIL_ICON_THEME="$XFCE_ROOT/usr/share/icons/BRASIL"
@@ -584,7 +638,7 @@ for name, value in expected.items():
         raise SystemExit(f"Configuração de painel incorreta: {name}={value}")
 
 plugin_ids = [int(value.get("value")) for value in prop(panel, "plugin-ids").findall("value")]
-if plugin_ids != [1, 8, 11, 2, 3, 4, 5, 6, 7]:
+if plugin_ids != [1, 8, 11, 12, 2, 3, 4, 5, 6, 7]:
     raise SystemExit("A ordem de menu, atalhos, tarefas e bandeja está incorreta.")
 
 plugins_container = prop(root, "plugins")

@@ -282,8 +282,8 @@ window.brasil-start-menu.dark {
 
 
 def search_tokens(value: str) -> tuple[str, ...]:
-    """Normalize accents and split a search field into complete words."""
-    normalized = unicodedata.normalize("NFKD", value.casefold())
+    """Normalize accents, common Wi-Fi spelling and split into complete words."""
+    normalized = unicodedata.normalize("NFKD", value.casefold().replace("wi-fi", "wifi"))
     without_marks = "".join(
         character for character in normalized
         if not unicodedata.combining(character)
@@ -307,9 +307,15 @@ SEARCH_ALIASES = {
     "apresentacao": ("impress", "presentation"),
     "slides": ("impress", "presentation"),
     "arquivos": ("thunar", "file manager"),
+    "lixeira": ("thunar", "file manager"),
+    "excluidos": ("thunar", "file manager"),
     "pastas": ("thunar", "file manager"),
     "explorador": ("thunar", "file manager"),
     "loja": ("gnome software", "software"),
+    "atualizar": ("gnome software", "software"),
+    "atualizacao": ("gnome software", "software"),
+    "atualizacoes": ("gnome software", "software"),
+    "updates": ("gnome software", "software"),
     "instalar": ("gnome software", "software"),
     "aplicativos": ("gnome software", "software"),
     "captura": ("screenshooter", "screenshot"),
@@ -317,6 +323,30 @@ SEARCH_ALIASES = {
     "tarefas": ("task manager",),
     "processos": ("task manager",),
     "travado": ("task manager",),
+    "wifi": ("nm-connection-editor", "network"),
+    "rede": ("nm-connection-editor", "network"),
+    "tela": ("xfce4-settings-manager", "display settings", "monitor"),
+    "monitor": ("xfce4-settings-manager", "display settings"),
+    "resolucao": ("xfce4-settings-manager", "display settings"),
+    "brilho": ("xfce4-settings-manager", "display settings"),
+    "som": ("pavucontrol", "volume control"),
+    "volume": ("pavucontrol", "volume control"),
+    "audio": ("pavucontrol", "volume control"),
+    "microfone": ("pavucontrol", "volume control"),
+    "acessibilidade": ("xfce4-settings-manager", "accessibility settings"),
+    "acessivel": ("xfce4-settings-manager", "accessibility settings"),
+    "teclado": ("xfce4-settings-manager", "keyboard settings"),
+    "mouse": ("xfce4-settings-manager", "mouse settings"),
+    "touchpad": ("xfce4-settings-manager", "mouse settings"),
+    "bateria": ("xfce4-settings-manager", "power manager"),
+    "energia": ("xfce4-settings-manager", "power manager"),
+    "impressora": ("system-config-printer", "print settings", "printer"),
+    "imprimir": ("system-config-printer", "print settings", "printer"),
+    "bluetooth": ("blueman-manager", "bluetooth", "dispositivos bluetooth"),
+    "fone": ("blueman-manager", "bluetooth", "headset", "pavucontrol", "volume control"),
+    "alto": ("pavucontrol", "volume control"),
+    "falante": ("pavucontrol", "volume control"),
+    "ajuda": ("brasil-comecar", "help"),
 }
 
 
@@ -574,7 +604,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         footer.get_style_context().add_class("menu-footer")
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Digite o nome de um programa")
+        self.search_entry.set_placeholder_text("Busque: internet, texto, Wi-Fi, tela...")
         self.search_entry.get_style_context().add_class("search-entry")
         self.search_entry.connect("search-changed", self.on_search_changed)
         footer.pack_start(self.search_entry, True, True, 0)
@@ -597,6 +627,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             ("Músicas", "folder-music", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_MUSIC, "Músicas")).get_uri()),
             ("Vídeos", "folder-videos", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_VIDEOS, "Vídeos")).get_uri()),
             ("Downloads", "folder-download", Gio.File.new_for_path(special_directory(GLib.UserDirectory.DIRECTORY_DOWNLOAD, "Downloads")).get_uri()),
+            ("Lixeira", "user-trash", "trash:///"),
             ("Computador", "computer", "computer:///"),
             ("Rede", "network-workgroup", "network:///"),
         ]
@@ -605,7 +636,21 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
 
         separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         container.pack_start(separator, False, False, 7)
-        self.add_place(container, "Painel de controle", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(
+            container,
+            "Comece aqui",
+            "help-browser",
+            None,
+            ["xdg-open", "/usr/share/brasil-linux/ajuda/comecar.html"],
+        )
+        self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
+        self.add_place(container, "Atualizações", "software-update-available", None, ["gnome-software", "--mode=updates"])
+        self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
+        self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
+        self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])
+        self.add_place(container, "Bluetooth", "bluetooth", None, ["blueman-manager"])
+        self.add_place(container, "Som e microfone", "audio-card", None, ["pavucontrol"])
+        self.add_place(container, "Acessibilidade", "preferences-desktop-accessibility", None, ["xfce4-accessibility-settings"])
         self.add_place(container, "Programas padrão", "applications-default", None, ["exo-preferred-applications"])
 
     def add_place(
