@@ -93,7 +93,7 @@ jobs:
             "$work/sha256sum.txt.gpg" \
             "$work/linuxmint-signing-key.asc"
 
-      - name: Extract the actual Mint SquashFS and build BRASIL packages
+      - name: Extract actual Mint SquashFS and build BRASIL packages
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -148,13 +148,14 @@ jobs:
             apt-mark manual brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding
             /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system
             apt-get -s autoremove
-            apt-get clean
           ' | tee "$report/chroot-install.log"
 
           sudo chroot "$root" dpkg-query -W -f='${binary:Package}\t${Version}\t${db:Status-Abbrev}\n' \
             | sort > "$report/installed-packages.tsv"
           sudo chroot "$root" apt-config dump > "$report/apt-config.dump"
           sudo chroot "$root" apt-cache policy snapd > "$report/snapd-policy.txt"
+          grep -E '[[:space:]]-10$' "$report/snapd-policy.txt"
+          sudo chroot "$root" apt-get clean
           cp "$work/filesystem.manifest-remove" "$report/filesystem.manifest-remove"
 
           grep -Fqx 'ID=brasil' "$root/usr/lib/os-release"
@@ -166,6 +167,7 @@ jobs:
           test -s "$root/etc/linuxmint/info"
           test -s "$root/etc/apt/preferences.d/nosnap.pref"
           grep -Fq 'Pin-Priority: -10' "$root/etc/apt/preferences.d/nosnap.pref"
+          grep -Fq 'multiverse' "$root/etc/apt/sources.list.d/official-package-repositories.sources"
           test -s "$root/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
           test -s "$root/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
           test -s "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
@@ -211,7 +213,6 @@ jobs:
           grep -Fq 'APT::Periodic::Unattended-Upgrade "1";' "$report/apt-config.dump"
           [[ "$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' "$report/apt-config.dump")" -eq 3 ]]
           ! grep -Fq 'Unattended-Upgrade::Allowed-Origins::' "$report/apt-config.dump"
-          grep -Fq 'Pin-Priority: -10' "$report/snapd-policy.txt"
           if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)(:| )' "$report/chroot-install.log"; then
             echo "apt autoremove tentou remover um pacote BRASIL." >&2
             exit 1
