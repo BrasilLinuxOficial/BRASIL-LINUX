@@ -50,7 +50,7 @@ jobs:
           python3 build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py \
             "$RUNNER_TEMP/xubuntu-26.04.1-desktop-amd64.iso"
 
-      - name: Extract installer metadata and layer manifests only
+      - name: Extract installer metadata, manifests and rootfs layers
         run: |
           set -Eeuo pipefail
           iso="$RUNNER_TEMP/xubuntu-26.04.1-desktop-amd64.iso"
