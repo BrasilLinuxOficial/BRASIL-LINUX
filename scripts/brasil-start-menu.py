@@ -358,6 +358,10 @@ SEARCH_ALIASES = {
 # creates noisy results for unrelated searches.
 SEARCH_PHRASE_ALIASES = {
     "nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "aplicativo nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "programa nao responde": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "janela travada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
+    "janela congelada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "programa travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "programa congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
     "aplicativo travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas"),
