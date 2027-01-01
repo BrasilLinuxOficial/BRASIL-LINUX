@@ -198,6 +198,11 @@ The original XML exposes a material headroom risk that must be resolved before a
 
 The XML's `tuning-cp/audio-optimizer-enable=0` and `tuning-vlldp/audio-optimizer-enable=1` are separate layer flags. Do not collapse them into one generic switch. Likewise, `tuning-cp/regulator-speaker-dist-enable=0` and `tuning-vlldp/regulator-speaker-dist-enable=1` belong to different processing layers.
 
+
+### Read-only numerical-array audit
+
+The local audit helper now also emits the raw integer arrays for each profile's `tuning-vlldp/audio-optimizer-bands` (`gain_l`, `gain_r`) and `tuning-vlldp/regulator-tuning` (`threshold_high`, `threshold_low`, `isolated_band`). Present arrays must contain exactly 20 comma-separated integers; malformed values or unexpected lengths abort the audit. Missing arrays remain `null` and are not synthesized. Values are deliberately kept in source units: this report does not convert them to dB, merge DSP layers, normalize the curve, or generate a preset.
+
 ## Detailed T495 XML findings (local inspection)
 
 The exact HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml was parsed from the user-supplied archive. Its metadata identifies DAX 3, tuning version 50, dated 2019-02-13, and the DolbyAudioPremium SKU. The endpoint is internal_speaker, operating mode normal, 48,000 Hz, two channels. The pinned upstream converter's T495 issue #46 independently identifies this same codec/subsystem and matching XML filename in a Lenovo T495 report; that report is a valuable external cross-check, not proof that the exact archive/package revision is byte-identical.
