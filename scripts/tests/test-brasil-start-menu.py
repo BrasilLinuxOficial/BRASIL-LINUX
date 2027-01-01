@@ -248,6 +248,7 @@ search_cases = (
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "congelada", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não responde", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo não responde processos", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa não responde", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela travada", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela congelada", True),
