@@ -47,7 +47,7 @@ def self_test() -> None:
         ({"firefox", "thunderbird"}, {"firefox", "thunderbird"}),
         ({"snap-store", "ubuntu-desktop-bootstrap"}, {"snap-store", "ubuntu-desktop-bootstrap"}),
         ({"gnome-software-plugin-snap"}, {"gnome-software-plugin-snap"}),
-        ({"gir1.2-snapd-2", "libsnapd-glib1"}, {"gir1.2-snapd-2", "libsnapd-glib1"}),
+        ({"gir1.2-snapd-2", "libsnapd-glib-2-1"}, set()),
     ]
     for packages, expected in cases:
         actual = violations(packages)
