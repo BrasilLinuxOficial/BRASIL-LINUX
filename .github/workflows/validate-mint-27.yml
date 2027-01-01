@@ -8,6 +8,10 @@ on:
       - "build/mint-27/**"
       - "build/brasil-release/**"
       - "build/brasil-security-updates/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/brasil-wallpaper/**"
+      - "build/brasil-t495-power/**"
+      - "build/brasil-linux-archive-keyring/**"
       - "scripts/**"
   workflow_dispatch:
 
@@ -52,6 +56,7 @@ jobs:
           python3 scripts/tests/test-brasil-start-menu.py
           bash scripts/tests/test-mint-software-manager.sh
           bash scripts/tests/test-flatpak-flathub.sh
+          bash scripts/tests/test-t495-power-package.sh
       - name: Ensure Debian kernel migration is absent from Mint package payload
         shell: bash
         run: |
