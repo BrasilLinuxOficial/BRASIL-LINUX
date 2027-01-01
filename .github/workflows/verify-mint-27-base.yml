@@ -71,6 +71,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           work="$RUNNER_TEMP/mint-27"
+          if bash build/mint-27/verify-base-iso.sh "$work/linuxmint-27-xfce-64bit.iso" "$work/sha256sum.txt" "$work/sha256sum.txt.gpg" "$work/linuxmint-signing-key.asc"; then
+            exit 0
+          fi
+          if [[ "${{ steps.mint-iso-cache.outputs.cache-hit }}" != "true" ]]; then
+            echo "Falha de verificação sem cache restaurado; não tentarei mascarar o erro." >&2
+            exit 1
+          fi
+          echo "O cache pode conter uma versão anterior; baixando novamente a ISO oficial."
+          rm -f "$work/linuxmint-27-xfce-64bit.iso"
+          curl --fail --location --retry 5 --retry-all-errors --output "$work/linuxmint-27-xfce-64bit.iso" "https://pub.linuxmint.io/stable/27/linuxmint-27-xfce-64bit.iso"
           bash build/mint-27/verify-base-iso.sh "$work/linuxmint-27-xfce-64bit.iso" "$work/sha256sum.txt" "$work/sha256sum.txt.gpg" "$work/linuxmint-signing-key.asc"
       - name: Inventory ISO boot, SquashFS and Mint metadata
         shell: bash
