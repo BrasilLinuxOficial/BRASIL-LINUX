@@ -189,6 +189,10 @@ recovery_cases = (
     ("app congelou", True),
     ("o aplicativo parou de funcionar", True),
     ("meu programa parou de funcionar", True),
+    ("navegador travou", True),
+    ("Firefox travou", True),
+    ("Chrome travou", True),
+    ("LibreOffice travou", True),
     ("gerenciador de tarefas", False),
     ("travou", False),
     ("congelou", False),
@@ -304,6 +308,10 @@ search_cases = (
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "app congelou", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo parou de funcionar", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa parou de funcionar", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Firefox travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Chrome travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "LibreOffice travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "navegador travou", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa", False),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo", False),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não", False),
@@ -336,6 +344,8 @@ search_cases = (
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "Firefox não responde", False),
     ("Firefox", "Navegador da web", "firefox.desktop", "app travou", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "aplicativo parou de funcionar", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "Firefox travou", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "LibreOffice travou", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)
