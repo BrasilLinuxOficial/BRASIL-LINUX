@@ -17,7 +17,7 @@ cat >"$XML" <<'EOF'
  <setting><default_profile value="music"/></setting>
  <endpoint type="internal_speaker" operating_mode="normal" fs="48000" ch_count="2">
   <profile type="dynamic"><tuning-cp><ieq-enable value="1"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
-  <profile type="music"><tuning-cp><ieq-enable value="1"/><ieq-bands-set preset="ieq_balanced"/><volume-leveler-enable value="1"/><regulator-enable value="1"/><graphic-equalizer-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
+  <profile type="music"><tuning-cp><ieq-enable value="1"/><ieq-bands-set preset="ieq_balanced"/><volume-leveler-enable value="1"/><regulator-enable value="1"/><graphic-equalizer-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/><audio-optimizer-bands><gain_l value="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"/><gain_r value="0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"/></audio-optimizer-bands><regulator-tuning><threshold_high value="0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"/><threshold_low value="-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1"/><isolated_band value="0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"/></regulator-tuning></tuning-vlldp></profile>
   <profile type="off"/>
  </endpoint>
 </device_data>
