@@ -363,7 +363,7 @@ RECOVERY_TASK_MANAGER_ALIASES = (
 )
 RECOVERY_CONTEXT_TERMS = frozenset({
     "app", "aplicativo", "aplicativos", "chrome", "firefox", "libreoffice",
-    "navegador", "programa", "software", "janela",
+    "navegador", "programa", "processos", "software", "tarefas", "task", "manager", "gerenciador", "janela",
 })
 
 # Multi-word recovery requests are intentionally matched as phrases. Mapping
