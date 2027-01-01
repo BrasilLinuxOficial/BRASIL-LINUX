@@ -9,7 +9,7 @@ if [[ "$#" -gt 1 ]]; then
     exit 2
 fi
 
-for command in dpkg-deb install sha256sum awk gpg tr python3; do
+for command in dpkg-deb install sha256sum awk gpg tr python3 curl; do
     command -v "$command" >/dev/null || {
         echo "Dependência ausente: $command" >&2
         exit 1
@@ -170,6 +170,44 @@ ln -s 1920x1080.jpg "$DARK_WALLPAPER_IMAGES/default-wallpaper"
 echo "Preparando a identidade compartilhada do BRASIL Linux para Xfce..."
 XFCE_ROOT="$(prepare_package brasil-xfce-branding)"
 install -m 0644 "$ROOT/build/brasil-xfce-branding/control" "$XFCE_ROOT/DEBIAN/control"
+
+# Bundle Flathub's signed repository descriptor in the branding package so
+# existing installations receive the same Flatpak catalog as fresh ISOs.
+FLATHUB_REPO_FILE="$WORK/flathub.flatpakrepo"
+curl --fail --location --silent --show-error \
+    --retry 5 --retry-connrefused --connect-timeout 20 --max-time 180 \
+    --proto '=https' --proto-redir '=https' \
+    "https://dl.flathub.org/repo/flathub.flatpakrepo" --output "$FLATHUB_REPO_FILE"
+python3 - "$FLATHUB_REPO_FILE" <<'PY'
+import base64
+import configparser
+import sys
+from urllib.parse import urlsplit
+
+parser = configparser.ConfigParser(interpolation=None)
+try:
+    loaded = parser.read(sys.argv[1], encoding="utf-8")
+except (OSError, UnicodeError, configparser.Error) as error:
+    raise SystemExit(f"Arquivo .flatpakrepo inválido: {error}")
+if not loaded or not parser.has_section("Flatpak Repo"):
+    raise SystemExit("O descriptor Flathub não contém [Flatpak Repo].")
+section = parser["Flatpak Repo"]
+if section.get("Title", "").strip().casefold() != "flathub":
+    raise SystemExit("O descriptor baixado não identifica o Flathub.")
+url = urlsplit(section.get("Url", "").strip())
+if (url.scheme != "https" or url.netloc != "dl.flathub.org"
+        or url.path.rstrip("/") != "/repo" or url.query or url.fragment):
+    raise SystemExit("O descriptor não aponta para o endpoint HTTPS oficial do Flathub.")
+key = "".join(section.get("GPGKey", "").split())
+try:
+    decoded_key = base64.b64decode(key, validate=True)
+except (ValueError, base64.binascii.Error) as error:
+    raise SystemExit(f"Chave GPG do Flathub inválida: {error}")
+if not decoded_key:
+    raise SystemExit("O descriptor Flathub não contém chave GPG.")
+PY
+install -D -m 0644 "$FLATHUB_REPO_FILE" \
+    "$XFCE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 mkdir -p \
     "$XFCE_ROOT/usr/share/doc/brasil-xfce-branding" \
     "$XFCE_ROOT/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml" \

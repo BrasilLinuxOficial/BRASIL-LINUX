@@ -25,6 +25,33 @@ XFCE_ROOT="$TMP/xfce"
 dpkg-deb -x "$WALLPAPER_PACKAGE" "$WALLPAPER_ROOT"
 dpkg-deb -x "$XFCE_PACKAGE" "$XFCE_ROOT"
 
+# The signed APT package must carry the Flathub descriptor for upgrades on
+# already-installed systems; postinst must not need network access.
+FLATHUB_DESCRIPTOR="$XFCE_ROOT/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
+[[ -s "$FLATHUB_DESCRIPTOR" && ! -L "$FLATHUB_DESCRIPTOR" ]] || {
+    echo "O pacote XFCE deve instalar o descriptor Flathub para sistemas existentes." >&2
+    exit 1
+}
+python3 - "$FLATHUB_DESCRIPTOR" <<'PY'
+import base64
+import configparser
+import sys
+from urllib.parse import urlsplit
+
+parser = configparser.ConfigParser(interpolation=None)
+if not parser.read(sys.argv[1], encoding="utf-8") or not parser.has_section("Flatpak Repo"):
+    raise SystemExit("Descriptor Flathub ausente ou inválido no pacote XFCE.")
+section = parser["Flatpak Repo"]
+url = urlsplit(section.get("Url", "").strip())
+if section.get("Title", "").strip().casefold() != "flathub":
+    raise SystemExit("O pacote XFCE contém um descriptor que não identifica Flathub.")
+if url.scheme != "https" or url.netloc != "dl.flathub.org" or url.path.rstrip("/") != "/repo":
+    raise SystemExit("O descriptor Flathub do pacote não usa o endpoint oficial HTTPS.")
+key = "".join(section.get("GPGKey", "").split())
+if not base64.b64decode(key, validate=True):
+    raise SystemExit("O descriptor Flathub do pacote não contém chave GPG.")
+PY
+
 REPORTER="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-bug-report.py"
 REDACTOR="$XFCE_ROOT/usr/libexec/brasil-linux/blackstar-redact.py"
 BRASIL_COMMAND="$XFCE_ROOT/usr/bin/brasil-bug-report"
