@@ -90,4 +90,6 @@ if ((${#images[@]} == 0)); then
   echo "O auto/build terminou sem produzir livecd.xubuntu.iso*." >&2
   exit 1
 fi
-printf 'Imagem gerada: %s\n' "${images[@]}"\n\n# Never publish an image whose embedded Casper layers contain Snap packages\n# or runtime residue. Audit the actual ISO output, not just package manifests.\nfor image in "${images[@]}"; do\n  python3 "$SCRIPT_DIR/scripts/audit-casper-iso.py" "$image"\ndone
+printf 'Imagem gerada: %s\n' "${images[@]}"
+
+# Never publish an image whose embedded Casper layers contain Snap packages\n# or runtime residue. Audit the actual ISO output, not just package manifests.\nfor image in "${images[@]}"; do\n  python3 "$SCRIPT_DIR/scripts/audit-casper-iso.py" "$image"\ndone
