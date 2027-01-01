@@ -220,10 +220,11 @@ jobs:
           rootfs="$(mktemp -d)"
           trap 'rm -rf "$rootfs"' EXIT
           python3 build/ubuntu-26.04/scripts/install-nosnap-policy.py "$rootfs"
-          test -s "$rootfs/etc/apt/preferences.d/nosnap.pref"
-          grep -Fx 'Package: snapd' "$rootfs/etc/apt/preferences.d/nosnap.pref"
-          grep -Fx 'Pin: release a=*' "$rootfs/etc/apt/preferences.d/nosnap.pref"
-          grep -Fx 'Pin-Priority: -10' "$rootfs/etc/apt/preferences.d/nosnap.pref"
+          test -s "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
+          test -s "$rootfs/archives/brasil-linux-nosnap.pref.chroot"
+          grep -Fx 'Package: snapd' "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
+          grep -Fx 'Pin: release a=*' "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
+          grep -Fx 'Pin-Priority: -10' "$rootfs/includes.chroot/etc/apt/preferences.d/nosnap.pref"
 
       - name: Validate official Google Chrome APT repository configuration
         shell: bash
@@ -511,6 +512,9 @@ jobs:
             cat "$list"
           done
           echo "=== Repositório Chrome incorporado à árvore de includes ==="
+          test -s config/includes.chroot/etc/apt/preferences.d/nosnap.pref
+          test -s config/archives/brasil-linux-nosnap.pref.chroot
+          grep -Fx "Pin-Priority: -10" config/archives/brasil-linux-nosnap.pref.chroot
           test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
           test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
           if find config/archives -maxdepth 1 -name 'brasil-ubuntu-multiverse.list.chroot' -print -quit | grep -q .; then

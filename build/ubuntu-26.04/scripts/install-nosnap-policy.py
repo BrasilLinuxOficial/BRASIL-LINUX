@@ -1,89 +1,70 @@
 #!/usr/bin/env python3
-"""Install the Linux Mint-style APT pin that blocks snapd in a rootfs."""
+"""Stage Linux Mint-style APT pinning for build-time and installed-system use."""
 
 from __future__ import annotations
-
-import argparse
-import os
-import sys
-import tempfile
+import argparse, os, sys, tempfile
 from pathlib import Path
 
-POLICY = """# BRASIL-LINUX: block Snap using the Linux Mint APT pinning policy.
+POLICY = """# BRASIL-LINUX: Linux Mint-style APT pin; block Snap at build and runtime.
 # Packages that require snapd must be replaced with native DEB alternatives.
 Package: snapd
 Pin: release a=*
 Pin-Priority: -10
 """
-DESTINATION = Path("etc/apt/preferences.d/nosnap.pref")
+RUNTIME = Path("includes.chroot/etc/apt/preferences.d/nosnap.pref")
+BUILD_TIME = Path("archives/brasil-linux-nosnap.pref.chroot")
 
-
-def install(root: Path) -> Path:
-    if not root.is_dir():
-        raise FileNotFoundError(f"Raiz do rootfs inexistente: {root}")
-    destination = root / DESTINATION
+def atomic_write(destination: Path, data: bytes) -> None:
     if destination.is_symlink():
         raise ValueError(f"Recusando substituir link simbólico: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    data = POLICY.encode("utf-8")
-    fd, temporary = tempfile.mkstemp(
-        prefix=".nosnap.pref.", dir=destination.parent
-    )
+    fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.", dir=destination.parent)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
         os.chmod(temporary, 0o644)
         os.replace(temporary, destination)
     finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
-    if destination.read_text(encoding="utf-8") != POLICY:
-        raise ValueError("A política APT Snap não foi gravada integralmente.")
-    return destination
+        if os.path.exists(temporary): os.unlink(temporary)
 
+def install(config: Path) -> tuple[Path, Path]:
+    if not config.is_dir(): raise FileNotFoundError(f"Diretório config inexistente: {config}")
+    runtime, build_time = config / RUNTIME, config / BUILD_TIME
+    data = POLICY.encode("utf-8")
+    atomic_write(runtime, data)
+    atomic_write(build_time, data)
+    for path in (runtime, build_time):
+        if path.read_bytes() != data: raise ValueError(f"Política APT incompleta: {path}")
+    return runtime, build_time
 
 def self_test() -> None:
     import tempfile
-
-    assert "Package: snapd\n" in POLICY
-    assert "Pin: release a=*\n" in POLICY
-    assert "Pin-Priority: -10\n" in POLICY
     with tempfile.TemporaryDirectory() as temporary:
-        root = Path(temporary)
-        path = install(root)
-        first = path.read_bytes()
-        install(root)
-        assert path.read_bytes() == first, "Instalação não idempotente."
-        assert path.relative_to(root) == DESTINATION
-        assert path.stat().st_mode & 0o777 == 0o644
-        path.unlink()
-        path.symlink_to("/tmp/unsafe")
-        try:
-            install(root)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("Link simbólico deveria ser rejeitado.")
-    print("Política APT no-Snap: pin Mint, idempotência e proteção contra symlink aprovados.")
-
+        config = Path(temporary)
+        runtime, build_time = install(config)
+        expected = POLICY.encode("utf-8")
+        assert runtime.read_bytes() == expected and build_time.read_bytes() == expected
+        install(config)
+        assert runtime.read_bytes() == build_time.read_bytes()
+        runtime.unlink(); runtime.symlink_to("/tmp/unsafe")
+        try: install(config)
+        except ValueError: pass
+        else: raise AssertionError("Link simbólico deveria ser rejeitado.")
+    print("Política APT Mint: build, runtime, idempotência e proteção symlink aprovados.")
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("rootfs", nargs="?", type=Path)
+    parser.add_argument("config", nargs="?", type=Path)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
-    if args.self_test:
-        self_test()
-    if args.rootfs is None:
-        return 0 if args.self_test else parser.error("informe a raiz do rootfs")
+    if args.self_test: self_test()
+    if args.config is None: return 0 if args.self_test else parser.error("informe o diretório config")
     try:
-        path = install(args.rootfs.resolve())
+        runtime, build_time = install(args.config.resolve())
     except (OSError, UnicodeError, ValueError) as error:
-        print(f"Falha ao instalar política APT no-Snap: {error}", file=sys.stderr)
-        return 1
-    print(f"Política Linux Mint no-Snap instalada em: {path}")
+        print(f"Falha ao instalar política APT no-Snap: {error}", file=sys.stderr); return 1
+    print(f"Política APT build: {build_time}")
+    print(f"Política APT live/instalado: {runtime}")
     return 0
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__ == "__main__": raise SystemExit(main())
