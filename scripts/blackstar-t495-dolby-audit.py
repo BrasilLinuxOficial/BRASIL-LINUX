@@ -23,6 +23,19 @@ def flag(profile: ET.Element, path: str):
         return None
     return node.get("value") == "1"
 
+def integer_array(profile: ET.Element, path: str, expected: int = 20):
+    node = profile.find(path)
+    if node is None:
+        return None
+    raw = node.get("value", "")
+    try:
+        values = [int(item.strip()) for item in raw.split(",")]
+    except ValueError as exc:
+        raise ValueError(f"{path}: non-integer array member") from exc
+    if len(values) != expected:
+        raise ValueError(f"{path}: expected {expected} values, found {len(values)}")
+    return values
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("xml", type=Path, help="local Lenovo tuning XML")
@@ -58,10 +71,25 @@ def main() -> int:
             print("ABORT: unnamed profile in target endpoint.", file=sys.stderr)
             return 7
         ieq_curve = p.find("tuning-cp/ieq-bands-set")
+        try:
+            optimizer = {
+                "gain_l": integer_array(p, "tuning-vlldp/audio-optimizer-bands/gain_l"),
+                "gain_r": integer_array(p, "tuning-vlldp/audio-optimizer-bands/gain_r"),
+            }
+            regulator = {
+                "threshold_high": integer_array(p, "tuning-vlldp/regulator-tuning/threshold_high"),
+                "threshold_low": integer_array(p, "tuning-vlldp/regulator-tuning/threshold_low"),
+                "isolated_band": integer_array(p, "tuning-vlldp/regulator-tuning/isolated_band"),
+            }
+        except ValueError as exc:
+            print(f"ABORT: invalid tuning array in profile {name!r}: {exc}", file=sys.stderr)
+            return 10
         profiles.append({
             "name": name,
             "flags": {k: flag(p, v) for k, v in FLAG_PATHS.items()},
             "ieq_curve": ieq_curve.get("preset") if ieq_curve is not None else None,
+            "audio_optimizer_raw": optimizer,
+            "speaker_regulator_raw": regulator,
         })
     if not profiles:
         print("ABORT: target endpoint contains no profiles.", file=sys.stderr)
