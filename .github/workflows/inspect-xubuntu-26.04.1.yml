@@ -25,7 +25,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          sudo apt-get install -y --no-install-recommends xorriso
 
       - name: Download official Xubuntu 26.04.1 image and verify checksum
         env:
@@ -60,9 +60,6 @@ jobs:
           echo
           echo "===== layerfs-path from GRUB ====="
           grep -n -E 'layerfs-path|linux[[:space:]]' "$out/grub.cfg" || true
-          echo
-          echo "===== SquashFS superblocks ====="
-          echo "A inspeção dos superblocos será feita após extrair individualmente as camadas, se necessário."
           echo
           echo "===== Manifest package counts and incremental differences ====="
           python3 - "$out" <<'PY'
