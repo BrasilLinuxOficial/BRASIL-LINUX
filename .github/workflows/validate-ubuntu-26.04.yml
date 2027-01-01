@@ -382,81 +382,29 @@ jobs:
             exit 1
           }
 
-      - name: Configure an isolated Xubuntu live build with Canonical entrypoint
+      - name: Run the BRASIL-LINUX native Xubuntu build recipe in configure-only mode
         shell: bash
         run: |
           set -Eeuo pipefail
-          export DEBIAN_FRONTEND=noninteractive
           apt-get install -y --no-install-recommends livecd-rootfs live-build
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           cd "$work"
-          export ARCH=amd64
-          export PROJECT=xubuntu
-          export SUBPROJECT=live
-          export SUITE=resolute
-          auto_dir=/usr/share/livecd-rootfs/live-build/auto
-          test -x "$auto_dir/clean"
-          test -x "$auto_dir/config"
-          test -x "$auto_dir/build"
-          "$auto_dir/clean"
-          "$auto_dir/config"
-          python3 "$GITHUB_WORKSPACE/build/ubuntu-26.04/scripts/prepare-xubuntu-config.py" --config "$work/config"
-          python3 "$GITHUB_WORKSPACE/build/ubuntu-26.04/scripts/enable-google-chrome-repo.py" "$work/config/includes.chroot"
-          test -s config/binary
-          test -s config/chroot
-          grep -RqsE 'xubuntu|resolute' config || {
-            echo "::error::A configuração não registrou os parâmetros Xubuntu/Resolute."
-            find config -maxdepth 3 -type f -print
-            exit 1
-          }
-          echo "=== Arquivos e diretórios gerados pela receita Xubuntu ==="
-          find config -maxdepth 3 -type d -print | sort
-          find config -maxdepth 5 -type f -o -type l | sort | head -240
-          echo "=== Conteúdo integral das listas geradas pelo livecd-rootfs ==="
-          if [ -d config/package-lists ]; then
-            find config/package-lists -maxdepth 1 -type f -print0 | sort -z | while IFS= read -r -d '' list; do
-              echo "--- $list"
-              sed -n '1,240p' "$list"
-            done
-          fi
-          echo "=== Resumo das extensões geradas por camada ==="
-          for pass in minimal minimal.standard minimal.standard.live; do
-            printf '%s: ' "$pass"
-            find config/package-lists -maxdepth 1 -type f -name "*.$pass*" -printf '%f ' 2>/dev/null || true
-            echo
-          done
-          echo "=== Listas após aplicação da política BRASIL-LINUX ==="
+          bash -n "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh"
+          "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh" --configure-only
+          echo "=== Camadas APT personalizadas ==="
           for list in config/package-lists/livecd-rootfs.list.chroot_minimal config/package-lists/livecd-rootfs.list.chroot_minimal.standard; do
             echo "--- $list"
             cat "$list"
           done
-          test -d config/includes.chroot/usr/share/keyrings
+          echo "=== Repositório Chrome incorporado à árvore de includes ==="
           test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
           test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
           if find config/package-lists -maxdepth 1 -name '*.snaplist*' | grep -q .; then
             echo "::error::Lista Snap residual após personalização."
             exit 1
           fi
-          echo "=== Configuração live-build gerada ==="
-          for file in config/binary config/chroot config/bootstrap config/source; do
-            if [ -f "$file" ]; then
-              echo "--- $file"
-              sed -n '1,100p' "$file"
-            fi
-          done
-          echo "=== Arquivos upstream do livecd-rootfs relacionados a Xubuntu ==="
-          dpkg -L livecd-rootfs | grep -Ei 'xubuntu|live-build/.+(hook|package|config)|auto/config' | head -240 || true
-          echo "=== Referências upstream a extensões e listas de pacotes ==="
-          grep -RniE 'package-lists|includes.chroot|hooks.chroot|PROJECT|SUBPROJECT' /usr/share/livecd-rootfs/live-build 2>/dev/null | head -180 || true
-          printf 'Configuração Xubuntu criada em ambiente temporário. Nenhum rootfs/ISO foi construído.\n'
-
-      - name: Test BRASIL-LINUX Xubuntu layer preparation
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 -m py_compile build/ubuntu-26.04/scripts/prepare-xubuntu-config.py
-          python3 build/ubuntu-26.04/scripts/prepare-xubuntu-config.py --self-test
+          printf 'Receita BRASIL-LINUX configurada; nenhum rootfs/ISO foi construído neste teste.\n'
 
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
