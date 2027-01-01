@@ -678,7 +678,7 @@ if prop(separator, "style").get("value") != "0":
 
 for plugin_id, desktop_file in (
     (8, "xfce4-file-manager.desktop"),
-    (11, "org.gnome.Software.desktop"),
+    (11, "mintinstall.desktop"),
 ):
     items = prop(plugin_map[f"plugin-{plugin_id}"], "items")
     if desktop_file not in [value.get("value") for value in items.findall("value")]:
