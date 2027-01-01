@@ -3,10 +3,10 @@
 Distribuição Linux comunitária em desenvolvimento, com foco em desempenho mensurável, segurança, compatibilidade e manutenção sustentável.
 
 > **Estado:** ISO experimental com uma única build principal, sempre incluindo Calamares. Ainda não é uma ISO de produção.
-> **Base:** Debian 13 (Trixie), amd64. A atualização Stable mais recente é Debian 13.8 (21/11/2026); o build acompanha as suites Trixie para continuar recebendo correções, sem fixar o número da atualização pontual. A ISO de referência anterior foi instalada e considerada funcional pelo usuário em seu computador; a transição para XFCE exige nova validação física.
+ > **Base:** Ubuntu 26.04 LTS (Resolute), amd64. Esta branch contém a receita Ubuntu isolada; a compilação Debian permanece somente na branch `main`.
 
 ## Objetivos
-- Construir uma ISO live x86-64 baseada inicialmente em Debian 13.
+- Construir uma ISO live x86-64 baseada em Ubuntu 26.04 LTS.
 - Manter uma única base, uma única ISO com Calamares e perfis Universal e Performance.
 - Oferecer XFCE como único ambiente gráfico no Live e no sistema instalado, com identidade visual original BRASIL Clássico e instalação offline.
 - Automatizar builds, testes e publicação pelo GitHub Actions.
@@ -33,7 +33,7 @@ Distribuição Linux comunitária em desenvolvimento, com foco em desempenho men
 Criar um workflow ou arquivo não equivale a concluir a validação funcional. O T495 já tem validação física parcial reportada, mas a matriz de componentes ainda está incompleta; nenhum perfil específico nem processamento Dolby está certificado. Consulte [ROADMAP.md](ROADMAP.md), [docs/VALIDATION-MATRIX.md](docs/VALIDATION-MATRIX.md), [docs/RELEASE-STABILIZATION.md](docs/RELEASE-STABILIZATION.md) e os planos específicos do T495.
 
 ## Arquitetura
-A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/decisions/0003-provisional-base-and-architecture.md](docs/decisions/0003-provisional-base-and-architecture.md).
+Esta branch constrói exclusivamente Ubuntu 26.04 LTS; a receita Debian 13 permanece isolada na `main`. A arquitetura provisória e os critérios de decisão estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/decisions/0003-provisional-base-and-architecture.md](docs/decisions/0003-provisional-base-and-architecture.md).
 
 ## Ambiente gráfico
 - **BRASIL Linux Clássico:** XFCE como ambiente único no Live e no sistema instalado, com painel inferior, menu BRASIL, tema GTK e decoração Xfwm4 originais. O Calamares instala offline a partir do SquashFS incluído na ISO.
