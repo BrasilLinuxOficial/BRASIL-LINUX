@@ -55,8 +55,15 @@ def main() -> int:
     paths = extract_paths(listing)
     casper_files = sorted(path for path in paths if path.startswith("/casper/"))
     squashfs = [path for path in casper_files if path.endswith(".squashfs")]
+    squashfs_names = {Path(path).name for path in squashfs}
+    required_layers = {
+        "minimal.squashfs",
+        "minimal.standard.squashfs",
+        "minimal.standard.live.squashfs",
+    }
     kernels = [path for path in casper_files if Path(path).name in {"vmlinuz", "vmlinuz.efi"}]
     initrds = [path for path in casper_files if Path(path).name.startswith("initrd")]
+    install_sources = "/casper/install-sources.yaml" in paths
 
     print(f"ISO: {iso}")
     print(f"Arquivos identificados em /casper: {len(casper_files)}")
@@ -88,6 +95,10 @@ def main() -> int:
     problems = []
     if not squashfs:
         problems.append("nenhuma camada .squashfs encontrada em /casper")
+    for layer in sorted(required_layers - squashfs_names):
+        problems.append(f"camada obrigatória ausente: /casper/{layer}")
+    if not install_sources:
+        problems.append("descritor /casper/install-sources.yaml não encontrado")
     if not kernels:
         problems.append("kernel vmlinuz não identificado em /casper")
     if not initrds:
