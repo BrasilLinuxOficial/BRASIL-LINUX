@@ -259,7 +259,7 @@ search_cases = (
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo", False),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não", False),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar", False),
-    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar", True),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "Wi-Fi", True),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "rede", True),
     ("Display Settings", "Configure display settings", "xfce4-settings-manager.desktop", "tela", True),
