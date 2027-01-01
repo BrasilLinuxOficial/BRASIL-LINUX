@@ -161,12 +161,12 @@ search_nodes = [
         isinstance(node, ast.Assign)
         and any(
             isinstance(target, ast.Name)
-            and target.id in {"SEARCH_ALIASES", "SEARCH_PHRASE_ALIASES"}
+            and target.id in {"SEARCH_ALIASES", "SEARCH_PHRASE_ALIASES", "RECOVERY_TASK_MANAGER_ALIASES", "RECOVERY_CONTEXT_TERMS"}
             for target in node.targets
         )
     )
 ]
-if len(search_nodes) != 6:
+if len(search_nodes) != 8:
     raise SystemExit("Helpers e aliases da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
@@ -200,6 +200,9 @@ recovery_cases = (
     ("Firefox congelou", True),
     ("Chrome congelou", True),
     ("LibreOffice congelou", True),
+    ("Firefox travou tema", False),
+    ("programa não responde bluetooth", False),
+    ("Firefox travou programa", True),
     ("gerenciador de tarefas", False),
     ("travou", False),
     ("congelou", False),
