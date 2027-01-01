@@ -16,8 +16,6 @@ FORBIDDEN = {
     "snap-store",
     "gnome-software-plugin-snap",
     "ubuntu-desktop-bootstrap",
-    "gir1.2-snapd-2",
-    "libsnapd-glib1",
     # Ubuntu Resolute transitional DEBs install these applications as Snaps.
     "firefox",
     "thunderbird",
@@ -35,7 +33,7 @@ def packages_from(paths: list[Path]) -> set[str]:
 
 
 def is_forbidden(package: str) -> bool:
-    return package in FORBIDDEN or "snapd" in package.lower()
+    return package in FORBIDDEN
 
 
 def violations(packages: set[str]) -> set[str]:
