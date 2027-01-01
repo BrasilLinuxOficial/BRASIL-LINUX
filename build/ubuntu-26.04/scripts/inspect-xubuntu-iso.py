@@ -70,8 +70,18 @@ def main() -> int:
     for path in initrds:
         print(f"  {path}")
 
-    print("\nResumo de boot El Torito:")
+    firmware_entries = {
+        match.group(1).upper()
+        for match in re.finditer(
+            r"El Torito boot img\\s*:\\s*\\d+\\s+(BIOS|UEFI)\\b",
+            el_torito,
+            flags=re.IGNORECASE,
+        )
+    }
+
+    print("\\nResumo de boot El Torito:")
     print(el_torito.strip() or "(sem informações)")
+    print("Entradas de firmware identificadas: " + (", ".join(sorted(firmware_entries)) or "nenhuma"))
     print("\nResumo da área de sistema (MBR/GPT):")
     print(system_area.strip() or "(sem informações)")
 
@@ -84,6 +94,9 @@ def main() -> int:
         problems.append("initrd não identificado em /casper")
     if not el_torito.strip():
         problems.append("xorriso não retornou metadados El Torito")
+    for firmware in ("BIOS", "UEFI"):
+        if firmware not in firmware_entries:
+            problems.append(f"entrada de boot El Torito {firmware} não identificada")
 
     if problems:
         print("\nPENDÊNCIAS:")
