@@ -73,3 +73,16 @@ A execução do workflow de verificação concluiu com sucesso e publicou um inv
 - O kernel da imagem é da série 7.0 e os metapacotes Ubuntu `linux-generic`/`linux-image-generic` estão instalados. O Mint também instala `99-mintsysadm-keep-kernels`; preservar essa política e deixar o Mint gerir kernels.
 
 Essas evidências tornam obsoletas as suposições de camadas Casper da receita Xubuntu e confirmam que a derivação deve operar sobre uma cópia da ISO Mint original, preservando Casper, GRUB/ISOLINUX, initrd e Live Installer. Não editar a ISO original nem copiar configurações Calamares.
+
+
+### Fluxo real do Live Installer Mint
+
+A inspeção do código original `live-installer` 2026.12.14.1 confirmou que ele:
+- seleciona `/cdrom/casper/filesystem.squashfs` e `/cdrom/pool`;
+- monta o SquashFS e copia o rootfs para `/target` com rsync, preservando ACLs, hardlinks e xattrs;
+- exclui diretórios transitórios do Live;
+- remove pacotes somente conforme `/cdrom/casper/filesystem.manifest-remove`;
+- limpa arquivos Casper/Live, configura usuário, fstab, initramfs e GRUB;
+- executa `mint-adjust.py` quando disponível e termina com `apt-get autoremove`.
+
+O reconhecimento Mint depende de `ubuntu-system-adjustments` ou de `ubuntu` em `distro.like()`. O `os-release` BRASIL deve, portanto, manter `ID_LIKE` com `ubuntu`, como já está definido. A derivação deverá atualizar `filesystem.manifest`, revisar `filesystem.manifest-remove` sem incluir pacotes BRASIL e marcar manualmente os pacotes que precisam sobreviver ao `autoremove`. A instalação real deve confirmar esse comportamento.
