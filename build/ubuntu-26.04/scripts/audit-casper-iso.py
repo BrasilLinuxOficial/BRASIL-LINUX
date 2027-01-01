@@ -41,7 +41,7 @@ def run_xorriso(iso: Path, *arguments: str) -> str:
 def casper_squashfs_paths(output: str) -> list[str]:
     paths = set()
     for line in output.splitlines():
-        match = re.search(r"'(/casper/[^']+\.squashfs)'\\s*$", line)
+        match = re.search(r"'(/casper/[^']+\.squashfs)'\s*$", line)
         if match:
             paths.add(match.group(1))
     return sorted(paths)
