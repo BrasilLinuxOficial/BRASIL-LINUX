@@ -40,6 +40,11 @@ grep -Fq '"headroom_review_required": true' <<<"$output"
 grep -Fq '"audio_optimizer": false' <<<"$output"
 grep -Fq '"speaker_distortion_protection": false' <<<"$output"
 grep -Fq '"headroom_review_required": false' <<<"$output"
+# Unknown optimizer state must not be treated as explicitly disabled.
+sed -i 's/<audio-optimizer-enable value="1"\/>/<audio-optimizer-enable value="unknown"\/>/' "$XML"
+unknown_output="$(BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML")"
+grep -Fq '"audio_optimizer": null' <<<"$unknown_output"
+grep -Fq '"headroom_review_required": true' <<<"$unknown_output"
 if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then
     echo "FAIL: wrong filename accepted." >&2
     exit 1
