@@ -4,7 +4,7 @@
 
 A base-alvo do BRASIL-LINUX passa a ser Linux Mint 27 "Adrien", edição Xfce, arquitetura amd64. O Mint 27 é baseado no Ubuntu 26.04 LTS (Resolute) e tem suporte anunciado até abril de 2031.
 
-A migração será isolada nesta branch. A branch Debian `main` e a receita Ubuntu atualmente funcional/em validação não serão apagadas durante a transição. A receita Ubuntu só poderá ser removida depois que a receita Mint produzir uma ISO verificável e os testes de instalação forem aprovados.
+A migração será isolada nesta branch. A branch Debian `main` permanece intacta. A receita Xubuntu anterior foi desativada nos workflows e marcada como legado em `build/ubuntu-26.04/`; seu código permanece temporariamente como referência até a cadeia Mint produzir uma ISO verificável e os testes de instalação serem aprovados.
 
 ## Modelo de integração escolhido
 
@@ -45,6 +45,10 @@ Os pacotes BRASIL .deb continuam tecnicamente utilizáveis, mas precisam de audi
 - Não modificar configurações de áudio nesta migração.
 - Não fazer upgrade in-place de sistemas Debian/Ubuntu existentes.
 - Não apagar a branch `main` nem abrir PRs de migração sem pedido explícito.
+
+## Auditoria e desativação da cadeia Xubuntu anterior
+
+Os workflows de build, inspeção e validação Xubuntu foram removidos da pasta ativa `.github/workflows/`. Foram substituídos por `verify-mint-27-base.yml` e `validate-mint-27.yml`. O diretório `build/ubuntu-26.04/` está marcado como legado e não deve ser executado nem reutilizado sem revisão. Seu conteúdo não foi apagado para preservar evidências e permitir recuperar componentes genéricos após análise.
 
 ## Auditoria do estado anterior
 

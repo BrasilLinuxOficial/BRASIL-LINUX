@@ -2,7 +2,7 @@
 
 Este diretório é a nova área de migração para Linux Mint 27 "Adrien" Xfce (amd64), baseado em Ubuntu 26.04 Resolute.
 
-**Ainda não é um construtor de ISO.** A primeira etapa é capturar e inspecionar a ISO oficial Mint 27 Xfce e sua autenticidade. Não copie para cá o construtor Xubuntu/Canonical: o Mint 27 usa Live Installer e sua composição de Live/boot deve ser preservada.
+**A cadeia Mint está na etapa de autenticação e inventário da ISO-base; ainda não é um construtor da ISO BRASIL.** O workflow `verify-mint-27-base.yml` baixa a ISO estável oficial, valida assinatura e SHA-256 e publica o inventário. O workflow `validate-mint-27.yml` testa os pacotes BRASIL sem montar uma imagem. Não reutilize o construtor Xubuntu/Canonical: o Mint 27 usa Live Installer e composição própria. Não copie para cá o construtor Xubuntu/Canonical: o Mint 27 usa Live Installer e sua composição de Live/boot deve ser preservada.
 
 ## Verificar a ISO-base
 
@@ -42,3 +42,14 @@ A branch já separa o migrador de kernel Debian do pacote Ubuntu/Mint e restring
 7. Implementar derivação idempotente com diretório de trabalho descartável e sem sobrescrever a ISO original.
 
 Não adicione `mint-meta-xfce` ou qualquer pacote presumido à ISO antes de comparar o conjunto real da ISO oficial e simular a resolução APT no repositório `adrien`/Ubuntu `resolute`.
+
+
+## Automação ativa
+
+- `.github/workflows/verify-mint-27-base.yml`: baixa `linuxmint-27-xfce-64bit.iso`, `sha256sum.txt` e `sha256sum.txt.gpg` do diretório oficial Mint 27; valida a chave fixada pelo fingerprint oficial, a assinatura dos checksums e o SHA-256; inventaria SquashFS, GRUB, EFI, arquivos de boot BIOS e metadados.
+- `.github/workflows/validate-mint-27.yml`: valida sintaxe, política de segurança Ubuntu Resolute e ausência do migrador de kernel Debian no pacote BRASIL.
+- O inventário não modifica a ISO original nem presume que o conteúdo da sessão Live seja o rootfs de instalação. A composição e o Live Installer ainda precisam ser inspecionados antes de implementar overlays.
+
+## Estado de build
+
+Ainda não há builder Mint nem ISO BRASIL-LINUX instalável. A etapa seguinte, após o workflow de inventário passar, é extrair o SquashFS em área descartável, registrar `/etc/os-release`, `/etc/linuxmint/info`, dpkg status, fontes APT/keyrings, kernel/metapacotes e os componentes do Live Installer. Só então será definida a técnica de derivação. A ISO oficial não será editada in-place.
