@@ -374,6 +374,20 @@ SEARCH_PHRASE_ALIASES = {
 
 
 
+def is_recovery_search(query: str) -> bool:
+    """Identify explicit requests for help with an unresponsive application."""
+    terms = search_tokens(query)
+    phrases = {
+        tuple(search_tokens(phrase))
+        for phrase in SEARCH_PHRASE_ALIASES
+    }
+    return any(
+        terms[index:index + len(phrase)] == phrase
+        for phrase in phrases
+        for index in range(len(terms) - len(phrase) + 1)
+    )
+
+
 def search_term_matches(term: str, available_words: set[str]) -> bool:
     """Match a literal word or a familiar task alias against app metadata."""
     if any(word.startswith(term) for word in available_words):
@@ -760,6 +774,20 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         query = self.search_entry.get_text().strip()
         apps = self.current_app_list()
         if query:
+            if is_recovery_search(query):
+                hint = Gtk.Label(
+                    label=(
+                        "O aplicativo pode voltar a responder. Aguarde e tente salvar "
+                        "seu trabalho. Se continuar travado, tente fechá-lo normalmente. "
+                        "Encerrar o processo pelo Gerenciador de tarefas é o último recurso "
+                        "e pode causar perda de dados não salvos."
+                    )
+                )
+                hint.set_xalign(0)
+                hint.set_line_wrap(True)
+                hint.set_margin_bottom(8)
+                hint.get_style_context().add_class("empty-label")
+                self.program_list.pack_start(hint, False, False, 4)
             title = "Resultados da pesquisa"
         elif self.show_all_apps:
             title = "Todos os programas"
