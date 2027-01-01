@@ -106,7 +106,7 @@ jobs:
           for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding; do
             ! grep -Fxq "$package" "$work/filesystem.manifest-remove"
           done
-          unsquashfs -d "$work/rootfs" "$work/filesystem.squashfs"
+          sudo unsquashfs -d "$work/rootfs" "$work/filesystem.squashfs"
           test -s "$work/rootfs/etc/linuxmint/info"
           grep -Fq 'RELEASE=27' "$work/rootfs/etc/linuxmint/info"
           grep -Fq 'Pin-Priority: -10' "$work/rootfs/etc/apt/preferences.d/nosnap.pref"
