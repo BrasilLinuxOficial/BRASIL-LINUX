@@ -413,15 +413,18 @@ SEARCH_PHRASE_ALIASES = {
 def is_recovery_search(query: str) -> bool:
     """Identify explicit requests for help with an unresponsive application."""
     terms = search_tokens(query)
-    phrases = {
-        tuple(search_tokens(phrase))
-        for phrase in SEARCH_PHRASE_ALIASES
-    }
-    return any(
-        terms[index:index + len(phrase)] == phrase
-        for phrase in phrases
-        for index in range(len(terms) - len(phrase) + 1)
-    )
+    for phrase in sorted(
+        (search_tokens(value) for value in SEARCH_PHRASE_ALIASES),
+        key=len,
+        reverse=True,
+    ):
+        for index in range(len(terms) - len(phrase) + 1):
+            if terms[index:index + len(phrase)] != phrase:
+                continue
+            remaining_terms = terms[:index] + terms[index + len(phrase):]
+            if all(term in RECOVERY_CONTEXT_TERMS for term in remaining_terms):
+                return True
+    return False
 
 
 def search_term_matches(term: str, available_words: set[str]) -> bool:
