@@ -158,7 +158,7 @@ This feature is separate from the Machinist MR9A PRO audit PR. It must not alter
 
 ## Inspection of the user-supplied archive
 
-The supplied ZIP contains five XML files. All five are well-formed XML documents. The exact device XML has root element device_data and nine profile entries with these type values:
+The supplied ZIP contains 572 archive entries, including 101 XML files. The exact device XML was independently parsed and has root element device_data and nine profile entries with these type values:
 
 - dynamic
 - movie
@@ -174,7 +174,7 @@ The device XML contains per-profile DAX3 parameters including dialog enhancer, I
 
 The matching device XML was successfully parsed as XML during this audit. This is **not** yet a successful conversion by the upstream converter: that converter has not been executed against this archive in the current build environment. No EasyEffects preset or PipeWire configuration has been generated or installed.
 
-The user-facing Dolby app displayed a 10-band graphic equalizer. This is a UI control and must not be confused with the separate 20-band arrays present in the device XML. Profile-stage flags in this document remain subject to a fresh local parse of the original archive before they are used to generate or approve a preset.
+The user-facing Dolby app displayed a 10-band graphic equalizer. This is a UI control and must not be confused with the separate 20-band arrays present in the device XML. Profile-stage flags in this document were re-parsed from the exact local XML and are recorded in the detailed findings below. They are source observations only, not approval of a Linux preset.
 
 Archive contents:
 - exact ALC257 / 17AA5125 device XML;
@@ -183,7 +183,32 @@ Archive contents:
 - Dolby default settings;
 - a generic headphone tuning XML.
 
-The generic headphone XML is not evidence of a T495-specific headphone calibration. The device XML is the relevant source for the internal-speaker profile. Do not assume the generic headphone file belongs to the T495.
+The archive also contains a generic headphone tuning XML. It is not evidence of a T495-specific headphone calibration. The device XML is the relevant source for the internal-speaker profile. Do not assume the generic headphone file belongs to the T495.
+
+### Risk review against the exact recovered tuning
+
+The original XML exposes a material headroom risk that must be resolved before any preset is accepted:
+
+- The active `tuning-vlldp/audio-optimizer-bands` contains 20 left/right gains. Its largest raw entries are `192`; the converter's documented scale interprets these as +12.0 dB. This is a strongly non-flat correction, not a small EQ.
+- The active `music` profile also declares `volmax-boost=144`; the converter interprets this as +9.0 dB. The XML itself does not specify a Linux-safe placement for that gain.
+- In `tuning-vlldp/regulator-tuning`, `threshold_high` has special non-zero entries only in five of twenty bands (indices 4–8); the other high thresholds are 0 dBFS. `threshold_low` is a separate 20-band array and `isolated_band` marks five bands. These fields must be assessed together; counting only the exceptional `threshold_high` entries does not describe the whole limiter behavior or prove that arbitrary positive gain is safe.
+- The upstream converter's report for the same exact hardware (ThinkPad T495, ALC257, subsystem 17AA:5125) describes tinny/robotic sound and clipping-like distortion. The reporter used the same Lenovo tuning XML family. This is directly relevant evidence, not a hardware validation of our own machine: [upstream issue #46](https://github.com/antoinecellerier/speaker-tuning-to-easyeffects/issues/46).
+
+**Decision:** do not accept the converter's default `music` output or apply the +9 dB `volmax-boost` as-is. Do not enable the audio-optimizer curve and static loudness boost together until the converter's exact math, limiter placement, peak headroom and output attenuation have been independently reviewed. The first experimental candidate, if we proceed, must be generated offline with static loudness boost disabled and conservative pre-attenuation; it still requires measured playback and user listening on the T495. This document does not claim that such a candidate has been generated or tested.
+
+The XML's `tuning-cp/audio-optimizer-enable=0` and `tuning-vlldp/audio-optimizer-enable=1` are separate layer flags. Do not collapse them into one generic switch. Likewise, `tuning-cp/regulator-speaker-dist-enable=0` and `tuning-vlldp/regulator-speaker-dist-enable=1` belong to different processing layers.
+
+
+### Read-only numerical-array audit
+
+The local audit helper now also emits the raw integer arrays for each profile's `tuning-vlldp/audio-optimizer-bands` (`gain_l`, `gain_r`) and `tuning-vlldp/regulator-tuning` (`threshold_high`, `threshold_low`, `isolated_band`). Present arrays must contain exactly 20 comma-separated integers; malformed values or unexpected lengths abort the audit. Missing arrays remain `null` and are not synthesized. Values are deliberately kept in source units: this report does not convert them to dB, merge DSP layers, normalize the curve, or generate a preset.
+
+
+### Converter math clarification (pinned upstream revision)
+
+Review of the pinned upstream parser (`fd1a6c50a6e146f8644850d389a91317a8ce13f5`) refines the interpretation of `volmax-boost`: the converter parses it as a loudness-maximiser ceiling above the volume-leveler's output target, with the fixed-point scale 1/16 dB. Thus `144` parses as +9 dB, but it is not necessarily inserted as a naked +9 dB output gain. The converter's current default `--volmax-slot input-gain` routes that gain before the per-band regulator; `--volmax-slot output-gain` selects the older post-regulator placement for A/B comparison. `--disable volmax` removes the stage. Neither placement is documented as Dolby's original Linux mapping by Lenovo, and the existence of a regulator does not prove that every boosted band is safely constrained.
+
+The converter's documented chain is also important: the IEQ and audio-optimizer curves are combined into one FIR convolver; the per-band speaker regulator is a separate multiband-compressor stage; the volume leveler is a separate autogain stage; and a brickwall limiter is a final safety net. In the reviewed parser, the regulator reads both `threshold_high` and `threshold_low`, and also reads `isolated_band` for the coupled-bands mapping (enabled by default in this revision unless explicitly disabled). It additionally reads stress, distortion-slope and timbre-preservation fields; overdrive and relaxation are parsed for visibility but are not mapped to an LSP plugin parameter. This is more nuanced than treating only `threshold_high` as the limiter. These stages remain approximations of selected DAX blocks, not the original adaptive APO. Consequently, do not add the +9 dB and +12 dB figures as if they were a single scalar gain, and do not infer safety from the final limiter alone. A no-write `music` dry-run must be inspected with the actual local archive before any output is considered.
 
 ## Detailed T495 XML findings (local inspection)
 
@@ -191,14 +216,17 @@ The exact HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml was parsed fr
 
 The nine profiles are dynamic, movie, music, game, voice, personalize_user1, personalize_user2, personalize_user3 and off. The global constants include 20 frequency bands for the IEQ curves (balanced, detailed, warm) and separate 20-element arrays for graphic-EQ values. These are not the same control as the 10-band EQ shown in the Windows UI.
 
-Profile flags observed in the XML:
-- music: IEQ enabled with the ieq_balanced curve; regulator enabled; graphic EQ and bass enhancer disabled. The volume-leveler enable flag is marked for reinspection against the original local XML because earlier notes disagree; do not infer this stage from the profile name or Windows UI. The local XML's `<default_profile>` value has not been reverified here.
-- voice: dialog enhancer enabled; IEQ and volume-leveler disabled; regulator enabled.
-- game: IEQ and volume-leveler disabled; regulator enabled; surround decoder enabled.
-- off: IEQ, dialog enhancer and volume-leveler disabled; audio optimizer disabled.
-- The tuning-vlldp section enables audio optimizer for the active non-off profiles. This is a distinct section from the tuning-cp controls and must be mapped according to the converter parser, not inferred from the UI.
-- Upstream issue #46 identifies `music` as this T495 tuning's declared `default_profile`. The converter's default first-profile choice is `dynamic`, and upstream analysis notes that the dynamic profile's MI steering cannot be reproduced by its static Linux chain. For the first diagnostic pass, explicitly select `music`; do not assume this alone guarantees Windows equivalence.
+Profile flags confirmed by parsing the exact local XML (values below refer to the named XML sections, not inferred Linux DSP behavior):
 
+- The XML declares `<default_profile value="music"/>`; this is verified locally, not borrowed from upstream issue #46.
+- In `tuning-cp`, the `music` profile has IEQ enabled with `ieq_balanced`, volume-leveler enabled, regulator enabled, dialog enhancer disabled, surround decoder disabled, graphic equalizer disabled and bass enhancer disabled.
+- In `tuning-vlldp`, `music` has audio optimizer enabled and `regulator-speaker-dist-enable` enabled. This is a separate control from `tuning-cp/regulator-enable`. The latter is enabled in all nine profiles, including `off`; therefore it must not be used as a synonym for active speaker-distortion protection.
+- The `music` profile's `tuning-cp/volmax-boost` is `144`. Its scale and safe Linux headroom mapping are not established by this audit; do not convert it to a gain value or apply it directly.
+- The `off` profile has audio optimizer and speaker-distortion protection disabled in `tuning-vlldp`, while the generic `tuning-cp/regulator-enable` flag remains set. This confirms why reporting only one generic “regulator” flag is misleading.
+- The `graphic-equalizer-enable` element is the actual XML tag. It is not named `geq-enable`; the parser and tests now use the exact tag.
+- The audio optimizer contains distinct 20-element left/right gain arrays under `tuning-vlldp`. These are not a plain graphic EQ and must not be applied as one.
+
+The exact file reports DAX 3 / DolbyAudioPremium, tuning version 50, date 2019-02-13, internal_speaker/normal, 48 kHz and two channels. The declared default profile and the profile-stage flags above are now direct local observations. None of these observations proves that the proprietary processing stages can be reproduced by EasyEffects or PipeWire.
 These flags are source observations, not proof that the Linux conversion will reproduce the Windows APO. The XML's presence of regulator, virtualizer, optimizer or multiband-related parameters does not prove the corresponding Linux stage is enabled or semantically equivalent.
 
 ## Reproducible local conversion procedure
@@ -282,3 +310,17 @@ bash scripts/blackstar-t495-dolby-detect.sh
 It requires the DMI product name/version to identify ThinkPad T495 and at least one readable ALSA HDA codec dump to report both Realtek vendor/device `10EC:0257` and subsystem `17AA:5125`. It is read-only and exits non-zero if either identity check fails or the codec inventory is unavailable. It does not inspect or import the proprietary XML, generate presets, install EasyEffects, start services, select an audio sink, or alter routing.
 
 The helper is an eligibility gate only. Automatic profile selection and activation remain deliberately unimplemented until the exact local XML has been converted and reviewed, the generated chain passes headroom/clipping inspection, and physical T495 listening plus sink-isolation and rollback tests pass. A matching hardware ID must never cause DSP to turn on by itself at this stage.
+
+
+### Local profile comparison: dynamic versus music
+
+A second read-only comparison of the exact XML from the supplied archive found that the entire `tuning-vlldp` subtree is byte-for-byte equivalent after XML canonicalization in the `dynamic` and `music` profiles (and also in movie, game and the three personalization profiles). In particular, the 20-band left/right audio-optimizer arrays and all three regulator arrays are identical between local `dynamic` and `music`. This is a local source comparison, not a claim that the resulting sound is identical.
+
+The meaningful differences between those two profiles are in `tuning-cp` and other DAX control blocks: `music` enables IEQ with `ieq_balanced`, while `dynamic` enables additional dialog-enhancer, surround-decoder and MI-steering controls. Those adaptive/steering controls are not fully represented by the static Linux conversion. The converter's default-first-profile behavior can therefore select a materially different processing mode from the XML's declared `music` default even though the speaker-correction arrays are shared.
+
+The local XML also confirms that `music` is not simply a less aggressive speaker correction: its shared audio-optimizer and speaker-regulator data remain enabled. Choosing `music` avoids some of the extra dynamic-mode blocks, but it does **not** remove the +12 dB AO peaks, the +9 dB volmax parameter, or the need to inspect limiter/headroom behavior. Keep the explicit `--profile music --dry-run` comparison, and do not treat profile selection alone as a safety fix.
+
+
+### Explicit headroom-review signal in the local auditor
+
+The read-only auditor now reports each profile's raw audio-optimizer minimum/maximum, the raw `volmax-boost` value when present, and `headroom_review_required`. That flag is deliberately conservative: it becomes true when the audio-optimizer flag is not explicitly `0` (including absent or malformed/unknown values) and either a positive optimizer value or positive volmax value is present. Only an explicit disabled state suppresses the optimizer-based warning. This fail-closed behavior prevents an unrecognized XML flag from being mistaken for a safe bypass. It is a review gate, not a clipping prediction, a limiter simulation, or a dBFS measurement. The auditor does not infer safe attenuation from these source values and does not write or activate any DSP. Regression tests cover the positive optimizer/volmax case.
