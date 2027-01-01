@@ -1,6 +1,6 @@
 # Ubuntu 26.04: composição das camadas SquashFS no instalador
 
-**Estado:** equivalência da extração sequencial aprovada para as duas camadas da ISO oficial Xubuntu 26.04.1; integração no instalador BRASIL-LINUX ainda pendente.
+**Estado:** equivalência da extração sequencial aprovada para as duas camadas da ISO oficial Xubuntu 26.04.1; auditoria pós-build Snap-free validada com fixtures; integração no instalador BRASIL-LINUX ainda pendente.
 
 ## Evidência da imagem oficial Xubuntu 26.04.1
 
@@ -68,4 +68,4 @@ A configuração atual em `build/installer/unpackfs-profiles.conf` aponta para `
 
 Foi adicionado `build/ubuntu-26.04/scripts/audit-casper-layers.py` para inspecionar cada SquashFS que será distribuído. O utilitário extrai cada camada com `unsquashfs` para diretório temporário e reutiliza a auditoria de rootfs Snap-free, verificando pacotes instalados, caminhos de runtime, serviços/configurações e listas geradas. Cada camada deve ser passada explicitamente como `--layer NOME=ARQUIVO`; uma imagem ausente, inválida ou com resíduos Snap bloqueia a execução.
 
-O workflow de validação recebeu um teste com um extrator simulado: duas camadas limpas devem passar, e uma camada contendo o pacote `snapd` deve falhar. A execução do CI para o commit `77aee0b` está pendente; o commit anterior `675efdb` também iniciou a validação do script. Esta ferramenta ainda não foi conectada a uma ISO BRASIL-LINUX porque a receita ainda não produziu as imagens Casper finais. Ela é uma barreira pós-build, não uma evidência de que as camadas atuais estejam limpas.
+O workflow de validação recebeu um teste com um extrator simulado: duas camadas limpas devem passar, e uma camada contendo o pacote `snapd` deve falhar. A validação foi concluída com sucesso no workflow [#64](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53171913115), commit `b16ebc00728a4bdd1d7feca6ce2baf4c267f3904`, em 1º de janeiro de 2027. O job passou pelos testes de auditoria Snap-free de rootfs e de cada camada Casper, disponibilidade dos pacotes, configuração APT do Chrome oficial, multiverse, inspeção estrutural, comandos xorriso, entrypoints do livecd-rootfs e receita nativa `--configure-only`. O teste das camadas usa imagens fixture e extrator simulado; valida a lógica da barreira, não uma imagem BRASIL real. Esta ferramenta ainda não foi conectada a uma ISO BRASIL-LINUX porque a receita ainda não produziu as imagens Casper finais. Ela é uma barreira pós-build, não uma evidência de que as camadas atuais estejam limpas.
