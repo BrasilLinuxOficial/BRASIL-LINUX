@@ -311,6 +311,31 @@ jobs:
               print("xorriso real validado: extração múltipla de metadados e manifestos.")
           PY
 
+      - name: Inspect the actual livecd-rootfs package entrypoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          apt-get download livecd-rootfs
+          deb="$(find . -maxdepth 1 -name 'livecd-rootfs_*.deb' -print -quit)"
+          test -n "$deb"
+          dpkg-deb -x "$deb" extracted
+          for entry in clean config build; do
+            path="extracted/usr/share/livecd-rootfs/live-build/auto/$entry"
+            test -x "$path" || {
+              echo "::error::Entry point Canonical ausente ou não executável: $path"
+              exit 1
+            }
+          done
+          version="$(dpkg-deb -f "$deb" Version)"
+          printf 'livecd-rootfs %s: entrypoints clean/config/build presentes e executáveis.\n' "$version"
+          grep -Rqs 'PROJECT' extracted/usr/share/livecd-rootfs/live-build || {
+            echo "::error::Não foi encontrada referência a PROJECT na receita instalada."
+            exit 1
+          }
+
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
         run: |
