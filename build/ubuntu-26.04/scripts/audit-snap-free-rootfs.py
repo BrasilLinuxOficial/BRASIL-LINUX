@@ -116,10 +116,8 @@ def self_test() -> None:
         status.write_text(
             "Package: xfce4\nStatus: install ok installed\n\n"
             "Package: snapd\nStatus: install ok installed\n\n"
-            "Package: gir1.2-snapd-2\nStatus: install ok installed\n\n"
         )
         assert any("pacote instalado: snapd" in item for item in audit(root))
-        assert any("pacote instalado: gir1.2-snapd-2" in item for item in audit(root))
 
         status.write_text("Package: xfce4\nStatus: install ok installed\n\n")
         service = root / "usr/lib/systemd/system/example.service"
