@@ -397,6 +397,21 @@ migrate_wallpaper() {
 }
 migrate_wallpaper
 
+get_property() {
+    local channel="$1"
+    local property="$2"
+    xfconf-query --channel "$channel" --property "$property" 2>/dev/null || true
+}
+
+set_property() {
+    local channel="$1"
+    local property="$2"
+    local type="$3"
+    local value="$4"
+    xfconf-query --channel "$channel" --property "$property" \
+        --create --type "$type" --set "$value" >/dev/null
+}
+
 # Seed only missing Thunar preferences. Existing user settings are preserved.
 while IFS='|' read -r type property value; do
     [[ -n "$type" ]] || continue
@@ -433,21 +448,6 @@ BRASIL_ICON_THEME="BRASIL"
 LEGACY_ICON_THEME="breeze"
 changed_desktop=0
 changed_panel=0
-
-get_property() {
-    local channel="$1"
-    local property="$2"
-    xfconf-query --channel "$channel" --property "$property" 2>/dev/null || true
-}
-
-set_property() {
-    local channel="$1"
-    local property="$2"
-    local type="$3"
-    local value="$4"
-    xfconf-query --channel "$channel" --property "$property" \
-        --create --type "$type" --set "$value" >/dev/null
-}
 
 sync_modern_color_scheme() {
     local current_theme
