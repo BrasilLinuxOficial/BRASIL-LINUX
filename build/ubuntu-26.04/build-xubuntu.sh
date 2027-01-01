@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Native Ubuntu 26.04/Xubuntu live image build entrypoint for BRASIL-LINUX.
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
+AUTO_DIR="/usr/share/livecd-rootfs/live-build/auto"
+MODE="\${1:-build}"
+WORK_DIR="\${BRASIL_BUILD_DIR:-$PWD}"
+
+case "$MODE" in
+  build|--configure-only) ;;
+  *)
+    echo "Uso: $0 [build|--configure-only]" >&2
+    exit 2
+    ;;
+esac
+
+if [[ "\${EUID}" -ne 0 ]]; then
+  echo "Execute em um builder Ubuntu 26.04 como root." >&2
+  exit 2
+fi
+
+for command in python3 gpg; do
+  command -v "$command" >/dev/null || {
+    echo "Dependência ausente no builder: $command" >&2
+    exit 2
+  }
+done
+
+for entry in clean config build; do
+  [[ -x "$AUTO_DIR/$entry" ]] || {
+    echo "Entry point livecd-rootfs ausente: $AUTO_DIR/$entry" >&2
+    exit 2
+  }
+done
+
+mkdir -p "$WORK_DIR"
+WORK_DIR="$(cd -- "$WORK_DIR" && pwd)"
+if [[ "$WORK_DIR" == "$REPO_ROOT" ]]; then
+  echo "Use um diretório de build descartável fora do checkout do repositório." >&2
+  exit 2
+fi
+
+export ARCH=amd64
+export PROJECT=xubuntu
+export SUBPROJECT=live
+export SUITE=resolute
+unset EXTRA_SNAPS
+
+cd "$WORK_DIR"
+echo "Preparando BRASIL-LINUX Ubuntu 26.04 em: $WORK_DIR"
+"$AUTO_DIR/clean"
+"$AUTO_DIR/config"
+
+python3 "$SCRIPT_DIR/scripts/prepare-xubuntu-config.py" \
+  --config "$WORK_DIR/config" \
+  --manifests "$SCRIPT_DIR/packages"
+
+# Stage the verified official Google key and deb822 source into the chroot
+# include tree. This makes the repository available in the Live system and
+# in the filesystem subsequently installed by the Calamares unpackfs flow.
+python3 "$SCRIPT_DIR/scripts/enable-google-chrome-repo.py" \
+  "$WORK_DIR/config/includes.chroot"
+
+# Keep a final package-list gate immediately before invoking Canonical's build.
+python3 "$SCRIPT_DIR/scripts/check-snap-free-manifests.py" \
+  "$WORK_DIR"/config/package-lists/*.list.chroot*
+
+if [[ "$MODE" == "--configure-only" ]]; then
+  echo "Configuração pronta. Build de rootfs/ISO não solicitado."
+  exit 0
+fi
+
+"$AUTO_DIR/build"
+
+shopt -s nullglob
+images=("$WORK_DIR"/livecd.xubuntu.iso*)
+if ((\${#images[@]} == 0)); then
+  echo "O auto/build terminou sem produzir livecd.xubuntu.iso*." >&2
+  exit 1
+fi
+printf 'Imagem gerada: %s\n' "\${images[@]}"
