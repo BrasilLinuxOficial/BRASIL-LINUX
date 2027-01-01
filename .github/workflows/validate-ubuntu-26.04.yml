@@ -143,7 +143,10 @@ jobs:
                 printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/initrd'"
               fi
               if [ "${OMIT_SQUASHFS:-0}" = "0" ]; then
-                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.live.squashfs'"
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.squashfs'" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/minimal.standard.live.squashfs'"
+              fi
+              if [ "${OMIT_INSTALL_SOURCES:-0}" = "0" ]; then
+                printf "%s\\n" "-rw-r--r-- 1 0 0 1 Jan 1 00:00 '/casper/install-sources.yaml'"
               fi
               ;;
             *-report_el_torito*)
@@ -167,7 +170,10 @@ jobs:
                   env=env, text=True, capture_output=True, check=True,
               )
               assert "/casper/minimal.squashfs" in result.stdout
-              assert "/casper/minimal.live.squashfs" in result.stdout
+              assert "/casper/minimal.standard.squashfs" in result.stdout
+              assert "/casper/minimal.standard.live.squashfs" in result.stdout
+              assert "Camadas Xubuntu 26.04 esperadas: completas" in result.stdout
+              assert "Descritor de fontes de instalação: presente" in result.stdout
               assert "Entradas de firmware identificadas: BIOS, UEFI" in result.stdout
               assert "NÃO comprova boot UEFI/BIOS" in result.stdout
 
@@ -184,6 +190,7 @@ jobs:
                   ("OMIT_SQUASHFS", "nenhuma camada .squashfs encontrada em /casper"),
                   ("OMIT_KERNEL", "kernel vmlinuz não identificado em /casper"),
                   ("OMIT_INITRD", "initrd não identificado em /casper"),
+                  ("OMIT_INSTALL_SOURCES", "descritor /casper/install-sources.yaml não encontrado"),
               ):
                   broken_env = dict(env, **{missing: "1"})
                   broken = subprocess.run(
@@ -192,7 +199,20 @@ jobs:
                   )
                   assert broken.returncode == 2, f"{missing} deveria bloquear a pré-inspeção."
                   assert expected in broken.stdout
-          print("Auditoria estrutural testada: caso válido e rejeição de ausência de BIOS, UEFI, SquashFS, kernel e initrd.")
+              missing_layer_env = dict(env, OMIT_SQUASHFS="0")
+              # A fixture específica omite apenas a camada intermediária.
+              original_fake = fake.read_text()
+              fake.write_text(original_fake.replace(
+                  '"-rw-r--r-- 1 0 0 1 Jan 1 00:00 \'/casper/minimal.standard.squashfs\'" ',
+                  '',
+              ))
+              missing_layer = subprocess.run(
+                  ["python3", "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py", str(iso)],
+                  env=env, text=True, capture_output=True, check=False,
+              )
+              assert missing_layer.returncode == 2
+              assert "camada obrigatória ausente: /casper/minimal.standard.squashfs" in missing_layer.stdout
+              print("Auditoria estrutural testada: BIOS, UEFI, camadas Casper, descritor de instalação, kernel e initrd.")
           PY
 
       - name: Confirm Canonical image builder and Ubuntu live stack
