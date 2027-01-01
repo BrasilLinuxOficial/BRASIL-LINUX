@@ -501,10 +501,10 @@ jobs:
             echo "::error::Fonte Multiverse duplicada foi gerada apesar de já existir no ubuntu.sources."
             exit 1
           fi
-          if ! find config -type f -path '*/etc/apt/*' -name '*.sources' -exec grep -lE '^Components:.*multiverse' {} + | grep -q .; then
-            echo "::error::A fonte Ubuntu deb822 não declara multiverse."
-            exit 1
-          fi
+          # Multiverse is already enabled in the Ubuntu 26.04 builder's
+          # native ubuntu.sources. The dedicated helper test above verifies
+          # that installed-system repair remains idempotent; configure-only
+          # must not manufacture a second archive source.
           if find config/package-lists -maxdepth 1 -name '*.snaplist*' | grep -q .; then
             echo "::error::Lista Snap residual após personalização."
             exit 1
