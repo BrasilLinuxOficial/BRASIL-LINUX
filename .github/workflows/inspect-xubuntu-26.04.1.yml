@@ -31,7 +31,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso
+          sudo apt-get install -y --no-install-recommends xorriso python3-yaml
 
       - name: Download official Xubuntu 26.04.1 image and verify checksum
         env:
@@ -61,6 +61,40 @@ jobs:
             -extract /casper/minimal.manifest "$out/minimal.manifest" \
             -extract /casper/minimal.standard.manifest "$out/minimal.standard.manifest" \
             -extract /casper/minimal.standard.live.manifest "$out/minimal.standard.live.manifest"
+          python3 - "$out/install-sources.yaml" "$out" <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          metadata = yaml.safe_load(Path(sys.argv[1]).read_text())
+          root = Path(sys.argv[2])
+          sources = metadata.get("sources", [])
+          selected = [source for source in sources if source.get("default") is True]
+          if len(selected) != 1:
+              raise SystemExit(f"Esperada exatamente uma fonte padrão; encontradas: {len(selected)}")
+          source = selected[0]
+          if source.get("id") != "xubuntu-desktop":
+              raise SystemExit(f"Fonte padrão inesperada: {source.get('id')}")
+          if source.get("type") != "fsimage-layered":
+              raise SystemExit(f"Tipo de fonte inesperado: {source.get('type')}")
+          image = source.get("path", "")
+          if image != "minimal.standard.squashfs":
+              raise SystemExit(f"Imagem padrão inesperada: {image}")
+          stem = image.removesuffix(".squashfs")
+          layers = [".".join(stem.split(".")[:i]) + ".squashfs"
+                    for i in range(1, len(stem.split(".")) + 1)]
+          expected = ["minimal.squashfs", "minimal.standard.squashfs"]
+          if layers != expected:
+              raise SystemExit(f"Cadeia de instalação inesperada: {layers}")
+          for layer in layers:
+              if not (root / layer.replace(".squashfs", ".manifest")).is_file():
+                  raise SystemExit(f"Manifesto ausente para camada de instalação: {layer}")
+          if (root / "minimal.standard.live.manifest").is_file() and "live" in stem.split("."):
+              raise SystemExit("A camada Live não pode ser selecionada como fonte padrão")
+          print("Fonte padrão confirmada:", source["id"])
+          print("Cadeia fsimage-layered:", " -> ".join(layers))
+          print("Camada minimal.standard.live.squashfs excluída da instalação.")
+          PY
           echo "===== install-sources.yaml ====="
           cat "$out/install-sources.yaml"
           echo
