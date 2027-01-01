@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brasil-linux-ubuntu-26.04-iso-${{ github.ref }}
+  group: brasil-linux-ubuntu-26.04-iso
   cancel-in-progress: true
 jobs:
   build:
