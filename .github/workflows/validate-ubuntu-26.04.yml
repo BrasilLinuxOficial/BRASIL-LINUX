@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/validate-ubuntu-26.04.yml"
       - "build/ubuntu-26.04/**"
+      - "build/installer/**"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -510,6 +512,19 @@ jobs:
             exit 1
           fi
           printf 'Receita BRASIL-LINUX configurada; teste de configuração sem rootfs/ISO.\n'
+
+
+      - name: Validate Calamares Casper source selection and ordered unpack configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n scripts/prepare-calamares-target.sh
+          bash -n scripts/cleanup-calamares-target.sh
+          bash -n scripts/tests/test-installer-profile.sh
+          bash scripts/tests/test-installer-profile.sh
+          grep -Fq 'source: /run/calamares/selected-base.squashfs' build/installer/unpackfs-profiles.conf
+          grep -Fq 'source: /run/calamares/selected-desktop.squashfs' build/installer/unpackfs-profiles.conf
+          echo "Helpers Casper e ordem base → desktop passaram na validação estática."
 
       - name: Confirm Canonical image builder and Ubuntu live stack
         shell: bash
