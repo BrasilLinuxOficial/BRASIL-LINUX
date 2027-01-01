@@ -17,7 +17,7 @@ bash "$ROOT/scripts/build-brasil-packages.sh" "$OUTPUT" >/dev/null
 PACKAGE="$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.deb' -print -quit)"
 [[ -n "$PACKAGE" ]] || { echo "brasil-release não foi produzido." >&2; exit 1; }
 
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.5" ]]
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.6" ]]
 DEPENDS="$(dpkg-deb -f "$PACKAGE" Depends)"
 RECOMMENDS="$(dpkg-deb -f "$PACKAGE" Recommends)"
 [[ -z "$RECOMMENDS" ]] || { echo "brasil-release não pode recomendar o workaround BlueZ removido da edição Mint." >&2; exit 1; }
