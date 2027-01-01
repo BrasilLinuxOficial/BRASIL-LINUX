@@ -53,7 +53,7 @@ jobs:
           set -eu
           apt-get update
           apt-get install -y --no-install-recommends \
-            apt-utils ca-certificates debian-archive-keyring \
+            apt-utils ca-certificates curl debian-archive-keyring \
             dpkg-dev gpg gpg-agent gpgv gzip python3
 
       - name: Checkout
