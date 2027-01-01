@@ -545,6 +545,7 @@ jobs:
             cat "$list"
           done
           echo "=== Repositório Chrome incorporado à árvore de includes ==="
+          test -s config/includes.chroot_before_packages/etc/apt/preferences.d/nosnap.pref
           test -s config/includes.chroot/etc/apt/preferences.d/nosnap.pref
           test ! -e config/archives/brasil-linux-nosnap.pref.chroot
           test -x config/hooks/normal/999-brasil-linux-remove-snap-integration.hook.chroot
