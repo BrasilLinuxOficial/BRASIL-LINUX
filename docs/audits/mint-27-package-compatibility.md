@@ -39,7 +39,7 @@ A ISO oficial Mint 27 Xfce passou pela verificação criptográfica e pelo inven
 - Flatpak/Flathub é complementar; Snap/snapd não deve aparecer em nenhuma camada ou no sistema instalado.
 
 ### Instalador e cadeia de build
-- `build/installer/`, `prepare-calamares-target.sh`, `cleanup-calamares-target.sh` e testes Calamares pertencem à antiga receita Xubuntu. Permanecem arquivados para referência, sem uso na cadeia Mint.
+- `build/installer/`, `prepare-calamares-target.sh`, `cleanup-calamares-target.sh` e testes Calamares foram removidos desta branch após confirmar que eram exclusivos da receita Xubuntu e esperavam camadas Casper ausentes na ISO Mint. O manifesto Calamares permanece apenas em `build/ubuntu-26.04/`, marcado como legado.
 - O Mint Live Installer deve ser preservado e inspecionado na ISO real. Não substituir por Calamares/Ubiquity nem reconstruir a ISO com live-build.
 - O diretório `build/ubuntu-26.04/` é legado Xubuntu/Canonical. Não chamar nem copiar seus hooks, manifests, seeds ou scripts para Mint sem auditoria específica.
 

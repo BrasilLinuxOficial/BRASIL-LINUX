@@ -46,6 +46,7 @@ jobs:
           set -Eeuo pipefail
           bash scripts/tests/test-security-auto-updates.sh
           bash scripts/tests/test-brasil-release-package.sh
+          python3 scripts/tests/test-xfce-offline-iso.py
       - name: Ensure Debian kernel migration is absent from Mint package payload
         shell: bash
         run: |

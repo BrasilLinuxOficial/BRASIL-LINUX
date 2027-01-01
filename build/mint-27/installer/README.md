@@ -2,7 +2,7 @@
 
 O instalador da edição Mint foi confirmado na ISO autenticada: pacote `live-installer` 2026.12.14.1, com `/usr/bin/live-installer` e código em `/usr/lib/live-installer/`. O sistema Live também usa Casper 26.04.2 e uma única imagem `/casper/filesystem.squashfs`. O instalador da edição Mint deve ser preservado. Não usar Calamares, Ubiquity, Casper customizado ou os módulos em `build/installer/`.
 
-Os arquivos `build/installer/*.conf`, `scripts/prepare-calamares-target.sh`, `scripts/cleanup-calamares-target.sh` e os testes `scripts/tests/test-calamares-*.sh` pertencem à receita Xubuntu anterior. Estão preservados para auditoria, mas são **legado inativo** e não devem ser chamados por workflows ou pelo futuro builder Mint.
+Os arquivos e helpers Calamares específicos de Xubuntu foram removidos desta branch depois de confirmar que não eram usados pelos workflows Mint e que esperavam camadas Casper inexistentes na ISO oficial. A lista antiga `installer-calamares.list.chroot` permanece somente dentro de `build/ubuntu-26.04/`, que está isolado como legado. Nenhum desses componentes deve ser chamado pelo futuro builder Mint.
 
 Antes de implementar qualquer integração:
 1. Extrair e inventariar o conteúdo da ISO oficial autenticada.
