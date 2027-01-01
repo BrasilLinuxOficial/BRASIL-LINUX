@@ -29,7 +29,7 @@ def copy_tree(source: Path, destination: Path, *, calamares: bool) -> None:
     if calamares:
         args = [
             "rsync", "-aHAXSr", "--numeric-ids",
-            "--filter=-x", "trusted.overlay.*",
+            "--filter=-x trusted.overlay.*",
             str(source) + "/", str(destination) + "/",
         ]
     else:
@@ -45,7 +45,7 @@ def compare(reference: Path, candidate: Path) -> None:
     result = subprocess.run(
         [
             "rsync", "-aHAXS", "--numeric-ids", "--checksum",
-            "--dry-run", "--delete", "--itemize-changes",
+            "--dry-run", "--delete", "--itemize-changes", "--quiet", "--out-format=%i %n%L",
             str(reference) + "/", str(candidate) + "/",
         ],
         check=True,
