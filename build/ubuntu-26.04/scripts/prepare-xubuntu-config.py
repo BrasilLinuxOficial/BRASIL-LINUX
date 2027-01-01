@@ -102,6 +102,20 @@ def prepare(config: Path, manifests: Path) -> dict[str, int]:
             for line in destination.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         }
+        # The desktop SquashFS is layered on top of the minimal SquashFS.
+        # Packages already present in the base layer are inherited by the
+        # desktop layer and must not be listed/installed a second time.
+        if layer == "desktop":
+            base_layer = lists / PASSES["minimal"]
+            if not base_layer.is_file():
+                raise FileNotFoundError(
+                    f"Camada base obrigatória ausente: {base_layer}"
+                )
+            existing.update(
+                package_name(line)
+                for line in base_layer.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
         additions: list[str] = []
         for manifest_name in MANIFESTS[layer]:
             manifest = manifests / manifest_name
@@ -161,7 +175,7 @@ def self_test() -> None:
             "fixture\n", encoding="utf-8"
         )
         (manifests / "base-live.list.chroot").write_text(
-            "casper\nlinux-generic\n", encoding="utf-8"
+            "casper\nlinux-generic\nca-certificates\n", encoding="utf-8"
         )
         (manifests / "desktop.list.chroot").write_text(
             "thunar\nflatpak\n", encoding="utf-8"
@@ -170,20 +184,22 @@ def self_test() -> None:
             "calamares\n", encoding="utf-8"
         )
         (manifests / "target-common.list").write_text(
-            "bluez\nbrasil-release\n", encoding="utf-8"
+            "bluez\nca-certificates\nbrasil-release\n", encoding="utf-8"
         )
         result = prepare(config, manifests)
         assert result == {
             "snaplists_removed": 1,
             "apt_entries_removed": 3,
             "minimal_packages_added": 2,
-            "desktop_packages_added": 4,
+            "desktop_packages_added": 3,
         }, result
         assert "snapd" not in (lists / PASSES["minimal"]).read_text()
         assert "gir1.2-snapd-2" in (lists / PASSES["minimal"]).read_text()
         assert "chrony" not in (lists / PASSES["minimal"]).read_text()
         assert "firefox" not in (lists / PASSES["desktop"]).read_text()
-        assert "brasil-release" not in (lists / PASSES["desktop"]).read_text()
+        desktop_text = (lists / PASSES["desktop"]).read_text()
+        assert "brasil-release" not in desktop_text
+        assert "ca-certificates" not in desktop_text, "Pacote herdado da camada base foi duplicado."
         assert not list(lists.glob("*.snaplist*"))
     print("Preparação das camadas Xubuntu: teste de integração aprovado.")
 
