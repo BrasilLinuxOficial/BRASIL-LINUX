@@ -91,9 +91,6 @@ mkdir -p "$RELEASE_ROOT/usr/lib" "$RELEASE_ROOT/usr/libexec/brasil-linux" \
     "$RELEASE_ROOT/usr/sbin" "$RELEASE_ROOT/usr/lib/systemd/system"
 install -m 0644 "$ROOT/build/brasil-release/os-release" "$RELEASE_ROOT/usr/lib/os-release"
 install -m 0755 "$ROOT/scripts/cleanup-build-apt-diagnostics.sh" "$RELEASE_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics"
-install -m 0755 "$ROOT/scripts/brasil-kernel-migrate.sh" "$RELEASE_ROOT/usr/sbin/brasil-kernel-migrate"
-install -m 0644 "$ROOT/build/brasil-release/brasil-kernel-transition-cleanup.service" \
-    "$RELEASE_ROOT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
 
 echo "Preparando o pacote de atualizações automáticas de segurança BRASIL Linux..."
 SECURITY_UPDATES_ROOT="$(prepare_package brasil-security-updates)"

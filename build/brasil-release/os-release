@@ -1,10 +1,13 @@
 NAME="BRASIL Linux"
-PRETTY_NAME="BRASIL Linux (based on Ubuntu 26.04 LTS)"
+PRETTY_NAME="BRASIL Linux (based on Linux Mint 27 Xfce)"
 ID=brasil
-ID_LIKE="ubuntu debian"
+ID_LIKE="linuxmint ubuntu debian"
 VERSION_ID="26.04"
-VERSION_CODENAME=resolute
+VERSION_CODENAME=adrien
 UBUNTU_CODENAME=resolute
+BRASIL_UPSTREAM_ID=linuxmint
+BRASIL_UPSTREAM_VERSION=27
+BRASIL_UPSTREAM_CODENAME=adrien
 BRASIL_BASE_ID=ubuntu
 BRASIL_BASE_VERSION=26.04
 BRASIL_BASE_CODENAME=resolute

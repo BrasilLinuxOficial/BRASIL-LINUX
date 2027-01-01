@@ -27,6 +27,10 @@ O script verifica primeiro o fingerprint exato da chave primária, depois a assi
 
 Antes de integrar os pacotes BRASIL, consulte `docs/audits/mint-27-package-compatibility.md`. Foram identificados bloqueadores Debian/Trixie nos scripts de atualizações de segurança e migração de kernel; os pacotes ainda não devem ser instalados na base Mint.
 
+## Compatibilidade dos pacotes BRASIL
+
+A branch já separa o migrador de kernel Debian do pacote Ubuntu/Mint e restringe a política de unattended-upgrades aos pockets Ubuntu Security/ESM. Consulte `docs/audits/mint-27-package-compatibility.md`. A validação automatizada usa uma raiz simulada; a aceitação final depende de teste em rootfs Mint 27 real e inspeção dos índices APT da ISO oficial.
+
 ## Etapas obrigatórias antes do builder
 
 1. Baixar a ISO somente por um mirror listado pela página oficial.

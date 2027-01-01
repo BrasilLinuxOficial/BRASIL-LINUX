@@ -81,3 +81,20 @@ O arquivo atual identifica BRASIL e Ubuntu Resolute, mas não registra Linux Min
 - `scripts/build-brasil-packages.sh`: inclui o migrador de kernel Debian no pacote `brasil-release`.
 - `scripts/brasil-kernel-migrate.sh`: procura e exige `linux-image-amd64`.
 
+
+## Atualização da auditoria — 2027-01-01
+
+A branch recebeu uma primeira correção dos bloqueadores identificados:
+
+- O helper de atualizações automáticas agora exige BRASIL sobre Ubuntu Resolute, e a política ativa permite somente os pockets Ubuntu Security e os dois canais Ubuntu ESM; os padrões amplos `Allowed-Origins` e `Origins-Pattern` são limpos. Reinicialização automática permanece desativada e a exigência de alimentação AC é mantida.
+- O `postrm` remove a política Ubuntu gerada pelo pacote, preservando arquivos locais divergentes e arquivos legados que não correspondam exatamente ao conteúdo conhecido.
+- O construtor da branch de migração deixou de incluir `brasil-kernel-migrate` e a unidade de limpeza Debian no pacote `brasil-release`. O código-fonte e o teste do migrador foram preservados para a linha Debian.
+- O `postinst` remove apenas o link de habilitação exato do serviço Debian antigo, se estiver presente; não remove kernels nem pacotes de kernel.
+- A identidade BRASIL declara Linux Mint 27 como upstream, preserva `ID=brasil`, `UBUNTU_CODENAME=resolute` e o identificador de base Ubuntu Resolute.
+
+**Limite desta correção:** o helper ainda precisa ser executado e validado em um rootfs real Linux Mint 27. O teste automatizado de política usa uma raiz simulada com `apt-config`; não prova que os metadados reais dos pockets Resolute/ESM correspondem aos padrões até a ISO e os índices APT oficiais serem inspecionados. A integração com o Live Installer Mint também permanece pendente. A receita Xubuntu antiga não foi removida.
+
+
+### Codinome de origem Ubuntu
+
+Como `unattended-upgrades` lê `VERSION_CODENAME` do `os-release`, e a identidade BRASIL Mint usa `VERSION_CODENAME=adrien`, as regras de segurança não usam `${distro_codename}`. Elas especificam explicitamente os suites Ubuntu `resolute-security`, `resolute-apps-security` e `resolute-infra-security`. Isso evita tentar localizar pockets inexistentes `adrien-*`. A referência técnica é a implementação de `unattended-upgrades`, que deriva o codinome do `os-release`, e a documentação oficial Ubuntu para os canais Security/ESM.

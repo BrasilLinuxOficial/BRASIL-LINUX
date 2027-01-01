@@ -36,6 +36,19 @@ fi
 
 "$CLEANUP_HELPER" --system-root "$DPKG_ROOT"
 
+# Remove only the stale enablement symlink left by the Debian kernel migration
+# service in older Ubuntu-branch packages. Never touch installed kernels.
+if [ "$DPKG_ROOT" = "/" ]; then
+    LEGACY_WANTS="/etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service"
+    if [ -L "$LEGACY_WANTS" ] &&
+        [ "$(readlink "$LEGACY_WANTS")" = "/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]; then
+        rm -f "$LEGACY_WANTS"
+        if [ -x /usr/bin/systemctl ]; then
+            /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+        fi
+    fi
+fi
+
 # On first installation, the security policy may have been deferred until
 # this package installed BRASIL's os-release identity.
 # Re-run its idempotent helper now that /usr/lib/os-release identifies BRASIL.
