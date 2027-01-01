@@ -1,0 +1,54 @@
+# Ubuntu 26.04: composição das camadas SquashFS no instalador
+
+**Estado:** decisão técnica provisória; implementação do instalador bloqueada até teste de equivalência.
+
+## Evidência da imagem oficial Xubuntu 26.04.1
+
+O descritor `/casper/install-sources.yaml` identifica `xubuntu-desktop` como fonte padrão, com `type: fsimage-layered` e `path: minimal.standard.squashfs`.
+
+A resolução hierárquica do nome exige estas camadas, nesta ordem lógica:
+
+1. `minimal.squashfs` — base.
+2. `minimal.standard.squashfs` — camada desktop sobre a base.
+
+A camada `minimal.standard.live.squashfs` é específica do ambiente Live e não integra a fonte padrão de instalação.
+
+A inspeção automatizada da ISO valida o descritor, a cadeia e a presença dos manifestos. Ela não monta as imagens nem prova que um método alternativo de extração produz a mesma árvore.
+
+## Diferença semântica entre Curtin e Calamares
+
+A documentação do Curtin define `fsimage-layered` como imagens montadas e sobrepostas em um único diretório, respeitando a hierarquia indicada pelos segmentos separados por pontos no nome do arquivo.
+
+Referência: https://curtin.readthedocs.io/en/stable/topics/config.html#sources
+
+O módulo `unpackfs` do Calamares aceita múltiplas entradas SquashFS e as processa em ordem. Na implementação Python consultada, cada entrada é montada individualmente, extraída com `unsquashfs` e copiada ao destino com `rsync -aHAXSr`. Isso é uma sequência de cópias, não uma montagem OverlayFS.
+
+Referências:
+- https://github.com/calamares/calamares/blob/calamares/src/modules/unpackfs/unpackfs.conf
+- https://github.com/calamares/calamares/blob/calamares/src/modules/unpackfs/main.py
+
+Portanto, configurar duas entradas SquashFS no `unpackfs` **não está aprovado** como substituto de `fsimage-layered`. A cópia sequencial pode não reproduzir corretamente ocultação de arquivos, whiteouts, metadados e atributos estendidos da composição overlay. A opção `-A` do rsync preserva ACLs e `-X` preserva xattrs, mas isso, isoladamente, não implementa a semântica de união do OverlayFS.
+
+## Decisão
+
+- Não configurar ainda duas entradas SquashFS sequenciais no Calamares.
+- Não usar `minimal.standard.live.squashfs` como camada do sistema instalado.
+- Não gerar uma configuração final de instalação até haver comparação reproduzível da árvore resultante.
+- Manter a validação estrutural da ISO como pré-requisito, sem tratá-la como prova de instalação.
+
+## Teste de equivalência obrigatório
+
+Usando as duas camadas reais da ISO oficial, em ambiente Linux com suporte a OverlayFS:
+
+1. Montar a camada base como lowerdir e a camada desktop como upperdir, respeitando a semântica e a ordem usadas pelo Curtin.
+2. Produzir uma árvore de referência a partir da visão OverlayFS montada.
+3. Produzir uma segunda árvore pelo método proposto para o Calamares.
+4. Comparar caminhos, tipos de arquivo, conteúdo, links simbólicos, hardlinks, permissões, proprietários, ACLs, xattrs e arquivos esparsos.
+5. Incluir casos explícitos de substituição e remoção/whiteout, se presentes nas imagens, e verificar como são representados.
+6. Só aprovar o método se a árvore instalada for equivalente à visão montada; registrar diferenças e logs como artefatos do CI.
+
+Se a extração sequencial não for equivalente, avaliar um módulo/hook próprio que copie a visão OverlayFS já composta ou uma imagem achatada produzida no build. A solução escolhida também deverá ser testada com os arquivos reais da ISO.
+
+## Limite desta decisão
+
+Nenhum teste de montagem/comparação das duas camadas reais foi executado nesta etapa. Nenhuma instalação Calamares Ubuntu foi habilitada. A ISO oficial foi apenas inspecionada estruturalmente e seus metadados/manifestos foram analisados.
