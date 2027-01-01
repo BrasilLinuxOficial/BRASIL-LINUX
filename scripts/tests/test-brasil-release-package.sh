@@ -51,6 +51,8 @@ dpkg-divert --root="$TARGET" --list /usr/lib/os-release | grep -Fq \
     'diversion of /usr/lib/os-release to /usr/lib/os-release.debian by brasil-release'
 install -m 0644 "$CONTENT/usr/lib/os-release" "$TARGET/usr/lib/os-release"
 grep -Fqx 'ID=brasil' "$TARGET/usr/lib/os-release"
+# dpkg removes the package-owned file before invoking postrm.
+rm -f "$TARGET/usr/lib/os-release"
 DPKG_ROOT="$TARGET" sh "$ROOT/build/brasil-release/postrm" remove
 grep -Fqx 'ID=linuxmint' "$TARGET/usr/lib/os-release"
 if dpkg-divert --root="$TARGET" --list /usr/lib/os-release | grep -q .; then

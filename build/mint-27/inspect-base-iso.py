@@ -84,7 +84,8 @@ def main() -> int:
                 candidate.startswith("etc/apt/sources.list.d/") or
                 candidate.startswith("etc/apt/apt.conf.d/") or
                 candidate.startswith("etc/apt/keyrings/") or
-                (candidate.startswith("usr/share/keyrings/") and "mint" in candidate.lower())):
+                candidate.startswith("usr/share/keyrings/") or
+                candidate.startswith("etc/apt/trusted.gpg.d/")):
             if candidate.endswith("/") or candidate in apt_paths:
                 continue
             apt_paths.append(candidate)
