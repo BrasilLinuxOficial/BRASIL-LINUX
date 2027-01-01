@@ -76,6 +76,17 @@ jobs:
               print("\\n".join(missing), file=sys.stderr)
               raise SystemExit(1)
 
+          forbidden_snap = {"snap", "snapd", "snap-confine", "snapd-xdg-open"}
+          included_snap = sorted({
+              raw.split("#", 1)[0].strip()
+              for manifest in manifests
+              for raw in manifest.read_text().splitlines()
+              if raw.split("#", 1)[0].strip() in forbidden_snap
+          })
+          if included_snap:
+              print("A distro BRASIL-LINUX não pode incluir pacotes Snap: " + ", ".join(included_snap), file=sys.stderr)
+              raise SystemExit(1)
+
           print(f"{checked} referências a pacotes do sistema/Ubuntu encontradas no índice Ubuntu 26.04.")
           print(f"{len(set(deferred))} pacotes próprios BRASIL aguardam validação contra o repositório APT BRASIL assinado.")
           PY
