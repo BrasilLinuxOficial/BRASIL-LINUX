@@ -9,8 +9,8 @@ case "${1:-}" in
         ;;
 esac
 
-# Package builds run inside a chroot. The Calamares Live session is also
-# intentionally excluded; its target is configured by the Calamares module.
+# Package builds run inside a chroot. The Mint Live session is also
+# intentionally excluded; the Mint ISO builder applies the helper to the final rootfs.
 DPKG_ROOT="${DPKG_ROOT:-/}"
 [ "$DPKG_ROOT" = "/" ] || exit 0
 if [ -x /usr/bin/systemd-detect-virt ] &&

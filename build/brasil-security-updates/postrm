@@ -54,7 +54,7 @@ if [ -f "$APT_CONF_DIR/52brasil-security-updates" ] &&
     rm -f "$APT_CONF_DIR/52brasil-security-updates"
 fi
 
-# Remove the exact two legacy files from the Calamares-only policy, but leave
+# Remove the exact two legacy files from the previous installer policy, but leave
 # Debian defaults and any administrator-modified copies untouched.
 cat >"$TEMP_FILE" <<'EOF_LEGACY_AUTO'
 APT::Periodic::Update-Package-Lists "1";
