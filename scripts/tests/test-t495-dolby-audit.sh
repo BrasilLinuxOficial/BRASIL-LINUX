@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/dmi" "$TMP/asound/card0"
+printf '%s\n' 'ThinkPad T495' >"$TMP/dmi/product_name"
+printf '%s\n' 'ThinkPad T495' >"$TMP/dmi/product_version"
+cat >"$TMP/asound/card0/codec#0" <<'EOF'
+Codec: Realtek ALC257
+Vendor Id: 0x10ec0257
+Subsystem Id: 0x17aa5125
+EOF
+XML="$TMP/HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml"
+cat >"$XML" <<'EOF'
+<device_data>
+ <setting><default_profile value="music"/></setting>
+ <endpoint type="internal_speaker" operating_mode="normal">
+  <profile type="dynamic"><tuning-cp><ieq-enable value="1"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
+  <profile type="music"><tuning-cp><ieq-enable value="1"/><volume-leveler-enable value="0"/></tuning-cp><tuning-vlldp><audio-optimizer-enable value="1"/><regulator-speaker-dist-enable value="1"/></tuning-vlldp></profile>
+  <profile type="off"/>
+ </endpoint>
+</device_data>
+EOF
+output="$(BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML")"
+grep -Fq '"declared_default_profile": "music"' <<<"$output"
+grep -Fq '"audio_optimizer": true' <<<"$output"
+grep -Fq '"volume_leveler": false' <<<"$output"
+grep -Fq '"hardware_gate": "passed; processing remains disabled"' <<<"$output"
+if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$TMP/wrong.xml" >/dev/null 2>&1; then echo "FAIL: wrong filename accepted." >&2; exit 1; fi
+sed -i 's/0x17aa5125/0x00000000/' "$TMP/asound/card0/codec#0"
+if BLACKSTAR_DMI_ROOT="$TMP/dmi" BLACKSTAR_ASOUND_ROOT="$TMP/asound" python3 "$ROOT/scripts/blackstar-t495-dolby-audit.py" "$XML" >/dev/null 2>&1; then echo "FAIL: wrong subsystem accepted." >&2; exit 1; fi
+echo "PASS: T495 local XML audit, profile flags and hardware gate."
