@@ -1,6 +1,12 @@
 name: Inspect official Xubuntu 26.04.1 ISO
 
 on:
+  push:
+    branches:
+      - migration/ubuntu-26.04-lts
+    paths:
+      - ".github/workflows/inspect-xubuntu-26.04.1.yml"
+      - "build/ubuntu-26.04/scripts/inspect-xubuntu-iso.py"
   workflow_dispatch:
 
 permissions:
