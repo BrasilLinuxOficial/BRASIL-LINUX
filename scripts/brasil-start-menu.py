@@ -398,7 +398,7 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
     phrase_matches = [
         (phrase, aliases)
         for phrase, aliases in SEARCH_PHRASE_ALIASES.items()
-        if re.search(rf"(?<!\\w){re.escape(phrase)}(?!\\w)", normalized_query)
+        if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized_query)
     ]
     if phrase_matches:
         # Match a recovery phrase against any complete application alias,
