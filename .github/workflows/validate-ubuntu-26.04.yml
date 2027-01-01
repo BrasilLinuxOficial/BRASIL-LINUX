@@ -497,11 +497,14 @@ jobs:
           echo "=== Repositório Chrome incorporado à árvore de includes ==="
           test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
           test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
-          multiverse=config/archives/brasil-ubuntu-multiverse.list.chroot
-          test -s "$multiverse"
-          grep -q 'resolute multiverse' "$multiverse"
-          grep -q 'resolute-updates multiverse' "$multiverse"
-          grep -q 'resolute-security multiverse' "$multiverse"
+          if find config/archives -maxdepth 1 -name 'brasil-ubuntu-multiverse.list.chroot' -print -quit | grep -q .; then
+            echo "::error::Fonte Multiverse duplicada foi gerada apesar de já existir no ubuntu.sources."
+            exit 1
+          fi
+          if ! find config -type f -path '*/etc/apt/*' -name '*.sources' -exec grep -lE '^Components:.*multiverse' {} + | grep -q .; then
+            echo "::error::A fonte Ubuntu deb822 não declara multiverse."
+            exit 1
+          fi
           if find config/package-lists -maxdepth 1 -name '*.snaplist*' | grep -q .; then
             echo "::error::Lista Snap residual após personalização."
             exit 1
