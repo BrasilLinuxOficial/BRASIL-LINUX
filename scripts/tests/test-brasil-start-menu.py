@@ -155,22 +155,67 @@ search_nodes = [
     node for node in tree.body
     if (
         isinstance(node, ast.FunctionDef)
-        and node.name in {"search_tokens", "search_term_matches", "app_matches_search"}
+        and node.name in {"search_tokens", "search_term_matches", "app_matches_search", "is_recovery_search"}
     )
     or (
         isinstance(node, ast.Assign)
         and any(
-            isinstance(target, ast.Name) and target.id == "SEARCH_ALIASES"
+            isinstance(target, ast.Name)
+            and target.id in {"SEARCH_ALIASES", "SEARCH_PHRASE_ALIASES", "RECOVERY_TASK_MANAGER_ALIASES", "RECOVERY_CONTEXT_TERMS"}
             for target in node.targets
         )
     )
 ]
-if len(search_nodes) != 4:
+if len(search_nodes) != 8:
     raise SystemExit("Helpers e aliases da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
 exec(compile(search_module, str(SOURCE), "exec"), search_namespace)
 app_matches_search = search_namespace["app_matches_search"]
+is_recovery_search = search_namespace["is_recovery_search"]
+
+recovery_cases = (
+    ("aplicativo não responde", True),
+    ("programa não responde processos", True),
+    ("janela travada", True),
+    ("fechar aplicativo", True),
+    ("o aplicativo travou", True),
+    ("meu programa congelou", True),
+    ("a janela parou de responder", True),
+    ("o firefox nao esta respondendo", True),
+    ("parou de responder", True),
+    ("meu app travou", True),
+    ("app nao responde", True),
+    ("app congelou", True),
+    ("o aplicativo parou de funcionar", True),
+    ("meu programa parou de funcionar", True),
+    ("o aplicativo nao fecha", True),
+    ("meu programa nao fecha", True),
+    ("a janela nao fecha", True),
+    ("navegador travou", True),
+    ("Firefox travou", True),
+    ("Chrome travou", True),
+    ("LibreOffice travou", True),
+    ("navegador congelou", True),
+    ("Firefox congelou", True),
+    ("Chrome congelou", True),
+    ("LibreOffice congelou", True),
+    ("Firefox travou tema", False),
+    ("programa não responde bluetooth", False),
+    ("Firefox travou programa", True),
+    ("gerenciador de tarefas", False),
+    ("travou", False),
+    ("congelou", False),
+    ("parou", False),
+    ("programa travadox", False),
+)
+for query, expected in recovery_cases:
+    actual = is_recovery_search(query)
+    if actual is not expected:
+        raise SystemExit(
+            f"Detecção de orientação de recuperação incorreta para {query!r}: "
+            f"esperado {expected}, recebido {actual}."
+        )
 
 search_cases = (
     (
@@ -239,6 +284,58 @@ search_cases = (
     ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "tarefas", True),
     ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "processos", True),
     ("Task Manager", "View and manage processes", "xfce4-taskmanager.desktop", "travado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "tarefas", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "processos", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "travado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "travada", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "congelado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "congelada", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo não responde processos", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Firefox não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "LibreOffice não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela travada", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela congelada", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa travado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo congelado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar programa", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar aplicativo", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa congelado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo travado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "finalizar programa", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar programa", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "parou de responder", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não está respondendo", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "meu app travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "app não responde", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "app congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo parou de funcionar", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa parou de funcionar", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo não fecha", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa não fecha", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "janela não fecha", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Firefox travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Chrome travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "LibreOffice travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "navegador travou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "navegador congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Firefox congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "Chrome congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "LibreOffice congelou", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa travadox", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo congelador", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar", True),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "Wi-Fi", True),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "rede", True),
     ("Display Settings", "Configure display settings", "xfce4-settings-manager.desktop", "tela", True),
@@ -260,6 +357,12 @@ search_cases = (
     ("Bluetooth Manager", "Configure Bluetooth devices", "blueman-manager.desktop", "fone", True),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "tarefas", False),
     ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "internet", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "Firefox não responde", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "Firefox não responde", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "app travou", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "aplicativo parou de funcionar", False),
+    ("Firefox", "Navegador da web", "firefox.desktop", "Firefox travou", False),
+    ("LibreOffice Calc", "Planilha eletrônica", "calc.desktop", "LibreOffice travou", False),
 )
 for name, description, desktop_id, query, expected in search_cases:
     actual = app_matches_search(name, description, desktop_id, query)

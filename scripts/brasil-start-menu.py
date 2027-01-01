@@ -293,6 +293,21 @@ def search_tokens(value: str) -> tuple[str, ...]:
 
 # Plain-language terms help people coming from Windows find familiar tasks
 # without needing to know the Linux application or package name.
+# All recovery phrases point to the same application. Keep that target
+# in one place so adding a phrase cannot silently change search behavior.
+RECOVERY_TASK_MANAGER_ALIASES = (
+    "xfce4-taskmanager",
+    "taskmanager",
+    "task manager",
+    "gerenciador de tarefas",
+)
+RECOVERY_CONTEXT_TERMS = frozenset({
+    "a", "as", "o", "os", "um", "uma", "meu", "minha", "meus", "minhas",
+    "seu", "sua", "seus", "suas", "app", "aplicativo", "aplicativos",
+    "chrome", "firefox", "libreoffice", "navegador", "programa", "processos",
+    "software", "tarefas", "task", "manager", "gerenciador", "janela",
+})
+
 SEARCH_ALIASES = {
     "internet": ("firefox", "chromium", "browser"),
     "navegador": ("firefox", "chromium", "browser"),
@@ -320,9 +335,13 @@ SEARCH_ALIASES = {
     "aplicativos": ("gnome software", "software"),
     "captura": ("screenshooter", "screenshot"),
     "print": ("screenshooter", "screenshot"),
-    "tarefas": ("task manager",),
-    "processos": ("task manager",),
-    "travado": ("task manager",),
+    # Match both the desktop-file ID and Portuguese-localized metadata.
+    "tarefas": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
+    "processos": RECOVERY_TASK_MANAGER_ALIASES,
+    "travado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
+    "travada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
+    "congelado": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
+    "congelada": ("xfce4-taskmanager", "taskmanager", "task manager", "gerenciador de tarefas", "processos"),
     "wifi": ("nm-connection-editor", "network"),
     "rede": ("nm-connection-editor", "network"),
     "tela": ("xfce4-settings-manager", "display settings", "monitor"),
@@ -349,6 +368,66 @@ SEARCH_ALIASES = {
     "ajuda": ("brasil-comecar", "help"),
 }
 
+# Multi-word recovery requests are intentionally matched as phrases. Mapping
+# generic words such as "programa" or "fechar" alone to the task manager
+# creates noisy results for unrelated searches.
+SEARCH_PHRASE_ALIASES = {
+    "nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela nao fecha": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela travada": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela congelada": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa travado": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa congelado": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo travado": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo congelado": RECOVERY_TASK_MANAGER_ALIASES,
+    "encerrar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "finalizar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "fechar aplicativo": RECOVERY_TASK_MANAGER_ALIASES,
+    "fechar programa": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "janela travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "parou de responder": RECOVERY_TASK_MANAGER_ALIASES,
+    "nao esta respondendo": RECOVERY_TASK_MANAGER_ALIASES,
+    "app nao responde": RECOVERY_TASK_MANAGER_ALIASES,
+    "app travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "app congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "aplicativo parou de funcionar": RECOVERY_TASK_MANAGER_ALIASES,
+    "programa parou de funcionar": RECOVERY_TASK_MANAGER_ALIASES,
+    "navegador travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "firefox travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "chrome travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "libreoffice travou": RECOVERY_TASK_MANAGER_ALIASES,
+    "navegador congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "firefox congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "chrome congelou": RECOVERY_TASK_MANAGER_ALIASES,
+    "libreoffice congelou": RECOVERY_TASK_MANAGER_ALIASES,
+}
+
+
+
+def is_recovery_search(query: str) -> bool:
+    """Identify explicit requests for help with an unresponsive application."""
+    terms = search_tokens(query)
+    for phrase in sorted(
+        (search_tokens(value) for value in SEARCH_PHRASE_ALIASES),
+        key=len,
+        reverse=True,
+    ):
+        for index in range(len(terms) - len(phrase) + 1):
+            if terms[index:index + len(phrase)] != phrase:
+                continue
+            remaining_terms = terms[:index] + terms[index + len(phrase):]
+            if all(term in RECOVERY_CONTEXT_TERMS for term in remaining_terms):
+                return True
+    return False
+
 
 def search_term_matches(term: str, available_words: set[str]) -> bool:
     """Match a literal word or a familiar task alias against app metadata."""
@@ -373,6 +452,39 @@ def app_matches_search(name: str, description: str, desktop_id: str, query: str)
     available_words: set[str] = set()
     for value in (name, description, desktop_id):
         available_words.update(search_tokens(value))
+
+    normalized_query = " ".join(terms)
+    # Consume the longest matching phrases first. This prevents a short
+    # phrase such as "nao responde" from partially consuming
+    # "aplicativo nao responde" and leaving a generic word behind.
+    remaining = normalized_query
+    matched_aliases = []
+    for phrase, aliases in sorted(
+        SEARCH_PHRASE_ALIASES.items(),
+        key=lambda item: len(search_tokens(item[0])),
+        reverse=True,
+    ):
+        pattern = rf"(?<!\w){re.escape(phrase)}(?!\w)"
+        if re.search(pattern, remaining):
+            remaining = re.sub(pattern, " ", remaining, count=1)
+            matched_aliases.append(aliases)
+
+    if matched_aliases:
+        # Ignore only recognized names/context words for the affected app.
+        # Any unrelated extra term must still match the task manager, so a
+        # query such as "Firefox travou tema" does not return a false result.
+        remaining_terms = search_tokens(remaining)
+        if any(term not in RECOVERY_CONTEXT_TERMS for term in remaining_terms):
+            return False
+        return any(
+            all(
+                any(word.startswith(alias_word) for word in available_words)
+                for alias_word in search_tokens(alias)
+            )
+            for aliases in matched_aliases
+            for alias in aliases
+        )
+
 
     return all(search_term_matches(term, available_words) for term in terms)
 
@@ -702,6 +814,20 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
         query = self.search_entry.get_text().strip()
         apps = self.current_app_list()
         if query:
+            if is_recovery_search(query):
+                hint = Gtk.Label(
+                    label=(
+                        "O aplicativo pode voltar a responder. Aguarde e tente salvar "
+                        "seu trabalho. Se continuar travado, tente fechá-lo normalmente. "
+                        "Encerrar o processo pelo Gerenciador de tarefas é o último recurso "
+                        "e pode causar perda de dados não salvos."
+                    )
+                )
+                hint.set_xalign(0)
+                hint.set_line_wrap(True)
+                hint.set_margin_bottom(8)
+                hint.get_style_context().add_class("empty-label")
+                self.program_list.pack_start(hint, False, False, 4)
             title = "Resultados da pesquisa"
         elif self.show_all_apps:
             title = "Todos os programas"
