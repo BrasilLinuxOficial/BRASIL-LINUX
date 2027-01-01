@@ -105,6 +105,13 @@ jobs:
           print(f"{len(set(deferred))} pacotes próprios BRASIL aguardam validação contra o repositório APT BRASIL assinado.")
           PY
 
+      - name: Test Snap-free rootfs audit
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py
+          python3 build/ubuntu-26.04/scripts/audit-snap-free-rootfs.py --self-test
+
       - name: Verify multiverse is enabled idempotently for live and target roots
         shell: bash
         run: |
