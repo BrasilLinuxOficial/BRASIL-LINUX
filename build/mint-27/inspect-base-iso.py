@@ -83,6 +83,7 @@ def main() -> int:
         if (candidate.startswith("etc/apt/sources.list") or
                 candidate.startswith("etc/apt/sources.list.d/") or
                 candidate.startswith("etc/apt/apt.conf.d/") or
+                candidate.startswith("etc/apt/preferences.d/") or
                 candidate.startswith("etc/apt/keyrings/") or
                 candidate.startswith("usr/share/keyrings/") or
                 candidate.startswith("etc/apt/trusted.gpg.d/")):
@@ -93,7 +94,7 @@ def main() -> int:
     apt_dir.mkdir(exist_ok=True)
     (apt_dir / "paths.txt").write_text("\n".join(sorted(apt_paths)) + "\n")
     for index, internal in enumerate(sorted(apt_paths)):
-        if internal.endswith((".list", ".sources", ".conf")):
+        if internal.endswith((".list", ".sources", ".conf", ".pref")):
             result = subprocess.run(["unsquashfs", "-cat", str(rootfs_image), internal],
                                     check=False, text=True, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE)
@@ -110,11 +111,74 @@ def main() -> int:
             package = re.search(r"(?m)^Package: (.+)$", paragraph)
             if package and re.search(
                 r"(mint|live-installer|ubiquity|calamares|casper|grub|linux-image|linux-generic|"
-                r"xfce|lightdm|apt|unattended-upgrades|flatpak|snapd)",
+                r"xfce|lightdm|apt|unattended-upgrades|flatpak|snapd|snap)",
                 package.group(1), re.IGNORECASE
             ):
                 selected.append(paragraph)
         (args.output / "package-inventory-focus.txt").write_text("\n\n".join(selected) + "\n")
+
+    # Preserve the Mint Live Installer source/configuration for read-only
+    # inspection before any overlay or installer integration is attempted.
+    installer_files = (
+        "usr/bin/live-installer",
+        "usr/lib/live-installer/installer.py",
+        "usr/lib/live-installer/main.py",
+        "usr/lib/live-installer/partitioning.py",
+        "usr/lib/live-installer/dialogs.py",
+        "etc/casper.conf",
+        "etc/linuxmint/info",
+        "etc/apt/apt.conf.d/90mintsystem",
+        "etc/apt/apt.conf.d/99-mintsysadm-keep-kernels",
+        "etc/apt/preferences.d/official-extra-repositories.pref",
+        "usr/lib/systemd/system/casper.service",
+        "usr/share/initramfs-tools/scripts/casper",
+    )
+    installer_dir = args.output / "installer"
+    installer_dir.mkdir(exist_ok=True)
+    for internal in installer_files:
+        result = subprocess.run(["unsquashfs", "-cat", str(rootfs_image), internal],
+                                check=False, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        if result.returncode == 0:
+            destination = installer_dir / internal.replace("/", "__")
+            destination.write_text(result.stdout)
+
+    # Summarize installed package identity and duplicate names from dpkg status.
+    if status_file.is_file():
+        records = []
+        for paragraph in status_file.read_text(errors="replace").split("\n\n"):
+            package = re.search(r"(?m)^Package: (.+)$", paragraph)
+            if not package:
+                continue
+            version = re.search(r"(?m)^Version: (.+)$", paragraph)
+            architecture = re.search(r"(?m)^Architecture: (.+)$", paragraph)
+            status = re.search(r"(?m)^Status: (.+)$", paragraph)
+            records.append({
+                "package": package.group(1),
+                "version": version.group(1) if version else "",
+                "architecture": architecture.group(1) if architecture else "",
+                "status": status.group(1) if status else "",
+            })
+        from collections import Counter
+        installed = [item for item in records if item["status"] == "install ok installed"]
+        counts = Counter(item["package"] for item in installed)
+        summary = {
+            "dpkg_records": len(records),
+            "installed_records": len(installed),
+            "duplicate_installed_package_names": {
+                name: count for name, count in sorted(counts.items()) if count > 1
+            },
+            "snapd_package_installed": any(item["package"] == "snapd" for item in installed),
+            "snap_related_deb_packages": [
+                item for item in installed
+                if item["package"] == "snapd" or item["package"].startswith("libsnapd")
+            ],
+            "mint_meta_xfce_installed": any(item["package"] == "mint-meta-xfce" for item in installed),
+            "mint_meta_core_installed": any(item["package"] == "mint-meta-core" for item in installed),
+        }
+        (args.output / "package-inventory-summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n"
+        )
 
     os_release = args.output / "rootfs-os-release.txt"
     if not os_release.is_file() or "ID=linuxmint" not in os_release.read_text():

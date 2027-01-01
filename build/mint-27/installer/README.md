@@ -1,6 +1,6 @@
 # Integração do instalador Linux Mint 27 Xfce
 
-O instalador da edição Mint deve ser o Live Installer fornecido pela própria ISO Linux Mint 27 Xfce. Não usar Calamares, Ubiquity, Casper customizado ou os módulos em `build/installer/`.
+O instalador da edição Mint foi confirmado na ISO autenticada: pacote `live-installer` 2026.12.14.1, com `/usr/bin/live-installer` e código em `/usr/lib/live-installer/`. O sistema Live também usa Casper 26.04.2 e uma única imagem `/casper/filesystem.squashfs`. O instalador da edição Mint deve ser preservado. Não usar Calamares, Ubiquity, Casper customizado ou os módulos em `build/installer/`.
 
 Os arquivos `build/installer/*.conf`, `scripts/prepare-calamares-target.sh`, `scripts/cleanup-calamares-target.sh` e os testes `scripts/tests/test-calamares-*.sh` pertencem à receita Xubuntu anterior. Estão preservados para auditoria, mas são **legado inativo** e não devem ser chamados por workflows ou pelo futuro builder Mint.
 

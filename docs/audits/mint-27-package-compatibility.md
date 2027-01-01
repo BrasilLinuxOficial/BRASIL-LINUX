@@ -56,3 +56,20 @@ A ISO oficial Mint 27 Xfce passou pela verificação criptográfica e pelo inven
 ## Limite de conclusão
 
 A auditoria e os testes estáticos não equivalem a uma ISO funcional. Até completar as etapas acima, o estado correto é **migração em andamento; ISO BRASIL-LINUX Mint ainda não disponível para teste**.
+
+
+## Evidência direta da ISO oficial autenticada
+
+A execução do workflow de verificação concluiu com sucesso e publicou um inventário de 4 MB comprimidos. A análise do artefato confirmou:
+
+- A imagem tem um único `/casper/filesystem.squashfs`, com aproximadamente 2,68 GiB, mais `vmlinuz` e `initrd.lz). Não há a cadeia de camadas `minimal.squashfs` / `minimal.standard.squashfs` que os módulos Calamares antigos esperavam.
+- BIOS legacy está presente via ISOLINUX; UEFI está presente via EFI/GRUB.
+- O pacote de instalação real é `live-installer` 2026.12.14.1, acompanhado de Casper 26.04.2. O pacote `live-installer` depende de `rsync`; seu código precisa ser lido antes de definir o overlay de instalação.
+- `mint-meta-core` e `mint-meta-xfce` já estão instalados no rootfs Live. Não instalar esses metapacotes novamente.
+- O manifesto oficial contém 2.028 pacotes, todos com nomes únicos; não foram detectados pacotes duplicados nessa captura.
+- A fonte Deb822 oficial já contém Mint `adrien` com `main upstream import backport` e Ubuntu `resolute`, `resolute-updates`, `resolute-backports`, `resolute-security`, cada um com `main restricted universe multiverse`. Portanto Multiverse já vem ativo.
+- Flatpak já está instalado. O repositório APT Google Chrome não aparece nas fontes capturadas; deverá ser adicionado ao overlay, sem instalar o navegador por padrão.
+- Não há pacote `snapd` nem arquivo `.snap` na imagem. Existe `libsnapd-glib-2-1`, biblioteca DEB usada como dependência de CUPS/PipeWire; isso não instala o daemon Snap nem aplicativos Snap. Não remover essa biblioteca isoladamente, pois quebraria dependências da própria base.
+- O kernel da imagem é da série 7.0 e os metapacotes Ubuntu `linux-generic`/`linux-image-generic` estão instalados. O Mint também instala `99-mintsysadm-keep-kernels`; preservar essa política e deixar o Mint gerir kernels.
+
+Essas evidências tornam obsoletas as suposições de camadas Casper da receita Xubuntu e confirmam que a derivação deve operar sobre uma cópia da ISO Mint original, preservando Casper, GRUB/ISOLINUX, initrd e Live Installer. Não editar a ISO original nem copiar configurações Calamares.
