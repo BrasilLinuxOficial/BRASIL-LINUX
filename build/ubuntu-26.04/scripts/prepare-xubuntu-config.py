@@ -55,7 +55,7 @@ def package_name(line: str) -> str:
 
 
 def forbidden(package: str) -> bool:
-    return package in FORBIDDEN or "snapd" in package.lower()
+    return package in FORBIDDEN
 
 
 def prepare(config: Path, manifests: Path) -> dict[str, int]:
