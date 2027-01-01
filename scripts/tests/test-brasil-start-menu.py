@@ -160,12 +160,13 @@ search_nodes = [
     or (
         isinstance(node, ast.Assign)
         and any(
-            isinstance(target, ast.Name) and target.id == "SEARCH_ALIASES"
+            isinstance(target, ast.Name)
+            and target.id in {"SEARCH_ALIASES", "SEARCH_PHRASE_ALIASES"}
             for target in node.targets
         )
     )
 ]
-if len(search_nodes) != 4:
+if len(search_nodes) != 5:
     raise SystemExit("Helpers e aliases da pesquisa do Menu BRASIL ausentes.")
 search_namespace = {"re": re, "unicodedata": unicodedata}
 search_module = ast.fix_missing_locations(ast.Module(body=search_nodes, type_ignores=[]))
@@ -250,6 +251,15 @@ search_cases = (
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo congelado", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar programa", True),
     ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar aplicativo", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa congelado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo travado", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "finalizar programa", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar programa", True),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "programa", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "aplicativo", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "não", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "fechar", False),
+    ("Gerenciador de tarefas", "Visualizar e encerrar processos", "xfce4-taskmanager.desktop", "encerrar", False),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "Wi-Fi", True),
     ("Network Connections", "Manage network connections", "nm-connection-editor.desktop", "rede", True),
     ("Display Settings", "Configure display settings", "xfce4-settings-manager.desktop", "tela", True),
