@@ -97,7 +97,7 @@ def audit_iso(iso: Path) -> int:
 
     if failures:
         print("BLOQUEADO: auditoria Snap-free da ISO falhou:", file=sys.stderr)
-        print("\\n".join(f"- {item}" for item in failures), file=sys.stderr)
+        print("\n".join(f"- {item}" for item in failures), file=sys.stderr)
         return 1
     print(f"ISO aprovada: {len(paths)} camada(s) Casper extraída(s) e auditada(s).")
     return 0
