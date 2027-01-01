@@ -27,14 +27,21 @@ def integer_array(profile: ET.Element, path: str, expected: int = 20):
     node = profile.find(path)
     if node is None:
         return None
-    raw = node.get("value", "")
+    preset = node.get("preset")
+    if preset is not None:
+        if node.get("value") is not None:
+            raise ValueError(f"{path}: array cannot declare both preset and value")
+        return {"preset": preset}
+    raw = node.get("value")
+    if raw is None:
+        raise ValueError(f"{path}: expected a value array or preset reference")
     try:
         values = [int(item.strip()) for item in raw.split(",")]
     except ValueError as exc:
         raise ValueError(f"{path}: non-integer array member") from exc
     if len(values) != expected:
         raise ValueError(f"{path}: expected {expected} values, found {len(values)}")
-    return values
+    return {"values": values}
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
