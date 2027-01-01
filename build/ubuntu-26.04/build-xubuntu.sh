@@ -68,8 +68,8 @@ deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://security.u
 EOF
 
 # Stage the verified official Google key and deb822 source into the chroot
-# include tree. This makes the repository available in the Live system and
-# in the filesystem subsequently installed by the Calamares unpackfs flow.
+# include tree so the assembled Live filesystem carries the official APT repo.
+# Persistence into the installed target still depends on Calamares unpackfs.
 python3 "$SCRIPT_DIR/scripts/enable-google-chrome-repo.py" \
   "$WORK_DIR/config/includes.chroot"
 
