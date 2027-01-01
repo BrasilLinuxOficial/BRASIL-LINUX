@@ -135,6 +135,9 @@ else
     TEMP_POLICY=""
 fi
 
+# Remove only the exact Debian policy emitted by the previous BRASIL package.
+# Do this before evaluating the effective APT configuration: otherwise its later
+# fragment would override the new Ubuntu policy during the first migration run.
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
 write_effective_apt_config
