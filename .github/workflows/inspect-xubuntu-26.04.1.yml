@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   inspect-official-iso:
+    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
     name: Verify and inspect official Xubuntu image
     runs-on: ubuntu-24.04
     timeout-minutes: 90
