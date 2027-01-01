@@ -1,0 +1,77 @@
+name: Build BRASIL-LINUX Ubuntu 26.04 ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - migration/ubuntu-26.04-lts
+    paths:
+      - ".github/workflows/build-ubuntu-26.04-iso.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brasil-linux-ubuntu-26.04-iso
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build native Ubuntu 26.04 amd64 ISO
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install native image builder and ISO tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            livecd-rootfs live-build debootstrap squashfs-tools xorriso \
+            casper calamares python3 gpg rsync mtools dosfstools \
+            grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common \
+            ubuntu-keyring ca-certificates
+
+      - name: Confirm native Ubuntu builder
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          . /etc/os-release
+          test "${ID}" = ubuntu
+          test "${VERSION_ID}" = 26.04
+          sudo test -x /usr/share/livecd-rootfs/live-build/auto/build
+          sudo dpkg-query -W livecd-rootfs live-build debootstrap squashfs-tools xorriso
+
+      - name: Build BRASIL-LINUX ISO and enforce Snap-free Casper layers
+        shell: bash
+        env:
+          BRASIL_BUILD_DIR: /var/tmp/brasil-linux-ubuntu-26.04-build
+        run: |
+          set -Eeuo pipefail
+          sudo mkdir -p "$BRASIL_BUILD_DIR"
+          sudo chown "$USER":"$USER" "$BRASIL_BUILD_DIR"
+          sudo env BRASIL_BUILD_DIR="$BRASIL_BUILD_DIR" \
+            bash "$GITHUB_WORKSPACE/build/ubuntu-26.04/build-xubuntu.sh" build
+          mapfile -t images < <(find "$BRASIL_BUILD_DIR" -maxdepth 1 -type f -name 'livecd.xubuntu.iso*' -size +0c -print)
+          (("${#images[@]}" > 0))
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          for image in "${images[@]}"; do
+            name="$(basename "$image")"
+            sudo install -m 0644 "$image" "$GITHUB_WORKSPACE/dist/BRASIL-LINUX-Ubuntu-26.04-${name#livecd.xubuntu.}"
+          done
+          cd "$GITHUB_WORKSPACE/dist"
+          sha256sum *.iso | tee SHA256SUMS
+
+      - name: Upload test ISO
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: brasil-linux-ubuntu-26.04-iso
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
