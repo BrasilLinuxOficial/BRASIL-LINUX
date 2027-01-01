@@ -195,9 +195,9 @@ jobs:
           done
           mkdir -p "$destination/var/lib/dpkg"
           if [ "${SNAP_FIXTURE:-0}" = "1" ]; then
-            printf 'Package: snapd\\nStatus: install ok installed\\n\\n' >"$destination/var/lib/dpkg/status"
+            printf '%s\\n' 'Package: snapd' 'Status: install ok installed' '' >"$destination/var/lib/dpkg/status"
           else
-            printf 'Package: xfce4\\nStatus: install ok installed\\n\\n' >"$destination/var/lib/dpkg/status"
+            printf '%s\\n' 'Package: xfce4' 'Status: install ok installed' '' >"$destination/var/lib/dpkg/status"
           fi
           SH
           chmod +x "$work/bin/xorriso" "$work/bin/unsquashfs"
