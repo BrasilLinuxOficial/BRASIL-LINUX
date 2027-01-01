@@ -42,6 +42,10 @@ missing = sorted(set(parser.links) - parser.ids)
 if missing:
     fail("Beginner guide has navigation links without matching sections: " + ", ".join(missing))
 
+unlinked = sorted(parser.ids - set(parser.links))
+if unlinked:
+    fail("Beginner guide has sections missing from navigation: " + ", ".join(unlinked))
+
 content = " ".join(parser.text).casefold()
 for phrase in (
     "conectar ao wi-fi",
