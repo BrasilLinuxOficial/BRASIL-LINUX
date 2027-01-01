@@ -44,11 +44,11 @@ def dpkg_packages(status_file: Path) -> set[str]:
     if not status_file.is_file():
         return set()
     packages: set[str] = set()
-    for paragraph in status_file.read_text(encoding="utf-8", errors="replace").split("\\n\\n"):
+    for paragraph in status_file.read_text(encoding="utf-8", errors="replace").split("\n\n"):
         fields = dict(
             line.split(": ", 1)
             for line in paragraph.splitlines()
-            if ": " in line and not line.startswith((" ", "\\t"))
+            if ": " in line and not line.startswith((" ", "\t"))
         )
         if fields.get("Status", "").endswith(" installed"):
             name = fields.get("Package", "")
@@ -113,28 +113,28 @@ def self_test() -> None:
         status = root / "var/lib/dpkg/status"
         status.parent.mkdir(parents=True)
         status.write_text(
-            "Package: xfce4\\nStatus: install ok installed\\n\\n"
-            "Package: snapd\\nStatus: install ok installed\\n\\n"
+            "Package: xfce4\nStatus: install ok installed\n\n"
+            "Package: snapd\nStatus: install ok installed\n\n"
         )
         assert any("pacote instalado: snapd" in item for item in audit(root))
 
-        status.write_text("Package: xfce4\\nStatus: install ok installed\\n\\n")
+        status.write_text("Package: xfce4\nStatus: install ok installed\n\n")
         service = root / "usr/lib/systemd/system/example.service"
         service.parent.mkdir(parents=True)
-        service.write_text("Wants=snapd.seeded.service\\n")
+        service.write_text("Wants=snapd.seeded.service\n")
         assert any("snapd.seeded.service" in item for item in audit(root))
         service.unlink()
 
         generated = root / "var/lib/live-build/custom.snaplist.chroot_amd64"
         generated.parent.mkdir(parents=True)
-        generated.write_text("fixture-snap\\n")
+        generated.write_text("fixture-snap\n")
         assert any("lista de Snaps gerada não vazia" in item for item in audit(root))
         generated.unlink()
 
         # Historical mentions in documentation must not fail a runtime audit.
         documentation = root / "usr/share/doc/example/README"
         documentation.parent.mkdir(parents=True)
-        documentation.write_text("This package once integrated snapd.seeded.service.\\n")
+        documentation.write_text("This package once integrated snapd.seeded.service.\n")
         assert audit(root) == []
 
         (root / "var/lib/snapd").mkdir()
@@ -157,7 +157,7 @@ def main() -> int:
     findings = audit(args.root)
     if findings:
         print("BLOQUEADO: a árvore contém componentes/referências Snap:", file=sys.stderr)
-        print("\\n".join(f"- {item}" for item in findings), file=sys.stderr)
+        print("\n".join(f"- {item}" for item in findings), file=sys.stderr)
         return 1
     print(f"Rootfs aprovado na auditoria Snap-free: {args.root}")
     return 0
