@@ -106,8 +106,8 @@ fi
 for guard in 'selected-base.squashfs' 'selected-desktop.squashfs' 'minimal.standard.squashfs'; do
     grep -Fq "$guard" scripts/cleanup-calamares-target.sh || fail "Limpeza das camadas Casper incompleta: $guard"
 done
-sh -n scripts/prepare-calamares-target.sh
-sh -n scripts/cleanup-calamares-target.sh
+bash -n scripts/prepare-calamares-target.sh
+bash -n scripts/cleanup-calamares-target.sh
 if grep -Eiq 'apt-get|apt-cache|curl|debootstrap|rsync|unsquashfs|brasil-xfce-rootfs' scripts/prepare-calamares-target.sh; then
     fail "Calamares não pode baixar, compilar ou instalar pacotes em massa no computador do usuário."
 fi
