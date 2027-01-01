@@ -203,6 +203,13 @@ The XML's `tuning-cp/audio-optimizer-enable=0` and `tuning-vlldp/audio-optimizer
 
 The local audit helper now also emits the raw integer arrays for each profile's `tuning-vlldp/audio-optimizer-bands` (`gain_l`, `gain_r`) and `tuning-vlldp/regulator-tuning` (`threshold_high`, `threshold_low`, `isolated_band`). Present arrays must contain exactly 20 comma-separated integers; malformed values or unexpected lengths abort the audit. Missing arrays remain `null` and are not synthesized. Values are deliberately kept in source units: this report does not convert them to dB, merge DSP layers, normalize the curve, or generate a preset.
 
+
+### Converter math clarification (pinned upstream revision)
+
+Review of the pinned upstream parser (`fd1a6c50a6e146f8644850d389a91317a8ce13f5`) refines the interpretation of `volmax-boost`: the converter parses it as a loudness-maximiser ceiling above the volume-leveler's output target, with the fixed-point scale 1/16 dB. Thus `144` parses as +9 dB, but it is not necessarily inserted as a naked +9 dB output gain. The converter's current default `--volmax-slot input-gain` routes that gain before the per-band regulator; `--volmax-slot output-gain` selects the older post-regulator placement for A/B comparison. `--disable volmax` removes the stage. Neither placement is documented as Dolby's original Linux mapping by Lenovo, and the existence of a regulator does not prove that every boosted band is safely constrained.
+
+The converter's documented chain is also important: the IEQ and audio-optimizer curves are combined into one FIR convolver; the per-band speaker regulator is a separate multiband-compressor stage; the volume leveler is a separate autogain stage; and a brickwall limiter is a final safety net. These are approximations of selected DAX blocks, not the original adaptive APO. Consequently, do not add the +9 dB and +12 dB figures as if they were a single scalar gain, and do not infer safety from the final limiter alone. A no-write `music` dry-run must be inspected with the actual local archive before any output is considered.
+
 ## Detailed T495 XML findings (local inspection)
 
 The exact HDAUDIO_DEV_0257_SUBSYS_17AA5125_PCI_SUBSYS_512517AA.xml was parsed from the user-supplied archive. Its metadata identifies DAX 3, tuning version 50, dated 2019-02-13, and the DolbyAudioPremium SKU. The endpoint is internal_speaker, operating mode normal, 48,000 Hz, two channels. The pinned upstream converter's T495 issue #46 independently identifies this same codec/subsystem and matching XML filename in a Lenovo T495 report; that report is a valuable external cross-check, not proof that the exact archive/package revision is byte-identical.
