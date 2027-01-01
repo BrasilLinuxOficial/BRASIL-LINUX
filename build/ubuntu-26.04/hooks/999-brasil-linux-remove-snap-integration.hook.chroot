@@ -5,6 +5,7 @@ set -Eeuo pipefail
 ROOT="${1:-/}"
 [[ -d "$ROOT" && ! -L "$ROOT" ]] || { echo "Raiz inválida: $ROOT" >&2; exit 2; }
 ROOT="$(realpath -- "$ROOT")"
+echo "BRASIL-LINUX Snap cleanup: iniciando em ${ROOT}."
 
 # live-build invokes .hook.chroot without arguments inside its disposable chroot.
 if [[ "$ROOT" == "/" ]]; then
@@ -35,6 +36,110 @@ else
     chroot "$ROOT" env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${snap_packages[@]}"
   fi
 fi
+
+
+# Fail this layer immediately if any forbidden Snap package survived the purge.
+if [[ "$ROOT" == "/" ]]; then
+  remaining_packages="$(
+    dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\\n' 2>/dev/null |
+      awk '$1 == "ii" {print $2}' |
+      grep -E '^(snapd|snap-confine|snapd-xdg-open|snapd-desktop-integration|snap-store|gnome-software-plugin-snap|ubuntu-desktop-bootstrap|firefox|thunderbird|gir1\\.2-snapd-2|libsnapd-glib-2-1)(:.*)?  local file="$1" pattern="$2"
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  sed -i "\\|$pattern|d" "$file"
+}
+
+# Remove Snap-only AppArmor abstractions and Snap-specific rules embedded in
+# otherwise generic abstractions; preserve all unrelated AppArmor policy.
+rm -f -- "$ROOT/etc/apparmor.d/abstractions/snap_browsers"
+remove_lines "$ROOT/etc/apparmor.d/abstractions/freedesktop.org" '/var/lib/snapd/'
+remove_lines "$ROOT/etc/apparmor.d/abstractions/gio-open" '/var/lib/snapd/'
+remove_lines "$ROOT/etc/apparmor.d/usr.sbin.cupsd" '/snapd\\.socket'
+
+# Remove only Snap seeding/installer integration files.
+rm -f -- "$ROOT/etc/polkit-1/rules.d/10-allow-installer-wait-on-snap.rules"
+rm -f -- "$ROOT/etc/systemd/system/display-manager.service.d/wait-for-snapd-seeding.conf"
+rm -f -- "$ROOT/etc/systemd/system/snapd.service.d/snapd-snap-reexec.conf"
+for directory in \
+  "$ROOT/etc/systemd/system/display-manager.service.d" \
+  "$ROOT/etc/systemd/system/snapd.service.d"; do
+  rmdir --ignore-fail-on-non-empty "$directory" 2>/dev/null || true
+done
+
+installer_service="$ROOT/usr/lib/systemd/user/xubuntu-installer.service"
+if [[ -f "$installer_service" ]] && grep -Eq '/snap/bin/ubuntu-desktop-bootstrap|snapd' "$installer_service"; then
+  rm -f -- "$installer_service"
+fi
+
+# Remove Snap Store from XFCE favorites, preserving all other favorites.
+for file in \
+  "$ROOT/etc/xdg/xdg-xubuntu/xfce4/whiskermenu/defaults.rc" \
+  "$ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"; do
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    sed -i 's/,snap-store_snap-store\\.desktop//g; s/snap-store_snap-store\\.desktop,//g; s/snap-store_snap-store\\.desktop//g' "$file"
+  fi
+done
+
+# Keep the canonical APT pin and remove only malformed nested/saved copies.
+rm -rf -- "$ROOT/etc/apt/preferences.d/preferences.d"
+rm -rf -- "$ROOT/etc/apt/preferences.d.save/preferences.d"
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name '*nosnap*.pref' -delete 2>/dev/null || true
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name 'brasil-linux-nosnap.pref' -delete 2>/dev/null || true
+ || true
+  )"
+else
+  remaining_packages="$(
+    dpkg-query --admindir="$ROOT/var/lib/dpkg" -W -f='${db:Status-Abbrev} ${binary:Package}\\n' 2>/dev/null |
+      awk '$1 == "ii" {print $2}' |
+      grep -E '^(snapd|snap-confine|snapd-xdg-open|snapd-desktop-integration|snap-store|gnome-software-plugin-snap|ubuntu-desktop-bootstrap|firefox|thunderbird|gir1\\.2-snapd-2|libsnapd-glib-2-1)(:.*)?  local file="$1" pattern="$2"
+  [[ -f "$file" && ! -L "$file" ]] || return 0
+  sed -i "\\|$pattern|d" "$file"
+}
+
+# Remove Snap-only AppArmor abstractions and Snap-specific rules embedded in
+# otherwise generic abstractions; preserve all unrelated AppArmor policy.
+rm -f -- "$ROOT/etc/apparmor.d/abstractions/snap_browsers"
+remove_lines "$ROOT/etc/apparmor.d/abstractions/freedesktop.org" '/var/lib/snapd/'
+remove_lines "$ROOT/etc/apparmor.d/abstractions/gio-open" '/var/lib/snapd/'
+remove_lines "$ROOT/etc/apparmor.d/usr.sbin.cupsd" '/snapd\\.socket'
+
+# Remove only Snap seeding/installer integration files.
+rm -f -- "$ROOT/etc/polkit-1/rules.d/10-allow-installer-wait-on-snap.rules"
+rm -f -- "$ROOT/etc/systemd/system/display-manager.service.d/wait-for-snapd-seeding.conf"
+rm -f -- "$ROOT/etc/systemd/system/snapd.service.d/snapd-snap-reexec.conf"
+for directory in \
+  "$ROOT/etc/systemd/system/display-manager.service.d" \
+  "$ROOT/etc/systemd/system/snapd.service.d"; do
+  rmdir --ignore-fail-on-non-empty "$directory" 2>/dev/null || true
+done
+
+installer_service="$ROOT/usr/lib/systemd/user/xubuntu-installer.service"
+if [[ -f "$installer_service" ]] && grep -Eq '/snap/bin/ubuntu-desktop-bootstrap|snapd' "$installer_service"; then
+  rm -f -- "$installer_service"
+fi
+
+# Remove Snap Store from XFCE favorites, preserving all other favorites.
+for file in \
+  "$ROOT/etc/xdg/xdg-xubuntu/xfce4/whiskermenu/defaults.rc" \
+  "$ROOT/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"; do
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    sed -i 's/,snap-store_snap-store\\.desktop//g; s/snap-store_snap-store\\.desktop,//g; s/snap-store_snap-store\\.desktop//g' "$file"
+  fi
+done
+
+# Keep the canonical APT pin and remove only malformed nested/saved copies.
+rm -rf -- "$ROOT/etc/apt/preferences.d/preferences.d"
+rm -rf -- "$ROOT/etc/apt/preferences.d.save/preferences.d"
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name '*nosnap*.pref' -delete 2>/dev/null || true
+find "$ROOT/etc/apt/preferences.d.save" -maxdepth 1 -type f -name 'brasil-linux-nosnap.pref' -delete 2>/dev/null || true
+ || true
+  )"
+fi
+if [[ -n "$remaining_packages" ]]; then
+  echo "ERRO: pacotes Snap proibidos permaneceram nesta camada:" >&2
+  printf '%s\\n' "$remaining_packages" >&2
+  exit 1
+fi
+echo "BRASIL-LINUX Snap cleanup: pacotes proibidos ausentes após purge."
 
 remove_lines() {
   local file="$1" pattern="$2"
