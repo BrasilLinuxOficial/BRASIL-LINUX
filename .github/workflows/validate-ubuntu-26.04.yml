@@ -400,6 +400,11 @@ jobs:
           echo "=== Repositório Chrome incorporado à árvore de includes ==="
           test -s config/includes.chroot/usr/share/keyrings/google-chrome.asc
           test -s config/includes.chroot/etc/apt/sources.list.d/google-chrome.sources
+          multiverse=config/archives/brasil-ubuntu-multiverse.list.chroot
+          test -s "$multiverse"
+          grep -q 'resolute multiverse' "$multiverse"
+          grep -q 'resolute-updates multiverse' "$multiverse"
+          grep -q 'resolute-security multiverse' "$multiverse"
           if find config/package-lists -maxdepth 1 -name '*.snaplist*' | grep -q .; then
             echo "::error::Lista Snap residual após personalização."
             exit 1
