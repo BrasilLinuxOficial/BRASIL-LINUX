@@ -8,13 +8,23 @@ only the SquashFS files that would ship in the BRASIL-LINUX ISO are inspected.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from audit_snap_free_rootfs import audit
+
+# The source filename contains hyphens, so load it by path rather than as a
+# normal Python module name. Keep the shared audit implementation in one place.
+_audit_path = Path(__file__).with_name("audit-snap-free-rootfs.py")
+_spec = importlib.util.spec_from_file_location("audit_snap_free_rootfs", _audit_path)
+if _spec is None or _spec.loader is None:
+    raise ImportError(f"não foi possível carregar a auditoria compartilhada: {_audit_path}")
+_audit_module = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_audit_module)
+audit = _audit_module.audit
 
 
 def inspect_layer(name: str, image: Path, work: Path) -> list[str]:
