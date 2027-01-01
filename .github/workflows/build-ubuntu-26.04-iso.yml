@@ -13,9 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: brasil-linux-ubuntu-26.04-iso
-  cancel-in-progress: false
-
+  group: brasil-linux-ubuntu-26.04-iso-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     name: Build native Ubuntu 26.04 amd64 ISO
