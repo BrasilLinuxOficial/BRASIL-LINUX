@@ -10,6 +10,7 @@ import sys
 import tempfile
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 KEY_URL = "https://dl.google.com/linux/linux_signing_key.pub"
 KEY_FINGERPRINT = "EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
@@ -100,7 +101,12 @@ def main() -> int:
             KEY_URL, headers={"User-Agent": "BRASIL-LINUX-build/1"}
         )
         with urllib.request.urlopen(request, timeout=30) as response:
-            if response.geturl() != KEY_URL:
+            final_url = urlparse(response.geturl())
+            if (
+                final_url.scheme != "https"
+                or final_url.hostname not in {"dl.google.com", "dl-ssl.google.com"}
+                or final_url.path != "/linux/linux_signing_key.pub"
+            ):
                 raise ValueError("Redirecionamento inesperado ao obter a chave Google.")
             key_data = response.read(256_001)
         install(root, key_data, args.gpg)
