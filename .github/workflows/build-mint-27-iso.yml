@@ -6,14 +6,16 @@ on:
     branches: [migration/ubuntu-26.04-lts]
     paths:
       - ".github/workflows/build-mint-27-iso.yml"
-      - "build/mint-27/build-iso.sh"
+      - "build/**"
+      - "scripts/**"
+      - "wallpapers/**"
 
 permissions:
   contents: read
 
 concurrency:
   group: build-brasil-linux-mint-27-xfce-iso
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
