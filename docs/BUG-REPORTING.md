@@ -10,7 +10,7 @@ O assistente pergunta o componente afetado, o aplicativo/pacote, o que aconteceu
 
 `~/.local/share/blackstar/bug-reports/` (caminho legado mantido para preservar compatibilidade com dados existentes)
 
-O pacote contém apenas uma lista limitada de dados de diagnóstico: identidade e versão Debian, versão do kernel, arquitetura, inventário de CPU/PCI/USB/armazenamento, versões de pacotes instalados, serviços systemd em falha, metadados de coredumps e mensagens warning/error do journal do sistema, kernel e sessão do usuário. A coleta de journal é limitada ao período selecionado e a 1.200 linhas por fonte. Se o journal global estiver protegido, o aplicativo oferece uma solicitação administrativa opcional para ler somente esses logs.
+O pacote contém apenas uma lista limitada de dados de diagnóstico: identidade e versão do BRASIL-LINUX/Linux Mint/Ubuntu, versão do kernel, arquitetura, inventário de CPU/PCI/USB/armazenamento, versões de pacotes instalados, serviços systemd em falha, metadados de coredumps e mensagens warning/error do journal do sistema, kernel e sessão do usuário. A coleta de journal é limitada ao período selecionado e a 1.200 linhas por fonte. Se o journal global estiver protegido, o aplicativo oferece uma solicitação administrativa opcional para ler somente esses logs.
 
 Não são coletados arquivos pessoais, histórico do navegador, conteúdo de diretórios pessoais, variáveis de ambiente, senhas, chaves privadas, números de série do hardware, coredumps ou o conteúdo completo de `/var/log`. Apenas os logs Xorg/boot explicitamente permitidos são incluídos quando existem e respeitam o limite de tamanho.
 

@@ -38,7 +38,7 @@ for marker in ("build/mint-27/", "verify-mint-27-base.yml", "test-mint-rootfs.ym
     if marker not in build:
         fail(f"Build guide is missing the active Mint workflow: {marker}")
 
-for marker in ("cinco", "instalação", "Flatpak"):
+for marker in ("cinco", "instalação", "flatpak"):
     if marker not in testing.lower():
         fail(f"Testing guide is missing user-confirmed validation detail: {marker}")
 

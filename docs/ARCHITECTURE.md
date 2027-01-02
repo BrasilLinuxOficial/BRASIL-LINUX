@@ -2,7 +2,7 @@
 
 ## Base única
 
-A arquitetura de produto é **Linux Mint 27 Xfce (Adrien), amd64**, baseado em **Ubuntu 26.04 LTS (Resolute)**. Esta branch mantém uma única base de distribuição. Não há build Debian, Xubuntu ou instalação paralela por Calamares.
+A arquitetura de produto é **Linux Mint 27 Xfce (Adrien), amd64**, baseado em **Ubuntu 26.04 LTS (Resolute)**. Esta branch mantém uma única base de distribuição e um único instalador, o Live Installer do Mint.
 
 A ISO oficial Mint é autenticada antes da remasterização. O projeto preserva o boot híbrido, Casper, sessão Live e Live Installer do Mint, aplicando apenas os overlays BRASIL declarados.
 
