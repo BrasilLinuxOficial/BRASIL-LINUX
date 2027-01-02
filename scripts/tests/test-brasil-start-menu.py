@@ -150,7 +150,7 @@ for width, height, expected in (
         raise SystemExit(f"Colunas excedem a largura útil em {width}x{height}.")
 
 # Execute the pure search helpers without importing GTK/GObject, so these
-# regression tests also run in the minimal Debian validation container.
+# regression tests also run in a minimal validation environment.
 search_nodes = [
     node for node in tree.body
     if (

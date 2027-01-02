@@ -2,7 +2,7 @@
 """Native BRASIL start menu for the XFCE panel.
 
 The menu uses installed desktop entries and standard XDG locations. It does not
-replace Thunar, the XFCE settings manager, or Debian's application metadata.
+replace Thunar, the XFCE settings manager, or the system's application metadata.
 """
 from __future__ import annotations
 
