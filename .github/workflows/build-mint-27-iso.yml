@@ -91,6 +91,24 @@ jobs:
             "$work/BRASIL-LINUX-27-Xfce-amd64.iso" \
             "$work/build"
 
+      - name: Write ISO provenance record
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          iso="$work/BRASIL-LINUX-27-Xfce-amd64.iso"
+          test -s "$iso"
+          test -s "$iso.sha256"
+          printf 'product=BRASIL-LINUX 27 Xfce Beta 1 candidate\\n' > "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'filename=%s\\n' "$(basename "$iso")" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'git_commit=%s\\n' "$GITHUB_SHA" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'git_ref=%s\\n' "$GITHUB_REF" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'workflow_run_id=%s\\n' "$GITHUB_RUN_ID" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'workflow_run_attempt=%s\\n' "$GITHUB_RUN_ATTEMPT" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'built_at_utc=%s\\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'sha256=' >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          awk '{print $1}' "$iso.sha256" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+
       - name: Upload BRASIL-LINUX ISO and audit reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -98,6 +116,7 @@ jobs:
           path: |
             ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.iso
             ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.iso.sha256
+            ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.provenance.txt
             ${{ runner.temp }}/mint-27/build/report/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
