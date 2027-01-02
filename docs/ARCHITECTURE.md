@@ -9,7 +9,7 @@ A ISO oficial Mint é autenticada antes da remasterização. O projeto preserva 
 ## Camadas
 
 1. **Base e pacotes:** componentes oficiais Linux Mint e Ubuntu; APT/DEB; Multiverse.
-2. **Boot e instalação:** boot e Live Installer originais do Mint; um único SquashFS; nenhuma instalação Calamares paralela.
+2. **Boot e instalação:** boot e Live Installer originais do Mint; um único SquashFS; sem instalador alternativo.
 3. **Hardware:** kernel, microcódigo, firmware, drivers e bibliotecas fornecidos pelos repositórios Mint/Ubuntu, com seleção compatível com a ISO upstream.
 4. **Desktop:** Xfce do Linux Mint com identidade visual BRASIL-LINUX. Não adicionar sessões Cinnamon ou KDE.
 5. **Aplicações:** aplicações da edição Mint, Flatpak/Flathub e repositório APT oficial do Google Chrome; Chrome opcional.
