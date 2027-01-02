@@ -10,7 +10,7 @@ STUBS="$TMP/bin"
 NM_PROC_EMPTY="$TMP/proc-empty"
 mkdir -p "$STUBS" "$NM_PROC_EMPTY"
 export BRASIL_NM_PROC_ROOT="$NM_PROC_EMPTY"
-export BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=0
+export BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=50
 
 cat >"$STUBS/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
