@@ -32,4 +32,4 @@ Não são redistribuídos ativos proprietários do Windows/Microsoft. Ícones e 
 
 ## Instalação
 
-O ambiente Live e o sistema instalado usam a imagem Linux Mint 27 Xfce e o Live Installer oficial do Mint. Não há instalação por Calamares, nem uma etapa paralela de extração de perfil KDE/Xfce. A instalação e o primeiro boot devem ser testados na ISO Mint identificada, não em imagens históricas de outras bases.
+O ambiente Live e o sistema instalado usam a imagem Linux Mint 27 Xfce e o Live Installer oficial do Mint. Não há instalador alternativo, nem uma etapa paralela de extração de outro perfil de desktop. A instalação e o primeiro boot devem ser testados na ISO Mint identificada, não em imagens históricas de outras bases.

@@ -8,7 +8,7 @@ A interface combina os componentes maduros do Xfce com a identidade BRASIL: pain
 
 ## Inicialização e instalação
 
-A ISO preserva o mecanismo de inicialização Live, Casper e o Live Installer do Linux Mint. A imagem do sistema é mantida em um único SquashFS. A instalação utiliza os componentes nativos do Mint; não há Calamares, debootstrap executado no computador do usuário ou uma segunda imagem de desktop baixada durante a instalação.
+A ISO preserva o mecanismo de inicialização Live, Casper e o Live Installer do Linux Mint. A imagem do sistema é mantida em um único SquashFS. A instalação utiliza os componentes nativos do Mint; não há instalador alternativo, debootstrap executado no computador do usuário ou uma segunda imagem de desktop baixada durante a instalação.
 
 O instalador copia o sistema Live para o destino e aplica os ajustes de instalação próprios do Mint. A conectividade pode ser necessária para baixar atualizações ou programas adicionais, mas não para obter uma segunda imagem de sistema.
 
