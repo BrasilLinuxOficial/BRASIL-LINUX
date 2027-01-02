@@ -4,25 +4,7 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 
 ## Estado atual do produto
 
-A linha ativa de desenvolvimento deste projeto é **BRASIL-LINUX 27 Xfce**, na branch `migration/ubuntu-26.04-lts`, baseada em **Linux Mint 27 Xfce / Ubuntu 26.04 LTS**. A ISO candidata foi compilada, passou pelas verificações automatizadas e foi instalada/testada em equipamento real sem problemas relatados pelo testador. A próxima etapa é fechar a proveniência da compilação, revisar licenças e documentação e preparar a Beta 1. Ainda não há release pública aprovada.
-
-A antiga linha Debian 13 descrita em partes das seções abaixo é histórica e não deve ser usada como especificação da ISO Mint. Para a migração ativa, prevalecem os critérios desta seção e os workflows/scripts em `.github/workflows/*mint-27*` e `build/mint-27/`. Não marcar como concluídas tarefas que ainda não tenham evidência específica da ISO Mint.
-
-## Migração ativa — Linux Mint 27 Xfce
-
-- [x] Adotar Linux Mint 27 Xfce como base, preservando o instalador e os componentes próprios do Mint.
-- [x] Utilizar Ubuntu 26.04 LTS como base dos repositórios Ubuntu.
-- [x] Preservar APT/DEB, Multiverse e Flatpak/Flathub; não incluir Snap/snapd na instalação padrão.
-- [x] Configurar o repositório APT oficial do Google Chrome como opção, sem instalar o navegador por padrão.
-- [x] Aplicar política de atualizações automáticas limitada às origens Ubuntu Security/ESM, sem reinicialização automática e respeitando a opção administrativa de desativar atualizações.
-- [x] Gerar ISO candidata e aprovar verificações automatizadas de build, integridade da base Mint e compatibilidade dos pacotes.
-- [x] Instalar e testar a ISO candidata em equipamento real; nenhum problema foi relatado pelo testador.
-- [ ] Gerar nova ISO a partir do commit final de preparação e conferir os relatórios e o SHA-256 da ISO.
-- [ ] Revisar licenças, avisos de copyright, marcas e redistribuição de todos os componentes incluídos.
-- [ ] Finalizar notas PT-BR/EN com nome exato do artefato, commit, data e SHA-256 verificado.
-- [ ] Publicar a Beta 1 como rascunho, revisar os anexos e só então torná-la pública.
-- [ ] Manter a ISO e os relatórios da release disponíveis por prazo adequado, sem depender de artefatos temporários de CI.
-
+O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, com **XFCE como único ambiente gráfico** no Live e no sistema instalado. A ISO principal inclui Calamares e instala offline a partir do SquashFS da própria mídia. A loja padrão é GNOME Software com plugins Debian para APT, Flatpak e fwupd. O kernel é o pacote oficial Debian **linux-image-amd64**. Registros KDE/Plasma de imagens anteriores são históricos e não validam a arquitetura XFCE atual.
 
 ## 01 — Fundação
 - [x] Estrutura documental e scaffold inicial.

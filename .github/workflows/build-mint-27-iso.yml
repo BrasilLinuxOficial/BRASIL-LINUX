@@ -5,7 +5,6 @@ on:
   push:
     branches: [migration/ubuntu-26.04-lts]
     paths:
-      - ".github/workflows/build-mint-27-iso.yml"
       - "build/**"
       - "scripts/**"
       - "wallpapers/**"
