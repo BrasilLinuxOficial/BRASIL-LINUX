@@ -13,6 +13,10 @@ on:
       - "build/brasil-t495-power/**"
       - "build/brasil-linux-archive-keyring/**"
       - "scripts/**"
+      - "docs/**"
+      - "README.md"
+      - "ROADMAP.md"
+      - "CHANGELOG.md"
   workflow_dispatch:
 
 permissions:
@@ -56,10 +60,11 @@ jobs:
           bash scripts/tests/test-xfce-branding-package.sh
           bash scripts/tests/test-xfce-branding-migration.sh
           python3 scripts/tests/test-brasil-start-menu.py
+          python3 scripts/tests/test-current-documentation.py
           bash scripts/tests/test-mint-software-manager.sh
           bash scripts/tests/test-flatpak-flathub.sh
           bash scripts/tests/test-t495-power-package.sh
-      - name: Ensure Debian kernel migration is absent from Mint package payload
+      - name: Ensure obsolete kernel migration tools are absent from Mint package payload
         shell: bash
         run: |
           set -Eeuo pipefail

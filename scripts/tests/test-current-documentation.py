@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure user-facing documentation describes the sole Mint 27 product."""
+"""Ensure user-facing documentation and APT archive target the sole Mint 27 product."""
 from pathlib import Path
 import sys
 
@@ -46,9 +46,11 @@ for obsolete_path in (
     "build/ubuntu-26.04/README.md",
     "docs/BUILDING-ISO.md",
     "docs/BASE-COMPARISON.md",
+    "docs/INSTALLER-PROTOTYPE.md",
     "docs/decisions/0001-base-system.md",
     "docs/decisions/0001-ubuntu-26.04-lts-base.md",
     "docs/decisions/0003-provisional-base-and-architecture.md",
+    "docs/decisions/UBUNTU-26.04-SQUASHFS-LAYERING.md",
 ):
     if (ROOT / obsolete_path).exists():
         fail(f"Obsolete base documentation remains: {obsolete_path}")
@@ -57,4 +59,11 @@ for marker in ("Calamares", "Debian Trixie", "trixie-security", "live-build"):
     if marker in architecture:
         fail(f"Architecture still describes an obsolete base/tool: {marker}")
 
-print("Documentation consistently describes Linux Mint 27 Xfce / Ubuntu 26.04 LTS.")
+apt_builder = (ROOT / "scripts/build-apt-repository.sh").read_text(encoding="utf-8")
+for marker in ('dists/resolute', 'Suite "resolute";', 'Codename "resolute";'):
+    if marker not in apt_builder:
+        fail(f"APT archive builder is missing Mint/Ubuntu suite metadata: {marker}")
+if "trixie" in apt_builder.lower():
+    fail("APT archive builder still targets the obsolete Debian suite.")
+
+print("Documentation and APT archive consistently target Linux Mint 27 Xfce / Ubuntu 26.04 LTS.")
