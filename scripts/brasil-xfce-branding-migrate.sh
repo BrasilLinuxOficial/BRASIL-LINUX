@@ -20,8 +20,8 @@ NM_AUTOSTART_BACKUP_FILE="$NM_AUTOSTART_FILE.bak"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
 # BRASIL has one supported NetworkManager tray mode: AppIndicator/StatusNotifier.
-# Replace any previous per-user GtkStatusIcon/custom command with the shipped
-# modern entry; the Debian-owned system autostart remains untouched and shadowed.
+# Seed the modern entry for new profiles and upgrade only the exact legacy
+# bare command; preserve custom per-user arguments and the system autostart.
 ensure_modern_networkmanager_autostart() {
     local temporary
 
@@ -34,10 +34,7 @@ ensure_modern_networkmanager_autostart() {
         return 1
     }
 
-    if [[ -f "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]] &&
-        cmp -s "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"; then
-        :
-    else
+    if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
         mkdir -p "$(dirname "$NM_AUTOSTART_FILE")"
         temporary="$(mktemp "$NM_AUTOSTART_FILE".XXXXXX)"
         if ! install -m 0644 "$NM_AUTOSTART_TEMPLATE" "$temporary"; then
@@ -45,14 +42,24 @@ ensure_modern_networkmanager_autostart() {
             return 1
         fi
         mv -f -- "$temporary" "$NM_AUTOSTART_FILE"
+    elif [[ -f "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
+        # Upgrade only the exact legacy bare nm-applet command. Any extra
+        # arguments or a different command may be an intentional user choice.
+        local exec_count legacy_exec
+        exec_count="$(grep -Ec '^[[:space:]]*Exec[[:space:]]*=' "$NM_AUTOSTART_FILE" || true)"
+        legacy_exec="$(sed -nE 's/^[[:space:]]*Exec[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' "$NM_AUTOSTART_FILE")"
+        if [[ "$exec_count" == "1" && ( "$legacy_exec" == "/usr/bin/nm-applet" || "$legacy_exec" == "nm-applet" ) ]]; then
+            temporary="$(mktemp "$NM_AUTOSTART_FILE".XXXXXX)"
+            if ! sed -E 's/^([[:space:]]*Exec[[:space:]]*=[[:space:]]*)(\/usr\/bin\/nm-applet|nm-applet)[[:space:]]*$/\1\/usr\/bin\/nm-applet --indicator/' "$NM_AUTOSTART_FILE" >"$temporary"; then
+                rm -f -- "$temporary"
+                return 1
+            fi
+            chmod --reference="$NM_AUTOSTART_FILE" "$temporary"
+            mv -f -- "$temporary" "$NM_AUTOSTART_FILE"
+        fi
     fi
 
-    # Remove only the obsolete NetworkManager desktop-entry backup, never
-    # touching unrelated autostart files or symlinks.
-    if [[ -f "$NM_AUTOSTART_BACKUP_FILE" && ! -L "$NM_AUTOSTART_BACKUP_FILE" ]] &&
-        grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet' "$NM_AUTOSTART_BACKUP_FILE"; then
-        rm -f -- "$NM_AUTOSTART_BACKUP_FILE"
-    fi
+    # Keep user-created backup files untouched.
 }
 
 # The per-user XDG autostart override takes effect on the next login.
@@ -174,8 +181,8 @@ cleanup_networkmanager_legacy_tray_items() {
     done <<<"$panel_properties"
 }
 
-# Enforce the modern applet for every profile, including accounts that
-# previously selected Debian's GtkStatusIcon command or a custom Exec line.
+# Prefer the modern applet for new profiles and migrate only an unchanged
+# legacy bare command; keep deliberate per-user command customizations.
 ensure_modern_networkmanager_autostart
 
 # Remove obsolete migration markers that described the legacy-preservation path.
@@ -541,7 +548,7 @@ update_rc_default "$WHISKER_RC" menu-height 620 560
 update_rc_default "$WHISKER_RC" menu-height 560 520
 
 # Discover every monitor already known by Xfconf. Update only untouched
-# Debian defaults; any custom image on a monitor/workspace blocks migration
+# legacy system defaults; any custom image on a monitor/workspace blocks migration
 # for that monitor.
 monitor_bases="$(
     xfconf-query --channel xfce4-desktop --list 2>/dev/null |
