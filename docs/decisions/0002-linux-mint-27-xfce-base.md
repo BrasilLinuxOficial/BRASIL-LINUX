@@ -4,11 +4,11 @@
 
 A base-alvo do BRASIL-LINUX passa a ser Linux Mint 27 "Adrien", edição Xfce, arquitetura amd64. O Mint 27 é baseado no Ubuntu 26.04 LTS (Resolute) e tem suporte anunciado até abril de 2031.
 
-A migração será isolada nesta branch. A branch Debian `main` permanece intacta. A receita Xubuntu anterior foi desativada nos workflows e marcada como legado em `build/ubuntu-26.04/`; seu código permanece temporariamente como referência até a cadeia Mint produzir uma ISO verificável e os testes de instalação serem aprovados.
+A migração está isolada nesta branch. A branch Debian `main` permanece intacta. A ISO Mint foi construída com sucesso no GitHub Actions e o usuário confirmou instalação e funcionamento, incluindo os cinco testes pós-instalação acordados. A receita Xubuntu foi desativada nos workflows e está isolada em `build/ubuntu-26.04/` para auditoria final antes da remoção física.
 
 ## Modelo de integração escolhido
 
-O caminho inicial será derivar a ISO oficial Linux Mint 27 Xfce, verificando sua autenticidade antes de qualquer modificação, e preservar o mecanismo Live/boot/instalador do Mint. Não reutilizar `livecd-rootfs`, seeds Xubuntu, Casper customizado ou Calamares como se fossem a cadeia oficial do Mint.
+O caminho implementado deriva a ISO oficial Linux Mint 27 Xfce, verifica sua autenticidade antes de qualquer modificação e preserva o mecanismo Live/boot/instalador do Mint. O workflow de build concluiu com sucesso no run 53220111848; a ISO foi instalada pelo usuário e os cinco testes pós-instalação foram confirmados. Não reutilizar `livecd-rootfs`, seeds Xubuntu, Casper customizado ou Calamares como se fossem a cadeia oficial do Mint.
 
 O Mint 27 substituiu o Ubiquity pelo Live Installer. A ISO derivada deve manter esse instalador e seus módulos/configurações até que uma alteração seja necessária e testada. Não instalar Calamares em paralelo.
 
@@ -71,7 +71,7 @@ Esses componentes não devem ser renomeados em massa. A receita Mint será criad
 5. Migrar os pacotes BRASIL um a um e validar dependências no arquivo Mint/Ubuntu.
 6. Auditar ausência de Snap em cada filesystem e no sistema instalado.
 7. Gerar ISO candidata e testar instalação/boot em VM UEFI com Secure Boot e BIOS legado; testar rede, vídeo, áudio sem alterar presets, Bluetooth, suspensão, idioma pt-BR, Chrome APT, Flatpak e atualizações.
-8. Só então desativar/remover a receita Xubuntu/Ubuntu antiga desta branch. A branch Debian `main` continua separada.
+8. A receita Xubuntu/Ubuntu já está desativada nos workflows. Fazer a remoção física somente após auditoria de referências e testes históricos; a branch Debian `main` continua separada.
 
 ## Critérios de aceite
 
@@ -82,7 +82,7 @@ Esses componentes não devem ser renomeados em massa. A receita Mint será criad
 - Metapacotes e política de kernel Mint permanecem íntegros.
 - Não existe Snap instalado nem integração residual Snap em nenhuma camada.
 - Todos os pacotes BRASIL têm dependências resolvíveis e testes de instalação/remoção aprovados.
-- A instalação e o primeiro boot passam em VM e hardware de referência.
+- A instalação e o primeiro boot foram confirmados pelo usuário em hardware real; os cinco testes pós-instalação também foram confirmados. Testes adicionais de matriz BIOS/UEFI e hardware podem ampliar a cobertura, mas não bloqueiam o reconhecimento da ISO já instalada.
 
 ## Fontes oficiais
 

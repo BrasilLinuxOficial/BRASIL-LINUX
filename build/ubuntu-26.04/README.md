@@ -1,9 +1,14 @@
-# Receita Ubuntu/Xubuntu 26.04 — legado, não usar para Mint
+# Receita Ubuntu/Xubuntu 26.04 — legado isolado
 
-Este diretório contém a implementação histórica da tentativa Ubuntu/Xubuntu 26.04, incluindo livecd-rootfs, seeds Xubuntu, Casper, Calamares, manifests e hooks Snap.
+Este diretório contém a implementação histórica da tentativa Ubuntu/Xubuntu 26.04: livecd-rootfs, seeds Xubuntu, Casper customizado, Calamares, manifests e hooks Snap.
 
-**Não é a receita ativa do BRASIL-LINUX.** A base aprovada é Linux Mint 27 Xfce (Adrien). Nenhum workflow ativo deve chamar scripts deste diretório ou publicar uma ISO com nome Xubuntu/Ubuntu.
+**Não faz parte da cadeia de build BRASIL-LINUX Mint 27 Xfce.** Os workflows ativos estão em `.github/workflows/` e usam exclusivamente `build/mint-27/`. Não executar `build-xubuntu.sh` nem reutilizar manifests, hooks, fontes APT ou configurações do instalador daqui na ISO Mint.
 
-O conteúdo foi mantido temporariamente para auditoria e recuperação de funcionalidades enquanto a cadeia Mint é validada. Não copie scripts, manifests, hooks, políticas APT ou configurações do instalador deste diretório para `build/mint-27` sem revisão específica: o Mint usa composição Live e Live Installer próprios.
+## Política de manutenção
 
-A remoção definitiva deste legado só deve ocorrer depois de a receita Mint produzir uma ISO autenticada, instalável e testada em UEFI/BIOS. A branch Debian `main` permanece separada.
+- Manter esta árvore isolada enquanto a auditoria de referências e cobertura de testes não demonstrar que cada arquivo pode ser removido.
+- Recuperar código genérico apenas por adaptação e teste explícito na base Mint.
+- Não preservar dependências Xubuntu/Calamares apenas por compatibilidade nominal; não introduzi-las na ISO Mint.
+- Não apagar nem modificar a branch Debian `main`.
+
+A ISO Mint 27 Xfce já foi construída com sucesso no GitHub Actions e o usuário confirmou instalação e funcionamento, incluindo os cinco testes pós-instalação combinados. Portanto, a existência desta pasta não é mais necessária para manter a cadeia de build ativa: ela é somente arquivo de referência até a limpeza final de consumidores e testes.
