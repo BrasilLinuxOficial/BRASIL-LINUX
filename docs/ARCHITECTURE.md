@@ -1,99 +1,37 @@
-# Arquitetura do BRASIL Linux
+# Arquitetura do BRASIL-LINUX 27 Xfce
 
-## Estado da decisão
+## Base única
 
-A arquitetura descrita aqui é **provisória**. Debian 13 Trixie é a base inicial de desenvolvimento, não uma escolha irreversível nem uma declaração de superioridade em desempenho. A decisão final depende de build reproduzível, boot, instalação, segurança, atualização e testes comparativos.
+A arquitetura de produto é **Linux Mint 27 Xfce (Adrien), amd64**, baseado em **Ubuntu 26.04 LTS (Resolute)**. Esta branch mantém uma única base de distribuição. Não há build Debian, Xubuntu ou instalação paralela por Calamares.
 
-## Requisitos de projeto
-
-1. Ser possível construir a imagem de forma automatizada no GitHub Actions.
-2. Ter um ciclo de manutenção sustentável por uma equipe pequena.
-3. Permitir atualizações de segurança e correções rastreáveis.
-4. Suportar hardware amd64 amplo, incluindo GPUs AMD.
-5. Oferecer uma experiência desktop e de jogos sem depender de patches proprietários desnecessários.
-6. Ter rollback ou recuperação documentada.
-7. Não sacrificar estabilidade por ganhos de desempenho não medidos.
-
-## Base e política de distribuição
-
-- Base inicial: Debian 13 (Trixie), amd64.
-- Gerenciamento: APT e pacotes Debian.
-- Repositórios: Debian oficial como fonte padrão; backports somente para componentes selecionados, revisados e testados.
-- Não misturar indiscriminadamente suites Debian nem habilitar repositórios de terceiros sem revisão.
-- Não fixar números de versão de kernel, Mesa ou componentes gráficos na documentação sem registrar a origem e a data de validação.
-- Reavaliar Debian, Ubuntu LTS e Fedora em protótipos comparáveis antes de declarar a base definitiva.
-- Não manter duas bases de produção em paralelo na primeira geração.
+A ISO oficial Mint é autenticada antes da remasterização. O projeto preserva o boot híbrido, Casper, sessão Live e Live Installer do Mint, aplicando apenas os overlays BRASIL declarados.
 
 ## Camadas
 
-1. **Boot:** UEFI como alvo prioritário; suporte a BIOS legado será validado e documentado. Bootloader e parâmetros devem ser testados em VM e hardware.
-2. **Sistema-base:** Debian, APT, systemd, bibliotecas, certificados e ferramentas essenciais.
-3. **Hardware:** kernel, microcódigo Intel/AMD quando aplicável, firmware, AMDGPU, Mesa, RADV, áudio e rede.
-4. **Desktop:** XFCE como ambiente gráfico único no Live e no sistema instalado, com LightDM GTK Greeter e pacote de identidade original BRASIL Clássico. O Calamares extrai offline o mesmo SquashFS incluído na ISO; não há seletor entre desktops nem segunda instalação por rede.
-5. **Aplicações:** GNOME Software como loja gráfica no XFCE, com plugins Debian para APT, Flatpak e fwupd; navegador, ferramentas de produtividade e componentes de jogos selecionados por política de manutenção.
-6. **Operação:** atualização, segurança, diagnóstico, recuperação e documentação.
-7. **Engenharia:** build, testes, SBOM/proveniência, checksums, assinatura e releases.
+1. **Base e pacotes:** componentes oficiais Linux Mint e Ubuntu; APT/DEB; Multiverse.
+2. **Boot e instalação:** boot e Live Installer originais do Mint; um único SquashFS; nenhuma instalação Calamares paralela.
+3. **Hardware:** kernel, microcódigo, firmware, drivers e bibliotecas fornecidos pelos repositórios Mint/Ubuntu, com seleção compatível com a ISO upstream.
+4. **Desktop:** Xfce do Linux Mint com identidade visual BRASIL-LINUX. Não adicionar sessões Cinnamon ou KDE.
+5. **Aplicações:** aplicações da edição Mint, Flatpak/Flathub e repositório APT oficial do Google Chrome; Chrome opcional.
+6. **Operação:** atualizações, segurança, diagnóstico, recuperação e documentação.
+7. **Engenharia:** build autenticado, testes, checksums e proveniência vinculados ao commit.
 
-## Gráficos AMD
+## Políticas de produto
 
-Para a Radeon RX 6600, a direção inicial é:
-- Driver de kernel AMDGPU.
-- Mesa para OpenGL.
-- RADV para Vulkan.
-- Firmware AMD apropriado.
-- Bibliotecas de 64 e 32 bits quando necessárias para jogos.
+- Snap/snapd não fazem parte da distribuição.
+- APT/DEB permanece o formato de pacotes do sistema; Flatpak é complementar.
+- O repositório Chrome não instala o navegador por padrão.
+- O gerenciamento de kernel permanece sob responsabilidade das ferramentas oficiais do Mint e dos repositórios Mint/Ubuntu.
+- Atualizações automáticas de segurança são restritas às origens Ubuntu Security/ESM configuradas para Resolute; não há reinicialização automática e a política respeita a alimentação AC.
+- Não alterar presets ou configurações de áudio nesta migração.
+- Não incluir pacotes específicos de hardware na ISO padrão sem auditoria e justificativa.
 
-A versão final deve ser uma combinação validada de kernel, firmware e Mesa. Não assumir que a versão mais recente de um componente isolado oferece o melhor resultado. AMDGPU-PRO não será padrão sem requisito concreto e teste que justifique sua inclusão.
+## Compatibilidade
 
-## Aceleração e decodificação de vídeo
-
-A camada comum de vídeo mantém VA-API para GPUs AMD/Intel suportadas, compatibilidade VDPAU via Mesa, integração GStreamer e ferramentas de diagnóstico no perfil XFCE único. Os drivers livres apropriados são disponibilizados em conjunto; a presença dos pacotes não promete que toda GPU decodifique todos os codecs. NVIDIA proprietária permanece opcional e é tratada separadamente. Consulte [docs/VIDEO-ACCELERATION.md](VIDEO-ACCELERATION.md).
-
-## Gerenciamento de energia
-
-A política de perfis, ações AMDGPU, detecção de hardware e defaults conservadores está documentada em [docs/POWER-MANAGEMENT.md](POWER-MANAGEMENT.md). No XFCE, o xfce4-power-manager cuida de brilho, suspensão e notificações de energia; o Power Profiles Daemon mantém os perfis de energia suportados pelo kernel/plataforma. PowerDevil não é instalado. Não adicionar gerenciadores concorrentes nem forçar governors ou parâmetros de kernel.
-
-## Perfis de produto
-
-### Universal
-- Uma configuração genérica amd64.
-- Binários distribuídos sem -march=native.
-- Defaults conservadores e compatibilidade como prioridade.
-- Nenhum ajuste agressivo aplicado apenas porque funcionou na máquina de referência.
-
-### Performance
-- Mesmo sistema-base e repositórios da edição Universal.
-- Ajustes opcionais por pacote/configuração.
-- Cada ajuste tem hipótese, baseline, método, resultado, hardware testado e reversão.
-- Nenhum perfil deve desativar segurança ou atualizações.
-- Não constitui uma segunda distribuição ou uma suite Debian separada.
-
-## Sistema de arquivos e recuperação
-
-- ext4 como opção padrão inicial por simplicidade e compatibilidade.
-- Btrfs poderá ser oferecido como opção de instalação se snapshots, espaço e recuperação forem testados.
-- Manter um kernel anterior quando tecnicamente viável.
-- Documentar recuperação de boot e restauração de snapshots.
-- Não prometer rollback transacional completo em uma instalação APT tradicional.
-
-## Segurança e atualizações
-
-- Repositórios Debian assinados e verificação APT habilitada.
-- Repositório próprio, se criado, deverá ter metadados assinados e processo de publicação controlado.
-- Atualizações de segurança devem permanecer habilitadas na ISO instalada.
-- Actions com permissões mínimas; actions externas devem ser fixadas por SHA em pipelines de release.
-- Gerar checksums e, antes de release pública, assinar artefatos.
-- Não publicar imagem como estável antes de testes de atualização e recuperação.
+A edição é amd64 genérica. O ThinkPad T495 e outros equipamentos são referências de teste, não requisitos para iniciar ou instalar o sistema. Cada afirmação de compatibilidade deve estar ligada a teste documentado na ISO correspondente.
 
 ## Construção e qualidade
 
-A ISO principal em desenvolvimento é uma imagem Live Debian Trixie com XFCE e Calamares, que instala offline a partir do SquashFS local. O pipeline registra commit, suite, arquitetura, versões das ferramentas, proveniência, logs e SHA-256; também executa um smoke test UEFI com Secure Boot. Esses gates automatizados não substituem a instalação e a validação da sessão XFCE em hardware físico.
+A cadeia oficial está em `build/mint-27/`. Os workflows ativos autenticam/inventariam a ISO oficial, validam os pacotes BRASIL no rootfs Mint e constroem a ISO derivada. Alterações documentais e de CI não devem disparar rebuilds da ISO.
 
-## Decisões ainda abertas
-
-- Aprovar a base Debian definitiva após protótipos comparáveis e validação de manutenção.
-- Definir a cadência de atualização e validação de kernel, Mesa, firmware e microcódigo.
-- Medir consumo de memória, responsividade e desempenho do XFCE em hardware real.
-- Definir o escopo suportado para BIOS legado, além do alvo UEFI prioritário.
-- Concluir a validação funcional do Calamares, recuperação e manutenção em hardware físico.
-- Definir política de suporte e assinatura dos artefatos de release.
+A aprovação automatizada não substitui testes físicos. A instalação e o funcionamento básico da ISO candidata foram confirmados pelo usuário; a matriz mais ampla continua sendo atualizada com evidências.

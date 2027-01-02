@@ -1,53 +1,41 @@
-# BRASIL-LINUX sobre Linux Mint 27 Xfce
+# Construção BRASIL-LINUX sobre Linux Mint 27 Xfce
 
-Área ativa da distribuição BRASIL-LINUX baseada em Linux Mint 27 "Adrien" Xfce (amd64), Ubuntu 26.04 Resolute. A ISO oficial é autenticada antes da remasterização; boot, Casper e Live Installer do Mint são preservados.
+Esta é a única cadeia de construção da distribuição: Linux Mint 27 "Adrien" Xfce (amd64), baseado em Ubuntu 26.04 LTS (Resolute). A ISO upstream é autenticada antes da remasterização; boot, Casper, sessão Live e Live Installer do Mint são preservados.
 
 ## Estado validado
 
-- A ISO oficial Mint 27 Xfce é verificada por assinatura GPG e SHA-256. O GitHub Actions reutiliza a ISO em cache e baixa/verifica os arquivos pequenos de checksum e assinatura em cada execução.
-- O workflow **Build BRASIL-LINUX Mint 27 Xfce ISO** concluiu com sucesso no run [53220111848](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/actions/runs/53220111848), commit `0f8b5b78902e54b4352220d5a8ec9810dcfa2333`. O artefato publicado chama-se `brasil-linux-mint-27-xfce-amd64`.
-- A validação de compatibilidade de pacotes e a verificação/inventário da ISO-base também passaram no run associado ao commit `7591ecf04673f093fde52b1680f64b43973b8bd7`.
-- O usuário confirmou instalação e funcionamento da ISO gerada e confirmou os cinco pontos de validação pós-instalação: pacotes BRASIL instalados, atualizações APT/Mint, ausência de Snap e funcionamento de Flatpak, repositório Chrome e verificações básicas de serviços/kernel/drivers.
-- O rootfs Mint real foi usado para instalar os pacotes BRASIL com recomendações APT padrão; resolução de dependências e simulação de autoremove passaram.
-- A política de segurança foi validada no rootfs Mint: somente Ubuntu Security/ESM Resolute, sem reinicialização automática e com execução limitada à alimentação AC.
-- O repositório Google Chrome usa keyring dedicado; o APT encontra candidato, mas Chrome não é instalado por padrão.
-- O painel/menu BRASIL preserva os componentes Mint e usa `thunar.desktop`; não instala GNOME Software nem greeter alternativo.
-- A base mantém Flatpak/Flathub, Multiverse e pinning anti-Snap. `libsnapd-glib-2-1` é biblioteca DEB da base e não deve ser removida como se fosse o daemon Snap.
+- A ISO oficial Mint 27 Xfce é verificada por assinatura GPG e SHA-256.
+- O GitHub Actions reutiliza a ISO upstream em cache e verifica os arquivos de checksum e assinatura em cada execução.
+- A ISO BRASIL-LINUX derivada foi construída com sucesso.
+- O usuário confirmou instalação e funcionamento em equipamento real, sem problemas relatados, incluindo os cinco pontos de validação pós-instalação previamente acordados.
+- Os pacotes BRASIL foram instalados e suas dependências verificadas no rootfs Mint.
+- A política de atualizações automáticas está limitada às origens Ubuntu Security/ESM Resolute, sem reinicialização automática e condicionada à alimentação AC.
+- O repositório Google Chrome usa keyring dedicado; o navegador não é instalado por padrão.
 
-## Arquitetura e contrato do instalador
+## Contrato do instalador
 
-A ISO contém um único `/casper/filesystem.squashfs`, `/casper/vmlinuz` e `/casper/initrd.lz`. O boot híbrido original (BIOS/ISOLINUX e UEFI/GRUB) é mantido por remasterização da ISO original com xorriso e replay dos metadados de boot. UUIDs Casper/Live são preservados.
+A ISO contém um único `/casper/filesystem.squashfs`, kernel e initrd. A remasterização mantém o boot híbrido original (BIOS/ISOLINUX e UEFI/GRUB) e os metadados de boot por meio do xorriso.
 
-O Live Installer Mint monta o SquashFS, copia o rootfs para o destino, processa `filesystem.manifest-remove`, executa `mint-adjust.py` e chama `apt-get autoremove`. Por isso, a receita atualiza `filesystem.manifest` e `filesystem.size`, não coloca pacotes BRASIL no manifesto de remoção e marca os pacotes BRASIL como manuais. O `ID_LIKE` mantém `ubuntu` para compatibilidade com o reconhecimento do instalador.
+O Live Installer Mint copia o rootfs para o destino, processa `filesystem.manifest-remove`, executa ajustes Mint e chama `apt-get autoremove`. Por isso, a receita atualiza os manifestos e marca os pacotes BRASIL como manuais. Não adicionar os pacotes BRASIL ao manifesto de remoção.
 
-A ISO oficial já contém `live-installer`, `casper`, `mint-meta-core`, `mint-meta-xfce`, `mintinstall`, `mintupdate` e `slick-greeter`. Não adicionar cópias desses componentes nem instalar Calamares em paralelo.
+A ISO oficial já contém `live-installer`, `casper`, `mint-meta-core`, `mint-meta-xfce`, `mintinstall`, `mintupdate` e `slick-greeter`. Não adicionar cópias nem instalar outro instalador.
 
-## Regras de compatibilidade
+## Regras
 
-- Manter identidade BRASIL-LINUX e metadados upstream Mint/Ubuntu sem falsificar `ID=linuxmint`.
-- Preservar o gerenciamento de kernel do Mint; não incluir migrador Debian nem limpeza automática de kernels BRASIL.
+- Preservar a identidade BRASIL-LINUX e os metadados upstream Mint/Ubuntu.
+- Preservar gerenciamento de kernel e ferramentas de atualização Mint.
 - Não incluir Snap/snapd; manter Flatpak/Flathub.
 - Manter Multiverse e repositório APT oficial do Google Chrome, sem instalar Chrome por padrão.
-- Não misturar pacotes Debian na imagem Mint/Ubuntu.
-- Não modificar presets/configurações de áudio nesta migração.
+- Não introduzir fontes ou pacotes de outra distribuição.
+- Não alterar presets/configurações de áudio.
 - Não adicionar componentes KDE/Cinnamon à edição Xfce.
-- Não alterar a branch Debian `main`.
-
-Consulte `docs/audits/mint-27-package-compatibility.md` para a auditoria de pacotes.
-
-## Legado Xubuntu/Debian
-
-A receita `build/ubuntu-26.04/` está fora da cadeia ativa. Os workflows antigos de build/inspeção/validação Xubuntu foram retirados de `.github/workflows/`; nenhum workflow ativo deve chamar `build-xubuntu.sh`, live-build/livecd-rootfs, seeds Xubuntu, Calamares ou hooks Snap dessa pasta.
-
-A árvore `build/ubuntu-26.04/` permanece arquivada para rastreabilidade; não foi removida em bloco porque seus scripts e testes ainda precisam de análise individual. A unidade `build/brasil-release/brasil-kernel-transition-cleanup.service` foi removida desta branch: o empacotador atual não a instala, a receita Mint proíbe sua presença e o gerenciamento de kernel pertence ao Mint. O `postinst` conserva somente a limpeza idempotente do antigo link de ativação em instalações atualizadas. O script de migração de kernel Debian e seu teste específico foram removidos desta branch Mint após confirmar que não são usados pelo empacotador nem pelos workflows Mint; o histórico Debian permanece na branch `main`.
+- Não remover componentes da ISO Mint sem auditoria e testes.
 
 ## Workflows ativos
 
 - `.github/workflows/verify-mint-27-base.yml`: autentica e inventaria a ISO oficial.
 - `.github/workflows/validate-mint-27.yml`: valida sintaxe, política APT e pacotes BRASIL.
-- `.github/workflows/test-mint-rootfs.yml`: testa instalação dos pacotes no rootfs oficial Mint.
+- `.github/workflows/test-mint-rootfs.yml`: testa os pacotes no rootfs oficial Mint.
 - `.github/workflows/build-mint-27-iso.yml`: gera a ISO BRASIL-LINUX a partir da base autenticada.
 
-## Próxima auditoria
-
-A instalação em hardware e os cinco testes pós-instalação foram confirmados pelo usuário. A próxima etapa não é repetir esses testes: é auditar referências residuais e separar claramente componentes compartilhados, componentes exclusivamente Debian e arquivos Xubuntu sem consumidores. Remover apenas o legado sem referências ativas, mantendo testes históricos úteis e sem tocar na branch `main`.
+A próxima etapa é concluir auditorias de compatibilidade, segurança, licenças e marcas. Não repetir testes já confirmados sem uma alteração funcional ou uma razão concreta.
