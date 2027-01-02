@@ -30,7 +30,7 @@ for name, content in (
         if marker not in content:
             fail(f"{name} does not identify the active Mint/Ubuntu base.")
 
-for marker in ("Live Installer", "Snap/snapd", "Flatpak", "Google Chrome"):
+for marker in ("instalador Live", "Snap/snapd", "Flatpak", "Google Chrome"):
     if marker not in readme:
         fail(f"README is missing product policy: {marker}")
 
