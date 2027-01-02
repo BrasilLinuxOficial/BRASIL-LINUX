@@ -25,6 +25,20 @@ fail() {
 
 [[ -f "$BASE_ISO" && -f "$CHECKSUMS" && -f "$CHECKSUMS_SIG" && -f "$MINT_KEY" ]] || fail "ISO ou arquivos de autenticação ausentes."
 [[ "$WORKDIR" != "/" && "$OUTPUT_ISO" != "/" ]] || fail "Diretório de trabalho ou saída inválido."
+
+# Never let a mistaken output path destroy the authenticated base ISO or its
+# checksum/signature/key inputs. Keep generated output outside the disposable
+# work directory, whose contents are recreated on every build.
+for input in "$BASE_ISO" "$CHECKSUMS" "$CHECKSUMS_SIG" "$MINT_KEY"; do
+    [[ "$OUTPUT_ISO" != "$input" ]] || fail "A ISO de saída não pode sobrescrever um arquivo de entrada: $input"
+    case "$input" in
+        "$WORKDIR"/*) fail "O diretório de trabalho não pode conter arquivos de entrada: $input" ;;
+    esac
+done
+[[ "$OUTPUT_ISO" != "$WORKDIR" ]] || fail "A ISO de saída não pode ser o próprio diretório de trabalho."
+case "$OUTPUT_ISO" in
+    "$WORKDIR"/*) fail "A ISO de saída deve ficar fora do diretório de trabalho descartável." ;;
+esac
 [[ "$EUID" -eq 0 ]] || fail "Execute como root (sudo)."
 
 for command in xorriso unsquashfs mksquashfs chroot dpkg-query dpkg-deb apt-get mount umount mountpoint gpg curl python3; do
