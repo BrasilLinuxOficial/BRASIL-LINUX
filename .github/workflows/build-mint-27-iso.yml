@@ -4,9 +4,30 @@ on:
   workflow_dispatch:
   push:
     branches: [migration/ubuntu-26.04-lts]
+    # Rebuild only when an input that changes the ISO payload or the
+    # ISO build/verification process is modified. Documentation, CI metadata,
+    # unrelated scripts and other package families must not trigger an ISO build.
     paths:
-      - "build/**"
-      - "scripts/**"
+      - "build/mint-27/**"
+      - "build/brasil-release/**"
+      - "build/brasil-security-updates/**"
+      - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"
+      - "scripts/build-brasil-packages.sh"
+      - "scripts/verify-base-iso.sh"
+      - "scripts/configure-google-chrome-repo.sh"
+      - "scripts/configure-security-auto-updates.sh"
+      - "scripts/cleanup-build-apt-diagnostics.sh"
+      - "scripts/brasil-welcome.sh"
+      - "scripts/brasil-start-menu.py"
+      - "scripts/generate-brasil-xfwm-theme.py"
+      - "scripts/brasil-xfce-branding-migrate.sh"
+      - "scripts/brasil-theme-selector.sh"
+      - "scripts/brasil-windows-run.sh"
+      - "scripts/brasil-install-wine-support.sh"
+      - "scripts/blackstar-bug-report.py"
+      - "scripts/blackstar-redact.py"
       - "wallpapers/**"
 
 permissions:
