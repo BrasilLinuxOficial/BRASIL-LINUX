@@ -168,7 +168,7 @@ APT::FTPArchive::Release {
     Codename "resolute";
     Architectures "amd64";
     Components "main";
-    Description "BRASIL Linux packages for Ubuntu GNU/Linux 13 (Trixie)";
+    Description "BRASIL Linux packages for Linux Mint 27 / Ubuntu 26.04 LTS (Resolute)";
 };
 EOF
 
@@ -225,7 +225,7 @@ cat >"$OUTPUT_DIR/index.html" <<EOF
 </head>
 <body>
   <h1>Repositório oficial BRASIL Linux</h1>
-  <p>Pacotes para Ubuntu GNU/Linux 13 (Trixie), arquitetura amd64.</p>
+  <p>Pacotes para Linux Mint 27 / Ubuntu 26.04 LTS (Resolute), arquitetura amd64.</p>
   <p>Suite: <code>resolute</code> · Componente: <code>main</code></p>
   <p>Os metadados APT são assinados digitalmente. Configure o chaveiro
   <a href="brasil-linux-archive-keyring.gpg">brasil-linux-archive-keyring.gpg</a>
