@@ -14,7 +14,7 @@ grep -Fq 'base64.b64decode(key, validate=True)' "$BUILDER" ||
     { echo "Chave GPG Flathub não é validada." >&2; exit 1; }
 grep -Fq 'usr/share/flatpak/remotes.d/flathub.flatpakrepo' "$BUILDER" ||
     { echo "Descriptor não é instalado como remoto estático." >&2; exit 1; }
-grep -Fq 'Flatpak, `mintinstall`' "$README" ||
+grep -Fq 'Flatpak/Flathub' "$README" ||
     { echo "A base Mint deve documentar Flatpak preinstalado." >&2; exit 1; }
 if grep -Eiq 'gnome-software|gnome-software-plugin-flatpak' "$CONTROL"; then
     echo "Não instalar GNOME Software: Mint já fornece Mintinstall." >&2
