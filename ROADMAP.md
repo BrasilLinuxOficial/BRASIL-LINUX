@@ -4,7 +4,29 @@ Marcar uma tarefa como concluída exige implementação, teste e documentação.
 
 ## Estado atual do produto
 
-O alvo atual é **BRASIL Linux Clássico**, baseado em Debian 13 Trixie amd64, com **XFCE como único ambiente gráfico** no Live e no sistema instalado. A ISO principal inclui Calamares e instala offline a partir do SquashFS da própria mídia. A loja padrão é GNOME Software com plugins Debian para APT, Flatpak e fwupd. O kernel é o pacote oficial Debian **linux-image-amd64**. Registros KDE/Plasma de imagens anteriores são históricos e não validam a arquitetura XFCE atual.
+O produto ativo é **BRASIL-LINUX 27 Xfce**, baseado no **Linux Mint 27 Xfce (codinome Adrien), sobre Ubuntu 26.04 LTS (Resolute), amd64**. A ISO deriva da imagem oficial autenticada do Linux Mint e preserva o instalador Live do Mint. A experiência BRASIL inclui identidade visual e pacotes próprios, APT/DEB, Multiverse, Flatpak/Flathub e repositório APT oficial do Google Chrome. **Snap/snapd não fazem parte da distribuição.** O kernel e os componentes de sistema vêm da base Mint/Ubuntu; não usamos a arquitetura Debian 13 Trixie como base da linha atual.
+
+A ISO candidata do BRASIL-LINUX 27 Xfce foi compilada e testada pelo usuário em equipamento real, sem problemas relatados. Essa candidata continua sendo a referência de teste; alterações apenas documentais ou de CI não justificam reconstruir a ISO. A Beta pública ainda não foi publicada.
+
+## Migração ativa — Linux Mint 27 Xfce / Ubuntu 26.04 LTS
+
+- [x] Adotar Linux Mint 27 Xfce como base, preservando o instalador Live do Mint.
+- [x] Definir Ubuntu 26.04 LTS como base subjacente; manter pacotes e repositórios compatíveis com Mint/Ubuntu.
+- [x] Manter APT/DEB e Multiverse; configurar o repositório APT oficial do Google Chrome.
+- [x] Manter Flatpak e Flathub.
+- [x] Impedir a inclusão de Snap/snapd na ISO.
+- [x] Integrar os pacotes BRASIL de identidade, segurança, wallpaper e branding Xfce.
+- [x] Configurar atualizações automáticas limitadas à origem Ubuntu Resolute Security, sem reinicialização automática e somente com alimentação AC.
+- [x] Construir a ISO candidata e passar as validações automatizadas de compatibilidade.
+- [x] Usuário instalar e testar a ISO candidata em equipamento real, sem problemas relatados.
+- [x] Restringir os gatilhos de compilação da ISO a alterações que afetam seu conteúdo ou o processo de build/verificação.
+- [ ] Continuar a auditoria de compatibilidade, segurança, licenças e marcas da linha Mint/Ubuntu.
+- [ ] Atualizar as notas Beta 1 com identificador de build e SHA-256 verificados quando houver uma nova compilação funcional.
+- [ ] Publicar a Beta 1 somente após revisão final e autorização.
+
+## Histórico — linha Debian 13 Trixie (não representa o produto atual)
+
+As seções abaixo registram o trabalho da antiga linha Debian 13. Elas são mantidas apenas como histórico técnico e **não devem ser interpretadas como especificação, tarefas pendentes ou estado atual do BRASIL-LINUX 27 Xfce**.
 
 ## 01 — Fundação
 - [x] Estrutura documental e scaffold inicial.
