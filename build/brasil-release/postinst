@@ -36,8 +36,7 @@ fi
 
 "$CLEANUP_HELPER" --system-root "$DPKG_ROOT"
 
-# Remove only the stale enablement symlink left by the Debian kernel migration
-# service in older Ubuntu-branch packages. Never touch installed kernels.
+# Remove only the stale legacy enablement symlink. Never touch installed kernels.
 if [ "$DPKG_ROOT" = "/" ]; then
     LEGACY_WANTS="/etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service"
     if [ -L "$LEGACY_WANTS" ] &&

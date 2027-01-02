@@ -41,7 +41,7 @@ Este documento define critérios verificáveis. Não afirma que os fluxos já fo
 
 ### C. Instalação e primeiro início
 
-- [ ] O Calamares identifica o idioma, teclado e fuso horário de forma compreensível.
+- [ ] O Live Installer do Linux Mint apresenta as opções de idioma, teclado e fuso horário de forma compreensível.
 - [ ] A tela de particionamento explica com clareza qual disco será alterado e o risco de perda de dados.
 - [ ] O usuário consegue cancelar sem aplicar mudanças se não tiver certeza do disco de destino.
 - [ ] O teste de instalação é feito em disco dedicado, descartável e sem dados importantes; nunca em disco pessoal de uso diário.
