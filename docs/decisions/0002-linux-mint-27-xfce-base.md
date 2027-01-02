@@ -48,7 +48,7 @@ Os pacotes BRASIL .deb continuam tecnicamente utilizáveis, mas precisam de audi
 
 ## Auditoria e desativação da cadeia Xubuntu anterior
 
-Os workflows de build, inspeção e validação Xubuntu foram removidos da pasta ativa `.github/workflows/`. Foram substituídos por `verify-mint-27-base.yml` e `validate-mint-27.yml`. O diretório `build/ubuntu-26.04/` está marcado como legado e não deve ser executado nem reutilizado sem revisão. Seu conteúdo não foi apagado para preservar evidências e permitir recuperar componentes genéricos após análise.
+Os workflows de build, inspeção e validação Xubuntu foram removidos da pasta ativa `.github/workflows/`. Foram substituídos pelos workflows Mint. O diretório `build/ubuntu-26.04/` está marcado como legado e não deve ser executado nem reutilizado sem revisão. Seu conteúdo não foi apagado em bloco para preservar evidências e permitir recuperar componentes genéricos após análise. A unidade `brasil-kernel-transition-cleanup.service` foi removida desta branch porque não é instalada pelo empacotador atual e conflita com a política Mint de gerenciamento de kernel; a limpeza do symlink legado permanece no `postinst` para upgrades. O script de migração de kernel continua preservado enquanto seus consumidores e testes são auditados.
 
 ## Auditoria do estado anterior
 

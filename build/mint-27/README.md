@@ -39,7 +39,7 @@ Consulte `docs/audits/mint-27-package-compatibility.md` para a auditoria de paco
 
 A receita `build/ubuntu-26.04/` está fora da cadeia ativa. Os workflows antigos de build/inspeção/validação Xubuntu foram retirados de `.github/workflows/`; nenhum workflow ativo deve chamar `build-xubuntu.sh`, live-build/livecd-rootfs, seeds Xubuntu, Calamares ou hooks Snap dessa pasta.
 
-O diretório legado foi mantido apenas para rastreabilidade e recuperação seletiva de lógica genérica. Não copiar arquivos em bloco para Mint. Remoção física fica condicionada à auditoria de referências, testes históricos e consumidores; a branch `main` Debian não será alterada.
+A árvore `build/ubuntu-26.04/` permanece arquivada para rastreabilidade; não foi removida em bloco porque seus scripts e testes ainda precisam de análise individual. A unidade `build/brasil-release/brasil-kernel-transition-cleanup.service` foi removida desta branch: o empacotador atual não a instala, a receita Mint proíbe sua presença e o gerenciamento de kernel pertence ao Mint. O `postinst` conserva somente a limpeza idempotente do antigo link de ativação em instalações atualizadas. O script de migração de kernel foi preservado até concluir a análise de consumidores e testes; não foi incluído no pacote BRASIL construído para a ISO Mint.
 
 ## Workflows ativos
 
