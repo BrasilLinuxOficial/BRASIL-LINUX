@@ -10,7 +10,7 @@
 - A política de segurança foi validada no rootfs Mint: somente Ubuntu Security/ESM Resolute, sem reinicialização automática e com execução limitada à alimentação AC.
 - O teste validou o repositório oficial Google Chrome, com keyring dedicado; o APT encontra candidato, mas Chrome não é instalado.
 - O teste executa `mint-adjust.py` e confirma que o Mint oculta `xfce4-file-manager.desktop`, sem ocultar `thunar.desktop`, usado pelo painel BRASIL.
-- Ainda não existe builder Mint nem ISO BRASIL-LINUX instalável. A próxima etapa é remasterizar a ISO original preservando UUID e boot BIOS/UEFI.
+- Ainda não existe builder Mint nem ISO BRASIL-LINUX instalável. O builder inicial foi criado: instala os pacotes, atualiza manifesto/tamanho, aplica splash BRASIL e remasteriza a ISO original com xorriso replay. A primeira execução de build ainda precisa ser validada antes de disponibilizar uma ISO.
 
 ## Verificação da ISO-base
 
@@ -59,14 +59,14 @@ A remasterização deve substituir arquivos dentro da ISO original e reproduzir 
 
 ## Próximas etapas
 
-1. Finalizar a leitura dos UUIDs Casper e imagens de splash capturados na auditoria.
-2. Criar builder idempotente que aplique pacotes/overlays, atualize manifests e remasterize a ISO original com xorriso.
-3. Adaptar rótulos de boot e metadados para BRASIL-LINUX sem alterar UUIDs nem o Live Installer Mint.
-4. Gerar a primeira ISO BRASIL-LINUX Mint 27 Xfce e validar checksum, boot BIOS/UEFI e instalação em VM.
-5. Testar em hardware ThinkPad T495 antes de aposentar a receita Xubuntu antiga.
+1. Executar o workflow manual `build-mint-27-iso.yml` e corrigir eventuais problemas na remasterização.
+2. Verificar checksum, UUID Casper/Live, MBR/GPT, catálogo El Torito, GRUB e ISOLINUX na ISO resultante.
+3. Testar boot BIOS/UEFI e instalação em VM.
+4. Testar em hardware ThinkPad T495 antes de aposentar a receita Xubuntu antiga.
 
 ## Workflows
 
 - `.github/workflows/verify-mint-27-base.yml`: autentica e inventaria a ISO oficial.
 - `.github/workflows/validate-mint-27.yml`: testa sintaxe, política APT e pacotes BRASIL.
 - `.github/workflows/test-mint-rootfs.yml`: instala e valida os pacotes no rootfs oficial Mint, incluindo Chrome APT e ajustes pós-instalação.
+- `.github/workflows/build-mint-27-iso.yml`: gera manualmente a ISO BRASIL-LINUX a partir da base autenticada.

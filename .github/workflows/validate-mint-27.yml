@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          bash -n build/mint-27/verify-base-iso.sh build/mint-27/configure-google-chrome-repo.sh scripts/configure-security-auto-updates.sh scripts/build-brasil-packages.sh
+          bash -n build/mint-27/verify-base-iso.sh build/mint-27/configure-google-chrome-repo.sh build/mint-27/build-iso.sh scripts/configure-security-auto-updates.sh scripts/build-brasil-packages.sh
           sh -n build/brasil-release/postinst build/brasil-release/postrm build/brasil-security-updates/postinst build/brasil-security-updates/postrm
           shellcheck -S error scripts/configure-security-auto-updates.sh scripts/build-brasil-packages.sh build/mint-27/verify-base-iso.sh build/mint-27/configure-google-chrome-repo.sh
       - name: Test Ubuntu Resolute security policy without modifying host
