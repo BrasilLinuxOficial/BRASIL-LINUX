@@ -494,9 +494,11 @@ grep -Fq 'xfce-branding-1.0.25' "$MIGRATION"
 grep -Fq 'nm-applet-modern-only-1.0.45' "$MIGRATION"
 grep -Fq 'xfce-status-tray-icons-1.0.37' "$MIGRATION"
 grep -Fq 'ensure_modern_networkmanager_autostart' "$MIGRATION"
-grep -Fq 'restart_legacy_networkmanager_applet' "$MIGRATION"
-grep -Fq 'kill -TERM "$pid"' "$MIGRATION"
-grep -Fq 'nohup /usr/bin/nm-applet --indicator' "$MIGRATION"
+if grep -Eq 'restart_legacy_networkmanager_applet|kill[[:space:]]+-TERM|nohup[[:space:]]+/usr/bin/nm-applet' "$MIGRATION"; then
+    echo "Migração não pode encerrar processos nem iniciar uma segunda instância do NetworkManager." >&2
+    exit 1
+fi
+grep -Fq 'Never terminate or duplicate a running NetworkManager applet during migration.' "$MIGRATION"
 grep -Fq 'NM_AUTOSTART_BACKUP_FILE="$NM_AUTOSTART_FILE.bak"' "$MIGRATION"
 grep -Fq 'nm-applet-legacy-tray-cleanup-' "$MIGRATION"
 grep -Fq 'known-legacy-items' "$MIGRATION"
