@@ -134,8 +134,8 @@ mount --make-rslave "$ROOTFS/dev"
 mount -t proc proc "$ROOTFS/proc"
 mount -t sysfs sysfs "$ROOTFS/sys"
 
-log_step "Instalar chaveiro e configurar repositório APT oficial BRASIL Linux" \\
-    bash "$REPO_ROOT/scripts/configure-brasil-apt-repository.sh" \\
+log_step "Instalar chaveiro e configurar repositório APT oficial BRASIL Linux" \
+    bash "$REPO_ROOT/scripts/configure-brasil-apt-repository.sh" \
     "$ROOTFS" "$ROOTFS/tmp/brasil-mint-packages"/brasil-linux-archive-keyring_*.deb
 
 chroot "$ROOTFS" /bin/bash -Eeuo pipefail -c '
