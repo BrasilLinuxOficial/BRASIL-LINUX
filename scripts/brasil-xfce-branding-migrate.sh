@@ -13,6 +13,7 @@ STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-modern-only-1.0.45"
+NM_TRAY_CLEANUP_STATE_FILE="$STATE_DIR/nm-applet-tray-cleanup-1.0.46"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
@@ -193,8 +194,17 @@ for legacy_marker in "$STATE_DIR"/nm-applet-legacy-tray-cleanup-*; do
 done
 
 systray_changed=0
-wait_for_xfce_systray_plugin || true
-cleanup_networkmanager_legacy_tray_items
+# Do not mark the tray migration complete until the live panel exposes its
+# systray plugin. If Xfce is still starting, retry on the next login instead
+# of permanently leaving legacy NetworkManager labels behind.
+if [[ ! -e "$NM_TRAY_CLEANUP_STATE_FILE" ]] && wait_for_xfce_systray_plugin; then
+    cleanup_networkmanager_legacy_tray_items
+    umask 077
+    mkdir -p "$STATE_DIR"
+    nm_tray_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-tray-cleanup.XXXXXX")"
+    printf '%s\n' '1.0.46' >"$nm_tray_temporary_marker"
+    mv -f "$nm_tray_temporary_marker" "$NM_TRAY_CLEANUP_STATE_FILE"
+fi
 
 if [[ ! -e "$NM_STATE_FILE" ]]; then
     umask 077

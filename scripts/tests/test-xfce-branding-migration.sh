@@ -635,4 +635,34 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_P
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RACE"
 
+# If the panel is not ready before the first-login wait expires, do not
+# write the tray-cleanup marker; a later login must retry and remove legacy labels.
+HOME_PANEL_RETRY="$TMP/home-panel-retry"
+mkdir -p "$HOME_PANEL_RETRY/.config"
+STATE_PANEL_RETRY="$TMP/xfconf-panel-retry"
+printf 'xfce4-panel\t/plugins/plugin-4\tsystray\nxfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray\nxfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray\n' >"$STATE_PANEL_RETRY"
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=0 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=1 \
+    bash "$MIGRATOR"
+RETRY_MARKER="$HOME_PANEL_RETRY/.local/state/brasil-linux/nm-applet-tray-cleanup-1.0.46"
+[[ ! -e "$RETRY_MARKER" ]]
+grep -Fqx 
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
+
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq 
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
 echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
