@@ -1,6 +1,6 @@
 # BRASIL-LINUX 27.0 Beta 1 — Notas de lançamento (rascunho)
 
-> **Rascunho de preparação.** Estas notas ainda não são o anúncio de uma versão publicada. A versão final só deve ser divulgada depois que a ISO correspondente, a instalação e os recursos descritos abaixo forem validados. Remova ou ajuste qualquer item que não esteja presente na imagem aprovada.
+> **Rascunho de preparação — não é uma versão publicada.** A ISO candidata foi gerada e passou pelas verificações automatizadas de compilação e compatibilidade em 2 de janeiro de 2027. Ainda falta testar a inicialização e a instalação em equipamento real e confirmar os recursos descritos abaixo. Não trate esta Beta como pronta para uso geral.
 
 ## 🇧🇷 Português do Brasil
 
@@ -23,6 +23,10 @@
 
 ### Problemas conhecidos
 - Esta seção deve ser preenchida somente com problemas reproduzidos na ISO candidata à publicação. Não há, neste rascunho, uma lista de problemas confirmados para a Beta 1.
+
+### Estado dos testes
+- A ISO candidata foi gerada com sucesso. As verificações automatizadas de compilação, integridade da base Mint e compatibilidade dos pacotes terminaram sem falhas.
+- A instalação em equipamento real e os testes de uso diário ainda estão pendentes. Por isso, esta imagem continua sendo uma candidata de teste, não uma versão pública aprovada.
 
 ### Antes de instalar
 - Por ser uma versão Beta, podem existir falhas. Faça cópia de segurança dos seus arquivos antes de instalar ou substituir outro sistema.
@@ -52,6 +56,10 @@
 
 ### Known issues
 - Add only issues reproduced on the release-candidate ISO. No confirmed Beta 1 issue list is available in this draft.
+
+### Test status
+- The candidate ISO was built successfully. Automated build, Mint base integrity and package compatibility checks completed without failures.
+- Installation on real hardware and everyday-use testing are still pending. This image therefore remains a test candidate, not an approved public release.
 
 ### Before installing
 - This is a Beta release and may contain bugs. Back up your files before installing or replacing another operating system.
