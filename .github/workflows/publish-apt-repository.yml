@@ -129,3 +129,50 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify published APT repository over HTTPS
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base_url="https://brasillinuxoficial.github.io/BRASIL-LINUX"
+          work="$RUNNER_TEMP/brasil-apt-smoke"
+          install -d -m 0755 "$work/gnupg" "$work/lists/partial" "$work/cache/archives/partial"
+          chmod 0700 "$work/gnupg"
+          curl --fail --show-error --silent --location --retry 8 --retry-all-errors --retry-delay 10 \
+            "$base_url/brasil-linux-archive-keyring.gpg" -o "$work/archive-keyring.gpg"
+          curl --fail --show-error --silent --location --retry 8 --retry-all-errors --retry-delay 10 \
+            "$base_url/dists/resolute/InRelease" -o "$work/InRelease"
+          curl --fail --show-error --silent --location --retry 8 --retry-all-errors --retry-delay 10 \
+            "$base_url/dists/resolute/Release.gpg" -o "$work/Release.gpg"
+          curl --fail --show-error --silent --location --retry 8 --retry-all-errors --retry-delay 10 \
+            "$base_url/dists/resolute/Release" -o "$work/Release"
+          curl --fail --show-error --silent --location --retry 8 --retry-all-errors --retry-delay 10 \
+            "$base_url/dists/resolute/main/binary-amd64/Packages.gz" -o "$work/Packages.gz"
+          gpg --batch --show-keys --with-colons "$work/archive-keyring.gpg" |
+            awk -F: '$1 == "fpr" {print toupper($10); exit}' |
+            grep -Fx '14398DC44D7CB4070B427BD4CE20D4796A389E37'
+          gpgv --keyring "$work/archive-keyring.gpg" "$work/InRelease"
+          gpgv --keyring "$work/archive-keyring.gpg" "$work/Release.gpg" "$work/Release"
+          gzip --test "$work/Packages.gz"
+          python3 - "$work/Packages.gz" <<'PY'
+          import gzip, sys
+          text = gzip.open(sys.argv[1], "rt", encoding="utf-8").read()
+          names = {line.split(": ", 1)[1] for line in text.splitlines()
+                   if line.startswith("Package: ")}
+          expected = {
+              "brasil-release", "brasil-wallpaper", "brasil-xfce-branding",
+              "brasil-t495-power", "brasil-linux-archive-keyring",
+              "brasil-security-updates",
+          }
+          if names != expected:
+              raise SystemExit(f"Unexpected package set: {sorted(names)}")
+          print("Published Packages index contains the six expected BRASIL packages.")
+          PY
+          printf '%s\n' "deb [signed-by=$work/archive-keyring.gpg] $base_url/ resolute main" > "$work/brasil.list"
+          apt-get \
+            -o Dir::Etc::sourcelist="$work/brasil.list" \
+            -o Dir::Etc::sourceparts="-" \
+            -o Dir::State::lists="$work/lists" \
+            -o Dir::Cache="$work/cache" \
+            -o APT::Get::List-Cleanup="0" \
+            update
