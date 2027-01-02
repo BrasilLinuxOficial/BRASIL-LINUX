@@ -49,6 +49,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash scripts/tests/test-security-auto-updates.sh
+          bash scripts/tests/test-mint-build-diagnostics.sh
           bash scripts/tests/test-brasil-release-package.sh
           python3 scripts/tests/test-xfce-offline-iso.py
           bash scripts/tests/test-brasil-wallpaper-package.sh

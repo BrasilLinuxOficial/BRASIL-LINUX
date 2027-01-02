@@ -23,6 +23,32 @@ fail() {
     exit 1
 }
 
+log_step() {
+    local label="$1"
+    shift
+    local started=$SECONDS
+    printf '[BRASIL-BUILD] INÍCIO: %s (%s)\n' "$label" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+    if "$@"; then
+        printf '[BRASIL-BUILD] CONCLUÍDO: %s (duração: %ss)\n' "$label" "$((SECONDS - started))"
+    else
+        local status=$?
+        printf '[BRASIL-BUILD] FALHOU: %s (código: %s; duração: %ss)\n' "$label" "$status" "$((SECONDS - started))" >&2
+        return "$status"
+    fi
+}
+
+log_apt_step() {
+    local label="$1"
+    local limit="$2"
+    shift 2
+    log_step "$label (limite: ${limit})" timeout --foreground --signal=TERM --kill-after=30s "$limit" "$@"
+}
+
+write_installed_inventory() {
+    dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\n' |
+        awk -F '\t' '$1 ~ /^ii/ { print $2 "\t" $3 }' | LC_ALL=C sort > "$WORKDIR/report/installed-packages.tsv"
+}
+
 [[ -f "$BASE_ISO" && -f "$CHECKSUMS" && -f "$CHECKSUMS_SIG" && -f "$MINT_KEY" ]] || fail "ISO ou arquivos de autenticação ausentes."
 [[ "$WORKDIR" != "/" && "$OUTPUT_ISO" != "/" ]] || fail "Diretório de trabalho ou saída inválido."
 
@@ -65,7 +91,7 @@ for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xf
     ! grep -Fxq "$package" "$WORKDIR/casper/filesystem.manifest-remove" || fail "$package consta em filesystem.manifest-remove."
 done
 
-unsquashfs -d "$WORKDIR/rootfs" "$WORKDIR/filesystem.squashfs"
+log_step "Extrair sistema de arquivos SquashFS da ISO-base" unsquashfs -d "$WORKDIR/rootfs" "$WORKDIR/filesystem.squashfs"
 rm -f "$WORKDIR/filesystem.squashfs"
 grep -Fq 'RELEASE=27' "$WORKDIR/rootfs/etc/linuxmint/info" || fail "Rootfs não é Linux Mint 27."
 grep -Fq 'Pin-Priority: -10' "$WORKDIR/rootfs/etc/apt/preferences.d/nosnap.pref" || fail "Pinning anti-Snap da ISO-base ausente."
@@ -108,26 +134,40 @@ mount -t proc proc "$ROOTFS/proc"
 mount -t sysfs sysfs "$ROOTFS/sys"
 
 chroot "$ROOTFS" /bin/bash -Eeuo pipefail -c '
-    apt-get update
-    DEBIAN_FRONTEND=noninteractive apt-get install -y \
-      /tmp/brasil-mint-packages/brasil-release_*.deb \
-      /tmp/brasil-mint-packages/brasil-security-updates_*.deb \
-      /tmp/brasil-mint-packages/brasil-wallpaper_*.deb \
-      /tmp/brasil-mint-packages/brasil-xfce-branding_*.deb
-    apt-mark manual brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding
-    /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system
+    step() {
+        local label="$1"
+        shift
+        local started=$SECONDS
+        printf "[BRASIL-BUILD] INÍCIO: %s (%s)\n" "$label" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        if "$@"; then
+            printf "[BRASIL-BUILD] CONCLUÍDO: %s (duração: %ss)\n" "$label" "$((SECONDS - started))"
+        else
+            local status=$?
+            printf "[BRASIL-BUILD] FALHOU: %s (código: %s; duração: %ss)\n" "$label" "$status" "$((SECONDS - started))" >&2
+            return "$status"
+        fi
+    }
+    apt_step() {
+        local label="$1"
+        local limit="$2"
+        shift 2
+        step "$label (limite: $limit)" timeout --foreground --signal=TERM --kill-after=30s "$limit" apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120 "$@"
+    }
+    apt_step "Atualizar índices APT da base Mint/Ubuntu" 300s update
+    apt_step "Instalar pacotes BRASIL e dependências" 600s install -y /tmp/brasil-mint-packages/brasil-release_*.deb /tmp/brasil-mint-packages/brasil-security-updates_*.deb /tmp/brasil-mint-packages/brasil-wallpaper_*.deb /tmp/brasil-mint-packages/brasil-xfce-branding_*.deb
+    step "Marcar pacotes BRASIL como manuais" apt-mark manual brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding
+    step "Configurar atualizações automáticas de segurança" /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system
 ' | tee "$WORKDIR/report/chroot-install.log"
 
-bash "$SCRIPT_DIR/configure-google-chrome-repo.sh" "$ROOTFS"
-chroot "$ROOTFS" apt-get update | tee "$WORKDIR/report/google-chrome-update.log"
-chroot "$ROOTFS" apt-cache policy google-chrome-stable > "$WORKDIR/report/google-chrome-policy.txt"
+log_step "Configurar repositório APT oficial do Google Chrome" bash "$SCRIPT_DIR/configure-google-chrome-repo.sh" "$ROOTFS"
+log_apt_step "Atualizar índices APT após configurar Google Chrome" 300s chroot "$ROOTFS" apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120 update | tee "$WORKDIR/report/google-chrome-update.log"
+log_step "Consultar política APT do Google Chrome" chroot "$ROOTFS" apt-cache policy google-chrome-stable > "$WORKDIR/report/google-chrome-policy.txt"
 grep -Eq '^  Candidate: [^ (]' "$WORKDIR/report/google-chrome-policy.txt" || fail "O APT não encontrou candidato google-chrome-stable."
-chroot "$ROOTFS" apt-cache policy snapd > "$WORKDIR/report/snapd-policy.txt"
+log_step "Consultar política APT do Snap" chroot "$ROOTFS" apt-cache policy snapd > "$WORKDIR/report/snapd-policy.txt"
 grep -E '[[:space:]]-10$' "$WORKDIR/report/snapd-policy.txt" >/dev/null || fail "O pinning de snapd não está efetivo."
-chroot "$ROOTFS" apt-config dump > "$WORKDIR/report/apt-config.dump"
-chroot "$ROOTFS" apt-get -s autoremove > "$WORKDIR/report/autoremove-simulation.txt"
-chroot "$ROOTFS" dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\n' |
-    awk -F '\t' '$1 ~ /^ii/ { print $2 "\t" $3 }' | LC_ALL=C sort > "$WORKDIR/report/installed-packages.tsv"
+log_step "Exportar configuração APT efetiva" chroot "$ROOTFS" apt-config dump > "$WORKDIR/report/apt-config.dump"
+log_apt_step "Simular autoremove sem alterar o rootfs" 120s chroot "$ROOTFS" apt-get -s autoremove > "$WORKDIR/report/autoremove-simulation.txt"
+log_step "Gerar inventário de pacotes instalados" write_installed_inventory
 
 grep -Fqx 'ID=brasil' "$ROOTFS/usr/lib/os-release" || fail "ID BRASIL ausente."
 grep -Fqx 'ID_LIKE="linuxmint ubuntu debian"' "$ROOTFS/usr/lib/os-release" || fail "ID_LIKE incompatível com Mint/Ubuntu."
@@ -156,14 +196,23 @@ for package in snapd gnome-software lightdm-gtk-greeter google-chrome-stable bra
     fi
 done
 
-for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service brasil-bluez-obex-policy; do
-    if find "$ROOTFS" -path "$ROOTFS/proc" -prune -o -path "$ROOTFS/dev" -prune -o -path "$ROOTFS/sys" -prune -o -name "$forbidden" -print -quit | grep -q .; then
-        fail "Componente legado encontrado no rootfs: $forbidden"
-    fi
-done
-if find "$ROOTFS" -path "$ROOTFS/proc" -prune -o -path "$ROOTFS/dev" -prune -o -path "$ROOTFS/sys" -prune -o -type f -name '*.snap' -print -quit | grep -q .; then
-    fail "Arquivo .snap encontrado no rootfs."
-fi
+log_step "Examinar uma única vez componentes legados e arquivos Snap" bash -Eeuo pipefail -c '
+    root="$1"
+    report="$2"
+    find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o \( -name brasil-kernel-migrate -o -name brasil-kernel-transition-cleanup.service -o -name brasil-bluez-obex-policy -o -type f -name "*.snap" \) -print0 > "$report"
+    while IFS= read -r -d "" entry; do
+        case "\${entry##*/}" in
+            brasil-kernel-migrate|brasil-kernel-transition-cleanup.service|brasil-bluez-obex-policy)
+                printf "ERRO: componente legado encontrado: %s\n" "$entry" >&2
+                exit 1
+                ;;
+            *.snap)
+                printf "ERRO: arquivo .snap encontrado: %s\n" "$entry" >&2
+                exit 1
+                ;;
+        esac
+    done < "$report"
+' _ "$ROOTFS" "$WORKDIR/report/forbidden-files.nul"
 
 grep -Fq 'Unattended-Upgrade::Origins-Pattern:: "origin=Ubuntu,codename=resolute-security";' "$WORKDIR/report/apt-config.dump" || fail "Origem Ubuntu Security ausente."
 grep -Fq 'Unattended-Upgrade::Automatic-Reboot "false";' "$WORKDIR/report/apt-config.dump" || fail "Reboot automático não foi desativado."
@@ -178,15 +227,12 @@ if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasi
     fail "apt autoremove tentou remover um pacote BRASIL."
 fi
 
-chroot "$ROOTFS" apt-get clean
+log_apt_step "Limpar cache APT do rootfs" 120s log_apt_step "Limpar cache APT do rootfs" 120s chroot "$ROOTFS" apt-get clean
 rm -rf "$ROOTFS/tmp/brasil-mint-packages"
 cleanup_mounts
 trap - EXIT
 
-dpkg-query --admindir="$ROOTFS/var/lib/dpkg" -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\n' |
-    awk -F '\t' '$1 ~ /^ii/ { print $2 "\t" $3 }' | LC_ALL=C sort > "$WORKDIR/casper/filesystem.manifest"
-du -sx --block-size=1 "$ROOTFS" | awk '{ print $1 }' > "$WORKDIR/casper/filesystem.size"
-! grep -Eq '^(brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)[[:space:]]' "$WORKDIR/casper/filesystem.manifest-remove" || fail "Pacote BRASIL foi incluído no manifesto de remoção."
+log_step "Preparar manifesto Casper a partir do inventário já gerado" cp "$WORKDIR/report/installed-packages.tsv" "$WORKDIR/casper/filesystem.manifest"
 
 cp "$WORKDIR/overlay/.disk/README.diskdefines" "$WORKDIR/overlay/.disk/README.diskdefines.original"
 sed -i 's/Linux Mint 27 Xfce 64-bit/BRASIL-LINUX 27 Xfce 64-bit/g' "$WORKDIR/overlay/.disk/README.diskdefines"
@@ -207,7 +253,7 @@ for destination in sys.argv[2:]:
     splash.save(destination, format="PNG", optimize=True)
 PY
 
-mksquashfs "$ROOTFS" "$WORKDIR/overlay/casper/filesystem.squashfs" -comp xz -b 131072 -noappend -processors "$(nproc)" -no-progress
+log_step "Compactar rootfs em SquashFS" mksquashfs "$ROOTFS" "$WORKDIR/overlay/casper/filesystem.squashfs" -comp xz -b 131072 -noappend -processors "$(nproc)" -no-progress
 rm -rf "$ROOTFS"
 
 xorriso -indev "$BASE_ISO" -outdev "$OUTPUT_ISO" \
