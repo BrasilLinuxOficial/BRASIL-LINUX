@@ -98,7 +98,7 @@ grep -Fq 'Pin-Priority: -10' "$WORKDIR/rootfs/etc/apt/preferences.d/nosnap.pref"
 grep -Fq 'multiverse' "$WORKDIR/rootfs/etc/apt/sources.list.d/official-package-repositories.sources" || fail "Multiverse não está ativo na base Mint."
 
 bash scripts/build-brasil-packages.sh "$WORKDIR/packages"
-for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding; do
+for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding brasil-linux-archive-keyring; do
     compgen -G "$WORKDIR/packages/${package}_*.deb" >/dev/null || fail "Pacote .deb ausente: $package"
 done
 mkdir -p "$WORKDIR/rootfs/tmp/brasil-mint-packages"
@@ -106,6 +106,7 @@ cp "$WORKDIR/packages"/brasil-release_*.deb "$WORKDIR/rootfs/tmp/brasil-mint-pac
 cp "$WORKDIR/packages"/brasil-security-updates_*.deb "$WORKDIR/rootfs/tmp/brasil-mint-packages/"
 cp "$WORKDIR/packages"/brasil-wallpaper_*.deb "$WORKDIR/rootfs/tmp/brasil-mint-packages/"
 cp "$WORKDIR/packages"/brasil-xfce-branding_*.deb "$WORKDIR/rootfs/tmp/brasil-mint-packages/"
+cp "$WORKDIR/packages"/brasil-linux-archive-keyring_*.deb "$WORKDIR/rootfs/tmp/brasil-mint-packages/"
 
 ROOTFS="$WORKDIR/rootfs"
 RESOLV_EXISTED=0
@@ -132,6 +133,10 @@ mount --rbind /dev "$ROOTFS/dev"
 mount --make-rslave "$ROOTFS/dev"
 mount -t proc proc "$ROOTFS/proc"
 mount -t sysfs sysfs "$ROOTFS/sys"
+
+log_step "Instalar chaveiro e configurar repositório APT oficial BRASIL Linux" \\
+    bash "$REPO_ROOT/scripts/configure-brasil-apt-repository.sh" \\
+    "$ROOTFS" "$WORKDIR/packages"/brasil-linux-archive-keyring_*.deb
 
 chroot "$ROOTFS" /bin/bash -Eeuo pipefail -c '
     step() {
@@ -183,9 +188,15 @@ test -s "$ROOTFS/usr/share/flatpak/remotes.d/flathub.flatpakrepo" || fail "Flath
 test -s "$ROOTFS/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg" || fail "Wallpaper BRASIL ausente."
 test -s "$ROOTFS/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" || fail "Painel Xfce BRASIL ausente."
 test -s "$ROOTFS/etc/apt/keyrings/google-chrome.gpg" || fail "Keyring Chrome ausente."
+test -s "$ROOTFS/usr/share/keyrings/brasil-linux-archive-keyring.gpg" || fail "Keyring APT BRASIL ausente."
+test -s "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" || fail "Fonte APT BRASIL ausente."
+grep -Fqx "URIs: https://brasillinuxoficial.github.io/BRASIL-LINUX/" "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" || fail "URI APT BRASIL incorreta."
+grep -Fqx "Suites: resolute" "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" || fail "Suite APT BRASIL incorreta."
+grep -Fqx "Components: main" "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" || fail "Componente APT BRASIL incorreto."
+grep -Fqx "Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg" "$ROOTFS/etc/apt/sources.list.d/brasil-linux.sources" || fail "Signed-By APT BRASIL incorreto."
 grep -Fqx 'deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main' "$ROOTFS/etc/apt/sources.list.d/google-chrome.list" || fail "Fonte APT Chrome incorreta."
 
-for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding mint-meta-xfce mintinstall mintupdate flatpak unattended-upgrades powermgmt-base; do
+for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding brasil-linux-archive-keyring mint-meta-xfce mintinstall mintupdate flatpak unattended-upgrades powermgmt-base; do
     status="$(chroot "$ROOTFS" dpkg-query -W -f='${Status}' "$package")"
     [[ "$status" == "install ok installed" ]] || fail "Pacote esperado ausente: $package ($status)"
 done
