@@ -61,6 +61,6 @@ require("linux-generic" not in release_control, "brasil-release não pode impor 
 
 # The Xubuntu build remains isolated for reference only.
 legacy = read("build/ubuntu-26.04/README.md")
-require("legado" in legacy.lower() and "não usar para Mint" in legacy, "a receita Xubuntu deve permanecer marcada como legado.")
+require("legado" in legacy.lower() and "não faz parte da cadeia de build" in legacy.lower() and "não executar" in legacy.lower(), "a receita Xubuntu deve permanecer isolada e não executável na cadeia Mint.")
 
 print("Mint 27 Xfce: SquashFS único, Casper e Live Installer nativos; nenhum helper/configuração Calamares na cadeia ativa.")
