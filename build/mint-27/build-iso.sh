@@ -136,7 +136,7 @@ mount -t sysfs sysfs "$ROOTFS/sys"
 
 log_step "Instalar chaveiro e configurar repositório APT oficial BRASIL Linux" \\
     bash "$REPO_ROOT/scripts/configure-brasil-apt-repository.sh" \\
-    "$ROOTFS" "$WORKDIR/packages"/brasil-linux-archive-keyring_*.deb
+    "$ROOTFS" "$ROOTFS/tmp/brasil-mint-packages"/brasil-linux-archive-keyring_*.deb
 
 chroot "$ROOTFS" /bin/bash -Eeuo pipefail -c '
     step() {
