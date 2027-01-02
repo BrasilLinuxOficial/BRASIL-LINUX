@@ -652,6 +652,104 @@ RETRY_MARKER="$HOME_PANEL_RETRY/.local/state/brasil-linux/nm-applet-tray-cleanup
 [[ ! -e "$RETRY_MARKER" ]]
 grep -Fqx 
 
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq 
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
+
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
+
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
+
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
 echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
 xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
 
