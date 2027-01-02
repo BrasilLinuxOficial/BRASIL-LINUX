@@ -1,0 +1,130 @@
+name: Publish BRASIL Linux APT repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [migration/ubuntu-26.04-lts]
+    paths:
+      - "build/brasil-release/**"
+      - "build/brasil-security-updates/**"
+      - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/brasil-t495-power/**"
+      - "build/brasil-linux-archive-keyring/**"
+      - "build/apt/brasil-linux-archive-keyring.gpg"
+      - "build/apt/brasil-linux-archive-keyring.fingerprint"
+      - "scripts/build-brasil-packages.sh"
+      - "scripts/build-apt-repository.sh"
+      - "scripts/configure-security-auto-updates.sh"
+      - "scripts/cleanup-build-apt-diagnostics.sh"
+      - "scripts/brasil-welcome.sh"
+      - "scripts/brasil-start-menu.py"
+      - "scripts/generate-brasil-xfwm-theme.py"
+      - "scripts/brasil-xfce-branding-migrate.sh"
+      - "scripts/brasil-theme-selector.sh"
+      - "scripts/brasil-windows-run.sh"
+      - "scripts/brasil-install-wine-support.sh"
+      - "scripts/blackstar-bug-report.py"
+      - "scripts/blackstar-redact.py"
+      - "wallpapers/**"
+      - ".github/workflows/publish-apt-repository.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: brasil-linux-apt-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Validate signing configuration
+        shell: bash
+        env:
+          APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
+          APT_REPO_SIGNING_PASSPHRASE: ${{ secrets.APT_REPO_SIGNING_PASSPHRASE }}
+          APT_REPO_SIGNING_FINGERPRINT: ${{ vars.APT_REPO_SIGNING_FINGERPRINT }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$APT_REPO_SIGNING_PRIVATE_KEY" ]] || {
+            echo "::error::Configure o secret APT_REPO_SIGNING_PRIVATE_KEY."
+            exit 1
+          }
+          [[ -n "$APT_REPO_SIGNING_PASSPHRASE" ]] || {
+            echo "::error::Configure o secret APT_REPO_SIGNING_PASSPHRASE."
+            exit 1
+          }
+          [[ "$APT_REPO_SIGNING_FINGERPRINT" =~ ^[A-Fa-f0-9]{40}$ ]] || {
+            echo "::error::Configure a variável APT_REPO_SIGNING_FINGERPRINT com a fingerprint primária de 40 caracteres."
+            exit 1
+          }
+          expected="$(tr -d '[:space:]' < build/apt/brasil-linux-archive-keyring.fingerprint)"
+          [[ "${APT_REPO_SIGNING_FINGERPRINT^^}" == "${expected^^}" ]] || {
+            echo "::error::A variável de fingerprint não corresponde à chave pública versionada."
+            exit 1
+          }
+
+      - name: Install APT repository tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apt-utils dpkg-dev gnupg
+
+      - name: Build and sign repository
+        shell: bash
+        env:
+          APT_REPO_SIGNING_PRIVATE_KEY: ${{ secrets.APT_REPO_SIGNING_PRIVATE_KEY }}
+          APT_REPO_SIGNING_PASSPHRASE: ${{ secrets.APT_REPO_SIGNING_PASSPHRASE }}
+          APT_REPO_SIGNING_FINGERPRINT: ${{ vars.APT_REPO_SIGNING_FINGERPRINT }}
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/brasil-apt"
+          export GNUPGHOME="$work/gnupg"
+          export APT_REPO_GPG_PASSPHRASE_FILE="$work/passphrase"
+          install -d -m 0700 "$GNUPGHOME"
+          umask 077
+          printf '%s' "$APT_REPO_SIGNING_PRIVATE_KEY" > "$work/private-key.asc"
+          printf '%s' "$APT_REPO_SIGNING_PASSPHRASE" > "$APT_REPO_GPG_PASSPHRASE_FILE"
+          unset APT_REPO_SIGNING_PRIVATE_KEY APT_REPO_SIGNING_PASSPHRASE
+          gpg --batch --homedir "$GNUPGHOME" --import "$work/private-key.asc"
+          rm -f "$work/private-key.asc"
+          mkdir -p "$work/packages"
+          bash scripts/build-brasil-packages.sh "$work/packages"
+          bash scripts/build-apt-repository.sh \
+            "$work/packages" \
+            "$work/site" \
+            build/apt/brasil-linux-archive-keyring.gpg \
+            "$APT_REPO_SIGNING_FINGERPRINT"
+          rm -f "$APT_REPO_GPG_PASSPHRASE_FILE"
+          test -s "$work/site/dists/resolute/InRelease"
+          test -s "$work/site/dists/resolute/Release.gpg"
+          test -s "$work/site/dists/resolute/main/binary-amd64/Packages.gz"
+          test "$(find "$work/site/pool/main" -maxdepth 1 -type f -name '*.deb' | wc -l)" -eq 6
+          echo "APT repository build and signature verification completed."
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload signed APT repository
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/brasil-apt/site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
