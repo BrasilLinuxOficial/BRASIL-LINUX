@@ -2,7 +2,7 @@
 
 ## Produto suportado
 
-A única base de produto desta branch é **Linux Mint 27 Xfce (Adrien), baseado em Ubuntu 26.04 LTS (Resolute), amd64**. A ISO preserva o boot Live, Casper e o Live Installer do Mint. Não há edição Debian, Xubuntu ou instalador Calamares.
+A única base de produto desta branch é **Linux Mint 27 Xfce (Adrien), baseado em Ubuntu 26.04 LTS (Resolute), amd64**. A ISO preserva o boot Live, Casper e o Live Installer oficial do Mint.
 
 ## Regras de estabilidade
 

@@ -6,7 +6,7 @@ O BRASIL-LINUX 27 Xfce utiliza os mecanismos de idioma e teclado do Linux Mint 2
 
 Selecione **Português (Brasil)** no instalador para utilizar a interface e os formatos regionais em português quando houver tradução disponível. Aplicativos de terceiros, páginas web e conteúdo sem tradução publicada podem continuar aparecendo em outro idioma.
 
-O sistema utiliza os componentes de localização disponibilizados pela base Linux Mint/Ubuntu. A ISO não usa mais a antiga configuração Debian Live/Calamares nem uma receita separada de localização para uma segunda distribuição.
+O sistema utiliza os componentes de localização disponibilizados pela base Linux Mint/Ubuntu. Idioma, formatos regionais e teclado são configurados pelos mecanismos nativos do instalador e da sessão Xfce.
 
 ## Teclado ABNT2 e ThinkPad
 

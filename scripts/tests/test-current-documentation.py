@@ -86,7 +86,7 @@ active_product_docs = (
     "docs/OPTIMIZATION.md",
     "docs/POWER-MANAGEMENT.md",
     "docs/STABILITY-POLICY.md",
-    "docs/THINKPAD-T495-COMPATIBILITY.md",
+    "docs/HARDWARE.md",
     "docs/TROUBLESHOOTING.md",
     "docs/VIDEO-ACCELERATION.md",
     "docs/WINDOWS-COMPATIBILITY.md",

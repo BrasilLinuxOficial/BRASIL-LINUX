@@ -4,7 +4,7 @@
 
 O BRASIL-LINUX 27 Xfce utiliza Linux Mint 27 Xfce / Ubuntu 26.04 LTS. A disponibilidade de aceleração depende da GPU, do driver de kernel, do firmware, das bibliotecas de espaço de usuário e do codec utilizado.
 
-A documentação antiga que descrevia dois ambientes instaláveis, manifestos Debian Live Build e validação para Debian Trixie não representa a ISO atual. Não se deve usar esses manifestos antigos para alterar o conjunto de pacotes Mint.
+Os pacotes de aceleração devem ser avaliados exclusivamente em relação à base Linux Mint/Ubuntu e aos drivers efetivamente disponíveis para o hardware testado.
 
 ## Diagnóstico
 

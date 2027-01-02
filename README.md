@@ -44,7 +44,7 @@ A edição é amd64 genérica. O ThinkPad T495 e outros equipamentos são usados
 - [Relatar problemas](docs/BUG-REPORTING.md)
 - [Segurança](docs/SECURITY.md)
 - [Auditoria de licenças e marcas](docs/COPYRIGHT-AND-LICENSE-AUDIT.md)
-- [Compatibilidade ThinkPad T495](docs/THINKPAD-T495-COMPATIBILITY.md)
+- [Compatibilidade de hardware](docs/HARDWARE.md)
 - [Roadmap](ROADMAP.md)
 
 ## Licença

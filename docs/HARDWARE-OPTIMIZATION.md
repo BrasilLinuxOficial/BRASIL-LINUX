@@ -2,7 +2,7 @@
 
 ## Base e objetivo
 
-O produto é Linux Mint 27 Xfce / Ubuntu 26.04 LTS (Resolute), amd64. Esta política descreve princípios para a ISO Mint atual; referências antigas a Debian Trixie, KDE Discover e manifestos Debian Live Build não são instruções de build atuais.
+O produto é Linux Mint 27 Xfce / Ubuntu 26.04 LTS (Resolute), amd64. Esta política descreve os princípios de compatibilidade e validação de hardware aplicáveis à ISO atual.
 
 O perfil universal deve funcionar em hardware amd64 amplo sem otimizações específicas de uma única máquina. Não compilar binários com `-march=native`, não forçar governors, não aplicar overclock/undervolt e não alterar parâmetros de kernel sem evidência reproduzível.
 
