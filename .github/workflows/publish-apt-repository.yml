@@ -3,7 +3,7 @@ name: Publish BRASIL Linux APT repository
 on:
   workflow_dispatch:
   push:
-    branches: [migration/ubuntu-26.04-lts]
+    branches: [main]
     paths:
       - "build/brasil-release/**"
       - "build/brasil-security-updates/**"
@@ -42,7 +42,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
