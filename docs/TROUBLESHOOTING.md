@@ -1,38 +1,31 @@
-# Solução de problemas
+# Solução de problemas — BRASIL-LINUX 27 Xfce
 
-## Build falhou
-- Abrir logs completos do workflow.
-- Identificar etapa e código de saída.
-- Conferir espaço em disco e dependências.
-- Reproduzir em Debian compatível.
+## Antes de relatar um problema
 
-## Aviso do LightDM sobre utmpx
+Confirme que o sistema é BRASIL-LINUX 27 Xfce baseado em Linux Mint 27 / Ubuntu 26.04 LTS. Registre a versão da ISO, commit ou identificação de build, kernel e hardware afetado. Não misture instruções de outra distribuição.
 
-No Debian 13 Trixie, o systemd não cria mais `/run/utmp`: o formato tradicional de utmp/wtmp não é seguro para o problema do ano 2038, e o registro das sessões ativas deve ser consultado pelo systemd/logind. A documentação Debian orienta que pacotes que ainda escrevem em `/run/utmp` desativem esse caminho ou, no mínimo, silenciem a mensagem quando o arquivo não existir ([Debian Wiki: pam_lastlog2 e wtmpdb](https://wiki.debian.org/pam_lastlog2%20and%20wtmpdb)).
+## Atualizações APT
 
-O LightDM pode registrar:
+Se o Gerenciador de Atualizações apresentar erro:
+1. Verifique a conexão com a internet e a data/hora do sistema.
+2. Execute a atualização novamente pela interface do Mint.
+3. Se o erro persistir, registre a mensagem completa e a origem do repositório indicada.
+4. Não desative a verificação de assinaturas, não use `trusted=yes` e não misture fontes de Debian ou de outra versão Ubuntu.
 
-```text
-Failed to write utmpx: No such file or directory
-```
+## Login e sessão Xfce
 
-Esse aviso isolado não significa que o login falhou. Na candidata XFCE #456, o mesmo log registra a sessão PAM aberta, a criação de uma sessão pelo `systemd-logind`, a inicialização da sessão XFCE e nenhuma unidade systemd falhada. O mantenedor Debian do LightDM reconheceu o aviso como o mesmo problema e indicou que o suporte a UTMP deve ser desativado no próprio LightDM ([Debian bug #1125514](https://bugs.debian.org/1125514)).
+Se a sessão não iniciar:
+- tente selecionar a sessão Xfce na tela de login, quando houver mais de uma opção;
+- verifique espaço livre no disco;
+- registre erros do LightDM e da sessão sem anexar dados pessoais;
+- não remova pacotes do ambiente gráfico como tentativa genérica de correção.
 
-**Não** recriar `/run/utmp` com uma regra tmpfiles, instalar um serviço para gerar esse arquivo ou reativar o suporte UTMP do systemd como solução: isso reintroduziria o mecanismo legado que o Debian removeu. Para listar sessões ativas, use:
+Um aviso isolado no journal não prova falha de login. Confirme se o usuário conseguiu entrar, se a sessão Xfce iniciou e se há unidades systemd realmente falhadas.
 
-```bash
-loginctl list-sessions
-```
+## Rede, áudio, vídeo e periféricos
 
-Se o usuário realmente não conseguir entrar, investigue o resultado completo de `journalctl -b -u lightdm -u systemd-logind`, o estado de `systemctl --failed` e os processos da sessão. Não classifique a falha com base somente na mensagem utmpx.
+A disponibilidade depende do hardware e dos drivers carregados. Registre IDs PCI/USB, nome do driver e mensagens relevantes do kernel. Não instale módulos externos nem firmware de fontes não verificadas como primeira tentativa.
 
-## ISO não inicializa
-- Conferir checksum.
-- Testar outra VM e firmware UEFI/BIOS.
-- Anexar logs e configuração da VM.
+## Relatórios e privacidade
 
-## Sem aceleração AMD
-- Conferir firmware carregado.
-- Verificar módulo amdgpu e mensagens do kernel.
-- Conferir versões Mesa e Vulkan.
-- Coletar lspci -k, glxinfo -B e vulkaninfo --summary, quando disponíveis.
+Use o aplicativo **BRASIL — Relatar um problema** para defeitos funcionais não sensíveis. Revise relatórios antes de anexar: MAC, IP, UUID, nomes de usuário, números de série e caminhos pessoais podem identificar o equipamento. Vulnerabilidades de segurança devem ser comunicadas pelo canal privado indicado na política do repositório, nunca em uma issue pública.

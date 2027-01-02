@@ -1,6 +1,0 @@
-# The ISO Live session is temporary. Never fetch or apply periodic updates there.
-# Calamares excludes this Live-only fragment from the installed target.
-APT::Periodic::Update-Package-Lists "0";
-APT::Periodic::Download-Upgradeable-Packages "0";
-APT::Periodic::Unattended-Upgrade "0";
-APT::Periodic::AutocleanInterval "0";

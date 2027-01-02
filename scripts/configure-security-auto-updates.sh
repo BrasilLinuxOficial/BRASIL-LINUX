@@ -27,8 +27,8 @@ if [[ "$MODE" == "installed" ]]; then
     [[ -s /etc/os-release && -f /etc/os-release ]] || fail "/etc/os-release ausente ou inválido."
     # shellcheck disable=SC1091
     . /etc/os-release
-    [[ "${ID:-}" == "brasil" && "${BRASIL_BASE_CODENAME:-}" == "trixie" ]] ||
-        fail "A política automática destina-se ao BRASIL Linux baseado no Debian Trixie."
+    [[ "${ID:-}" == "brasil" && "${BRASIL_BASE_ID:-}" == "ubuntu" && "${BRASIL_BASE_CODENAME:-}" == "resolute" ]] ||
+        fail "A política automática destina-se ao BRASIL Linux baseado no Ubuntu Resolute."
     for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; do
         [[ ! -e "$live_mount" ]] || fail "A política não pode ser aplicada à sessão Live."
     done
@@ -48,7 +48,7 @@ BRASIL_POLICY="$APT_CONF_DIR/52brasil-security-updates"
 
 [[ -s "$DPKG_STATUS" && ! -L "$DPKG_STATUS" ]] || fail "Banco dpkg do destino ausente ou inválido."
 [[ -s "$DEFAULT_POLICY" && -f "$DEFAULT_POLICY" && ! -L "$DEFAULT_POLICY" ]] ||
-    fail "Configuração padrão 50unattended-upgrades do Debian ausente."
+    fail "Configuração padrão 50unattended-upgrades do Ubuntu ausente."
 PACKAGE_STATUS="$(dpkg-query --admindir="$DPKG_ADMIN_DIR" -W -f='${Status}' unattended-upgrades 2>/dev/null || true)"
 [[ "$PACKAGE_STATUS" == "install ok installed" ]] ||
     fail "unattended-upgrades não está instalado no sistema de destino."
@@ -105,12 +105,13 @@ write_effective_apt_config() {
 POLICY_MANAGED="true"
 TEMP_POLICY="$(mktemp "$APT_CONF_DIR/.52brasil-security-updates.XXXXXX")"
 cat >"$TEMP_POLICY" <<'EOF'
-# Override Debian defaults; only signed Debian Security archives are eligible.
+# Clear Ubuntu defaults so only security pockets are eligible.
 #clear Unattended-Upgrade::Allowed-Origins;
 #clear Unattended-Upgrade::Origins-Pattern;
 Unattended-Upgrade::Origins-Pattern {
-    "origin=Debian,codename=${distro_codename},label=Debian-Security";
-    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+    "origin=Ubuntu,codename=resolute-security";
+    "origin=UbuntuESMApps,codename=resolute-apps-security";
+    "origin=UbuntuESM,codename=resolute-infra-security";
 };
 Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::OnlyOnACPower "true";
@@ -127,12 +128,36 @@ if [[ -e "$BRASIL_POLICY" ]]; then
         rm -f -- "$TEMP_POLICY"
         TEMP_POLICY=""
     else
-        fail "Configuração de segurança preexistente divergente no destino Calamares."
+        fail "Configuração de segurança preexistente divergente no sistema de destino."
     fi
 else
     mv -f -- "$TEMP_POLICY" "$BRASIL_POLICY"
     TEMP_POLICY=""
 fi
+
+# Remove only the exact Debian policy emitted by the previous BRASIL package.
+# Do this before evaluating the effective APT configuration: otherwise its later
+# fragment would override the new Ubuntu policy during the first migration run.
+# Remove only an exact known legacy file; preserve local edits and symlinks.
+TEMP_LEGACY_POLICY="$(mktemp "$APT_CONF_DIR/.legacy-52brasil-unattended.XXXXXX")"
+cat >"$TEMP_LEGACY_POLICY" <<'EOF_LEGACY_POLICY'
+# Clear Debian defaults before allowing only the signed Debian Security archives.
+# Regular Stable updates and third-party repositories remain user-controlled.
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "true";
+EOF_LEGACY_POLICY
+if [[ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" && ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ]] &&
+    cmp -s "$TEMP_LEGACY_POLICY" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
+    rm -f -- "$APT_CONF_DIR/52brasil-unattended-upgrades"
+fi
+rm -f -- "$TEMP_LEGACY_POLICY"
+TEMP_LEGACY_POLICY=""
 
 # Validate all effective APT fragments before activating periodic installation.
 # A later administrator fragment that adds a broad origin must fail closed.
@@ -142,23 +167,23 @@ APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_C
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
     for expected in \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Ubuntu,codename=resolute-security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=UbuntuESMApps,codename=resolute-apps-security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=UbuntuESM,codename=resolute-infra-security";' \
         'Unattended-Upgrade::Automatic-Reboot "false";' \
         'Unattended-Upgrade::OnlyOnACPower "true";'; do
         grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
             fail "A política efetiva antes da ativação não corresponde ao valor exigido: $expected"
     done
     ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
-    [[ "$ORIGIN_COUNT" == "2" ]] ||
-        fail "A configuração efetiva contém origens além das duas Debian Security; atualização automática não foi ativada."
-    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
-        grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+    [[ "$ORIGIN_COUNT" == "3" ]] ||
+        fail "A configuração efetiva contém origens além das três origens Ubuntu Security/ESM; atualização automática não foi ativada."
+    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP"; then
         fail "Uma origem Debian Stable ampla permaneceu ativa; atualização automática não foi ativada."
     fi
 fi
 
-# Identify the exact periodic file created by the older Calamares-only policy.
+# Identify the exact periodic file created by the previous installer-specific policy.
 # A non-matching 20auto-upgrades file is administrator/Debian configuration.
 TEMP_LEGACY_AUTO="$(mktemp "$APT_CONF_DIR/.legacy-20auto-upgrades.XXXXXX")"
 cat >"$TEMP_LEGACY_AUTO" <<'EOF_LEGACY_AUTO'
@@ -216,7 +241,7 @@ elif [[ -e "$AUTO_UPGRADES" ]]; then
         rm -f -- "$TEMP_AUTO"
         TEMP_AUTO=""
     else
-        fail "Configuração periódica preexistente divergente no destino Calamares."
+        fail "Configuração periódica preexistente divergente no sistema de destino."
     fi
 else
     mv -f -- "$TEMP_AUTO" "$AUTO_UPGRADES"
@@ -229,8 +254,9 @@ APT_POLICY_DUMP="$(env APT_CONFIG="$TMP_APT_BOOTSTRAP" apt-config -c "$TMP_APT_C
 
 if [[ "$POLICY_MANAGED" == "true" ]]; then
     for expected in \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename},label=Debian-Security";' \
-        'Unattended-Upgrade::Origins-Pattern:: "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=Ubuntu,codename=resolute-security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=UbuntuESMApps,codename=resolute-apps-security";' \
+        'Unattended-Upgrade::Origins-Pattern:: "origin=UbuntuESM,codename=resolute-infra-security";' \
         'Unattended-Upgrade::Automatic-Reboot "false";' \
         'Unattended-Upgrade::OnlyOnACPower "true";'; do
         grep -Fqx "$expected" <<<"$APT_POLICY_DUMP" ||
@@ -238,10 +264,9 @@ if [[ "$POLICY_MANAGED" == "true" ]]; then
     done
 
     ORIGIN_COUNT="$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' <<<"$APT_POLICY_DUMP" || true)"
-    [[ "$ORIGIN_COUNT" == "2" ]] ||
-        fail "A atualização automática deve permitir exatamente duas origens Debian Security."
-    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP" ||
-        grep -Eq 'Unattended-Upgrade::Origins-Pattern:: ".*label=Debian";' <<<"$APT_POLICY_DUMP"; then
+    [[ "$ORIGIN_COUNT" == "3" ]] ||
+        fail "A atualização automática deve permitir exatamente três origens Ubuntu Security/ESM."
+    if grep -Fq 'Unattended-Upgrade::Allowed-Origins::' <<<"$APT_POLICY_DUMP"; then
         fail "Uma origem Debian Stable não relacionada à segurança continuou autorizada."
     fi
 fi
@@ -257,7 +282,7 @@ if [[ "$PERIODIC_MANAGED" == "true" && -s "$AUTO_UPGRADES" ]]; then
     done
 fi
 
-# Migrate only the exact files generated by the earlier Calamares-only policy.
+# Migrate only the exact files generated by the previous installer-specific policy.
 # Preserve any local edits or Debian's own debconf-generated configuration.
 if [[ "$LEGACY_AUTO_MATCH" == "true" ]]; then
     rm -f -- "$APT_CONF_DIR/20auto-upgrades"
@@ -265,24 +290,4 @@ fi
 rm -f -- "$TEMP_LEGACY_AUTO"
 TEMP_LEGACY_AUTO=""
 
-TEMP_LEGACY_POLICY="$(mktemp "$APT_CONF_DIR/.legacy-52brasil-unattended.XXXXXX")"
-cat >"$TEMP_LEGACY_POLICY" <<'EOF_LEGACY_POLICY'
-# Clear Debian defaults before allowing only the signed Debian Security archives.
-# Regular Stable updates and third-party repositories remain user-controlled.
-#clear Unattended-Upgrade::Allowed-Origins;
-#clear Unattended-Upgrade::Origins-Pattern;
-Unattended-Upgrade::Origins-Pattern {
-    "origin=Debian,codename=${distro_codename},label=Debian-Security";
-    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
-};
-Unattended-Upgrade::Automatic-Reboot "false";
-Unattended-Upgrade::OnlyOnACPower "true";
-EOF_LEGACY_POLICY
-if [[ -f "$APT_CONF_DIR/52brasil-unattended-upgrades" && ! -L "$APT_CONF_DIR/52brasil-unattended-upgrades" ]] &&
-    cmp -s "$TEMP_LEGACY_POLICY" "$APT_CONF_DIR/52brasil-unattended-upgrades"; then
-    rm -f -- "$APT_CONF_DIR/52brasil-unattended-upgrades"
-fi
-rm -f -- "$TEMP_LEGACY_POLICY"
-TEMP_LEGACY_POLICY=""
-
-echo "BRASIL Linux: unattended-upgrades limitado às origens Debian Security; AC validado por powermgmt-base; sem reinicialização automática."
+echo "BRASIL Linux: unattended-upgrades limitado às origens Ubuntu Security/ESM; AC validado por powermgmt-base; sem reinicialização automática."

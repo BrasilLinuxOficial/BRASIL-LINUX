@@ -1,163 +1,63 @@
 #!/usr/bin/env python3
-"""Protect the single-image, offline Xfce installation architecture."""
+"""Guard the Mint 27 Xfce single-SquashFS and native-installer architecture."""
 from pathlib import Path
-import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def read(name: str) -> str:
-    return (ROOT / name).read_text(encoding="utf-8")
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
 
 
-def require(text: str, item: str, where: str) -> None:
-    if item not in text:
-        raise SystemExit(f"ERRO: {where}: {item}")
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(f"ERRO: {message}")
 
 
+# These were Xubuntu/Calamares-specific and must not remain in the active Mint tree.
 for obsolete in (
-    "scripts/build-xfce-rootfs.sh",
-    "scripts/retain-xfce-rootfs-manifests.sh",
-    "build/brasil-xfce-rootfs/control",
-    "docs/XFCE-PREBUILT-ROOTFS.md",
-    "scripts/tests/test-xfce-rootfs-build.py",
-):
-    if (ROOT / obsolete).exists():
-        raise SystemExit(f"ERRO: infraestrutura redundante de rootfs ainda existe: {obsolete}.")
-
-for script in (
+    "build/installer",
+    "build/ubuntu-26.04",
     "scripts/prepare-calamares-target.sh",
     "scripts/cleanup-calamares-target.sh",
+    "scripts/tests/test-calamares-desktop-profiles.sh",
+    "scripts/tests/test-calamares-helper-diversion.sh",
+    "scripts/tests/test-calamares-secure-boot.sh",
+    "scripts/tests/test-installer-apt-sources.sh",
 ):
-    result = subprocess.run(
-        ["bash", "-n", str(ROOT / script)], capture_output=True, text=True
-    )
-    if result.returncode:
-        raise SystemExit(f"ERRO: sintaxe Bash inválida em {script}: {result.stderr}")
+    require(not (ROOT / obsolete).exists(), f"artefato Calamares antigo ainda ativo: {obsolete}")
 
-prepare = read("scripts/prepare-calamares-target.sh")
-for item in (
-    'mountpoint -q "$TARGET_ROOT"',
-    "/run/live/medium",
-    "/lib/live/mount/medium",
-    "/run/initramfs/live",
-    'SOURCE_IMAGE="$MEDIA_ROOT/live/filesystem.squashfs"',
-    'ln -s "$SOURCE_IMAGE" "$TEMP_LINK"',
-    'mv -Tf "$TEMP_LINK" "$SELECTED_IMAGE"',
-    "Instalação offline",
-    "sem download",
-):
-    require(prepare, item, "seleção do SquashFS único da ISO")
-for forbidden in (
-    "apt-get",
-    "apt-cache",
-    "curl",
-    "debootstrap",
-    "rsync",
-    "unsquashfs",
-    "brasil-xfce-rootfs",
-):
-    if forbidden in prepare:
-        raise SystemExit(
-            f"ERRO: Calamares não pode baixar/reconstruir uma segunda imagem: {forbidden}."
-        )
-
-cleanup = read("scripts/cleanup-calamares-target.sh")
-for item in (
-    'case "$SELECTED_TARGET" in',
-    "/run/live/medium/live/filesystem.squashfs",
-    "/lib/live/mount/medium/live/filesystem.squashfs",
-    "/run/initramfs/live/live/filesystem.squashfs",
-    'rm -f -- "$SELECTED_IMAGE"',
-):
-    require(cleanup, item, "remoção segura do link temporário")
-
-unpack = read("build/installer/unpackfs-profiles.conf")
-for item in (
-    "source: /run/calamares/selected-rootfs.squashfs",
-    "sourcefs: squashfs",
-    'destination: ""',
-    "etc/skel/Desktop/calamares-install-debian.desktop",
-    "usr/share/applications/calamares-install-debian.desktop",
-):
-    require(unpack, item, "extração do mesmo SquashFS no destino")
-
+mint_readme = read("build/mint-27/README.md")
+installer_readme = read("build/mint-27/installer/README.md")
+inspector = read("build/mint-27/inspect-base-iso.py")
+chrome_repo = read("build/mint-27/configure-google-chrome-repo.sh")
+builder = read("build/mint-27/build-iso.sh")
+workflow = read(".github/workflows/verify-mint-27-base.yml")
 package_builder = read("scripts/build-brasil-packages.sh")
-if "brasil-xfce-rootfs" in package_builder:
-    raise SystemExit("ERRO: o construtor regular de pacotes não pode gerar manifesto para rootfs separado.")
+release_control = read("build/brasil-release/control")
 
-workflow = read(".github/workflows/publish-brasil-apt.yml")
-for obsolete in (
-    "build_xfce_rootfs:",
-    "scripts/build-xfce-rootfs.sh",
-    "scripts/retain-xfce-rootfs-manifests.sh",
-    "brasil-xfce-rootfs",
-    "gh release create",
-    "brasil-linux-xfce-publish-inputs",
-    "actions/upload-artifact@",
-    "actions/download-artifact@",
-):
-    if obsolete in workflow:
-        raise SystemExit(
-            f"ERRO: publicação APT ainda contém o fluxo redundante de rootfs: {obsolete}."
-        )
-for item in (
-    "Build BRASIL packages and assemble signed APT repository",
-    "Upload the signed APT repository to GitHub Pages",
-    "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf",
-    "path: ${{ runner.temp }}/brasil-apt-site",
-    "needs: build",
-    "needs.build.result == 'success'",
-    "name: Publish BRASIL Linux APT repository",
-):
-    require(workflow, item, "publicação direta do APT assinado")
-for forbidden in (
-    "linux-brasil-6.18",
-    "brasil-linux-kernel-mok",
-    "KERNEL_MOK_SIGNING_PEM",
-    "build-upstream-kernel-deb.sh",
-    "kernel.org",
-):
-    if forbidden in workflow:
-        raise SystemExit(f"ERRO: publicação APT não pode compilar/assinar kernel próprio: {forbidden}.")
-if workflow.index("Upload the signed APT repository to GitHub Pages") > workflow.index("  deploy:"):
-    raise SystemExit("ERRO: o artefato Pages deve ser enviado antes do job de deploy.")
-if workflow.index("Upload the signed APT repository to GitHub Pages") < workflow.index(
-    "echo \"Tamanho do repositório publicado:"
-):
-    raise SystemExit("ERRO: o APT precisa passar pela validação de tamanho antes do upload.")
+require("EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796" in chrome_repo, "o repositório Chrome deve validar o fingerprint oficial Google.")
+require("signed-by=/etc/apt/keyrings/google-chrome.gpg" in chrome_repo, "o repositório Chrome deve usar keyring dedicado, não apt-key.")
+require("-boot_image any replay" in builder, "a remasterização deve preservar o boot híbrido da ISO original.")
+require("casper-uuid-generic" in builder and "live-uuid" in builder, "a remasterização deve preservar os UUIDs Casper/Live.")
+require("filesystem.manifest" in builder and "filesystem.size" in builder, "a remasterização deve atualizar os manifests do instalador.")
+require("brasil-wallpaper-escuro.jpg" in builder and "isolinux/splash.png" in builder, "o boot deve usar o splash BRASIL, não o splash Mint.")
+require("filesystem.squashfs" in mint_readme, "a base Mint deve usar o SquashFS único oficial.")
+require("live-installer" in installer_readme, "o instalador nativo Mint deve ser documentado.")
+require("usr/lib/live-installer/installer.py" in inspector, "a auditoria deve extrair o código real do Live Installer.")
+require("filesystem.manifest-remove" in inspector, "a auditoria deve extrair a lista de pacotes removidos pelo instalador.")
+require("usr/lib/linuxmint/mintsystem/mint-adjust.py" in inspector, "a auditoria deve preservar a integração mint-adjust.")
+require("usr/share/linuxmint/adjustments/" in inspector, "a auditoria deve capturar as regras de sobrescrita executadas pelo mint-adjust.")
+require("/.disk/mkisofs" in inspector and "as_mkisofs" in inspector, "a auditoria deve preservar a receita híbrida BIOS/UEFI para remasterização.")
+require("/.disk/casper-uuid-generic" in inspector and "/.disk/live-uuid" in inspector, "a auditoria deve capturar os UUIDs fixos usados pelo Casper.")
+require("/isolinux/splash.png" in inspector and "/boot/grub/splash.png" in inspector, "a auditoria deve capturar as imagens de boot para branding.")
+require("/isolinux/live.cfg" in inspector and "xorriso-report-el-torito.txt" in inspector, "a auditoria deve capturar as configurações reais do boot Mint.")
+require('ID_LIKE="linuxmint ubuntu debian"' in read("build/brasil-release/os-release"), "o instalador Mint precisa continuar reconhecendo Ubuntu via ID_LIKE.")
+require("etc/casper.conf" in inspector, "a auditoria deve registrar a configuração Casper.")
+require("inspect-base-iso.py" in workflow, "o workflow deve inventariar a ISO oficial.")
+require("linuxmint-27-xfce-64bit.iso" in workflow, "o workflow deve usar a ISO Mint oficial.")
+require("brasil-kernel-migrate" not in package_builder, "o pacote Mint não pode empacotar o migrador de kernel Debian.")
+require("brasil-kernel-transition-cleanup.service" not in package_builder, "o pacote Mint não pode instalar o serviço de migração Debian.")
+require("linux-generic" not in release_control, "brasil-release não pode impor um metapacote de kernel.")
 
-iso_workflow = read(".github/workflows/iso-base.yml")
-for obsolete in (
-    "scripts/build-xfce-rootfs.sh",
-    "scripts/retain-xfce-rootfs-manifests.sh",
-    "build/brasil-xfce-rootfs/",
-):
-    if obsolete in iso_workflow:
-        raise SystemExit(f"ERRO: roteador da ISO mantém caminho de publicação removido: {obsolete}.")
-
-common = read("build/packages/target-common.list")
-common_packages = {
-    line.split("#", 1)[0].strip()
-    for line in common.splitlines()
-    if line.split("#", 1)[0].strip()
-}
-for package in (
-    "wireless-regdb",
-    "zstd",
-    "firmware-intel-graphics",
-    "firmware-realtek",
-):
-    if package not in common_packages:
-        raise SystemExit(f"ERRO: suporte/firmware obrigatório ausente: {package}.")
-for forbidden in (
-    "task-kde-desktop",
-    "plasma-workspace",
-    "sddm",
-    "kdialog",
-    "plasma-discover",
-):
-    if forbidden in common_packages:
-        raise SystemExit(f"ERRO: pacote KDE no sistema XFCE único: {forbidden}.")
-
-print("XFCE único: Calamares usa o SquashFS da própria ISO offline; publicação APT não gera nem publica rootfs paralelo.")
+print("Mint 27 Xfce: SquashFS único, Casper e Live Installer nativos; nenhuma receita antiga de distribuição permanece.")

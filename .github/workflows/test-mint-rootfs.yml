@@ -1,0 +1,241 @@
+name: Test BRASIL packages against Linux Mint 27 rootfs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/test-mint-rootfs.yml"
+      - "build/mint-27/configure-google-chrome-repo.sh"
+      - "build/mint-27/apply-brasil-overlay.sh"
+      - "build/mint-27/verify-base-iso.sh"
+      - "build/brasil-release/**"
+      - "build/brasil-security-updates/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/brasil-wallpaper/**"
+      - "scripts/build-brasil-packages.sh"
+      - "scripts/configure-security-auto-updates.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-mint-rootfs-packages
+  cancel-in-progress: true
+
+jobs:
+  install-packages-in-real-mint-rootfs:
+    if: github.ref == 'refs/heads/main'
+    name: Resolve and install BRASIL packages in Mint 27 rootfs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install ISO and chroot tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg xorriso squashfs-tools python3
+
+      - name: Prepare Mint workspace
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/mint-27"
+
+      - name: Restore official Mint 27 ISO cache
+        id: mint-iso-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/mint-27/linuxmint-27-xfce-64bit.iso
+          key: linuxmint-27-xfce-64bit-iso-v1
+
+      - name: Download signed checksums and ISO on cache miss
+        shell: bash
+        env:
+          MINT_BASE_URL: https://pub.linuxmint.io/stable/27
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          if [[ ! -s "$work/linuxmint-27-xfce-64bit.iso" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors \
+              --output "$work/linuxmint-27-xfce-64bit.iso" \
+              "$MINT_BASE_URL/linuxmint-27-xfce-64bit.iso"
+          fi
+          for file in sha256sum.txt sha256sum.txt.gpg; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              --output "$work/$file" "$MINT_BASE_URL/$file"
+          done
+          test -s "$work/linuxmint-27-xfce-64bit.iso"
+          test -s "$work/sha256sum.txt"
+          test -s "$work/sha256sum.txt.gpg"
+
+      - name: Obtain pinned Linux Mint signing key
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          export GNUPGHOME="$work/gnupg"
+          install -d -m 0700 "$GNUPGHOME"
+          gpg --batch --keyserver hkp://keys.openpgp.org:80 --recv-keys 27DEB15644C6B3CF3BD7D291300F846BA25BAE09
+          gpg --batch --export --armor 27DEB15644C6B3CF3BD7D291300F846BA25BAE09 > "$work/linuxmint-signing-key.asc"
+          test -s "$work/linuxmint-signing-key.asc"
+
+      - name: Verify official ISO signature and checksum
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          bash build/mint-27/verify-base-iso.sh \
+            "$work/linuxmint-27-xfce-64bit.iso" \
+            "$work/sha256sum.txt" \
+            "$work/sha256sum.txt.gpg" \
+            "$work/linuxmint-signing-key.asc"
+
+      - name: Extract actual Mint SquashFS and build BRASIL packages
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          xorriso -osirrox on -indev "$work/linuxmint-27-xfce-64bit.iso" \
+            -extract /casper/filesystem.squashfs "$work/filesystem.squashfs"
+          xorriso -osirrox on -indev "$work/linuxmint-27-xfce-64bit.iso" \
+            -extract /casper/filesystem.manifest-remove "$work/filesystem.manifest-remove"
+          test -s "$work/filesystem.manifest-remove"
+          for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding; do
+            ! grep -Fxq "$package" "$work/filesystem.manifest-remove"
+          done
+          sudo unsquashfs -d "$work/rootfs" "$work/filesystem.squashfs"
+          rm -f "$work/filesystem.squashfs"
+          test -s "$work/rootfs/etc/linuxmint/info"
+          grep -Fq 'RELEASE=27' "$work/rootfs/etc/linuxmint/info"
+          grep -Fq 'Pin-Priority: -10' "$work/rootfs/etc/apt/preferences.d/nosnap.pref"
+          bash scripts/build-brasil-packages.sh "$work/packages"
+          mkdir -p "$work/rootfs/tmp/brasil-mint-packages"
+          cp "$work/packages"/brasil-release_*.deb "$work/rootfs/tmp/brasil-mint-packages/"
+          cp "$work/packages"/brasil-security-updates_*.deb "$work/rootfs/tmp/brasil-mint-packages/"
+          cp "$work/packages"/brasil-wallpaper_*.deb "$work/rootfs/tmp/brasil-mint-packages/"
+          cp "$work/packages"/brasil-xfce-branding_*.deb "$work/rootfs/tmp/brasil-mint-packages/"
+
+      - name: Install and validate packages in disposable Mint chroot
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          root="$work/rootfs"
+          report="$work/report"
+          mkdir -p "$report"
+          sudo rm -f "$root/etc/resolv.conf"
+          sudo cp /etc/resolv.conf "$root/etc/resolv.conf"
+          sudo mount --rbind /dev "$root/dev"
+          sudo mount --make-rslave "$root/dev"
+          sudo mount -t proc proc "$root/proc"
+          sudo mount -t sysfs sysfs "$root/sys"
+          cleanup() {
+            sudo umount -R "$root/dev" 2>/dev/null || true
+            sudo umount "$root/proc" 2>/dev/null || true
+            sudo umount "$root/sys" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          sudo chroot "$root" /bin/bash -Eeuo pipefail -c '
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y \
+              /tmp/brasil-mint-packages/brasil-release_*.deb \
+              /tmp/brasil-mint-packages/brasil-security-updates_*.deb \
+              /tmp/brasil-mint-packages/brasil-wallpaper_*.deb \
+              /tmp/brasil-mint-packages/brasil-xfce-branding_*.deb
+            apt-mark manual brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding
+            /usr/libexec/brasil-linux/configure-security-auto-updates --installed-system
+          ' | tee "$report/chroot-install.log"
+
+          sudo bash build/mint-27/configure-google-chrome-repo.sh "$root"
+          sudo chroot "$root" apt-get update | tee "$report/google-chrome-update.log"
+          sudo chroot "$root" python3 /usr/lib/linuxmint/mintsystem/mint-adjust.py | tee "$report/mint-adjust.log"
+          sudo chroot "$root" apt-cache policy google-chrome-stable > "$report/google-chrome-policy.txt"
+          grep -Eq '^  Candidate: [^ (]' "$report/google-chrome-policy.txt"
+          sudo chroot "$root" apt-get -s autoremove > "$report/autoremove-simulation.txt"
+          sudo chroot "$root" dpkg-query -W -f='${binary:Package}\t${Version}\t${db:Status-Abbrev}\n' \
+            | sort > "$report/installed-packages.tsv"
+          sudo chroot "$root" apt-config dump > "$report/apt-config.dump"
+          sudo chroot "$root" apt-cache policy snapd > "$report/snapd-policy.txt"
+          grep -E '[[:space:]]-10$' "$report/snapd-policy.txt"
+          sudo chroot "$root" apt-get clean
+          cp "$work/filesystem.manifest-remove" "$report/filesystem.manifest-remove"
+
+          grep -Fqx 'ID=brasil' "$root/usr/lib/os-release"
+          grep -Fqx 'ID_LIKE="linuxmint ubuntu debian"' "$root/usr/lib/os-release"
+          grep -Fqx 'BRASIL_UPSTREAM_ID=linuxmint' "$root/usr/lib/os-release"
+          grep -Fqx 'BRASIL_UPSTREAM_CODENAME=adrien' "$root/usr/lib/os-release"
+          grep -Fqx 'BRASIL_BASE_ID=ubuntu' "$root/usr/lib/os-release"
+          grep -Fqx 'BRASIL_BASE_CODENAME=resolute' "$root/usr/lib/os-release"
+          test -s "$root/etc/linuxmint/info"
+          test -s "$root/etc/apt/preferences.d/nosnap.pref"
+          grep -Fq 'Pin-Priority: -10' "$root/etc/apt/preferences.d/nosnap.pref"
+          test -s "$root/etc/apt/preferences.d/official-extra-repositories.pref"
+          test -s "$root/etc/apt/apt.conf.d/52brasil-security-updates"
+          grep -Fq 'multiverse' "$root/etc/apt/sources.list.d/official-package-repositories.sources"
+          test -s "$root/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
+          test -s "$root/usr/share/backgrounds/brasil-linux/brasil-wallpaper-claro.jpg"
+          test -s "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          grep -Fq 'thunar.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          test -s "$root/usr/share/applications/xfce4-file-manager.desktop"
+          grep -Fq 'NoDisplay=true' "$root/usr/share/applications/xfce4-file-manager.desktop"
+          test -s "$root/usr/share/applications/thunar.desktop"
+          ! grep -Fq 'NoDisplay=true' "$root/usr/share/applications/thunar.desktop"
+          grep -Fq 'mintinstall.desktop' "$root/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+          test -s "$root/usr/share/icons/BRASIL/index.theme"
+          test -s "$root/etc/apt/keyrings/google-chrome.gpg"
+          grep -Fqx 'deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main' "$root/etc/apt/sources.list.d/google-chrome.list"
+
+          for package in brasil-release brasil-security-updates brasil-wallpaper brasil-xfce-branding mint-meta-xfce mintinstall mintupdate flatpak unattended-upgrades powermgmt-base; do
+            status="$(sudo chroot "$root" dpkg-query -W -f='${Status}' "$package")"
+            [[ "$status" == "install ok installed" ]] || {
+              echo "Pacote esperado ausente: $package ($status)" >&2
+              exit 1
+            }
+          done
+
+          for package in snapd gnome-software lightdm-gtk-greeter google-chrome-stable brasil-t495-power; do
+            if sudo chroot "$root" dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
+              echo "Pacote não permitido instalado: $package" >&2
+              exit 1
+            fi
+          done
+          if find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o -type f -name '*.snap' -print -quit | grep -q .; then
+            echo "Arquivo .snap encontrado no rootfs." >&2
+            exit 1
+          fi
+          for forbidden in brasil-kernel-migrate brasil-kernel-transition-cleanup.service brasil-bluez-obex-policy; do
+            if find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o -name "$forbidden" -print -quit | grep -q .; then
+              echo "Componente legado encontrado no rootfs: $forbidden" >&2
+              exit 1
+            fi
+          done
+
+          grep -Fq 'Unattended-Upgrade::Origins-Pattern:: "origin=Ubuntu,codename=resolute-security";' "$report/apt-config.dump"
+          grep -Fq 'Unattended-Upgrade::Automatic-Reboot "false";' "$report/apt-config.dump"
+          grep -Fq 'Unattended-Upgrade::OnlyOnACPower "true";' "$report/apt-config.dump"
+          grep -Fq 'APT::Periodic::Unattended-Upgrade "1";' "$report/apt-config.dump"
+          [[ "$(grep -Fc 'Unattended-Upgrade::Origins-Pattern:: "' "$report/apt-config.dump")" -eq 3 ]]
+          ! grep -Fq 'Unattended-Upgrade::Allowed-Origins::' "$report/apt-config.dump"
+          if grep -Fq 'brasil-bluez-obex-policy' "$report/chroot-install.log"; then
+            echo "Uma recomendação residual tentou instalar o workaround BlueZ removido." >&2
+            exit 1
+          fi
+          if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)(:| )' "$report/autoremove-simulation.txt"; then
+            echo "apt autoremove tentou remover um pacote BRASIL." >&2
+            exit 1
+          fi
+
+      - name: Upload Mint rootfs package-resolution report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: brasil-mint-27-rootfs-package-validation
+          path: ${{ runner.temp }}/mint-27/report/
+          if-no-files-found: ignore
+          retention-days: 30

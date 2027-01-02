@@ -1,0 +1,100 @@
+name: Verify and inspect Linux Mint 27 Xfce base
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/verify-mint-27-base.yml", "build/mint-27/**"]
+
+permissions:
+  contents: read
+concurrency:
+  group: verify-mint-27-base
+  cancel-in-progress: true
+
+jobs:
+  verify-and-inspect:
+    if: github.ref == 'refs/heads/main'
+    name: Authenticate and inventory official Mint 27 Xfce ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Install read-only ISO inspection tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg xorriso squashfs-tools python3
+      - name: Prepare ISO cache directory
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/mint-27"
+      - name: Restore cached official Mint 27 Xfce ISO
+        id: mint-iso-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/mint-27/linuxmint-27-xfce-64bit.iso
+          key: linuxmint-27-xfce-64bit-iso-v1
+      - name: Download official Mint 27 Xfce ISO and signed checksums
+        shell: bash
+        env:
+          MINT_BASE_URL: https://pub.linuxmint.io/stable/27
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          if [[ ! -s "$work/linuxmint-27-xfce-64bit.iso" ]]; then
+            echo "ISO não encontrada no cache; baixando a imagem oficial."
+            curl --fail --location --retry 5 --retry-all-errors --output "$work/linuxmint-27-xfce-64bit.iso" "$MINT_BASE_URL/linuxmint-27-xfce-64bit.iso"
+          else
+            echo "ISO restaurada do cache; o download completo será ignorado."
+          fi
+          for file in sha256sum.txt sha256sum.txt.gpg; do
+            curl --fail --location --retry 5 --retry-all-errors --output "$work/$file" "$MINT_BASE_URL/$file"
+          done
+          test -s "$work/linuxmint-27-xfce-64bit.iso"
+          test -s "$work/sha256sum.txt"
+          test -s "$work/sha256sum.txt.gpg"
+      - name: Obtain pinned Linux Mint signing key
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          export GNUPGHOME="$work/gnupg"
+          install -d -m 0700 "$GNUPGHOME"
+          gpg --batch --keyserver hkp://keys.openpgp.org:80 --recv-keys 27DEB15644C6B3CF3BD7D291300F846BA25BAE09
+          gpg --batch --export --armor 27DEB15644C6B3CF3BD7D291300F846BA25BAE09 > "$work/linuxmint-signing-key.asc"
+          test -s "$work/linuxmint-signing-key.asc"
+      - name: Verify signing key, signed checksums and ISO SHA-256
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          if bash build/mint-27/verify-base-iso.sh "$work/linuxmint-27-xfce-64bit.iso" "$work/sha256sum.txt" "$work/sha256sum.txt.gpg" "$work/linuxmint-signing-key.asc"; then
+            exit 0
+          fi
+          if [[ "${{ steps.mint-iso-cache.outputs.cache-hit }}" != "true" ]]; then
+            echo "Falha de verificação sem cache restaurado; não tentarei mascarar o erro." >&2
+            exit 1
+          fi
+          echo "O cache pode conter uma versão anterior; baixando novamente a ISO oficial."
+          rm -f "$work/linuxmint-27-xfce-64bit.iso"
+          curl --fail --location --retry 5 --retry-all-errors --output "$work/linuxmint-27-xfce-64bit.iso" "https://pub.linuxmint.io/stable/27/linuxmint-27-xfce-64bit.iso"
+          bash build/mint-27/verify-base-iso.sh "$work/linuxmint-27-xfce-64bit.iso" "$work/sha256sum.txt" "$work/sha256sum.txt.gpg" "$work/linuxmint-signing-key.asc"
+      - name: Inventory ISO boot, SquashFS and Mint metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile build/mint-27/inspect-base-iso.py
+          python3 build/mint-27/inspect-base-iso.py "$RUNNER_TEMP/mint-27/linuxmint-27-xfce-64bit.iso" --output "$RUNNER_TEMP/mint-27/inspection"
+      - name: Upload verification and inventory report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-mint-27-xfce-base-audit
+          path: |
+            ${{ runner.temp }}/mint-27/sha256sum.txt
+            ${{ runner.temp }}/mint-27/sha256sum.txt.gpg
+            ${{ runner.temp }}/mint-27/inspection/
+          if-no-files-found: error
+          retention-days: 30

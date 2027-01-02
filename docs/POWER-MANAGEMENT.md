@@ -1,4 +1,6 @@
-# Power management policy
+# Power management policy — BRASIL-LINUX 27 Xfce
+
+**Base atual:** Linux Mint 27 Xfce / Ubuntu 26.04 LTS. Os relatos detalhados do ThinkPad T495 abaixo foram coletados em uma instalação Debian 13 anterior e são evidência histórica do equipamento, não validação do PPD/kernel na ISO Mint atual. Revalidar versões, perfis e ações antes de alterar a política do produto.
 
 ## Goals
 
@@ -85,8 +87,7 @@ A separate control for CPUFreq governors is not approved yet. It requires a supp
 
 ## References
 
-- Debian PPD 0.30 README: https://sources.debian.org/src/power-profiles-daemon/0.30-1.1/README.md
-- Debian PPD 0.30 changelog: https://sources.debian.org/src/power-profiles-daemon/0.30-1.1/NEWS
-- Debian powerprofilesctl manual: https://manpages.debian.org/trixie/power-profiles-daemon/powerprofilesctl.1.en.html
-- PPD profile actions design: https://power-profiles-daemon-3v1n0-b70231ec1c573ac1bbe38f86440a681ab59.pages.freedesktop.org/power-profiles-daemon-Profile-Actions.html
+- Power Profiles Daemon upstream documentation: https://gitlab.freedesktop.org/upower/power-profiles-daemon
+- Power Profiles Daemon profile-actions design: https://power-profiles-daemon-3v1n0-b70231ec1c573ac1bbe38f86440a681ab59.pages.freedesktop.org/power-profiles-daemon-Profile-Actions.html
+- Linux CPU frequency scaling: https://docs.kernel.org/admin-guide/pm/cpufreq.html
 - Linux AMDGPU power management: https://docs.kernel.org/gpu/amdgpu/thermal.html

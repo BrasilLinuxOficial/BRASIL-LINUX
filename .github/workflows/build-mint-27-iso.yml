@@ -1,0 +1,140 @@
+name: Build BRASIL-LINUX Mint 27 Xfce ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    # Rebuild only when an input that changes the ISO payload or the
+    # ISO build/verification process is modified. Documentation, CI metadata,
+    # unrelated scripts and other package families must not trigger an ISO build.
+    paths:
+      - "build/mint-27/**"
+      - "build/brasil-release/**"
+      - "build/brasil-security-updates/**"
+      - "build/brasil-wallpaper/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"
+      - "scripts/build-brasil-packages.sh"
+      - "scripts/configure-security-auto-updates.sh"
+      - "scripts/cleanup-build-apt-diagnostics.sh"
+      - "scripts/brasil-welcome.sh"
+      - "scripts/brasil-start-menu.py"
+      - "scripts/generate-brasil-xfwm-theme.py"
+      - "scripts/brasil-xfce-branding-migrate.sh"
+      - "scripts/brasil-theme-selector.sh"
+      - "scripts/brasil-windows-run.sh"
+      - "scripts/brasil-install-wine-support.sh"
+      - "scripts/blackstar-bug-report.py"
+      - "scripts/blackstar-redact.py"
+      - "wallpapers/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-brasil-linux-mint-27-xfce-iso
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    name: Remaster authenticated Mint 27 Xfce base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install ISO build tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg xorriso squashfs-tools python3 python3-pil
+
+      - name: Prepare Mint workspace
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/mint-27"
+
+      - name: Restore official Mint 27 ISO cache
+        id: mint-iso-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/mint-27/linuxmint-27-xfce-64bit.iso
+          key: linuxmint-27-xfce-64bit-iso-v1
+
+      - name: Download signed checksums and ISO on cache miss
+        shell: bash
+        env:
+          MINT_BASE_URL: https://pub.linuxmint.io/stable/27
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          if [[ ! -s "$work/linuxmint-27-xfce-64bit.iso" ]]; then
+            curl --fail --location --retry 5 --retry-all-errors \
+              --output "$work/linuxmint-27-xfce-64bit.iso" \
+              "$MINT_BASE_URL/linuxmint-27-xfce-64bit.iso"
+          fi
+          for file in sha256sum.txt sha256sum.txt.gpg; do
+            curl --fail --location --retry 5 --retry-all-errors \
+              --output "$work/$file" "$MINT_BASE_URL/$file"
+          done
+          test -s "$work/linuxmint-27-xfce-64bit.iso"
+          test -s "$work/sha256sum.txt"
+          test -s "$work/sha256sum.txt.gpg"
+
+      - name: Obtain pinned Linux Mint signing key
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          export GNUPGHOME="$work/gnupg"
+          install -d -m 0700 "$GNUPGHOME"
+          gpg --batch --keyserver hkp://keys.openpgp.org:80 --recv-keys 27DEB15644C6B3CF3BD7D291300F846BA25BAE09
+          gpg --batch --export --armor 27DEB15644C6B3CF3BD7D291300F846BA25BAE09 > "$work/linuxmint-signing-key.asc"
+          test -s "$work/linuxmint-signing-key.asc"
+
+      - name: Build and verify BRASIL-LINUX ISO
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          sudo bash build/mint-27/build-iso.sh \
+            "$work/linuxmint-27-xfce-64bit.iso" \
+            "$work/sha256sum.txt" \
+            "$work/sha256sum.txt.gpg" \
+            "$work/linuxmint-signing-key.asc" \
+            "$work/BRASIL-LINUX-27-Xfce-amd64.iso" \
+            "$work/build"
+
+      - name: Write ISO provenance record
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          work="$RUNNER_TEMP/mint-27"
+          iso="$work/BRASIL-LINUX-27-Xfce-amd64.iso"
+          test -s "$iso"
+          test -s "$iso.sha256"
+          printf 'product=BRASIL-LINUX 27 Xfce Beta 1 candidate\n' > "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'filename=%s\n' "$(basename "$iso")" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'git_commit=%s\n' "$GITHUB_SHA" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'git_ref=%s\n' "$GITHUB_REF" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'workflow_run_id=%s\n' "$GITHUB_RUN_ID" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'workflow_run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'built_at_utc=%s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          printf 'sha256=' >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+          awk '{print $1}' "$iso.sha256" >> "$work/BRASIL-LINUX-27-Xfce-amd64.provenance.txt"
+
+      - name: Upload BRASIL-LINUX ISO and audit reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: brasil-linux-mint-27-xfce-amd64
+          path: |
+            ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.iso
+            ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.iso.sha256
+            ${{ runner.temp }}/mint-27/BRASIL-LINUX-27-Xfce-amd64.provenance.txt
+            ${{ runner.temp }}/mint-27/build/report/
+          if-no-files-found: error
+          retention-days: 30

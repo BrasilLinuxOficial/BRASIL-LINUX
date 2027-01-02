@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep build, test and release checklists synchronized with the current ISO."""
+"""Ensure user-facing documentation and APT archive target the sole Mint 27 product."""
 from pathlib import Path
 import sys
 
@@ -11,73 +11,122 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-build_guide = (ROOT / "docs/BUILDING.md").read_text(encoding="utf-8")
-for marker in (
-    ".github/workflows/iso-base.yml",
-    "Build BRASIL Linux ISO (experimental; Calamares principal)",
-    "scripts/build-base-iso.sh",
-    "brasil-linux-calamares-amd64-experimental",
-    "reuse_iso_run_id",
-    "UEFI",
-    "Secure Boot",
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
+roadmap = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
+architecture = (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8")
+build = (ROOT / "docs/BUILDING.md").read_text(encoding="utf-8")
+testing = (ROOT / "docs/TESTING.md").read_text(encoding="utf-8")
+install = (ROOT / "docs/INSTALLATION.md").read_text(encoding="utf-8")
+
+for name, content in (
+    ("README", readme),
+    ("ROADMAP", roadmap),
+    ("architecture", architecture),
+    ("build guide", build),
+    ("testing guide", testing),
+    ("installation guide", install),
 ):
-    if marker not in build_guide:
-        fail(f"Build guide is missing current workflow detail: {marker}")
+    for marker in ("Linux Mint 27", "Ubuntu 26.04"):
+        if marker not in content:
+            fail(f"{name} does not identify the active Mint/Ubuntu base.")
 
-for obsolete in (
-    "Build base ISO (experimental)",
-    "brasil-linux-base-amd64-experimental",
-    "qemu_diagnostic",
-    "executa BIOS, UEFI e UEFI Secure Boot",
-    "esquema de cores do Plasma",
+for marker in ("Instalador Live", "Snap/snapd", "Flatpak", "Google Chrome"):
+    if marker not in readme:
+        fail(f"README is missing product policy: {marker}")
+
+for marker in ("build/mint-27/", "verify-mint-27-base.yml", "test-mint-rootfs.yml"):
+    if marker not in build:
+        fail(f"Build guide is missing the active Mint workflow: {marker}")
+
+for marker in ("cinco", "instalação", "flatpak"):
+    if marker not in testing.lower():
+        fail(f"Testing guide is missing user-confirmed validation detail: {marker}")
+
+for obsolete_path in (
+    "docs/archive/T495-TLP-PD-DEBIAN-HISTORY.md",
+    "docs/archive/THINKPAD-T495-DEBIAN-13-HISTORY.md",
+    "build/ubuntu-26.04",
+    "build/ubuntu-26.04/README.md",
+    "docs/BUILDING-ISO.md",
+    "docs/BASE-COMPARISON.md",
+    "docs/INSTALLER-PROTOTYPE.md",
+    "docs/BLUEZ-OBEX.md",
+    "docs/KDE-CPU-PERFORMANCE-CONTROLS.md",
+    "docs/XFCE-OFFLINE-INSTALL.md",
+    "docs/T495-TLP-PD-TEST-PLAN.md",
+    "scripts/configure-ptbr-defaults.sh",
+    "scripts/tests/test-ptbr-localization.sh",
+    "scripts/tests/test-video-acceleration-manifest.sh",
+    "scripts/tests/test-firmware-manifest.sh",
+    "scripts/tests/test-fwupd-package.sh",
+    "docs/decisions/0001-base-system.md",
+    "docs/decisions/0001-ubuntu-26.04-lts-base.md",
+    "docs/decisions/0003-provisional-base-and-architecture.md",
+    "docs/decisions/UBUNTU-26.04-SQUASHFS-LAYERING.md",
 ):
-    if obsolete in build_guide:
-        fail(f"Build guide still contains obsolete workflow detail: {obsolete}")
+    if (ROOT / obsolete_path).exists():
+        fail(f"Obsolete base documentation remains: {obsolete_path}")
 
-testing_guide = (ROOT / "docs/TESTING.md").read_text(encoding="utf-8")
-for marker in (
-    "### Última candidata com smoke test aprovado — #460",
-    "53016424363",
-    "eb641a995b7f8357e92653b26d6e4e9414c12631",
-    "1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d",
-    "18350823730",
-    "18350504608",
-    "Boot físico",
-    "instalação Calamares desta candidata permanecem pendentes",
-):
-    if marker not in testing_guide:
-        fail(f"Testing guide is missing current ISO 460 evidence/limits: {marker}")
+for marker in ("Calamares", "Debian Trixie", "trixie-security", "live-build"):
+    if marker in architecture:
+        fail(f"Architecture still describes an obsolete base/tool: {marker}")
 
-if "### Última candidata com smoke test aprovado — #456" in testing_guide:
-    fail("Testing guide still identifies ISO 456 as the latest candidate.")
 
-checklist = (ROOT / "docs/CHECKLISTS.md").read_text(encoding="utf-8")
-for marker in (
-    "## Candidata XFCE atual — ISO #460",
-    "53016424363",
-    "eb641a995b7f8357e92653b26d6e4e9414c12631",
-    "18350823730",
-    "1f0a1e4f664f1d394447cbe99318b63681fa845fcf9302e049b79ea05bc7814d",
-    "Validação física da ISO #460",
-    "Instalação Calamares da ISO #460",
-    "pelo menos 40 GiB",
-    "A #460 continua experimental.",
-):
-    if marker not in checklist:
-        fail(f"Checklist is missing current ISO 460 status or gate: {marker}")
+# Active product documentation must not retain implementation instructions from
+# the removed Debian/Calamares/KDE product line. The obsolete Debian product
+# archives are removed rather than maintained as a second distribution track.
+active_product_docs = (
+    "docs/BRANDING.md",
+    "docs/DESKTOP-ENVIRONMENTS.md",
+    "docs/FLATPAK-FLATHUB.md",
+    "docs/HARDWARE-OPTIMIZATION.md",
+    "docs/LOCALIZATION-PT-BR.md",
+    "docs/MR9A-PRO.md",
+    "docs/NVIDIA-GRAPHICS-DRIVERS.md",
+    "docs/OPTIMIZATION.md",
+    "docs/POWER-MANAGEMENT.md",
+    "docs/STABILITY-POLICY.md",
+    "docs/HARDWARE.md",
+    "docs/TROUBLESHOOTING.md",
+    "docs/VIDEO-ACCELERATION.md",
+    "docs/WINDOWS-COMPATIBILITY.md",
+    "docs/XFCE-CLASSIC-DESKTOP.md",
+)
+for relative in active_product_docs:
+    content = (ROOT / relative).read_text(encoding="utf-8")
+    for marker in ("Debian Trixie", "trixie-security", "live-build", "Calamares", "KDE Discover"):
+        if marker in content:
+            fail(f"Active product guide {relative} still contains obsolete base guidance: {marker}")
 
-for obsolete in (
-    "Selecionar KDE Plasma como desktop do protótipo",
-    "Validar boot BIOS e UEFI em QEMU até userspace/login",
-    "Confirmar build e evidências no commit pós-merge atual",
-):
-    if obsolete in checklist:
-        fail(f"Checklist still contains obsolete or misleading status: {obsolete}")
+apt_builder = (ROOT / "scripts/build-apt-repository.sh").read_text(encoding="utf-8")
+for marker in ('dists/resolute', 'Suite "resolute";', 'Codename "resolute";'):
+    if marker not in apt_builder:
+        fail(f"APT archive builder is missing Mint/Ubuntu suite metadata: {marker}")
+if "trixie" in apt_builder.lower():
+    fail("APT archive builder still targets the obsolete Debian suite.")
 
-build_iso_guide = (ROOT / "docs/BUILDING-ISO.md").read_text(encoding="utf-8")
-if "Na revisão de 31 de dezembro de 2026" not in build_iso_guide:
-    fail("ISO build guide has a stale Debian point-release review date.")
-if "https://www.debian.org/News/2026/20261121.pt.html" not in build_iso_guide:
-    fail("ISO build guide is missing the official Debian 13.8 announcement.")
+# The repository must publish exactly the packages actually built by the Mint
+# package recipe; removed Debian/KDE-only packages must not reappear.
+package_builder = (ROOT / "scripts/build-brasil-packages.sh").read_text(encoding="utf-8")
+expected_repo_packages = (
+    "brasil-release",
+    "brasil-wallpaper",
+    "brasil-xfce-branding",
+    "brasil-t495-power",
+    "brasil-linux-archive-keyring",
+    "brasil-security-updates",
+)
+for package in expected_repo_packages:
+    if f"build_package \"$" not in package_builder or package not in package_builder:
+        fail(f"Package builder does not produce repository package: {package}")
+expected_line = next((line for line in apt_builder.splitlines() if line.startswith("EXPECTED_PACKAGES=")), "")
+for package in expected_repo_packages:
+    if package not in expected_line:
+        fail(f"APT repository package allowlist is missing: {package}")
+for obsolete_package in ("brasil-t495-power-kde", "brasil-bluez-obex-policy"):
+    if obsolete_package in expected_line:
+        fail(f"APT repository still expects removed legacy package: {obsolete_package}")
+if len(expected_line.split("(")[-1].split(")")[0].split()) != len(expected_repo_packages):
+    fail("APT repository package allowlist count does not match package builder.")
 
-print("Build, test and release checklists match the current XFCE Calamares ISO candidate and validation gates.")
+print("Documentation and APT archive consistently target Linux Mint 27 Xfce / Ubuntu 26.04 LTS.")

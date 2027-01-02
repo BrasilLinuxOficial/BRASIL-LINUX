@@ -36,18 +36,20 @@ fi
 
 "$CLEANUP_HELPER" --system-root "$DPKG_ROOT"
 
-# Existing installations may still have the retired BRASIL 6.18 kernel and
-# its MOK GRUB hook. Stage the Debian-kernel migration only on the live root;
-# package builds and offline rootfs operations must never alter their host.
-if [ "$DPKG_ROOT" = "/" ] && [ -x /usr/sbin/brasil-kernel-migrate ]; then
-    if ! /usr/sbin/brasil-kernel-migrate --stage; then
-        echo "brasil-release: a migração do kernel não foi preparada automaticamente." >&2
-        echo "Depois de corrigir o motivo indicado, execute: sudo brasil-kernel-migrate --stage" >&2
+# Remove only the stale legacy enablement symlink. Never touch installed kernels.
+if [ "$DPKG_ROOT" = "/" ]; then
+    LEGACY_WANTS="/etc/systemd/system/multi-user.target.wants/brasil-kernel-transition-cleanup.service"
+    if [ -L "$LEGACY_WANTS" ] &&
+        [ "$(readlink "$LEGACY_WANTS")" = "/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]; then
+        rm -f "$LEGACY_WANTS"
+        if [ -x /usr/bin/systemctl ]; then
+            /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+        fi
     fi
 fi
 
-# On first conversion from Debian to BRASIL, brasil-security-updates may have
-# configured before this package installed BRASIL's os-release identity.
+# On first installation, the security policy may have been deferred until
+# this package installed BRASIL's os-release identity.
 # Re-run its idempotent helper now that /usr/lib/os-release identifies BRASIL.
 if [ "$DPKG_ROOT" = "/" ] &&
     [ -x /usr/libexec/brasil-linux/configure-security-auto-updates ]; then

@@ -105,10 +105,10 @@ fi
     sha256sum --check --strict SHA256SUMS
 )
 
-EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-t495-power-kde brasil-bluez-obex-policy brasil-linux-archive-keyring brasil-security-updates)
+EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-linux-archive-keyring brasil-security-updates)
 PACKAGE_FILES=("$PACKAGE_DIR"/*.deb)
 if [[ "${#PACKAGE_FILES[@]}" -ne "${#EXPECTED_PACKAGES[@]}" ]]; then
-    echo "ERRO: o repositório BRASIL deve conter exatamente oito pacotes." >&2
+    echo "ERRO: o repositório BRASIL deve conter exatamente seis pacotes." >&2
     exit 1
 fi
 
@@ -138,16 +138,16 @@ mkdir -p "$OUTPUT_DIR"
 rm -rf "$OUTPUT_DIR/dists" "$OUTPUT_DIR/pool"
 rm -f "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg"
 install -d -m 0755 \
-    "$OUTPUT_DIR/dists/trixie/main/binary-amd64" \
+    "$OUTPUT_DIR/dists/resolute/main/binary-amd64" \
     "$OUTPUT_DIR/pool/main"
 install -m 0644 "$PACKAGE_DIR"/*.deb "$OUTPUT_DIR/pool/main/"
 install -m 0644 "$PUBLIC_KEYRING" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg"
 
-DIST_DIR="$OUTPUT_DIR/dists/trixie"
+DIST_DIR="$OUTPUT_DIR/dists/resolute"
 PACKAGE_INDEX="$DIST_DIR/main/binary-amd64/Packages"
 gzip_index="$PACKAGE_INDEX.gz"
 
-echo "Gerando índice Packages para Debian Trixie amd64..."
+echo "Gerando índice Packages para Ubuntu Resolute amd64..."
 (
     cd "$OUTPUT_DIR"
     apt-ftparchive packages pool/main >"$PACKAGE_INDEX"
@@ -164,18 +164,18 @@ cat >"$RELEASE_CONFIG" <<'EOF'
 APT::FTPArchive::Release {
     Origin "BRASIL Linux";
     Label "BRASIL Linux";
-    Suite "trixie";
-    Codename "trixie";
+    Suite "resolute";
+    Codename "resolute";
     Architectures "amd64";
     Components "main";
-    Description "BRASIL Linux packages for Debian GNU/Linux 13 (Trixie)";
+    Description "BRASIL Linux packages for Linux Mint 27 / Ubuntu 26.04 LTS (Resolute)";
 };
 EOF
 
 echo "Gerando metadados Release..."
 (
     cd "$OUTPUT_DIR"
-    apt-ftparchive -c "$RELEASE_CONFIG" release dists/trixie >"$DIST_DIR/Release"
+    apt-ftparchive -c "$RELEASE_CONFIG" release dists/resolute >"$DIST_DIR/Release"
 )
 [[ -s "$DIST_DIR/Release" ]] || {
     echo "ERRO: metadados Release não foram gerados." >&2
@@ -205,8 +205,8 @@ gpgv --keyring "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg" \
 for metadata in \
     "Origin: BRASIL Linux" \
     "Label: BRASIL Linux" \
-    "Suite: trixie" \
-    "Codename: trixie" \
+    "Suite: resolute" \
+    "Codename: resolute" \
     "Architectures: amd64" \
     "Components: main"; do
     grep -Fqx "$metadata" "$DIST_DIR/Release" || {
@@ -225,8 +225,8 @@ cat >"$OUTPUT_DIR/index.html" <<EOF
 </head>
 <body>
   <h1>Repositório oficial BRASIL Linux</h1>
-  <p>Pacotes para Debian GNU/Linux 13 (Trixie), arquitetura amd64.</p>
-  <p>Suite: <code>trixie</code> · Componente: <code>main</code></p>
+  <p>Pacotes para Linux Mint 27 / Ubuntu 26.04 LTS (Resolute), arquitetura amd64.</p>
+  <p>Suite: <code>resolute</code> · Componente: <code>main</code></p>
   <p>Os metadados APT são assinados digitalmente. Configure o chaveiro
   <a href="brasil-linux-archive-keyring.gpg">brasil-linux-archive-keyring.gpg</a>
   e use o campo <code>Signed-By</code> na fonte Deb822.</p>
@@ -237,4 +237,4 @@ EOF
 chmod 0644 "$OUTPUT_DIR/index.html"
 
 echo "Repositório APT BRASIL Linux gerado e verificado em: $OUTPUT_DIR"
-echo "Suite: trixie | Componente: main | Arquitetura: amd64"
+echo "Suite: resolute | Componente: main | Arquitetura: amd64"

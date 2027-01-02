@@ -10,7 +10,7 @@ STUBS="$TMP/bin"
 NM_PROC_EMPTY="$TMP/proc-empty"
 mkdir -p "$STUBS" "$NM_PROC_EMPTY"
 export BRASIL_NM_PROC_ROOT="$NM_PROC_EMPTY"
-export BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=0
+export BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=50
 
 cat >"$STUBS/xfconf-query" <<'STUB'
 #!/usr/bin/env bash
@@ -126,6 +126,8 @@ cat >"$STUBS/pgrep" <<'STUB'
 [[ "${BRASIL_TEST_XFCE_PANEL_RUNNING:-0}" == "1" && "${1:-}" == "-x" && "${2:-}" == "xfce4-panel" ]]
 STUB
 chmod 0755 "$STUBS/pgrep"
+# The ordinary migration fixtures model a live Xfce panel; race tests override this.
+export BRASIL_TEST_XFCE_PANEL_RUNNING=1
 
 # The active connector can be absent from Xfconf until Thunar sets a wallpaper.
 cat >"$STUBS/xrandr" <<'STUB'
@@ -298,8 +300,6 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
     BRASIL_TEST_XFCONF_TRACE_FILE="$TMP/xfconf-query.trace" \
-    BRASIL_NM_PROC_ROOT="$NM_PROC_LEGACY" \
-    BRASIL_TEST_NM_PROCESS_ACTION_LOG="$TMP/nm-applet-process.log" \
     bash -x "$MIGRATOR" 2>"$TMP/default-migration.trace"
 
 grep -Fqx 'false' <(awk -F '\t' '$1=="xfce4-panel" && $2=="/plugins/plugin-2/show-labels" {print $3}' "$STATE_DEFAULT")
@@ -334,11 +334,10 @@ grep -Fqx -- "--theme light" "$TMP/theme-selector.log"
 grep -Fqx '1.0.25' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-branding-1.0.25"
 grep -Fqx '1.0.45' "$HOME_DEFAULT/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_DEFAULT/.config/autostart/nm-applet.desktop"
-grep -Fqx 'stop 4242' "$TMP/nm-applet-process.log"
-grep -Fqx 'start /usr/bin/nm-applet --indicator' "$TMP/nm-applet-process.log"
-[[ ! -e "$NM_PROC_LEGACY/4242/cmdline" ]]
+[[ -e "$NM_PROC_LEGACY/4242/cmdline" ]]
+[[ ! -e "$TMP/nm-applet-process.log" ]]
 
-# A running modern AppIndicator instance is preserved while any legacy duplicate is stopped.
+# Running NetworkManager applets are preserved; the updated autostart applies next login.
 NM_PROC_BOTH="$TMP/proc-both"
 mkdir -p "$NM_PROC_BOTH/4243" "$NM_PROC_BOTH/4244"
 printf '%s\0' '/usr/bin/nm-applet' >"$NM_PROC_BOTH/4243/cmdline"
@@ -351,15 +350,10 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_DEFAULT" \
     BRASIL_THEME_SELECTOR="$STUBS/brasil-theme-selector" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-restarted" \
     BRASIL_TEST_XFDESKTOP_RELOAD="$TMP/desktop-reloaded" \
-    BRASIL_NM_PROC_ROOT="$NM_PROC_BOTH" \
-    BRASIL_TEST_NM_PROCESS_ACTION_LOG="$TMP/nm-applet-process-both.log" \
     bash "$MIGRATOR"
-grep -Fqx 'stop 4243' "$TMP/nm-applet-process-both.log"
-if grep -Fq 'start /usr/bin/nm-applet --indicator' "$TMP/nm-applet-process-both.log"; then
-    echo "A migração duplicou um indicador moderno que já estava ativo." >&2
-    exit 1
-fi
+[[ -e "$NM_PROC_BOTH/4243/cmdline" ]]
 [[ -e "$NM_PROC_BOTH/4244/cmdline" ]]
+[[ ! -e "$TMP/nm-applet-process-both.log" ]]
 grep -Fqx '1.0.37' "$HOME_DEFAULT/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t0' "$STATE_DEFAULT"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t24' "$STATE_DEFAULT"
@@ -450,8 +444,8 @@ PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
-grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
-[[ ! -e "$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak" ]]
+grep -Fqx 'Exec=/usr/bin/nm-applet --user-custom-option' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
+grep -Fqx 'Exec=/usr/bin/nm-applet' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak"
 grep -Fqx '1.0.37' "$HOME_CUSTOM/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
@@ -479,7 +473,13 @@ grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.
 # An account that already completed the old desktop migration still receives
 # the independent NetworkManager StatusNotifier override.
 HOME_MIGRATED="$TMP/home-migrated"
-mkdir -p "$HOME_MIGRATED/.config" "$HOME_MIGRATED/.local/state/brasil-linux"
+mkdir -p "$HOME_MIGRATED/.config/autostart" "$HOME_MIGRATED/.local/state/brasil-linux"
+cat >"$HOME_MIGRATED/.config/autostart/nm-applet.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=NetworkManager Applet
+Exec=/usr/bin/nm-applet
+DESKTOP
 printf '%s\n' '1.0.25' >"$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
 STATE_MIGRATED="$TMP/xfconf-migrated"
 cat >"$STATE_MIGRATED" <<'STATE'
@@ -500,6 +500,7 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.45' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
@@ -636,4 +637,31 @@ if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_P
 fi
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RACE"
 
-echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
+# If the panel is not ready before the first-login wait expires, do not
+# write the tray-cleanup marker; a later login must retry and remove legacy labels.
+HOME_PANEL_RETRY="$TMP/home-panel-retry"
+mkdir -p "$HOME_PANEL_RETRY/.config"
+STATE_PANEL_RETRY="$TMP/xfconf-panel-retry"
+printf 'xfce4-panel\t/plugins/plugin-4\tsystray\nxfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray\nxfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray\n' >"$STATE_PANEL_RETRY"
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=0 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=1 \
+    bash "$MIGRATOR"
+RETRY_MARKER="$HOME_PANEL_RETRY/.local/state/brasil-linux/nm-applet-tray-cleanup-1.0.46"
+[[ ! -e "$RETRY_MARKER" ]]
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
+
+PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
+    XDG_CONFIG_HOME="$HOME_PANEL_RETRY/.config" XDG_STATE_HOME="$HOME_PANEL_RETRY/.local/state" \
+    BRASIL_TEST_XFCONF_STATE="$STATE_PANEL_RETRY" \
+    BRASIL_TEST_XFCE_PANEL_RUNNING=1 BRASIL_XFCE_PANEL_WAIT_ATTEMPTS=5 \
+    bash "$MIGRATOR"
+grep -Fqx '1.0.46' "$RETRY_MARKER"
+if grep -Fq $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
+    echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
+    exit 1
+fi
+grep -Fqx $'xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
+
+echo "Migração BRASIL Clássico 1.0.46: limpeza da bandeja reexecutada quando o painel fica disponível."

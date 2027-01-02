@@ -2,7 +2,7 @@
 """Native BRASIL start menu for the XFCE panel.
 
 The menu uses installed desktop entries and standard XDG locations. It does not
-replace Thunar, the XFCE settings manager, or Debian's application metadata.
+replace Thunar, the XFCE settings manager, or the system's application metadata.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ OPEN_FOCUS_GRACE_MS = 400
 
 PRIORITY_TERMS = (
     ("firefox", "navegador"),
-    ("org.gnome.software", "gnome software", "loja de aplicativos", "software"),
+    ("mintinstall", "mint software manager", "loja de aplicativos", "software"),
     ("thunderbird", "e-mail", "email", "mail"),
     ("thunar", "gerenciador de arquivos", "file manager", "arquivos"),
     ("libreoffice writer", "writer", "processador de texto"),
@@ -311,13 +311,13 @@ SEARCH_ALIASES = {
     "excluidos": ("thunar", "file manager"),
     "pastas": ("thunar", "file manager"),
     "explorador": ("thunar", "file manager"),
-    "loja": ("gnome software", "software"),
-    "atualizar": ("gnome software", "software"),
-    "atualizacao": ("gnome software", "software"),
-    "atualizacoes": ("gnome software", "software"),
-    "updates": ("gnome software", "software"),
-    "instalar": ("gnome software", "software"),
-    "aplicativos": ("gnome software", "software"),
+    "loja": ("mintinstall",),
+    "atualizar": ("mintupdate",),
+    "atualizacao": ("mintupdate",),
+    "atualizacoes": ("mintupdate",),
+    "updates": ("mintupdate",),
+    "instalar": ("mintinstall",),
+    "aplicativos": ("mintinstall",),
     "captura": ("screenshooter", "screenshot"),
     "print": ("screenshooter", "screenshot"),
     "tarefas": ("task manager",),
@@ -644,7 +644,7 @@ class BrasilStartMenuWindow(Gtk.ApplicationWindow):
             ["xdg-open", "/usr/share/brasil-linux/ajuda/comecar.html"],
         )
         self.add_place(container, "Configurações", "preferences-system", None, ["xfce4-settings-manager"])
-        self.add_place(container, "Atualizações", "software-update-available", None, ["gnome-software", "--mode=updates"])
+        self.add_place(container, "Atualizações", "software-update-available", None, ["mintupdate-launcher"])
         self.add_place(container, "Tela e monitores", "video-display", None, ["xfce4-display-settings"])
         self.add_place(container, "Rede e Wi-Fi", "network-wireless", None, ["nm-connection-editor"])
         self.add_place(container, "Impressoras", "printer", None, ["system-config-printer"])

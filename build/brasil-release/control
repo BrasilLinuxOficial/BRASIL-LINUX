@@ -1,10 +1,9 @@
 Package: brasil-release
-Version: 1.0.4
+Version: 1.0.6
 Architecture: all
 Maintainer: BRASIL Linux Project <noreply@github.com>
 Section: base
 Priority: optional
-Depends: base-files, linux-image-amd64, brasil-security-updates (>= 1.0.0)
-Recommends: brasil-bluez-obex-policy
+Depends: base-files, brasil-security-updates (>= 1.0.0)
 Description: Operating system identification for BRASIL Linux
- BRASIL Linux system identity, Debian compatibility metadata and safe migration from the retired custom kernel.
+ BRASIL Linux system identity and Linux Mint 27 Xfce and Ubuntu 26.04 LTS compatibility metadata.

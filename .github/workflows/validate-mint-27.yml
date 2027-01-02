@@ -1,0 +1,87 @@
+name: Validate BRASIL packages for Linux Mint 27 Xfce
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/validate-mint-27.yml"
+      - "build/mint-27/**"
+      - "build/brasil-release/**"
+      - "build/brasil-security-updates/**"
+      - "build/brasil-xfce-branding/**"
+      - "build/brasil-wallpaper/**"
+      - "build/brasil-t495-power/**"
+      - "build/brasil-linux-archive-keyring/**"
+      - "scripts/**"
+      - "docs/**"
+      - "README.md"
+      - "ROADMAP.md"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: validate-mint-27
+  cancel-in-progress: true
+
+jobs:
+  package-compatibility:
+    if: github.ref == 'refs/heads/main'
+    name: Check Mint-targeted package compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Install package-policy test dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apt-utils unattended-upgrades powermgmt-base dpkg-dev shellcheck
+      - name: Validate shell syntax and package maintainer scripts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash -n build/mint-27/verify-base-iso.sh build/mint-27/configure-google-chrome-repo.sh build/mint-27/build-iso.sh scripts/configure-security-auto-updates.sh scripts/build-brasil-packages.sh
+          sh -n build/brasil-release/postinst build/brasil-release/postrm build/brasil-security-updates/postinst build/brasil-security-updates/postrm
+          shellcheck -S error scripts/configure-security-auto-updates.sh scripts/build-brasil-packages.sh build/mint-27/verify-base-iso.sh build/mint-27/configure-google-chrome-repo.sh
+      - name: Test Ubuntu Resolute security policy without modifying host
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash scripts/tests/test-security-auto-updates.sh
+          bash scripts/tests/test-mint-build-entrypoint.sh
+          bash scripts/tests/test-mint-build-diagnostics.sh
+          bash scripts/tests/test-brasil-release-package.sh
+          python3 scripts/tests/test-xfce-offline-iso.py
+          bash scripts/tests/test-brasil-wallpaper-package.sh
+          bash scripts/tests/test-xfce-branding-package.sh
+          bash scripts/tests/test-xfce-branding-migration.sh
+          python3 scripts/tests/test-brasil-start-menu.py
+          python3 scripts/tests/test-current-documentation.py
+          bash scripts/tests/test-mint-software-manager.sh
+          bash scripts/tests/test-flatpak-flathub.sh
+          bash scripts/tests/test-t495-power-package.sh
+      - name: Ensure obsolete kernel migration tools are absent from Mint package payload
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          ! grep -Fq 'brasil-kernel-migrate' scripts/build-brasil-packages.sh
+          ! grep -Fq 'brasil-kernel-transition-cleanup.service' scripts/build-brasil-packages.sh
+          grep -Fq 'BRASIL_UPSTREAM_ID=linuxmint' build/brasil-release/os-release
+          grep -Fq 'BRASIL_UPSTREAM_CODENAME=adrien' build/brasil-release/os-release
+          grep -Fq 'UBUNTU_CODENAME=resolute' build/brasil-release/os-release
+          ! grep -Eq '^Depends:.*(linux-generic|linux-image-amd64)' build/brasil-release/control
+          test -s build/mint-27/installer/README.md
+      - name: Verify Mint base verifier and inventory tool are present
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -x build/mint-27/verify-base-iso.sh
+          test -s build/mint-27/inspect-base-iso.py
+          python3 -m py_compile build/mint-27/inspect-base-iso.py
+          grep -Fq 'linuxmint-27-xfce-64bit.iso' build/mint-27/verify-base-iso.sh
+          grep -Fq '27DEB15644C6B3CF3BD7D291300F846BA25BAE09' build/mint-27/verify-base-iso.sh

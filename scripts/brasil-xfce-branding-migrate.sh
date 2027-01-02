@@ -13,6 +13,7 @@ STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/brasil-linux"
 STATE_FILE="$STATE_DIR/xfce-branding-1.0.25"
 NM_STATE_FILE="$STATE_DIR/nm-applet-modern-only-1.0.45"
+NM_TRAY_CLEANUP_STATE_FILE="$STATE_DIR/nm-applet-tray-cleanup-1.0.46"
 SYSTRAY_STATE_FILE="$STATE_DIR/xfce-status-tray-icons-1.0.37"
 NM_AUTOSTART_TEMPLATE="${BRASIL_NM_AUTOSTART_TEMPLATE:-/etc/skel/.config/autostart/nm-applet.desktop}"
 NM_AUTOSTART_FILE="$CONFIG_HOME/autostart/nm-applet.desktop"
@@ -20,8 +21,8 @@ NM_AUTOSTART_BACKUP_FILE="$NM_AUTOSTART_FILE.bak"
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
 # BRASIL has one supported NetworkManager tray mode: AppIndicator/StatusNotifier.
-# Replace any previous per-user GtkStatusIcon/custom command with the shipped
-# modern entry; the Debian-owned system autostart remains untouched and shadowed.
+# Seed the modern entry for new profiles and upgrade only the exact legacy
+# bare command; preserve custom per-user arguments and the system autostart.
 ensure_modern_networkmanager_autostart() {
     local temporary
 
@@ -34,10 +35,7 @@ ensure_modern_networkmanager_autostart() {
         return 1
     }
 
-    if [[ -f "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]] &&
-        cmp -s "$NM_AUTOSTART_TEMPLATE" "$NM_AUTOSTART_FILE"; then
-        :
-    else
+    if [[ ! -e "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
         mkdir -p "$(dirname "$NM_AUTOSTART_FILE")"
         temporary="$(mktemp "$NM_AUTOSTART_FILE".XXXXXX)"
         if ! install -m 0644 "$NM_AUTOSTART_TEMPLATE" "$temporary"; then
@@ -45,93 +43,28 @@ ensure_modern_networkmanager_autostart() {
             return 1
         fi
         mv -f -- "$temporary" "$NM_AUTOSTART_FILE"
-    fi
-
-    # Remove only the obsolete NetworkManager desktop-entry backup, never
-    # touching unrelated autostart files or symlinks.
-    if [[ -f "$NM_AUTOSTART_BACKUP_FILE" && ! -L "$NM_AUTOSTART_BACKUP_FILE" ]] &&
-        grep -Eq '^[[:space:]]*Exec[[:space:]]*=.*nm-applet' "$NM_AUTOSTART_BACKUP_FILE"; then
-        rm -f -- "$NM_AUTOSTART_BACKUP_FILE"
-    fi
-}
-
-# Updating an XDG autostart file does not change a process that XFCE already
-# started from Debian's system entry earlier in this login. Detect that exact
-# stale process and replace it with the only supported AppIndicator command.
-restart_legacy_networkmanager_applet() {
-    local process_root="${BRASIL_NM_PROC_ROOT:-/proc}"
-    local cmdline_file pid argument has_indicator attempt legacy_remaining
-    local modern_running=0
-    local -a arguments legacy_pids
-    legacy_pids=()
-
-    [[ -d "$process_root" ]] || return 0
-
-    for cmdline_file in "$process_root"/[0-9]*/cmdline; do
-        [[ -r "$cmdline_file" ]] || continue
-        arguments=()
-        mapfile -d '' -t arguments <"$cmdline_file" 2>/dev/null || true
-        (("${#arguments[@]}" > 0)) || continue
-        [[ "${arguments[0]##*/}" == "nm-applet" ]] || continue
-
-        has_indicator=0
-        for argument in "${arguments[@]:1}"; do
-            if [[ "$argument" == "--indicator" ]]; then
-                has_indicator=1
-                break
+    elif [[ -f "$NM_AUTOSTART_FILE" && ! -L "$NM_AUTOSTART_FILE" ]]; then
+        # Upgrade only the exact legacy bare nm-applet command. Any extra
+        # arguments or a different command may be an intentional user choice.
+        local exec_count legacy_exec
+        exec_count="$(grep -Ec '^[[:space:]]*Exec[[:space:]]*=' "$NM_AUTOSTART_FILE" || true)"
+        legacy_exec="$(sed -nE 's/^[[:space:]]*Exec[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' "$NM_AUTOSTART_FILE")"
+        if [[ "$exec_count" == "1" && ( "$legacy_exec" == "/usr/bin/nm-applet" || "$legacy_exec" == "nm-applet" ) ]]; then
+            temporary="$(mktemp "$NM_AUTOSTART_FILE".XXXXXX)"
+            if ! sed -E 's/^([[:space:]]*Exec[[:space:]]*=[[:space:]]*)(\/usr\/bin\/nm-applet|nm-applet)[[:space:]]*$/\1\/usr\/bin\/nm-applet --indicator/' "$NM_AUTOSTART_FILE" >"$temporary"; then
+                rm -f -- "$temporary"
+                return 1
             fi
-        done
-
-        pid="${cmdline_file#"$process_root"/}"
-        pid="${pid%/cmdline}"
-        [[ "$pid" =~ ^[0-9]+$ ]] || continue
-        if [[ "$has_indicator" == "1" ]]; then
-            modern_running=1
-        else
-            legacy_pids+=("$pid")
-        fi
-    done
-
-    (("${#legacy_pids[@]}" > 0)) || return 0
-
-    for pid in "${legacy_pids[@]}"; do
-        if [[ -n "${BRASIL_TEST_NM_PROCESS_ACTION_LOG:-}" ]]; then
-            printf 'stop %s\n' "$pid" >>"$BRASIL_TEST_NM_PROCESS_ACTION_LOG"
-            rm -f -- "$process_root/$pid/cmdline"
-        else
-            kill -TERM "$pid" 2>/dev/null || true
-        fi
-    done
-
-    # Give the old GtkStatusIcon process time to release its tray registration.
-    if [[ "$process_root" == "/proc" ]]; then
-        for attempt in {1..30}; do
-            legacy_remaining=0
-            for pid in "${legacy_pids[@]}"; do
-                [[ -r "/proc/$pid/cmdline" ]] && legacy_remaining=1
-            done
-            ((legacy_remaining == 0)) && break
-            sleep 0.1
-        done
-    fi
-
-    legacy_remaining=0
-    for pid in "${legacy_pids[@]}"; do
-        [[ -r "$process_root/$pid/cmdline" ]] && legacy_remaining=1
-    done
-    if [[ "$legacy_remaining" == "1" ]]; then
-        echo "AVISO: o processo legado do NetworkManager não encerrou; o indicador moderno não será duplicado." >&2
-        return 0
-    fi
-
-    if [[ "$modern_running" != "1" ]]; then
-        if [[ -n "${BRASIL_TEST_NM_PROCESS_ACTION_LOG:-}" ]]; then
-            printf 'start /usr/bin/nm-applet --indicator\n' >>"$BRASIL_TEST_NM_PROCESS_ACTION_LOG"
-        elif [[ -x /usr/bin/nm-applet ]]; then
-            nohup /usr/bin/nm-applet --indicator >/dev/null 2>&1 </dev/null &
+            chmod --reference="$NM_AUTOSTART_FILE" "$temporary"
+            mv -f -- "$temporary" "$NM_AUTOSTART_FILE"
         fi
     fi
+
+    # Keep user-created backup files untouched.
 }
+
+# The per-user XDG autostart override takes effect on the next login.
+# Never terminate or duplicate a running NetworkManager applet during migration.
 
 is_networkmanager_legacy_tray_item() {
     local label="${1,,}"
@@ -249,10 +182,9 @@ cleanup_networkmanager_legacy_tray_items() {
     done <<<"$panel_properties"
 }
 
-# Enforce the modern applet for every profile, including accounts that
-# previously selected Debian's GtkStatusIcon command or a custom Exec line.
+# Prefer the modern applet for new profiles and migrate only an unchanged
+# legacy bare command; keep deliberate per-user command customizations.
 ensure_modern_networkmanager_autostart
-restart_legacy_networkmanager_applet
 
 # Remove obsolete migration markers that described the legacy-preservation path.
 mkdir -p "$STATE_DIR"
@@ -262,8 +194,17 @@ for legacy_marker in "$STATE_DIR"/nm-applet-legacy-tray-cleanup-*; do
 done
 
 systray_changed=0
-wait_for_xfce_systray_plugin || true
-cleanup_networkmanager_legacy_tray_items
+# Do not mark the tray migration complete until the live panel exposes its
+# systray plugin. If Xfce is still starting, retry on the next login instead
+# of permanently leaving legacy NetworkManager labels behind.
+if [[ ! -e "$NM_TRAY_CLEANUP_STATE_FILE" ]] && wait_for_xfce_systray_plugin; then
+    cleanup_networkmanager_legacy_tray_items
+    umask 077
+    mkdir -p "$STATE_DIR"
+    nm_tray_temporary_marker="$(mktemp "$STATE_DIR/.nm-applet-tray-cleanup.XXXXXX")"
+    printf '%s\n' '1.0.46' >"$nm_tray_temporary_marker"
+    mv -f "$nm_tray_temporary_marker" "$NM_TRAY_CLEANUP_STATE_FILE"
+fi
 
 if [[ ! -e "$NM_STATE_FILE" ]]; then
     umask 077
@@ -617,7 +558,7 @@ update_rc_default "$WHISKER_RC" menu-height 620 560
 update_rc_default "$WHISKER_RC" menu-height 560 520
 
 # Discover every monitor already known by Xfconf. Update only untouched
-# Debian defaults; any custom image on a monitor/workspace blocks migration
+# legacy system defaults; any custom image on a monitor/workspace blocks migration
 # for that monitor.
 monitor_bases="$(
     xfconf-query --channel xfce4-desktop --list 2>/dev/null |

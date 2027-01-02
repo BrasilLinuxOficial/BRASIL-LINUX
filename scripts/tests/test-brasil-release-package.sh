@@ -5,145 +5,61 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for command in dpkg dpkg-deb dpkg-divert; do
+for command in dpkg-deb dpkg-divert curl; do
     command -v "$command" >/dev/null || {
-        echo "Dependência ausente para testar o pacote BRASIL: $command" >&2
+        echo "Dependência ausente para testar brasil-release: $command" >&2
         exit 1
     }
 done
 
-PACKAGE_OUTPUT="$TMP/packages"
-bash "$ROOT/scripts/build-brasil-packages.sh" "$PACKAGE_OUTPUT" >/dev/null
-PACKAGE="$(find "$PACKAGE_OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.deb' -print -quit)"
-[[ -n "$PACKAGE" ]] || {
-    echo "Pacote brasil-release não foi produzido pelo construtor compartilhado." >&2
-    exit 1
-}
-[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.4" ]]
-[[ "$(dpkg-deb -f "$PACKAGE" Depends)" == *"linux-image-amd64"* ]]
-[[ "$(dpkg-deb -f "$PACKAGE" Depends)" == *"brasil-security-updates (>= 1.0.0)"* ]]
-dpkg-deb -f "$PACKAGE" Recommends | grep -Fq "brasil-bluez-obex-policy"
-PACKAGE_CONTENT="$TMP/package-content"
-dpkg-deb -x "$PACKAGE" "$PACKAGE_CONTENT"
-RELEASE_CONTROL="$TMP/release-control"
-dpkg-deb -e "$PACKAGE" "$RELEASE_CONTROL"
-grep -Fq '/usr/libexec/brasil-linux/configure-security-auto-updates --installed-system' "$RELEASE_CONTROL/postinst"
-grep -Fq 'systemd-detect-virt --chroot' "$RELEASE_CONTROL/postinst"
-grep -Fq '/run/live/medium' "$RELEASE_CONTROL/postinst"
-[[ -x "$PACKAGE_CONTENT/usr/sbin/brasil-kernel-migrate" ]]
-[[ -s "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
-grep -Fq 'brasil-kernel-migrate --cleanup' "$PACKAGE_CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service"
-grep -Fq 'linux-image-amd64' "$ROOT/build/brasil-release/control"
+OUTPUT="$TMP/packages"
+bash "$ROOT/scripts/build-brasil-packages.sh" "$OUTPUT" >/dev/null
+PACKAGE="$(find "$OUTPUT" -maxdepth 1 -type f -name 'brasil-release_*.deb' -print -quit)"
+[[ -n "$PACKAGE" ]] || { echo "brasil-release não foi produzido." >&2; exit 1; }
 
-TEST_ROOT="$TMP/root"
-mkdir -p "$TEST_ROOT/usr/lib" "$TEST_ROOT/etc" "$TEST_ROOT/var/lib/dpkg" "$TEST_ROOT/etc/apt/apt.conf.d"
-cat >"$TEST_ROOT/etc/apt/apt.conf.d/90brasil-build-policy.conf" <<'APT_HOOK'
-APT::Update::Post-Invoke-Success {
-    "echo BRASIL_BINARY_APT_POLICY_BEGIN";
-    "apt-get -s -V -o Debug::pkgProblemResolver=true dist-upgrade 2>&1 || true";
-};
-Debug::pkgPolicy "true";
-APT_HOOK
-cat >"$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf" <<'APT_OTHER'
-Acquire::Retries "3";
-APT_OTHER
+[[ "$(dpkg-deb -f "$PACKAGE" Version)" == "1.0.6" ]]
+DEPENDS="$(dpkg-deb -f "$PACKAGE" Depends)"
+RECOMMENDS="$(dpkg-deb -f "$PACKAGE" Recommends)"
+[[ -z "$RECOMMENDS" ]] || { echo "brasil-release não pode recomendar o workaround BlueZ removido da edição Mint." >&2; exit 1; }
+[[ "$DEPENDS" == *"base-files"* ]]
+[[ "$DEPENDS" == *"brasil-security-updates (>= 1.0.0)"* ]]
+[[ "$DEPENDS" != *"linux-generic"* && "$DEPENDS" != *"linux-image-amd64"* ]] ||
+    { echo "brasil-release não pode impor um metapacote de kernel." >&2; exit 1; }
 
-cat >"$TEST_ROOT/usr/lib/os-release" <<'EOF'
-NAME="Debian GNU/Linux"
-PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
-ID=debian
-VERSION_ID="13"
-VERSION_CODENAME=trixie
-EOF
-ln -s ../usr/lib/os-release "$TEST_ROOT/etc/os-release"
+CONTENT="$TMP/content"
+dpkg-deb -x "$PACKAGE" "$CONTENT"
+[[ -s "$CONTENT/usr/lib/os-release" ]]
+[[ ! -e "$CONTENT/usr/sbin/brasil-kernel-migrate" ]]
+[[ ! -e "$CONTENT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
+grep -Fqx 'ID=brasil' "$CONTENT/usr/lib/os-release"
+grep -Fqx 'ID_LIKE="linuxmint ubuntu debian"' "$CONTENT/usr/lib/os-release"
+grep -Fqx 'BRASIL_UPSTREAM_ID=linuxmint' "$CONTENT/usr/lib/os-release"
+grep -Fqx 'BRASIL_UPSTREAM_CODENAME=adrien' "$CONTENT/usr/lib/os-release"
+grep -Fqx 'BRASIL_BASE_ID=ubuntu' "$CONTENT/usr/lib/os-release"
+grep -Fqx 'BRASIL_BASE_CODENAME=resolute' "$CONTENT/usr/lib/os-release"
 
-DPKG_ROOT="$TEST_ROOT" dpkg --force-not-root --log="$TMP/dpkg.log" --root="$TEST_ROOT" --force-script-chrootless --force-depends \
-    --admindir="$TEST_ROOT/var/lib/dpkg" --instdir="$TEST_ROOT" \
-    --install "$PACKAGE" >"$TMP/install.log" 2>&1 || {
-    cat "$TMP/install.log" >&2
-    exit 1
-}
-
-[[ ! -e "$TEST_ROOT/etc/apt/apt.conf.d/90brasil-build-policy.conf" ]] ||
-    {
-        echo "O hook APT antigo permaneceu após atualizar brasil-release." >&2
-        exit 1
-    }
-[[ -s "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf" ]] ||
-    {
-        echo "A atualização removeu configuração APT não relacionada." >&2
-        exit 1
-    }
-grep -Fq 'Acquire::Retries "3";' "$TEST_ROOT/etc/apt/apt.conf.d/50unrelated.conf"
-[[ -x "$TEST_ROOT/usr/libexec/brasil-linux/cleanup-build-apt-diagnostics" ]]
-[[ -x "$TEST_ROOT/usr/sbin/brasil-kernel-migrate" ]]
-[[ -s "$TEST_ROOT/usr/lib/systemd/system/brasil-kernel-transition-cleanup.service" ]]
-
-[[ -L "$TEST_ROOT/etc/os-release" ]]
-[[ "$(readlink "$TEST_ROOT/etc/os-release")" == "../usr/lib/os-release" ]]
-grep -Fqx 'NAME="BRASIL Linux"' "$TEST_ROOT/usr/lib/os-release"
-grep -Fqx 'ID=brasil' "$TEST_ROOT/usr/lib/os-release"
-grep -Fqx 'ID_LIKE=debian' "$TEST_ROOT/usr/lib/os-release"
-grep -Fqx 'BRASIL_BASE_VERSION=13' "$TEST_ROOT/usr/lib/os-release"
-dpkg-divert --root="$TEST_ROOT" --list /usr/lib/os-release | grep -Fq \
+# Exercise the os-release diversion against a disposable root, without touching
+# the host and without installing or removing any kernel package.
+TARGET="$TMP/root"
+mkdir -p "$TARGET/usr/lib" "$TARGET/etc" "$TARGET/var/lib/dpkg"
+cat >"$TARGET/usr/lib/os-release" <<'EOF_VENDOR'
+NAME="Linux Mint"
+ID=linuxmint
+VERSION_ID="27"
+EOF_VENDOR
+ln -s ../usr/lib/os-release "$TARGET/etc/os-release"
+DPKG_ROOT="$TARGET" sh "$ROOT/build/brasil-release/preinst" install
+dpkg-divert --root="$TARGET" --list /usr/lib/os-release | grep -Fq \
     'diversion of /usr/lib/os-release to /usr/lib/os-release.debian by brasil-release'
-
-# Model the regular /etc/os-release file generated by Debian live-build.
-# Remove the base-files symlink first; shell redirection would otherwise follow
-# it and overwrite the vendor file instead of creating the live-only copy.
-rm -f "$TEST_ROOT/etc/os-release"
-cat >"$TEST_ROOT/etc/os-release" <<'EOF'
-NAME="Debian GNU/Linux"
-PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
-ID=debian
-VERSION_ID="13"
-IMAGE_ID=live
-BUILD_ID=20261226T141557Z
-EOF
-sh "$ROOT/scripts/configure-brasil-live-os-release.sh" "$TEST_ROOT"
-[[ -f "$TEST_ROOT/etc/os-release" ]]
-[[ ! -L "$TEST_ROOT/etc/os-release" ]]
-grep -Fqx 'NAME="BRASIL Linux"' "$TEST_ROOT/etc/os-release"
-grep -Fqx 'ID=brasil' "$TEST_ROOT/etc/os-release"
-grep -Fqx 'IMAGE_ID=live' "$TEST_ROOT/etc/os-release"
-grep -Fqx 'BUILD_ID=20261226T141557Z' "$TEST_ROOT/etc/os-release"
-grep -Fqx 'NAME="BRASIL Linux"' "$TEST_ROOT/usr/lib/os-release"
-grep -Fqx 'NAME="Debian GNU/Linux"' "$TEST_ROOT/usr/lib/os-release.debian"
-
-# Exercise preinst's upgrade path. The diversion already belongs to this
-# package, so the script must not try to rename the active BRASIL file again.
-DPKG_ROOT="$TEST_ROOT" sh "$ROOT/build/brasil-release/preinst" upgrade 1.0.0
-grep -Fq 'BRASIL Linux' "$TEST_ROOT/usr/lib/os-release"
-[[ -s "$TEST_ROOT/usr/lib/os-release.debian" ]]
-
-# Simulate a base-files update while the BRASIL-owned diversion is active.
-cat >"$TEST_ROOT/usr/lib/os-release.debian" <<'EOF'
-NAME="Debian GNU/Linux"
-PRETTY_NAME="Debian GNU/Linux 13.9 (trixie)"
-ID=debian
-VERSION_ID="13"
-VERSION_CODENAME=trixie
-EOF
-grep -Fq 'Debian GNU/Linux 13.9' "$TEST_ROOT/usr/lib/os-release.debian"
-grep -Fq 'BRASIL Linux' "$TEST_ROOT/usr/lib/os-release"
-
-# Exercise package removal independently of the live-only os-release copy.
-rm -f "$TEST_ROOT/etc/os-release"
-ln -s ../usr/lib/os-release "$TEST_ROOT/etc/os-release"
-
-DPKG_ROOT="$TEST_ROOT" dpkg --force-not-root --log="$TMP/dpkg.log" --root="$TEST_ROOT" --force-script-chrootless --force-depends \
-    --admindir="$TEST_ROOT/var/lib/dpkg" --instdir="$TEST_ROOT" \
-    --remove brasil-release >"$TMP/remove.log" 2>&1 || {
-    cat "$TMP/remove.log" >&2
-    exit 1
-}
-
-[[ -L "$TEST_ROOT/etc/os-release" ]]
-[[ "$(readlink "$TEST_ROOT/etc/os-release")" == "../usr/lib/os-release" ]]
-grep -Fq 'Debian GNU/Linux 13.9' "$TEST_ROOT/usr/lib/os-release"
-if dpkg-divert --root="$TEST_ROOT" --list /usr/lib/os-release | grep -q .; then
-    echo "A diversion de /usr/lib/os-release não foi removida." >&2
+install -m 0644 "$CONTENT/usr/lib/os-release" "$TARGET/usr/lib/os-release"
+grep -Fqx 'ID=brasil' "$TARGET/usr/lib/os-release"
+# dpkg removes the package-owned file before invoking postrm.
+rm -f "$TARGET/usr/lib/os-release"
+DPKG_ROOT="$TARGET" sh "$ROOT/build/brasil-release/postrm" remove
+grep -Fqx 'ID=linuxmint' "$TARGET/usr/lib/os-release"
+if dpkg-divert --root="$TARGET" --list /usr/lib/os-release | grep -q .; then
+    echo "A diversion de os-release não foi removida." >&2
     exit 1
 fi
 
-echo "Ciclo de instalação, atualização e remoção do pacote brasil-release aprovado."
+echo "brasil-release Mint: identidade BRASIL preservada, sem dependência/migrador de kernel, diversion reversível."

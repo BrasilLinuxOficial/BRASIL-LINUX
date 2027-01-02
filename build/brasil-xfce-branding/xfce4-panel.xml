@@ -37,12 +37,12 @@
     </property>
     <property name="plugin-8" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="xfce4-file-manager.desktop"/>
+        <value type="string" value="thunar.desktop"/>
       </property>
     </property>
     <property name="plugin-11" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="org.gnome.Software.desktop"/>
+        <value type="string" value="mintinstall.desktop"/>
       </property>
     </property>
     <property name="plugin-12" type="string" value="launcher">
