@@ -55,83 +55,8 @@ ensure_modern_networkmanager_autostart() {
     fi
 }
 
-# Updating an XDG autostart file does not change a process that XFCE already
-# started from Debian's system entry earlier in this login. Detect that exact
-# stale process and replace it with the only supported AppIndicator command.
-restart_legacy_networkmanager_applet() {
-    local process_root="${BRASIL_NM_PROC_ROOT:-/proc}"
-    local cmdline_file pid argument has_indicator attempt legacy_remaining
-    local modern_running=0
-    local -a arguments legacy_pids
-    legacy_pids=()
-
-    [[ -d "$process_root" ]] || return 0
-
-    for cmdline_file in "$process_root"/[0-9]*/cmdline; do
-        [[ -r "$cmdline_file" ]] || continue
-        arguments=()
-        mapfile -d '' -t arguments <"$cmdline_file" 2>/dev/null || true
-        (("${#arguments[@]}" > 0)) || continue
-        [[ "${arguments[0]##*/}" == "nm-applet" ]] || continue
-
-        has_indicator=0
-        for argument in "${arguments[@]:1}"; do
-            if [[ "$argument" == "--indicator" ]]; then
-                has_indicator=1
-                break
-            fi
-        done
-
-        pid="${cmdline_file#"$process_root"/}"
-        pid="${pid%/cmdline}"
-        [[ "$pid" =~ ^[0-9]+$ ]] || continue
-        if [[ "$has_indicator" == "1" ]]; then
-            modern_running=1
-        else
-            legacy_pids+=("$pid")
-        fi
-    done
-
-    (("${#legacy_pids[@]}" > 0)) || return 0
-
-    for pid in "${legacy_pids[@]}"; do
-        if [[ -n "${BRASIL_TEST_NM_PROCESS_ACTION_LOG:-}" ]]; then
-            printf 'stop %s\n' "$pid" >>"$BRASIL_TEST_NM_PROCESS_ACTION_LOG"
-            rm -f -- "$process_root/$pid/cmdline"
-        else
-            kill -TERM "$pid" 2>/dev/null || true
-        fi
-    done
-
-    # Give the old GtkStatusIcon process time to release its tray registration.
-    if [[ "$process_root" == "/proc" ]]; then
-        for attempt in {1..30}; do
-            legacy_remaining=0
-            for pid in "${legacy_pids[@]}"; do
-                [[ -r "/proc/$pid/cmdline" ]] && legacy_remaining=1
-            done
-            ((legacy_remaining == 0)) && break
-            sleep 0.1
-        done
-    fi
-
-    legacy_remaining=0
-    for pid in "${legacy_pids[@]}"; do
-        [[ -r "$process_root/$pid/cmdline" ]] && legacy_remaining=1
-    done
-    if [[ "$legacy_remaining" == "1" ]]; then
-        echo "AVISO: o processo legado do NetworkManager não encerrou; o indicador moderno não será duplicado." >&2
-        return 0
-    fi
-
-    if [[ "$modern_running" != "1" ]]; then
-        if [[ -n "${BRASIL_TEST_NM_PROCESS_ACTION_LOG:-}" ]]; then
-            printf 'start /usr/bin/nm-applet --indicator\n' >>"$BRASIL_TEST_NM_PROCESS_ACTION_LOG"
-        elif [[ -x /usr/bin/nm-applet ]]; then
-            nohup /usr/bin/nm-applet --indicator >/dev/null 2>&1 </dev/null &
-        fi
-    fi
-}
+# The per-user XDG autostart override takes effect on the next login.
+# Never terminate or duplicate a running NetworkManager applet during migration.
 
 is_networkmanager_legacy_tray_item() {
     local label="${1,,}"
@@ -252,7 +177,6 @@ cleanup_networkmanager_legacy_tray_items() {
 # Enforce the modern applet for every profile, including accounts that
 # previously selected Debian's GtkStatusIcon command or a custom Exec line.
 ensure_modern_networkmanager_autostart
-restart_legacy_networkmanager_applet
 
 # Remove obsolete migration markers that described the legacy-preservation path.
 mkdir -p "$STATE_DIR"
