@@ -6,7 +6,8 @@ Este diretório contém a implementação histórica da tentativa Ubuntu/Xubuntu
 
 ## Política de manutenção
 
-- Manter esta árvore isolada enquanto a auditoria de referências e cobertura de testes não demonstrar que cada arquivo pode ser removido.
+- O entrypoint `build-xubuntu.sh`, os manifests de pacotes Xubuntu/Calamares e o hook Snap foram removidos desta branch: não pertencem à arquitetura Mint e não são chamados pelos workflows ativos.
+- Os scripts em `scripts/` permanecem apenas como ferramentas históricas de auditoria/consulta; não são parte da cadeia de build e não devem ser executados contra a ISO Mint.
 - Recuperar código genérico apenas por adaptação e teste explícito na base Mint.
 - Não preservar dependências Xubuntu/Calamares apenas por compatibilidade nominal; não introduzi-las na ISO Mint.
 - Não apagar nem modificar a branch Debian `main`.

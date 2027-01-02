@@ -1,4 +1,0 @@
-# Ubuntu-native Calamares profile; Debian settings packages are intentionally excluded.
-calamares
-x11-xserver-utils
-squashfs-tools
