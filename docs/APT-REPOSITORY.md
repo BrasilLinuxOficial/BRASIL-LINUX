@@ -4,13 +4,13 @@
 
 O repositório APT publica os pacotes próprios do **BRASIL-LINUX 27 Xfce**, destinado ao Linux Mint 27 Xfce / Ubuntu 26.04 LTS (Resolute), arquitetura amd64.
 
-Endereço planejado no GitHub Pages:
+Endereço público do repositório APT no GitHub Pages:
 
 ```text
 https://brasillinuxoficial.github.io/BRASIL-LINUX/
 ```
 
-A disponibilidade pública depende de o GitHub Pages estar habilitado para este repositório com a fonte **GitHub Actions**. A execução de publicação deve terminar com sucesso antes de configurar clientes para usar o endereço.
+O GitHub Pages deste repositório deve usar **GitHub Actions** como fonte de implantação. O workflow publica o repositório APT diretamente na raiz deste endereço; não é uma página institucional nem uma publicação do README.
 
 ## Suite e estrutura
 
@@ -40,7 +40,7 @@ O arquivo `InRelease` e a assinatura destacada `Release.gpg` autenticam os metad
 
 O workflow `.github/workflows/publish-apt-repository.yml` gera os seis pacotes a partir dos fontes versionados, verifica os checksums, monta os índices APT, assina os metadados e publica o diretório no GitHub Pages.
 
-A publicação é independente da compilação da ISO. Ela é acionada manualmente ou quando um arquivo que integra os pacotes publicados muda na branch `migration/ubuntu-26.04-lts`. Alterações apenas documentais ou no workflow da ISO não publicam pacotes nem recompilam a ISO.
+A publicação é independente da compilação da ISO. Ela é acionada manualmente ou quando um arquivo que integra os pacotes publicados muda na branch `main`. Alterações apenas documentais ou no workflow da ISO não publicam pacotes nem recompilam a ISO.
 
 ### Configuração necessária no GitHub
 
@@ -56,9 +56,9 @@ A chave privada e a senha nunca devem ser versionadas, inseridas em artefatos ou
 
 ### Execução e validação
 
-Execute **Actions → Publish BRASIL Linux APT repository → Run workflow** na branch de migração. A execução só é considerada publicada quando o job termina com sucesso e a URL do Pages é informada pelo passo de implantação.
+Execute **Actions → Publish BRASIL Linux APT repository → Run workflow** na branch `main`. A publicação só é considerada concluída quando o job termina com sucesso e os arquivos `InRelease`, `Release`, `Release.gpg`, `Packages.gz` e os seis `.deb` ficam acessíveis por HTTPS. Os arquivos e diretórios publicados precisam ter permissões públicas de leitura (`0644` e `0755`); um deploy verde, isoladamente, não comprova que o servidor HTTP entrega os arquivos corretamente.
 
-Depois da primeira publicação, valide em uma instalação de teste:
+Depois de cada publicação, valide os arquivos diretamente por HTTPS e, em uma instalação limpa de teste:
 
 ```bash
 curl --fail --location https://brasillinuxoficial.github.io/BRASIL-LINUX/dists/resolute/InRelease
@@ -75,7 +75,7 @@ Architectures: amd64
 Signed-By: /usr/share/keyrings/brasil-linux-archive-keyring.gpg
 ```
 
-Execute `sudo apt update` e confirme que não há avisos de assinatura, suite ou arquitetura. Não habilite a fonte nas instalações dos usuários antes dessa validação.
+Execute `sudo apt update` e confirme que não há avisos de assinatura, suite ou arquitetura; depois instale ao menos um pacote publicado. Não habilite a fonte nas instalações dos usuários antes dessa validação.
 
 ## Versões e retenção
 

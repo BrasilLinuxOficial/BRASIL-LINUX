@@ -136,7 +136,9 @@ done
 mkdir -p "$OUTPUT_DIR"
 # Rebuild only the dedicated repository tree; leave unrelated sibling files alone.
 rm -rf "$OUTPUT_DIR/dists" "$OUTPUT_DIR/pool"
-rm -f "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg"
+rm -f "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg" \
+    "$OUTPUT_DIR/README" "$OUTPUT_DIR/README.md" "$OUTPUT_DIR/README.txt" \
+    "$OUTPUT_DIR/readme" "$OUTPUT_DIR/readme.md" "$OUTPUT_DIR/readme.txt"
 install -d -m 0755 \
     "$OUTPUT_DIR/dists/resolute/main/binary-amd64" \
     "$OUTPUT_DIR/pool/main"
@@ -234,7 +236,10 @@ cat >"$OUTPUT_DIR/index.html" <<EOF
 </body>
 </html>
 EOF
-chmod 0644 "$OUTPUT_DIR/index.html"
+# GitHub Pages serves static files as an unprivileged HTTP client. The restrictive
+# umask used while handling signing secrets must not leave repository files at 0600.
+find "$OUTPUT_DIR" -type d -exec chmod 0755 {} +
+find "$OUTPUT_DIR" -type f -exec chmod 0644 {} +
 
 echo "Repositório APT BRASIL Linux gerado e verificado em: $OUTPUT_DIR"
 echo "Suite: resolute | Componente: main | Arquitetura: amd64"
