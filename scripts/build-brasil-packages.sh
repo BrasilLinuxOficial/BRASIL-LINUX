@@ -31,6 +31,9 @@ prepare_package() {
     local name="$1"
     local package_root="$WORK/$name"
     mkdir -p "$package_root/DEBIAN"
+    # The caller may use umask 077 to protect signing credentials; Debian control
+    # metadata must remain traversable by dpkg-deb regardless of that umask.
+    chmod 0755 "$package_root/DEBIAN"
     printf '%s\n' "$package_root"
 }
 
