@@ -3,7 +3,7 @@ name: Build BRASIL-LINUX Mint 27 Xfce ISO
 on:
   workflow_dispatch:
   push:
-    branches: [migration/ubuntu-26.04-lts]
+    branches: [main]
     # Rebuild only when an input that changes the ISO payload or the
     # ISO build/verification process is modified. Documentation, CI metadata,
     # unrelated scripts and other package families must not trigger an ISO build.
@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
+    if: github.ref == 'refs/heads/main'
     name: Remaster authenticated Mint 27 Xfce base
     runs-on: ubuntu-24.04
     timeout-minutes: 180
