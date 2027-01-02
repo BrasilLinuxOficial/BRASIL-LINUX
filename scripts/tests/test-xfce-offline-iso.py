@@ -17,6 +17,7 @@ def require(condition: bool, message: str) -> None:
 # These were Xubuntu/Calamares-specific and must not remain in the active Mint tree.
 for obsolete in (
     "build/installer",
+    "build/ubuntu-26.04",
     "scripts/prepare-calamares-target.sh",
     "scripts/cleanup-calamares-target.sh",
     "scripts/tests/test-calamares-desktop-profiles.sh",
@@ -59,8 +60,4 @@ require("brasil-kernel-migrate" not in package_builder, "o pacote Mint não pode
 require("brasil-kernel-transition-cleanup.service" not in package_builder, "o pacote Mint não pode instalar o serviço de migração Debian.")
 require("linux-generic" not in release_control, "brasil-release não pode impor um metapacote de kernel.")
 
-# The Xubuntu build remains isolated for reference only.
-legacy = read("build/ubuntu-26.04/README.md")
-require("legado" in legacy.lower() and "não faz parte da cadeia de build" in legacy.lower() and "não executar" in legacy.lower(), "a receita Xubuntu deve permanecer isolada e não executável na cadeia Mint.")
-
-print("Mint 27 Xfce: SquashFS único, Casper e Live Installer nativos; nenhum helper/configuração Calamares na cadeia ativa.")
+print("Mint 27 Xfce: SquashFS único, Casper e Live Installer nativos; nenhuma receita antiga de distribuição permanece.")
