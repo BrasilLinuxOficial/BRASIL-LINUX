@@ -442,8 +442,8 @@ PATH="$STUBS:$PATH" HOME="$HOME_CUSTOM" \
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1\tlauncher' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-1/items\tcustom-menu.desktop' "$STATE_CUSTOM"
 grep -Fqx $'xsettings\t/Net/IconThemeName\tPapirus' "$STATE_CUSTOM"
-grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
-[[ ! -e "$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak" ]]
+grep -Fqx 'Exec=/usr/bin/nm-applet --user-custom-option' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop"
+grep -Fqx 'Exec=/usr/bin/nm-applet' "$HOME_CUSTOM/.config/autostart/nm-applet.desktop.bak"
 grep -Fqx '1.0.37' "$HOME_CUSTOM/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/icon-size\t20' "$STATE_CUSTOM"
 grep -Fqx $'xfce4-panel\t/plugins/plugin-4/size-max\t20' "$STATE_CUSTOM"
