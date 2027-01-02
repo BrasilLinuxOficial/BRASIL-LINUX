@@ -3,7 +3,7 @@ name: Verify and inspect Linux Mint 27 Xfce base
 on:
   workflow_dispatch:
   push:
-    branches: [migration/ubuntu-26.04-lts]
+    branches: [main]
     paths: [".github/workflows/verify-mint-27-base.yml", "build/mint-27/**"]
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify-and-inspect:
-    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
+    if: github.ref == 'refs/heads/main'
     name: Authenticate and inventory official Mint 27 Xfce ISO
     runs-on: ubuntu-24.04
     timeout-minutes: 90
