@@ -3,7 +3,7 @@ name: Test BRASIL packages against Linux Mint 27 rootfs
 on:
   workflow_dispatch:
   push:
-    branches: [migration/ubuntu-26.04-lts]
+    branches: [main]
     paths:
       - ".github/workflows/test-mint-rootfs.yml"
       - "build/mint-27/configure-google-chrome-repo.sh"
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   install-packages-in-real-mint-rootfs:
-    if: github.ref == 'refs/heads/migration/ubuntu-26.04-lts'
+    if: github.ref == 'refs/heads/main'
     name: Resolve and install BRASIL packages in Mint 27 rootfs
     runs-on: ubuntu-24.04
     timeout-minutes: 120
