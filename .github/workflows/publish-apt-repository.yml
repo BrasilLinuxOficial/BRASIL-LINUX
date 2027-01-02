@@ -11,6 +11,7 @@ on:
       - "build/brasil-xfce-branding/**"
       - "build/brasil-t495-power/**"
       - "build/brasil-linux-archive-keyring/**"
+      - "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"
       - "build/apt/brasil-linux-archive-keyring.gpg"
       - "build/apt/brasil-linux-archive-keyring.fingerprint"
       - "scripts/build-brasil-packages.sh"
@@ -26,6 +27,7 @@ on:
       - "scripts/brasil-install-wine-support.sh"
       - "scripts/blackstar-bug-report.py"
       - "scripts/blackstar-redact.py"
+      - "scripts/blackstar-t495-power.py"
       - "wallpapers/**"
       - ".github/workflows/publish-apt-repository.yml"
 
