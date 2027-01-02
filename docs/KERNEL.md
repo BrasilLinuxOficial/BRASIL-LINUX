@@ -1,8 +1,11 @@
-# Kernel oficial Debian
+# Política de kernel na base Linux Mint 27 Xfce
+
+> **Documento histórico da antiga base Debian 13 Trixie.** Os procedimentos abaixo de migração de kernel Debian/MOK não se aplicam ao BRASIL-LINUX Mint 27 Xfce. Não execute `brasil-kernel-migrate` nesta edição. O gerenciamento e as atualizações de kernel devem permanecer sob responsabilidade das ferramentas oficiais do Linux Mint e dos repositórios Ubuntu/Mint configurados.
+
 
 ## Política
 
-O BRASIL Linux usa exclusivamente o kernel oficial do Debian 13 Trixie amd64. O metapacote `linux-image-amd64` é incluído nos manifestos Live e do sistema instalado; ele acompanha as versões disponibilizadas pelos repositórios Debian configurados, incluindo as atualizações de segurança.
+Esta seção descreve exclusivamente o antigo BRASIL-LINUX Debian 13 Trixie amd64; não descreve a edição Mint 27. O metapacote `linux-image-amd64` é incluído nos manifestos Live e do sistema instalado; ele acompanha as versões disponibilizadas pelos repositórios Debian configurados, incluindo as atualizações de segurança.
 
 O projeto não mantém um fork do kernel, não compila tarballs upstream, não distribui pacotes de kernel próprios e não publica um canal APT de kernel separado. Essa decisão evita duplicar o ciclo de correções e empacotamento do Debian, elimina uma etapa de compilação prolongada no GitHub Actions e mantém o sistema alinhado ao kernel assinado e mantido pela distribuição-base.
 

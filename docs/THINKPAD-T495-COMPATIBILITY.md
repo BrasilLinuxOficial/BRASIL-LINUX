@@ -690,17 +690,14 @@ da Radeon (ThinkPad T495)**. Ele:
   `/var/lib/power-profiles-daemon/state.ini`, permitindo reverter a opção
   pela mesma interface.
 
-No T495 compatível, a ação passa a ser **ativa por padrão** uma única vez.
+Na variante Debian para a qual este pacote foi originalmente desenvolvido, no T495 compatível a ação passa a ser **ativa por padrão** uma única vez. Isso não descreve o comportamento da ISO Mint, que não instala o pacote.
 O usuário continua no controle: pode desativá-la pelo utilitário gráfico,
 e essa decisão será respeitada nos boots seguintes. Em outros modelos não
 há ativação nem alteração de perfil.
 
 O utilitário também pode ser consultado sem interface por
 `/usr/libexec/brasil-t495-power --status`. A auditoria T495 passa a registrar
-o estado da ação e o valor DPM atual apenas como leitura. O pacote inclui
-dependências explícitas do Debian, o serviço systemd e a entrada KDE; seus
-scripts de instalação/remoção registram e retiram o serviço pelo mecanismo
-`deb-systemd-helper`.
+o estado da ação e o valor DPM atual apenas como leitura. O pacote inclui dependências explícitas do ambiente Debian, o serviço systemd e a entrada KDE. A construção do pacote e seus testes permanecem no repositório, mas não autorizam sua instalação automática na edição Mint Xfce; a compatibilidade deve ser revalidada antes de qualquer inclusão.
 
 Referências oficiais:
 - Debian Trixie — [Power Profiles Daemon 0.30 README](https://sources.debian.org/src/power-profiles-daemon/0.30-1.1/README.md).
