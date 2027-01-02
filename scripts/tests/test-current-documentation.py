@@ -48,6 +48,15 @@ for obsolete_path in (
     "docs/BUILDING-ISO.md",
     "docs/BASE-COMPARISON.md",
     "docs/INSTALLER-PROTOTYPE.md",
+    "docs/BLUEZ-OBEX.md",
+    "docs/KDE-CPU-PERFORMANCE-CONTROLS.md",
+    "docs/XFCE-OFFLINE-INSTALL.md",
+    "docs/T495-TLP-PD-TEST-PLAN.md",
+    "scripts/configure-ptbr-defaults.sh",
+    "scripts/tests/test-ptbr-localization.sh",
+    "scripts/tests/test-video-acceleration-manifest.sh",
+    "scripts/tests/test-firmware-manifest.sh",
+    "scripts/tests/test-fwupd-package.sh",
     "docs/decisions/0001-base-system.md",
     "docs/decisions/0001-ubuntu-26.04-lts-base.md",
     "docs/decisions/0003-provisional-base-and-architecture.md",
@@ -59,6 +68,33 @@ for obsolete_path in (
 for marker in ("Calamares", "Debian Trixie", "trixie-security", "live-build"):
     if marker in architecture:
         fail(f"Architecture still describes an obsolete base/tool: {marker}")
+
+
+# Active product documentation must not retain implementation instructions from
+# the removed Debian/Calamares/KDE product line. Historical research is kept
+# separately under docs/archive and is not used as current product guidance.
+active_product_docs = (
+    "docs/BRANDING.md",
+    "docs/DESKTOP-ENVIRONMENTS.md",
+    "docs/FLATPAK-FLATHUB.md",
+    "docs/HARDWARE-OPTIMIZATION.md",
+    "docs/LOCALIZATION-PT-BR.md",
+    "docs/MR9A-PRO.md",
+    "docs/NVIDIA-GRAPHICS-DRIVERS.md",
+    "docs/OPTIMIZATION.md",
+    "docs/POWER-MANAGEMENT.md",
+    "docs/STABILITY-POLICY.md",
+    "docs/THINKPAD-T495-COMPATIBILITY.md",
+    "docs/TROUBLESHOOTING.md",
+    "docs/VIDEO-ACCELERATION.md",
+    "docs/WINDOWS-COMPATIBILITY.md",
+    "docs/XFCE-CLASSIC-DESKTOP.md",
+)
+for relative in active_product_docs:
+    content = (ROOT / relative).read_text(encoding="utf-8")
+    for marker in ("Debian Trixie", "trixie-security", "live-build", "Calamares", "KDE Discover"):
+        if marker in content:
+            fail(f"Active product guide {relative} still contains obsolete base guidance: {marker}")
 
 apt_builder = (ROOT / "scripts/build-apt-repository.sh").read_text(encoding="utf-8")
 for marker in ('dists/resolute', 'Suite "resolute";', 'Codename "resolute";'):
