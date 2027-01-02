@@ -1,6 +1,6 @@
 # Instalação do BRASIL-LINUX 27 Xfce
 
-O BRASIL-LINUX 27 Xfce utiliza o **Live Installer do Linux Mint 27**. Não utiliza Calamares.
+O BRASIL-LINUX 27 Xfce utiliza o **Live Installer do Linux Mint 27**, baseado em Ubuntu 26.04 LTS (Resolute). Não utiliza instalador alternativo.
 
 ## Antes de instalar
 

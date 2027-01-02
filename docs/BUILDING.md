@@ -1,6 +1,6 @@
 # Construção da ISO BRASIL-LINUX 27 Xfce
 
-A única receita suportada está em `build/mint-27/` e deriva da ISO oficial Linux Mint 27 Xfce. Não use live-build, debootstrap, livecd-rootfs, seeds Xubuntu ou Calamares.
+A única receita suportada está em `build/mint-27/` e deriva da ISO oficial Linux Mint 27 Xfce, cuja base upstream é Ubuntu 26.04 LTS (Resolute). Não use live-build, debootstrap, livecd-rootfs, seeds Xubuntu ou Calamares.
 
 ## GitHub Actions
 
