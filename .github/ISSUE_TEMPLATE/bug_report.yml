@@ -1,55 +1,92 @@
 name: Relatar um problema
-description: Informe uma falha encontrada no BRASIL-LINUX.
+description: Reporte uma falha do BRASIL-LINUX com informações úteis para diagnóstico.
 title: "[Problema]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Antes de enviar, verifique se o problema ainda acontece na versão mais recente disponível. Não inclua senhas, chaves privadas ou dados pessoais.
-  - type: input
-    id: version
+        Obrigado por ajudar a melhorar o BRASIL-LINUX.
+        Este repositório é público: anexos publicados podem ser acessados por qualquer pessoa. Revise os dados antes de publicar. Nunca anexe senhas, tokens, chaves privadas ou arquivos pessoais.
+
+        Não use issues públicas para comunicar vulnerabilidades de segurança. Consulte a [política de segurança](https://github.com/BrasilLinuxOficial/BRASIL-LINUX/blob/main/SECURITY.md). Se o botão privado **Report a vulnerability** não estiver disponível, abra uma issue apenas pedindo um canal privado, não inclua detalhes, arquivos, provas de conceito ou logs sobre a vulnerabilidade.
+  - type: dropdown
+    id: component
     attributes:
-      label: Versão do BRASIL-LINUX
-      description: Informe a versão e, se possível, a identificação da ISO.
-      placeholder: "Ex.: BRASIL-LINUX 27.0 Beta 1"
+      label: Onde ocorreu o problema?
+      options:
+        - Inicialização / GRUB / Secure Boot
+        - Área de trabalho XFCE / sessão
+        - Vídeo / GPU / drivers
+        - Áudio / microfone
+        - Rede / Wi-Fi / Bluetooth
+        - Discos / USB / armazenamento
+        - Pacotes / atualizações APT (Ubuntu / Linux Mint)
+        - Instalação / mídia live
+        - Aplicativo
+        - Outro hardware / periféricos
+        - Outro / não sei identificar
     validations:
       required: true
   - type: input
-    id: hardware
+    id: application
     attributes:
-      label: Computador ou equipamento
-      description: Informe fabricante e modelo.
-      placeholder: "Ex.: Lenovo ThinkPad T495"
+      label: Aplicativo ou pacote afetado
+      description: Informe o nome do aplicativo/pacote ou deixe em branco.
+      placeholder: "Ex.: xfce4-session, xfwm4, Thunar, NetworkManager"
+    validations:
+      required: false
+  - type: dropdown
+    id: timeframe
+    attributes:
+      label: Quando aconteceu?
+      options:
+        - Última hora
+        - Últimas 24 horas
+        - Inicialização atual
+        - Inicialização anterior
     validations:
       required: true
   - type: textarea
-    id: summary
+    id: description
     attributes:
       label: O que aconteceu?
-      description: Descreva o problema e o que você esperava que acontecesse.
+      description: Descreva o resultado observado e o que você esperava que acontecesse.
+      placeholder: "Ao abrir o menu de aplicativos, a área de trabalho congelou..."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Como reproduzir o problema?
-      description: Escreva os passos em ordem. Se não souber, explique em que situação ocorreu.
-    validations:
-      required: true
-  - type: textarea
-    id: evidence
-    attributes:
-      label: Mensagens de erro ou imagens
-      description: Cole mensagens relevantes. Oculte nomes de usuário, endereços e outras informações pessoais.
+      label: Como reproduzir?
+      description: Liste os passos, se souber.
+      placeholder: |
+        1. Iniciar a sessão live.
+        2. Abrir...
+        3. O problema acontece...
     validations:
       required: false
-  - type: checkboxes
-    id: checks
+  - type: textarea
+    id: expected
     attributes:
-      label: Verificações
-      options:
-        - label: Pesquisei se este problema já foi relatado.
-          required: false
-        - label: Posso fornecer mais informações para ajudar a investigar.
-          required: false
+      label: Resultado esperado
+    validations:
+      required: false
+  - type: textarea
+    id: actual
+    attributes:
+      label: Resultado observado
+    validations:
+      required: false
+  - type: upload
+    id: diagnostic
+    attributes:
+      label: Pacote de diagnóstico BRASIL (opcional)
+      description: |
+        Depois de revisar o conteúdo do arquivo, anexe aqui o pacote `brasil-bug-report-*.tar.gz` gerado pelo aplicativo BRASIL — Relatar um problema.
+        O aplicativo não envia o pacote automaticamente.
+  - type: upload
+    id: screenshot
+    attributes:
+      label: Captura de tela (opcional)
+      description: Anexe uma captura somente se ajudar a explicar o problema. Verifique se ela não mostra dados pessoais, abas privadas ou notificações.

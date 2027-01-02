@@ -24,9 +24,11 @@ Este arquivo registra mudanças do BRASIL-LINUX. As entradas são organizadas po
 
 ---
 
-# Changelog
+## Histórico — linha Debian 13 Trixie (não representa o produto atual)
 
-## Unreleased
+> As entradas abaixo documentam versões e componentes da antiga linha Debian. São mantidas apenas para consulta histórica e não descrevem a base, os pacotes ou o estado atual do BRASIL-LINUX 27 Xfce.
+
+### Entradas anteriores
 - Inclui o descriptor oficial assinado do Flathub no pacote `brasil-xfce-branding`, para que instalações existentes recebam o catálogo Flatpak ao atualizar pelo APT, sem baixar arquivos durante o postinst; pacote XFCE 1.0.70.
 - Completa a Loja de aplicativos também em instalações XFCE já existentes: o pacote de branding passa a instalar explicitamente Flatpak e fwupd (incluindo firmware assinado AMD64), além dos plugins GNOME Software; pacote XFCE 1.0.69.
 - Garante nos sistemas novos e existentes a integração completa de armazenamento do Thunar: inclui `thunar-volman`, `gvfs` e `gvfs-backends` como dependências do perfil XFCE, para montagem de mídias, lixeira e acesso a locais/rede; pacote XFCE 1.0.68.
