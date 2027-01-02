@@ -1,4 +1,6 @@
-# Power management policy
+# Power management policy — BRASIL-LINUX 27 Xfce
+
+**Base atual:** Linux Mint 27 Xfce / Ubuntu 26.04 LTS. Os relatos detalhados do ThinkPad T495 abaixo foram coletados em uma instalação Debian 13 anterior e são evidência histórica do equipamento, não validação do PPD/kernel na ISO Mint atual. Revalidar versões, perfis e ações antes de alterar a política do produto.
 
 ## Goals
 
