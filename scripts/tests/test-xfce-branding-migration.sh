@@ -651,6 +651,8 @@ PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
 RETRY_MARKER="$HOME_PANEL_RETRY/.local/state/brasil-linux/nm-applet-tray-cleanup-1.0.46"
 [[ ! -e "$RETRY_MARKER" ]]
 grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
 xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede\tarray' "$STATE_PANEL_RETRY"
 
 PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
@@ -660,11 +662,15 @@ PATH="$STUBS:$PATH" HOME="$HOME_PANEL_RETRY" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.46' "$RETRY_MARKER"
 if grep -Fq 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
 xfce4-panel\t/plugins/plugin-4/known-legacy-items\trede' "$STATE_PANEL_RETRY"; then
     echo "A migração não repetiu a limpeza após o painel ficar disponível." >&2
     exit 1
 fi
 grep -Fqx 
+
+echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
 xfce4-panel\t/plugins/plugin-4/known-legacy-items\tblueman\tarray' "$STATE_PANEL_RETRY"
 
 echo "Migração BRASIL Clássico 1.0.25: troca o Whisker pelo menu próprio e preserva plugins personalizados."
