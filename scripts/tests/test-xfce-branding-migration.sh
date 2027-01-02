@@ -126,6 +126,8 @@ cat >"$STUBS/pgrep" <<'STUB'
 [[ "${BRASIL_TEST_XFCE_PANEL_RUNNING:-0}" == "1" && "${1:-}" == "-x" && "${2:-}" == "xfce4-panel" ]]
 STUB
 chmod 0755 "$STUBS/pgrep"
+# The ordinary migration fixtures model a live Xfce panel; race tests override this.
+export BRASIL_TEST_XFCE_PANEL_RUNNING=1
 
 # The active connector can be absent from Xfconf until Thunar sets a wallpaper.
 cat >"$STUBS/xrandr" <<'STUB'
