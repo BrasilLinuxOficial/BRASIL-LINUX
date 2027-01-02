@@ -15,8 +15,6 @@ on:
       - "build/brasil-xfce-branding/**"
       - "build/includes.chroot/usr/share/applications/blackstar-bug-report.desktop"
       - "scripts/build-brasil-packages.sh"
-      - "scripts/verify-base-iso.sh"
-      - "scripts/configure-google-chrome-repo.sh"
       - "scripts/configure-security-auto-updates.sh"
       - "scripts/cleanup-build-apt-diagnostics.sh"
       - "scripts/brasil-welcome.sh"
