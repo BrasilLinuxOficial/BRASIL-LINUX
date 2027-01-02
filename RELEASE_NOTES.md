@@ -1,6 +1,6 @@
 # BRASIL-LINUX 27.0 Beta 1 — Notas de lançamento (rascunho)
 
-> **Rascunho de preparação — não é uma versão publicada.** A ISO candidata foi gerada e passou pelas verificações automatizadas de compilação e compatibilidade em 2 de janeiro de 2027. Ainda falta testar a inicialização e a instalação em equipamento real e confirmar os recursos descritos abaixo. Não trate esta Beta como pronta para uso geral.
+> **Rascunho de preparação — não é uma versão publicada.** A ISO candidata foi gerada, passou pelas verificações automatizadas e foi testada em equipamento real em 2 de janeiro de 2027, sem problemas relatados. A aprovação técnica desta imagem de teste está concluída; a publicação ainda depende da revisão final das notas, da identificação da compilação e da conferência do checksum SHA-256.
 
 ## 🇧🇷 Português do Brasil
 
@@ -26,7 +26,7 @@
 
 ### Estado dos testes
 - A ISO candidata foi gerada com sucesso. As verificações automatizadas de compilação, integridade da base Mint e compatibilidade dos pacotes terminaram sem falhas.
-- A instalação em equipamento real e os testes de uso diário ainda estão pendentes. Por isso, esta imagem continua sendo uma candidata de teste, não uma versão pública aprovada.
+- A ISO candidata foi instalada e testada em equipamento real, sem problemas relatados. Esse resultado complementa as verificações automatizadas; não equivale a uma certificação de compatibilidade com todos os modelos de computador.
 
 ### Antes de instalar
 - Por ser uma versão Beta, podem existir falhas. Faça cópia de segurança dos seus arquivos antes de instalar ou substituir outro sistema.
@@ -59,7 +59,7 @@
 
 ### Test status
 - The candidate ISO was built successfully. Automated build, Mint base integrity and package compatibility checks completed without failures.
-- Installation on real hardware and everyday-use testing are still pending. This image therefore remains a test candidate, not an approved public release.
+- The candidate ISO was installed and tested on real hardware, with no issues reported. This complements the automated checks; it does not certify compatibility with every computer model.
 
 ### Before installing
 - This is a Beta release and may contain bugs. Back up your files before installing or replacing another operating system.
