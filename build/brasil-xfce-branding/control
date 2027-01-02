@@ -10,4 +10,4 @@ Description: BRASIL Linux classic visual identity and Xfce desktop profile
  Provides original BRASIL Clássico light and dark GTK/Xfwm4 themes, a scalable BRASIL icon overlay for
  folders, places and devices, GTK4/libadwaita color-scheme integration, lower desktop panel, native two-pane
  start menu, privacy-aware bug reporting, Thunar file-browser and safe removable-media defaults, Mint Xfce defaults and Mint Software Manager integration. Configuration is seeded for
- new accounts without replacing files owned by Debian packages. No Microsoft or Windows visual assets are included.
+ new accounts without replacing files already owned by the system package manager. No Microsoft or Windows visual assets are included.

@@ -54,7 +54,7 @@ build_package() {
         exit 1
     }
     [[ -n "$version" && "$version" =~ ^[A-Za-z0-9.+:~_-]+$ ]] || {
-        echo "ERRO: versão Debian ausente ou inválida para $package_name." >&2
+        echo "ERRO: versão do pacote ausente ou inválida para $package_name." >&2
         exit 1
     }
     [[ "$architecture" == "all" ]] || {
@@ -209,7 +209,7 @@ install -D -m 0644 "$ROOT/build/brasil-xfce-branding/icons/brasil-linux-menu.svg
     "$XFCE_ROOT/usr/share/icons/hicolor/scalable/apps/brasil-linux-menu.svg"
 
 # Install the BRASIL icon overlay. Unprovided icons continue to fall back to
-# Debian's Breeze theme through the BRASIL index.theme inheritance chain.
+# The inherited Breeze icon theme provides fallbacks for icons not overridden by BRASIL.
 ICON_THEME_SOURCE="$ROOT/build/brasil-xfce-branding/icons/BRASIL"
 while IFS= read -r -d '' icon_file; do
     relative_path="${icon_file#"$ICON_THEME_SOURCE"/}"
@@ -245,7 +245,7 @@ install -D -m 0644 "$ROOT/build/includes.chroot/usr/share/applications/blackstar
 install -d -m 0755 "$XFCE_ROOT/usr/bin"
 ln -s ../libexec/brasil-linux/blackstar-bug-report.py "$XFCE_ROOT/usr/bin/brasil-bug-report"
 
-echo "Preparando o pacote Debian de integração de energia do ThinkPad T495..."
+echo "Preparando o pacote DEB de integração de energia do ThinkPad T495..."
 T495_ROOT="$(prepare_package brasil-t495-power)"
 install -m 0644 "$ROOT/build/brasil-t495-power/control" "$T495_ROOT/DEBIAN/control"
 install -m 0755 "$ROOT/build/brasil-t495-power/postinst" "$T495_ROOT/DEBIAN/postinst"

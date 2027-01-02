@@ -21,7 +21,7 @@ for live_mount in /run/live/medium /lib/live/mount/medium /run/initramfs/live; d
     [ ! -e "$live_mount" ] || exit 0
 done
 
-# The package may also be offered through the Debian APT archive. Do not
+# The package is published through the BRASIL APT archive for the Mint/Ubuntu base. Do not
 # configure a non-BRASIL installation while its dependency is being unpacked;
 # brasil-release postinst applies the helper after installing BRASIL os-release.
 if [ ! -r /etc/os-release ]; then
