@@ -27,9 +27,9 @@ log_step() {
     local label="$1"
     shift
     local started=$SECONDS
-    printf '[BRASIL-BUILD] INÍCIO: %s (%s)\n' "$label" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+    printf '[BRASIL-BUILD] INÍCIO: %s (%s)\n' "$label" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >&2
     if "$@"; then
-        printf '[BRASIL-BUILD] CONCLUÍDO: %s (duração: %ss)\n' "$label" "$((SECONDS - started))"
+        printf '[BRASIL-BUILD] CONCLUÍDO: %s (duração: %ss)\n' "$label" "$((SECONDS - started))" >&2
     else
         local status=$?
         printf '[BRASIL-BUILD] FALHOU: %s (código: %s; duração: %ss)\n' "$label" "$status" "$((SECONDS - started))" >&2
@@ -201,7 +201,7 @@ log_step "Examinar uma única vez componentes legados e arquivos Snap" bash -Eeu
     report="$2"
     find "$root" -path "$root/proc" -prune -o -path "$root/dev" -prune -o -path "$root/sys" -prune -o \( -name brasil-kernel-migrate -o -name brasil-kernel-transition-cleanup.service -o -name brasil-bluez-obex-policy -o -type f -name "*.snap" \) -print0 > "$report"
     while IFS= read -r -d "" entry; do
-        case "\${entry##*/}" in
+        case "${entry##*/}" in
             brasil-kernel-migrate|brasil-kernel-transition-cleanup.service|brasil-bluez-obex-policy)
                 printf "ERRO: componente legado encontrado: %s\n" "$entry" >&2
                 exit 1
@@ -227,12 +227,14 @@ if grep -E '^Remv (brasil-release|brasil-security-updates|brasil-wallpaper|brasi
     fail "apt autoremove tentou remover um pacote BRASIL."
 fi
 
-log_apt_step "Limpar cache APT do rootfs" 120s log_apt_step "Limpar cache APT do rootfs" 120s chroot "$ROOTFS" apt-get clean
+log_apt_step "Limpar cache APT do rootfs" 120s chroot "$ROOTFS" apt-get clean
 rm -rf "$ROOTFS/tmp/brasil-mint-packages"
 cleanup_mounts
 trap - EXIT
 
 log_step "Preparar manifesto Casper a partir do inventário já gerado" cp "$WORKDIR/report/installed-packages.tsv" "$WORKDIR/casper/filesystem.manifest"
+du -sx --block-size=1 "$ROOTFS" | awk '{ print $1 }' > "$WORKDIR/casper/filesystem.size"
+! grep -Eq '^(brasil-release|brasil-security-updates|brasil-wallpaper|brasil-xfce-branding)[[:space:]]' "$WORKDIR/casper/filesystem.manifest-remove" || fail "Pacote BRASIL foi incluído no manifesto de remoção."
 
 cp "$WORKDIR/overlay/.disk/README.diskdefines" "$WORKDIR/overlay/.disk/README.diskdefines.original"
 sed -i 's/Linux Mint 27 Xfce 64-bit/BRASIL-LINUX 27 Xfce 64-bit/g' "$WORKDIR/overlay/.disk/README.diskdefines"

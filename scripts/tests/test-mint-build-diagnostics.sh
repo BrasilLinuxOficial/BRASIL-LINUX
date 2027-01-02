@@ -29,4 +29,12 @@ grep -Fq 'Examinar uma única vez componentes legados e arquivos Snap' "$BUILDER
 grep -Fq 'cp "$WORKDIR/report/installed-packages.tsv" "$WORKDIR/casper/filesystem.manifest"' "$BUILDER" ||
     fail "Manifesto Casper não reutiliza o inventário já coletado."
 
+grep -Fq 'case "${entry##*/}" in' "$BUILDER" ||
+    fail "A varredura combinada não identifica corretamente os nomes encontrados."
+grep -Fq 'du -sx --block-size=1 "$ROOTFS"' "$BUILDER" ||
+    fail "filesystem.size não é regenerado a partir do rootfs."
+grep -Fq 'filesystem.manifest-remove' "$BUILDER" ||
+    fail "A proteção do manifesto de remoção Casper foi perdida."
+grep -Fq 'duração: %ss)\n' "$BUILDER" ||
+    fail "A duração das etapas não é registrada."
 echo "Build Mint: diagnósticos, limites APT, varredura única e inventário reutilizado validados."
