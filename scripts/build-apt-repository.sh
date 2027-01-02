@@ -105,10 +105,10 @@ fi
     sha256sum --check --strict SHA256SUMS
 )
 
-EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-t495-power-kde brasil-bluez-obex-policy brasil-linux-archive-keyring brasil-security-updates)
+EXPECTED_PACKAGES=(brasil-release brasil-wallpaper brasil-xfce-branding brasil-t495-power brasil-linux-archive-keyring brasil-security-updates)
 PACKAGE_FILES=("$PACKAGE_DIR"/*.deb)
 if [[ "${#PACKAGE_FILES[@]}" -ne "${#EXPECTED_PACKAGES[@]}" ]]; then
-    echo "ERRO: o repositório BRASIL deve conter exatamente oito pacotes." >&2
+    echo "ERRO: o repositório BRASIL deve conter exatamente seis pacotes." >&2
     exit 1
 fi
 
