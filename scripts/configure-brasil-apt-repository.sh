@@ -7,7 +7,8 @@ usage() {
 }
 [[ $# -eq 2 ]] || usage
 ROOTFS="$(realpath "$1")"
-KEYRING_DEB="$(realpath "$2")"
+KEYRING_INPUT="$(realpath "$2")"
+case "$KEYRING_INPUT" in "$ROOTFS"/*) KEYRING_DEB="$KEYRING_INPUT"; KEYRING_CHROOT_PATH="/${KEYRING_INPUT#"$ROOTFS"/}" ;; *) echo "ERRO: pacote keyring precisa estar dentro do rootfs." >&2; exit 1 ;; esac
 [[ -d "$ROOTFS/etc/apt" && -f "$KEYRING_DEB" ]] || {
     echo "ERRO: rootfs ou pacote keyring inválido." >&2
     exit 1
@@ -43,7 +44,7 @@ Signed-By: $KEYRING_PATH
 EOF
 chmod 0644 "$SOURCE_PATH"
 
-chroot "$ROOTFS" dpkg -i "$KEYRING_DEB"
+chroot "$ROOTFS" dpkg -i "$KEYRING_CHROOT_PATH"
 chroot "$ROOTFS" dpkg-query -W -f='${Status}' brasil-linux-archive-keyring |
     grep -qx 'install ok installed'
 test -s "$ROOTFS$KEYRING_PATH"
