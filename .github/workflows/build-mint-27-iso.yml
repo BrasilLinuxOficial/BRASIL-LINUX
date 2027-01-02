@@ -2,6 +2,11 @@ name: Build BRASIL-LINUX Mint 27 Xfce ISO
 
 on:
   workflow_dispatch:
+  push:
+    branches: [migration/ubuntu-26.04-lts]
+    paths:
+      - ".github/workflows/build-mint-27-iso.yml"
+      - "build/mint-27/build-iso.sh"
 
 permissions:
   contents: read
