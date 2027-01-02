@@ -471,7 +471,13 @@ grep -Fqx 'recent-items-max=25' "$HOME_CUSTOM/.config/xfce4/panel/whiskermenu-1.
 # An account that already completed the old desktop migration still receives
 # the independent NetworkManager StatusNotifier override.
 HOME_MIGRATED="$TMP/home-migrated"
-mkdir -p "$HOME_MIGRATED/.config" "$HOME_MIGRATED/.local/state/brasil-linux"
+mkdir -p "$HOME_MIGRATED/.config/autostart" "$HOME_MIGRATED/.local/state/brasil-linux"
+cat >"$HOME_MIGRATED/.config/autostart/nm-applet.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=NetworkManager Applet
+Exec=/usr/bin/nm-applet
+DESKTOP
 printf '%s\n' '1.0.25' >"$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
 STATE_MIGRATED="$TMP/xfconf-migrated"
 cat >"$STATE_MIGRATED" <<'STATE'
@@ -492,6 +498,7 @@ LC_ALL=pt_BR.UTF-8 PATH="$STUBS:$PATH" HOME="$HOME_MIGRATED" \
     BRASIL_TEST_PANEL_RESTART="$TMP/panel-migrated-restarted" \
     bash "$MIGRATOR"
 grep -Fqx '1.0.25' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-branding-1.0.25"
+grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.45' "$HOME_MIGRATED/.local/state/brasil-linux/nm-applet-modern-only-1.0.45"
 grep -Fqx 'Exec=/usr/bin/nm-applet --indicator' "$HOME_MIGRATED/.config/autostart/nm-applet.desktop"
 grep -Fqx '1.0.37' "$HOME_MIGRATED/.local/state/brasil-linux/xfce-status-tray-icons-1.0.37"
