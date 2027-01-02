@@ -43,6 +43,7 @@ for marker in ("cinco", "instalação", "flatpak"):
         fail(f"Testing guide is missing user-confirmed validation detail: {marker}")
 
 for obsolete_path in (
+    "build/ubuntu-26.04",
     "build/ubuntu-26.04/README.md",
     "docs/BUILDING-ISO.md",
     "docs/BASE-COMPARISON.md",
