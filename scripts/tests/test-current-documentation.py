@@ -43,6 +43,8 @@ for marker in ("cinco", "instalação", "flatpak"):
         fail(f"Testing guide is missing user-confirmed validation detail: {marker}")
 
 for obsolete_path in (
+    "docs/archive/T495-TLP-PD-DEBIAN-HISTORY.md",
+    "docs/archive/THINKPAD-T495-DEBIAN-13-HISTORY.md",
     "build/ubuntu-26.04",
     "build/ubuntu-26.04/README.md",
     "docs/BUILDING-ISO.md",
@@ -71,8 +73,8 @@ for marker in ("Calamares", "Debian Trixie", "trixie-security", "live-build"):
 
 
 # Active product documentation must not retain implementation instructions from
-# the removed Debian/Calamares/KDE product line. Historical research is kept
-# separately under docs/archive and is not used as current product guidance.
+# the removed Debian/Calamares/KDE product line. The obsolete Debian product
+# archives are removed rather than maintained as a second distribution track.
 active_product_docs = (
     "docs/BRANDING.md",
     "docs/DESKTOP-ENVIRONMENTS.md",
