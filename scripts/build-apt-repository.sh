@@ -136,7 +136,9 @@ done
 mkdir -p "$OUTPUT_DIR"
 # Rebuild only the dedicated repository tree; leave unrelated sibling files alone.
 rm -rf "$OUTPUT_DIR/dists" "$OUTPUT_DIR/pool"
-rm -f "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg"
+rm -f "$OUTPUT_DIR/index.html" "$OUTPUT_DIR/brasil-linux-archive-keyring.gpg" \
+    "$OUTPUT_DIR/README" "$OUTPUT_DIR/README.md" "$OUTPUT_DIR/README.txt" \
+    "$OUTPUT_DIR/readme" "$OUTPUT_DIR/readme.md" "$OUTPUT_DIR/readme.txt"
 install -d -m 0755 \
     "$OUTPUT_DIR/dists/resolute/main/binary-amd64" \
     "$OUTPUT_DIR/pool/main"
